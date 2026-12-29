@@ -34,18 +34,24 @@ struct MainButton: View {
   }
 }
 
-/// The picture of a title. No pictures are fetched yet, so it is the shape with its kind.
+/// The picture of a title. Until it is there, or when there is none, it is the shape with its kind,
+/// or with its title on a shelf.
 struct Poster: View {
+  @Environment(Model.self) private var model
+  @State private var image: UIImage?
   let work: Work
   let width: CGFloat
-  /// On a shelf the title stands on it.
-  var hasTitle = false
+  var isOnShelf = false
 
   var body: some View {
     RoundedRectangle(cornerRadius: 8)
       .fill(Color(.secondarySystemFill))
-      .overlay(alignment: hasTitle ? .bottomLeading : .center) {
-        if hasTitle {
+      .overlay(alignment: isOnShelf ? .bottomLeading : .center) {
+        if let image = image ?? model.posters.known(work) {
+          Image(uiImage: image).resizable().scaledToFill()
+            .frame(width: width, height: width * 1.5)
+            .accessibilityIgnoresInvertColors()
+        } else if isOnShelf {
           Text(work.name).font(.subheadline.weight(.semibold)).lineLimit(4)
             .multilineTextAlignment(.leading).padding(8)
         } else {
@@ -53,7 +59,12 @@ struct Poster: View {
         }
       }
       .frame(width: width, height: width * 1.5)
-      .accessibilityHidden(!hasTitle)
+      .clipShape(.rect(cornerRadius: 8))
+      .accessibilityElement()
+      .accessibilityLabel(work.name)
+      // Everywhere else the title stands beside it.
+      .accessibilityHidden(!isOnShelf)
+      .task(id: work) { image = await model.posters.image(for: work) }
   }
 }
 
