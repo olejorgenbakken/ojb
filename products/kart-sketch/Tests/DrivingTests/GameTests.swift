@@ -254,7 +254,11 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
   let choices = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0).nextChoice! }
   #expect(choices.allSatisfy { $0.left != $0.right })
   #expect((40...95).contains(choices.count { $0.left.change == nil && $0.right.change == nil }))
-  #expect(choices.allSatisfy { ($0.left.change == nil) == ($0.left.roadType != .road || $0.left.weather != nil) })
+  #expect(
+    choices.allSatisfy { (choice: Choice) -> Bool in
+      let isAnotherTrack = choice.left.roadType != .road || choice.left.weather != nil
+      return isAnotherTrack == (choice.left.change == nil)
+    })
   let roadTypes = choices.flatMap { [$0.left, $0.right] }.filter { $0.change == nil && $0.weather == nil }.map(\.roadType)
   #expect((130...210).contains(roadTypes.count), "\(roadTypes.count)")
   #expect(Set(roadTypes) == [.easy, .bends, .steps])

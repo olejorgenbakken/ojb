@@ -250,7 +250,10 @@ private func driving(
 /// How high a boost sounds: the share of its power for each pitch, from how fast it crosses the middle.
 @Test(arguments: Style.allCases) func aChainRises(style: Style) {
   let kit = Kit(style)
-  let steps: [Float] = (0..<15).map { kit.scale[$0 % 5] + Float(12 * ($0 / 5)) }
+  let steps = (0..<15).map { (step: Int) -> Float in
+    let octave = 12 * (step / 5)
+    return kit.scale[step % 5] + Float(octave)
+  }
   #expect(zip(steps, steps.dropFirst()).allSatisfy { $0 < $1 })
   func boost(row: Int, chain: Int, times: Int = 1, size: Float = 0.5) -> Take {
     hear(style, from: driving(0.01), seconds: 0.4) { cue in
