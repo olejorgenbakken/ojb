@@ -30,7 +30,7 @@ left out is shown with Undo, and is not left out again the next time when someth
 Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
-Recovery or Training. A session that is put away for it goes on in the bar at the bottom. Finished
+Training or Recovery, which is a page in Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
 session, with Undo until another is removed or the app is closed. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
@@ -80,6 +80,10 @@ tap moves all of it. What is eaten again is one list,
 saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
+
+**Search** is a tab for exercises and, while Food is on, for food. Before anything is typed it shows what is usually
+eaten at this hour, the exercises of the next session and the muscles. A barcode that is typed is looked up, and
+what is not found can be made as a new food.
 
 ## What is left
 
@@ -152,9 +156,9 @@ products/stabel/run.sh watch
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|search|recovery`, `-session`, `-pain`,
 `-changes`, `-shown`, `-add`, `-tab training -library all` and
-`-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
+`-tab training -exercise barbell-squat` on the phone, `-tab search -look press` for a search, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
@@ -222,7 +226,7 @@ What is new or moved in the app is checked against these:
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
 
 Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
+has to be followed on the scale. Without food, the weight is in The day on Today, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
@@ -271,9 +275,10 @@ month, with `-tab training -show sessions -sharing YES`.
 
 - **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
   7 days, always in that order
-- **Training**: the sets of the last 7 days on the body, the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Training**: the sets of the last 7 days on the body, the goal, the way to Recovery, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
 - **Food**: what was eaten, what is eaten again, the food plan and weight
-- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
+- **Search**: every exercise, and food while it is on
+- **Recovery**, in Training: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
   Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
   without clothes
@@ -471,7 +476,9 @@ are chosen by us from common practice, not measured on anyone:
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
-- Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days.
+- Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days. For
+  a knee or a shoulder, what moves the joint counts too, such as a pull-up, and for a shoulder
+  what is done with the arms overhead or hanging.
   It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
   exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
   one set fewer
@@ -505,7 +512,9 @@ and all of it can be undone at once.
 | Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65. How long is our own judgement |
 | Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help                             |
 
-A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
+A muscle that helps counts as half a set, as in Pelland. Abs count only where they are the main
+muscle, since they hold the body still in most lifts without being trained by it. That is our own
+judgement. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
 
 ### The muscles that come first
@@ -516,8 +525,11 @@ chosen. These ten are the ones the plans train directly. The library can also be
 forearms, traps, lower back, obliques and inner thighs.
 
 - `Fit.swift` tries other sessions for the muscles that were chosen, and moves sets to them
-  within a session. Heavy sets, fast sets and stretches are never moved
-- What comes first never gets fewer sets than the usual week gives it in the same time
+  within a session. Two short rounds can pay for a long one, and one exercise for a single joint can
+  be exchanged for one with the chosen muscle as the main one. Heavy sets, fast sets and stretches are
+  never moved
+- What comes first never gets fewer sets than without a choice. When it gets no more, the plan stays as
+  it was, and the page says "No more sets for" with the muscle
 - A muscle that already gets about what helps changes little, as chest and arms do for size
 
 ### The number of sessions
@@ -528,29 +540,56 @@ follows the sets in a week and not how many days they are spread over
 of them trains the whole body or half of it. Every muscle is trained twice a week and gets four
 sets or more. Two sessions give fewer sets in all than five, and "Your week" shows how many.
 
+A plan has a direct exercise for abs and two direct sets or more for the shoulders. The front of the
+shoulders works in every press, but the side and the back were [much less
+active](https://doi.org/10.2478/hukin-2020-0033) in a bench press, in one study that measured activity and
+not growth. Two is our own judgement.
+
+Size plans use the exercise that trains the muscle when it is long for three muscles, where studies found
+more growth: [calves](https://doi.org/10.3389/fphys.2023.1272106),
+[hamstrings](https://doi.org/10.1249/MSS.0000000000002523) and
+[triceps](https://doi.org/10.1080/17461391.2022.2100279). Across all exercises the difference is
+[trivial](https://doi.org/10.1055/a-2615-4935), so the others are chosen without it. Two sessions a week
+have dumbbells for the bench press, since warming up for a second heavy bar takes the time of the sets.
+
 ### The length of a session
 
 The wanted length is chosen with the goal, from 30 to 90 minutes and 60 to begin with.
 `Fit.swift` finds what to change, the page shows it, and nothing changes before it is
-accepted. What was accepted is stored, so a plan never changes by itself later.
+accepted. What was accepted is stored, so a plan never changes by itself later. Someone who has begun
+without choosing a goal keeps the week they began with, and a goal from before every plan was stored
+keeps the usual week as it was then (`Program.before`). The better exercises come when
+something else is chosen in the goal. All of it is worked out once for each choice, away from the screen
 
 - Growth follows the square root of the sets in a week (Pelland 2025), so what is lost for
   each minute saved can be calculated. The least costly change is made first
 - No muscle goes below four sets a week, or gets more than 18 because there is time left
-- The first exercise in a session, all fast sets and three heavy sets always stay. When that
-  takes longer than wanted, the page says how short it gets
+- The first exercise in a session, the fast sets and three heavy sets always stay. One of five fast sets
+  can go when nothing else is left. When that takes longer than wanted, the page says how short it gets
+- An exercise done with one arm or leg at a time takes the time of both sides, 80 seconds for a set and
+  30 for a fast one, and the text says "each arm", "each leg" or "each side"
+- The first sessions are short, since light weights need no warming up. A plan is fitted to what it takes
+  with heavy ones, and the page says both. A fast lift has one warm-up set, as it is light in itself
 
 That what comes first counts three times, that a lost set for another muscle has a small price
 of its own, and that a stretch weighs the same as a set, are our own judgement and are not
-measured. How long a session takes is an estimate too.
+measured. How long a session takes is an estimate too, and so are the seconds.
 
 ### Which exercise can stand in for another
 
 `Swap.swift` compares what is known of two exercises: muscles, movement, equipment,
-joints, load on the back, length of the muscle and level. The method is
+joints, load on the back, length of the muscle, level, and whether the chest is trained up, straight
+ahead or down. The method is
 [Gower's similarity](https://doi.org/10.2307/2528823), where an unknown is left out and
 not counted as different. How much each trait counts is our own judgement and is not
-measured.
+measured. How well known an exercise is says only which of two that are as alike comes first,
+and one without an explanation comes after the good matches that have one.
+
+When the best match at a place is under 0.6, nothing there does the same, such as a leg extension at a
+hotel. Then the exercise is left out, and its sets go to another in the session with the same main muscle,
+up to five sets for one exercise. Heavy sets are not a place for them: when only a heavy exercise is left
+the sets are left out, and "Left out" says so. When the week then has under four sets for the muscle, the
+heavy one gets up to four. When the goal changes it is asked about again. Without any the best match is used. The limit is our own judgement.
 
 The first weight after a swap is 85 % of what the old exercise says, or 70 % to a front squat
 or an incline bench press, where [less](https://doi.org/10.3389/fphys.2025.1727141)
@@ -565,7 +604,9 @@ our own judgement.
 `library/exercises.json` is three open sources merged to one library, where an
 exercise is there once with its other names. `node library/build.mjs` rebuilds
 it and says how many there are. It fails on a word it does not know, so
-`library/words.mjs` is where a new muscle, equipment or spelling is added.
+`library/words.mjs` is where a new muscle, equipment or spelling is added. `library/corrected.json` has
+what was read in the texts and is wrong in the sources: what is done one side at a time, which muscles help,
+how many joints move, and how long the muscle is.
 
 - [MoveKit](https://github.com/movekit-dev/exercise-database): names, muscles and
   equipment. CC BY 4.0

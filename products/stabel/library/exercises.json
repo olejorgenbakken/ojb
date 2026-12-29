@@ -9,7 +9,9 @@
    "hamstring",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "gluteal"
+  ],
   "load": "body",
   "needs": [
    "box"
@@ -23,6 +25,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "free onebox",
   "how": [
    "Stand on one leg in front of a box, with the other leg lifted",
@@ -57,7 +60,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -68,6 +73,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "pulldown half one",
   "how": [
    "Kneel on one knee beside a high cable and take the handle in one hand",
@@ -395,6 +401,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -433,6 +440,7 @@
   ],
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -807,12 +815,14 @@
   "joints": "isolation",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Press a kettlebell overhead, free hand behind your back, feet turned away from the weight",
    "Push the hip out and lean to the other side, eyes on the weight",
@@ -836,7 +846,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -900,7 +912,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -912,6 +926,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "lunge reverse",
   "how": [
    "Stand with your feet under your hips",
@@ -1047,6 +1062,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "curl incline dumbbells alt",
   "how": [
    "Sit back on an incline bench with a dumbbell hanging in each hand",
@@ -1089,6 +1105,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand on one leg with the knee slightly bent",
    "Push off and bound diagonally forward, driving the other knee up",
@@ -1153,6 +1170,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "overhead cable alt",
   "how": [
    "Stand between two low pulleys with a handle at each shoulder, palms forward",
@@ -1188,6 +1206,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "raise side dumbbells alt",
   "how": [
    "Stand with a dumbbell in each hand by your sides, elbows slightly bent",
@@ -1229,6 +1248,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "press floor kettlebells alt",
   "how": [
    "Lie on the floor with a kettlebell in each hand above the chest, arms straight",
@@ -1277,6 +1297,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Hinge slightly with the back flat, a kettlebell hanging in each hand",
    "Snap the hips forward and clean one kettlebell to the shoulder as the other hangs",
@@ -1308,6 +1329,7 @@
   "joints": "compound",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -1338,7 +1360,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -1349,6 +1374,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "row cable above alt",
   "how": [
    "Stand facing high cable handles and hold one in each hand",
@@ -1396,6 +1422,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "overhead kettlebells alt",
   "how": [
    "Hold two kettlebells at the shoulders, resting on the forearms, with wrists straight",
@@ -1434,6 +1461,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "row bent kettlebells alt",
   "how": [
    "Hinge forward with a flat back and let two kettlebells hang below the shoulders",
@@ -1475,6 +1503,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "oneSided": true,
   "how": [
    "Take a high plank with each hand on a stable kettlebell handle and feet wide",
    "Row one kettlebell to the ribs without turning the hips",
@@ -1539,7 +1568,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -1550,6 +1582,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Stand over two dumbbells with feet wide and hinge forward with the back flat",
    "Pull one dumbbell toward your hip while keeping the other on the floor",
@@ -1591,6 +1624,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Place one foot in front of you with its heel flat on the floor",
    "Move your knee forward over the foot as far as the ankle allows",
@@ -1637,6 +1671,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Sit with a band around your forefoot, secured toward the inside of your leg",
    "Turn the sole of your foot outward against the band",
@@ -1872,6 +1907,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Stand on one leg",
    "Extend the other leg behind you while keeping your hips facing forward",
@@ -1957,6 +1993,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "free archerpull",
   "how": [
    "Hang from a pull-up bar with a wide overhand grip",
@@ -2199,7 +2236,9 @@
    "deltoids"
   ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "chest-fly",
   "bends": [
@@ -2903,7 +2942,11 @@
   "main": [
    "deltoids"
   ],
-  "helps": [],
+  "helps": [
+   "quadriceps",
+   "gluteal",
+   "hamstring"
+  ],
   "load": "medicine-ball",
   "needs": [],
   "joints": "compound",
@@ -3248,6 +3291,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "rotate band",
   "how": [
    "Stand side-on to a band fixed at elbow height, holding it in the far hand",
@@ -3456,6 +3500,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legout band",
   "how": [
    "Secure a resistance band low to one side and loop it around the farther ankle",
@@ -3491,6 +3536,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legout in band",
   "how": [
    "Anchor the band low to one side and loop it round the nearest ankle",
@@ -4247,6 +4293,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Secure a band behind one knee and stand facing its anchor",
    "Bend the knee slightly, then straighten it against the band",
@@ -4293,6 +4340,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "oneSided": true,
   "move": "kickback band",
   "how": [
    "Stand on a band and hold an end in one hand while hinging forward with the back flat",
@@ -4333,6 +4381,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "oneSided": true,
   "move": "chop high band",
   "how": [
    "Stand side-on to an anchored band and hold it with both hands",
@@ -4670,6 +4719,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -4717,6 +4767,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -5425,6 +5476,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "length": "short",
   "move": "press floor barbell",
   "how": [
    "Lie on the floor under a racked barbell and grip it just outside the shoulders",
@@ -5927,7 +5979,6 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
-  "oneSided": true,
   "move": "row landmine",
   "how": [
    "Straddle the free end of a secured landmine bar and hinge forward at the hips",
@@ -6399,6 +6450,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "supported",
@@ -6499,7 +6551,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "barbell",
   "needs": [],
   "joints": "compound",
@@ -6641,6 +6696,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "sidebend barbell",
   "how": [
    "Stand with a light barbell across the upper back, below the neck",
@@ -6684,6 +6740,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "sidelunge barbell",
   "how": [
    "Stand with the barbell across the upper back, feet very wide",
@@ -7112,6 +7169,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "stepup barbell",
   "how": [
    "Rest the bar across the upper back, one whole foot on a sturdy box",
@@ -7540,6 +7598,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "curl cable behind one",
   "how": [
    "Stand facing away from a low cable with the handle in one hand behind your body",
@@ -7788,6 +7847,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "free backraise",
   "how": [
    "Stand beside a low cable with the handle in the farther hand behind your back",
@@ -7914,7 +7974,10 @@
   "main": [
    "triceps"
   ],
-  "helps": [],
+  "helps": [
+   "chest",
+   "deltoids"
+  ],
   "load": "body",
   "needs": [
    "bench"
@@ -8443,6 +8506,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "raise rear bent cable",
   "how": [
    "Hinge forward with the back flat, side-on to a low pulley, handle in the far hand",
@@ -8708,6 +8772,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "oneSided": true,
   "how": [
    "Hold a kettlebell at the shoulder, forearm vertical",
    "Lean away and sink under the kettlebell until the arm is straight",
@@ -8776,7 +8841,9 @@
    "triceps"
   ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "pullover",
   "bends": [
@@ -9414,7 +9481,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -9457,7 +9526,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -9769,6 +9840,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legout",
   "how": [
    "Stand tall on one leg with a hand on a wall for balance",
@@ -10022,7 +10094,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -10264,6 +10338,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Hinge with the back flat, a kettlebell hanging from one hand, grip firm",
    "Drive the hips and bring it to the shoulder, base facing the ceiling",
@@ -10308,6 +10383,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "run bound",
   "how": [
    "Push off one foot and travel forward in an exaggerated running stride",
@@ -11135,6 +11211,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "lunge bulgarian dumbbells",
   "how": [
    "Stand in front of a bench with a dumbbell in each hand and one foot resting behind you",
@@ -12027,7 +12104,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -12038,6 +12117,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "chop high cable",
   "how": [
    "Stand side-on to a high cable and hold the handle with both hands",
@@ -12073,6 +12153,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit facing a low cable with one elbow braced against your inner thigh",
    "Curl the handle toward your shoulder",
@@ -12161,6 +12242,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "rotate cable",
   "how": [
    "Stand side-on to a pulley at elbow height, handle in the far hand",
@@ -12426,6 +12508,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "legback cable",
   "how": [
    "Attach an ankle cuff to a low cable and face the machine",
@@ -12554,6 +12637,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legout cable",
   "how": [
    "Stand side-on to a low cable with the ankle cuff on the leg farther from the machine",
@@ -12590,6 +12674,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legout in cable",
   "how": [
    "Stand side on to a low pulley, cuff on the near ankle",
@@ -12666,6 +12751,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -12701,11 +12787,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "length": "long",
   "move": "extension incline cable",
   "how": [
    "Lie on an incline bench facing away from a low pulley, hands above the head",
@@ -12741,6 +12829,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "rotate in cable",
   "how": [
    "Stand side-on to a pulley at elbow height, handle in the near hand",
@@ -12799,7 +12888,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -12810,6 +12901,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand side-on to a high pulley, rope held over the near shoulder",
    "Turn away and pull the rope down across the body",
@@ -13066,6 +13158,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -13105,6 +13198,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -13153,6 +13247,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "pallof",
   "how": [
    "Stand side-on to a pulley, both hands holding the handle at the chest",
@@ -13607,6 +13702,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -13856,7 +13952,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -13867,6 +13965,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Sit side-on to the cable, knees bent and both hands on the handle",
    "Lean back slightly and turn the shoulders away from the pulley",
@@ -14228,6 +14327,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "pushdown one",
   "how": [
    "Face a high pulley, a single handle in one hand and the elbow tucked in",
@@ -14322,6 +14422,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "chop low cable",
   "how": [
    "Stand side-on to a low cable and grasp the handle with both hands",
@@ -14646,6 +14747,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "chop high cable",
   "how": [
    "Stand side-on to a cable and hold the handle with both hands",
@@ -14679,6 +14781,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "chop high cable",
   "how": [
    "Stand side-on to a cable and hold the handle with both hands",
@@ -14771,6 +14874,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit beside a low cable and hold its handle with your elbow bent at your side",
    "Rotate your forearm until your palm faces upward",
@@ -15253,6 +15357,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -15301,6 +15406,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -16458,6 +16564,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "oneSided": true,
   "how": [
    "Lift the oversized dumbbell from the floor to one shoulder with both hands",
    "Dip the knees and drive the bell overhead with one arm",
@@ -16492,6 +16599,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "clamshell",
   "how": [
    "Lie on your side with your hips and knees bent and your feet together",
@@ -17032,7 +17140,9 @@
    "deltoids"
   ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -17219,7 +17329,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -17368,7 +17480,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -17804,7 +17918,7 @@
   ],
   "load": "band",
   "needs": [],
-  "joints": "compound",
+  "joints": "isolation",
   "movement": "chest-fly",
   "bends": [
    "shoulder"
@@ -17931,6 +18045,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand beside a low cable holding the handle in the farther hand",
    "Raise your arm diagonally across your body and overhead",
@@ -17962,7 +18077,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -18125,6 +18242,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "stretch legswing side",
   "how": [
    "Stand beside a support and hold it for balance",
@@ -18783,6 +18901,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Lie on your back with hips and knees bent and arms raised",
    "Breathe out as you extend one leg and the opposite arm away",
@@ -18864,6 +18983,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "deadbug",
   "how": [
    "Lie on your back with your arms reaching up and your hips and knees bent",
@@ -19250,7 +19370,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "body",
   "needs": [
    "adjustable-bench"
@@ -19263,6 +19385,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "crunch decline cross",
   "how": [
    "Secure the feet on a decline bench, one hand by the ear and the other on the thigh",
@@ -19827,6 +19950,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -19860,7 +19984,9 @@
    "chest",
    "triceps"
   ],
-  "helps": [],
+  "helps": [
+   "deltoids"
+  ],
   "load": "body",
   "needs": [
    "dip-bars"
@@ -19913,7 +20039,10 @@
   "main": [
    "triceps"
   ],
-  "helps": [],
+  "helps": [
+   "chest",
+   "deltoids"
+  ],
   "load": "body",
   "needs": [
    "bench",
@@ -20104,6 +20233,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Hold one kettlebell at the shoulder, the other hanging by the knee",
    "Drive the hips and swap them, one dropping as the other comes up",
@@ -20360,12 +20490,14 @@
   "joints": "compound",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "free windmill two",
   "how": [
    "Hold one kettlebell overhead and one low, feet turned away from the raised arm",
@@ -20802,6 +20934,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "curl dumbbells alt",
   "how": [
    "Stand with a dumbbell in each hand, palms facing the thighs",
@@ -20848,7 +20981,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -21027,6 +21162,7 @@
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -21063,7 +21199,9 @@
   "main": [
    "deltoids"
   ],
-  "helps": [],
+  "helps": [
+   "triceps"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -21113,7 +21251,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "dumbbell",
   "needs": [
    "box"
@@ -21307,7 +21447,9 @@
    "chest",
    "triceps"
   ],
-  "helps": [],
+  "helps": [
+   "deltoids"
+  ],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -21611,7 +21753,9 @@
    "calves",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "gluteal"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -21906,12 +22050,14 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [],
+  "joints": "isolation",
   "movement": "hip-extension",
   "bends": [
    "hip"
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Start on hands and knees with a dumbbell held securely behind one knee",
    "Keeping that knee bent, lift the thigh behind you from the hip",
@@ -22046,7 +22192,9 @@
   "main": [
    "gluteal"
   ],
-  "helps": [],
+  "helps": [
+   "hamstring"
+  ],
   "load": "dumbbell",
   "needs": [
    "box"
@@ -22129,7 +22277,9 @@
   "main": [
    "gluteal"
   ],
-  "helps": [],
+  "helps": [
+   "hamstring"
+  ],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -22433,7 +22583,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -22564,7 +22716,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -22842,7 +22996,9 @@
    "deltoids"
   ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -22887,7 +23043,9 @@
   ],
   "helps": [],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "hip-extension",
   "bends": [
@@ -23430,6 +23588,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "lunge forward dumbbells",
   "how": [
    "Stand with a dumbbell in each hand, arms hanging by the sides",
@@ -23474,6 +23633,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Lie face down, one elbow bent and the forearm supported, dumbbell upright in the hand",
    "Turn the forearm slowly until the palm faces down",
@@ -23499,7 +23659,9 @@
   ],
   "helps": [],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "isolation",
   "movement": "rear-raise",
   "bends": [
@@ -23588,6 +23750,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Lie face down with one forearm supported in front, dumbbell held thumb up",
    "Rotate slowly until the palm faces up",
@@ -23726,6 +23889,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -24564,6 +24728,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -24691,6 +24856,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "oneSided": true,
   "move": "free seatedcalf dumbbells one",
   "how": [
    "Sit with the ball of one foot on a block and a dumbbell upright on that knee",
@@ -24922,6 +25088,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Stand holding dumbbells with your feet wide",
    "Bend one knee and sit toward that side while the other leg remains extended",
@@ -25340,7 +25507,10 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "deltoids",
+   "trapezius"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -25356,6 +25526,7 @@
   ],
   "support": "free",
   "back": 2,
+  "oneSided": true,
   "move": "snatch dumbbells one power",
   "how": [
    "Stand with a dumbbell between your feet and hinge at your hips with the back flat",
@@ -25974,7 +26145,9 @@
   ],
   "helps": [],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
@@ -26071,7 +26244,8 @@
    "chest"
   ],
   "helps": [
-   "deltoids"
+   "deltoids",
+   "triceps"
   ],
   "load": "dumbbell",
   "needs": [
@@ -26354,6 +26528,7 @@
   "joints": "compound",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -26403,6 +26578,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "wrist dumbbells",
   "how": [
    "Sit with a forearm supported on your thigh and hold a dumbbell with your palm up",
@@ -26453,6 +26629,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "wrist dumbbells down",
   "how": [
    "Sit with a forearm supported on your thigh and hold a dumbbell with your palm down",
@@ -26715,6 +26892,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "sideplank lift",
   "how": [
    "Support yourself on one forearm and the side of your foot",
@@ -27006,7 +27184,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -27173,6 +27353,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "lunge reverse barbell",
   "how": [
    "Stand on a low platform, bar on the upper back below the neck",
@@ -27198,6 +27379,7 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "trapezius"
   ],
   "load": "cable",
@@ -27476,6 +27658,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit with one leg extended and loop a band around the front of your foot",
    "Secure the other end in front of you and pull your toes toward your shin",
@@ -27517,6 +27700,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit with one leg extended and loop a band around the ball of your foot",
    "Hold the band ends and point your foot away against the resistance",
@@ -27611,6 +27795,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "press floor kettlebells one",
   "sources": [
    "free-exercise-db/Extended_Range_One-Arm_Kettlebell_Floor_Press"
@@ -27636,6 +27821,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Lie on one side, top elbow bent on the ribs and a light dumbbell in the hand",
    "Rotate the forearm up without lifting the elbow",
@@ -28162,6 +28348,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legout fours",
   "how": [
    "Start on your hands and knees with your trunk steady",
@@ -30104,6 +30291,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -30303,6 +30491,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Lie on your back with knees bent and feet flat, holding a weight in one hand",
    "Lift your hips into a bridge and press the weight above your chest",
@@ -30434,6 +30623,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legback bent",
   "how": [
    "Kneel on all fours with hands under the shoulders",
@@ -31676,6 +31866,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31720,6 +31911,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31774,6 +31966,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31818,6 +32011,7 @@
   "joints": "compound",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31956,6 +32150,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand facing the heavy bag, one foot forward, one hand on it at chest height",
    "Turn the hips and push the bag away hard",
@@ -32101,10 +32296,13 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "trapezius"
   ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "adjustable-bench"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -32338,7 +32536,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -32787,6 +32988,7 @@
   ],
   "support": "free",
   "back": 2,
+  "oneSided": true,
   "how": [
    "Stand on one leg and hinge forward with the free leg extended behind",
    "Rotate your pelvis open, then rotate it back toward the floor",
@@ -32939,6 +33141,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legback band",
   "how": [
    "Face a low anchor with the band round one ankle and hold on for balance",
@@ -32975,6 +33178,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "free kneeraise",
   "how": [
    "Stand with the back to a low anchor and the band round one ankle",
@@ -33594,10 +33798,13 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "abs"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "pull-up-bar"
+  ],
   "joints": "compound",
   "movement": "pulldown",
   "bends": [
@@ -33703,11 +33910,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "length": "long",
   "move": "extension incline barbell",
   "how": [
    "Lie back on an incline bench with a barbell held overhead, palms forward",
@@ -33733,6 +33942,7 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "deltoids"
   ],
   "load": "barbell",
@@ -34711,7 +34921,9 @@
    "deltoids",
    "chest"
   ],
-  "helps": [],
+  "helps": [
+   "triceps"
+  ],
   "load": "body",
   "needs": [
    "bench"
@@ -34972,6 +35184,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "rotate in band",
   "how": [
    "Stand side-on to a band fixed at elbow height, holding it in the near hand",
@@ -35038,7 +35251,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "body",
   "needs": [
    "pull-up-bar"
@@ -36231,7 +36447,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "kettlebell",
   "needs": [
    "bench",
@@ -36477,6 +36695,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "clean kettlebells one power",
   "how": [
    "With the back flat, grip a kettlebell on the floor between the feet with one hand",
@@ -36771,6 +36990,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Stand over two kettlebells with feet wide and hinge forward with the back flat",
    "Pull one kettlebell toward your hip while keeping the other on the floor",
@@ -36840,6 +37060,7 @@
   "joints": "compound",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -36893,6 +37114,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "clean kettlebells one hang power",
   "how": [
    "Stand holding a kettlebell in one hand and hinge with the back flat until it hangs between the knees",
@@ -37011,6 +37233,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -37133,6 +37356,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "oneSided": true,
   "move": "squat pistol goblet",
   "how": [
    "Hold a kettlebell at the chest and one leg out in front",
@@ -37177,6 +37401,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "overhead kettlebells push",
   "how": [
    "Hold a kettlebell at your shoulder and stand with feet hip-width apart",
@@ -37221,6 +37446,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Hold stable kettlebell handles in a high plank with feet apart",
    "Pull one kettlebell toward your side without rotating your hips",
@@ -37531,6 +37757,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "singlehinge kettlebells one",
   "how": [
    "Stand on one leg, knee soft, with a kettlebell in the opposite hand",
@@ -37918,6 +38145,7 @@
   "joints": "compound",
   "movement": "lunge",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -37925,6 +38153,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Lie down with a kettlebell pressed up in one hand, that knee bent",
    "Rise onto the elbow, then the hand, and sweep the straight leg back to kneel",
@@ -37961,6 +38190,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -37968,6 +38198,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Lie on the back, kettlebell pressed up in one hand and that knee bent",
    "Roll up to the free hand and bring both feet under the hips",
@@ -38049,6 +38280,7 @@
   "joints": "compound",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -38198,7 +38430,9 @@
   "main": [
    "hamstring"
   ],
-  "helps": [],
+  "helps": [
+   "gluteal"
+  ],
   "load": "barbell",
   "needs": [],
   "joints": "compound",
@@ -38209,6 +38443,7 @@
   ],
   "support": "free",
   "back": 2,
+  "oneSided": true,
   "move": "hinge stagger barbell",
   "how": [
    "Hold a barbell in front of your thighs",
@@ -38392,6 +38627,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -38508,6 +38744,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -38677,11 +38914,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "length": "long",
   "move": "extension kneel cable rope",
   "how": [
    "Kneel facing away from the pulley and hold the rope behind the head",
@@ -38855,6 +39094,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "legback fours",
   "how": [
    "Start on hands and knees with your trunk steady",
@@ -38902,6 +39142,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "row kneel cable above one",
   "how": [
    "Kneel facing a high pulley and hold a single handle with a straight arm",
@@ -38981,6 +39222,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "birddog",
   "how": [
    "Start on your hands and knees",
@@ -39084,9 +39326,13 @@
    "upper-back",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -39095,6 +39341,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "row bent dumbbells one",
   "how": [
    "Brace one hand and knee on a bench, back flat, and hold a dumbbell in the other hand",
@@ -39238,6 +39485,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -39517,6 +39765,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -39763,7 +40012,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -39806,7 +40057,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -39892,7 +40145,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -39903,6 +40158,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit beside a high cable and hold the handle in the farther hand",
    "Pull the handle diagonally down across your body toward your side",
@@ -39950,6 +40206,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "bound",
   "how": [
    "Stand on one leg and push off sideways",
@@ -40564,6 +40821,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand tall and hold a wall or a sturdy support",
    "Lift one straight leg behind the body without leaning forward",
@@ -40803,6 +41061,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -41039,6 +41298,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "press floor kettlebells",
   "how": [
    "Lie with a kettlebell over one shoulder and that leg crossed over the other",
@@ -41622,6 +41882,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "wrist dumbbells down one",
   "how": [
    "Support your forearm with your palm facing down and hold a light weight",
@@ -41664,6 +41925,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "wrist dumbbells one",
   "how": [
    "Support your forearm with your palm facing up and hold a light weight",
@@ -41925,7 +42187,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "barbell",
   "needs": [
    "box",
@@ -42015,11 +42279,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "length": "long",
   "move": "extension cable",
   "how": [
    "Face away from a low pulley, both hands holding the attachment overhead",
@@ -42247,6 +42513,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Stand with a kettlebell in one hand",
    "Lunge forward with the opposite leg and pass the kettlebell under the front thigh",
@@ -42287,6 +42554,7 @@
   "support": "guided",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "sources": [
    "free-exercise-db/Lunge_Sprint"
   ]
@@ -42352,6 +42620,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "lunge forward",
   "how": [
    "Stand with your feet under your hips",
@@ -42542,11 +42811,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "length": "long",
   "move": "extension flat barbell",
   "how": [
    "Lie on a bench, barbell above the shoulders in a narrow grip",
@@ -43068,7 +43339,9 @@
   ],
   "helps": [],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "isolation",
   "movement": "rear-raise",
   "bends": [
@@ -43144,7 +43417,9 @@
   ],
   "helps": [],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
@@ -43635,6 +43910,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "oneSided": true,
   "move": "gym kickback",
   "how": [
    "Position yourself on the glute extension machine with one foot against the pad",
@@ -44384,7 +44660,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "machine",
   "needs": [
    "Row"
@@ -44905,6 +45184,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Place one hand against the palm of the opposite hand",
    "Bend that elbow while the other hand provides resistance",
@@ -46552,6 +46832,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "crunch cross",
   "how": [
    "Lie on your back with knees bent, feet flat and one hand behind the head",
@@ -46587,6 +46868,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Lie on your back on the floor and let both bent knees drop to one side",
    "Curl the shoulders straight up towards the ceiling",
@@ -46887,6 +47169,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "curl kettlebells one",
   "how": [
    "Stand holding a kettlebell in one hand with your arm by your side",
@@ -46982,6 +47265,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "oneSided": true,
   "move": "clean kettlebells one power",
   "how": [
    "Swing a kettlebell back between the legs with a flat back",
@@ -47094,6 +47378,7 @@
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -47129,6 +47414,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -47278,7 +47564,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "abs"
+  ],
   "load": "medicine-ball",
   "needs": [],
   "joints": "compound",
@@ -47331,6 +47619,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -47432,6 +47721,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -47487,6 +47777,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "pallof band",
   "how": [
    "Stand sideways to a cable or secured band and hold the handle at your chest",
@@ -47526,6 +47817,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "pallof turn",
   "how": [
    "Stand side-on to a pulley and press the handle out from the chest",
@@ -48304,7 +48596,10 @@
    "deltoids",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "upper-back",
+   "biceps"
+  ],
   "load": "landmine",
   "needs": [],
   "joints": "compound",
@@ -48315,6 +48610,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Stand side-on to the free end of a secured landmine bar and hinge forward with the back flat",
    "Grip the bar with one hand and pull it toward your side",
@@ -48395,6 +48691,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Start on hands and knees and bring one knee forward behind your wrist",
    "Extend the other leg behind you and lower your hips gently",
@@ -48529,7 +48826,9 @@
    "chest",
    "triceps"
   ],
-  "helps": [],
+  "helps": [
+   "deltoids"
+  ],
   "load": "barbell",
   "needs": [
    "bench",
@@ -49095,6 +49394,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "plank leg",
   "how": [
    "Start in a plank with your body straight",
@@ -49281,6 +49581,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Stand and pinch two smooth plates together between the thumb and fingers",
    "Hold them by the side with a straight arm and level shoulders",
@@ -49345,7 +49646,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "plate",
   "needs": [],
   "joints": "compound",
@@ -50253,6 +50556,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Lie face down with your legs straight",
    "Lift one leg from the hip without arching your lower back",
@@ -50295,6 +50599,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Lie face down with a partner's hands behind one ankle",
    "Curl the heel towards the glutes while the partner resists evenly",
@@ -50473,6 +50778,7 @@
    "deltoids"
   ],
   "helps": [
+   "triceps",
    "chest"
   ],
   "load": "body",
@@ -51579,6 +51885,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "birddog",
   "how": [
    "Start on hands and knees",
@@ -51629,6 +51936,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "legback bent",
   "how": [
    "Start on your hands and knees with your trunk steady",
@@ -51986,7 +52294,11 @@
    "upper-back",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "chest",
+   "triceps"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -51997,6 +52309,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "pushup dumbbells row",
   "how": [
    "Get into a push-up position gripping dumbbells",
@@ -52459,6 +52772,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "free clamreverse",
   "how": [
    "Lie on your side with your hips and knees bent and your knees together",
@@ -53167,6 +53481,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "chop low band",
   "how": [
    "Stand side-on to a low cable and grasp the handle with both hands",
@@ -54061,6 +54376,7 @@
    "trapezius"
   ],
   "helps": [
+   "biceps",
    "quadriceps"
   ],
   "load": "barbell",
@@ -54184,7 +54500,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "machine",
   "needs": [
    "Row"
@@ -54316,7 +54635,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -54488,6 +54810,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "legback band",
   "how": [
    "Anchor a band low and loop it around one ankle",
@@ -55268,7 +55591,10 @@
   "main": [
    "chest"
   ],
-  "helps": [],
+  "helps": [
+   "triceps",
+   "deltoids"
+  ],
   "load": "machine",
   "needs": [
    "Chest press"
@@ -55360,6 +55686,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "kickback dumbbells one",
   "how": [
    "Sit on a bench, lean forward with a flat back and hold one dumbbell",
@@ -56045,6 +56372,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit upright and rest one ankle across the opposite thigh",
    "Gently lean forward at your hips until you feel a stretch",
@@ -56493,6 +56821,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit with your leg supported and straighten your knee",
    "Use your hands to apply gentle pressure through a comfortable range",
@@ -57010,6 +57339,7 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "deltoids",
    "trapezius"
   ],
@@ -57192,6 +57522,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "wrist dumbbells down one",
   "how": [
    "Sit with one forearm on the thigh, a dumbbell in that hand and the palm down",
@@ -57227,6 +57558,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "wrist dumbbells one",
   "how": [
    "Rest one forearm on the thigh while seated, holding a dumbbell with the palm up",
@@ -57325,11 +57657,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "length": "long",
   "move": "extension seated goblet",
   "how": [
    "Sit upright on a bench and hold one dumbbell overhead with both hands under the upper plate",
@@ -57564,6 +57898,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "overhead dumbbells alt",
   "how": [
    "Stand with a dumbbell at each shoulder",
@@ -57651,6 +57986,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Adjust the seat and pads, then sit upright holding the handles",
    "Rotate your torso against the resistance through a comfortable range",
@@ -57773,6 +58109,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "row cable one",
   "how": [
    "Stand in a split stance facing a low pulley, single handle in one hand and palm down",
@@ -57850,6 +58187,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Lean forward with one hand supported and hold a light dumbbell in the other",
    "Let the weighted arm hang and gently move it in small circles",
@@ -57891,6 +58229,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "rotate cable",
   "how": [
    "Stand sideways to a cable and hold its handle in the hand farthest from the machine",
@@ -57936,6 +58275,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Lie on your side with a dumbbell in the top hand and elbow bent at your side",
    "Rotate your forearm upward while keeping your elbow against your side",
@@ -58014,6 +58354,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "rotate in cable",
   "how": [
    "Stand sideways to a cable and hold its handle in the hand nearest the machine",
@@ -58046,7 +58387,9 @@
   "main": [
    "deltoids"
   ],
-  "helps": [],
+  "helps": [
+   "triceps"
+  ],
   "load": "smith",
   "needs": [],
   "joints": "compound",
@@ -58366,6 +58709,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand on one leg and bend the other leg behind you",
    "Bend the supporting knee and hip to lower toward the floor",
@@ -58487,6 +58831,7 @@
   ],
   "support": "guided",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Position yourself in the side-bend machine with your torso against the pad",
    "Bend sideways against the resistance through a comfortable range",
@@ -58530,6 +58875,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "sidebend dumbbells",
   "how": [
    "Lie on your side with your knees bent",
@@ -58603,7 +58949,9 @@
   "main": [
    "abs"
   ],
-  "helps": [],
+  "helps": [
+   "obliques"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -58615,6 +58963,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Lie on your side with your legs extended",
    "Lift your legs and upper body toward each other",
@@ -58648,6 +58997,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "free backraise",
   "how": [
    "Stand beside a low cable with the handle in the farther hand behind your body",
@@ -58689,6 +59039,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "raise front cable",
   "how": [
    "Stand beside a low cable with the handle in the farther hand in front of your body",
@@ -58926,6 +59277,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand with one foot on a slider",
    "Slide that foot out to the side as you bend the supporting knee into a squat",
@@ -59241,6 +59593,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Lie on your side with the lower arm in front, elbow bent and a dumbbell in that hand",
    "Rotate the forearm upward toward your abdomen while keeping your elbow against your side",
@@ -59420,6 +59773,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Hold a backpack in one hand and hinge forward at your hips",
    "Pull your elbow back to bring the backpack toward your side",
@@ -59465,6 +59819,7 @@
   ],
   "support": "free",
   "back": 2,
+  "oneSided": true,
   "move": "row bent cable one",
   "how": [
    "Hinge forward with the back flat and support yourself with one hand",
@@ -59508,6 +59863,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "fly cable one",
   "how": [
    "Stand side on to a high pulley and hold the handle with the near arm",
@@ -59567,6 +59923,7 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "trapezius"
   ],
   "load": "cable",
@@ -59579,6 +59936,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Sit on the floor facing a cable and hold the handle in one hand",
    "Pull the handle toward your side while rotating your torso",
@@ -59627,6 +59985,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "oneSided": true,
   "how": [
    "Hang from the bar by one hand, palm facing you, shoulder pulled down",
    "Pull the elbow to the ribs until the chin clears the bar",
@@ -59868,6 +60227,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "fly flat dumbbells one",
   "how": [
    "Lie on a flat bench, feet planted, one dumbbell above the chest",
@@ -59908,6 +60268,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Lie on the floor holding the middle of a barbell in one hand",
    "Lower until the upper arm touches the floor, bar level",
@@ -60020,9 +60381,14 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -60031,6 +60397,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "row bent dumbbells one",
   "how": [
    "Brace one hand on a stable bench and hold a weight in the other",
@@ -60120,6 +60487,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand side-on to a high pulley and hold the handle beside the shoulder in the near hand",
    "Crunch sideways, bringing the elbow down towards the hip",
@@ -60210,6 +60578,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "clean kettlebells one power",
   "how": [
    "Grip a kettlebell with one hand and swing it back between the legs, back flat",
@@ -60234,7 +60603,12 @@
   "main": [
    "deltoids"
   ],
-  "helps": [],
+  "helps": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "triceps"
+  ],
   "load": "kettlebell",
   "needs": [],
   "joints": "compound",
@@ -60251,6 +60625,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "clean kettlebells one power jerk",
   "how": [
    "With the back flat, swing a kettlebell from between the legs and clean it to one shoulder",
@@ -60290,6 +60665,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "press floor kettlebells one",
   "how": [
    "Lie on the floor with a kettlebell resting against one forearm",
@@ -60335,6 +60711,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "jerk kettlebells one push",
   "how": [
    "Hold one kettlebell at the shoulder with a straight wrist",
@@ -60422,6 +60799,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "overhead kettlebells one",
   "sources": [
    "free-exercise-db/One-Arm_Kettlebell_Para_Press"
@@ -60453,6 +60831,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "move": "overhead kettlebells push one",
   "how": [
    "Rack a kettlebell at one shoulder, torso upright",
@@ -60501,6 +60880,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "oneSided": true,
   "move": "snatch kettlebells one power",
   "how": [
    "Hinge with the back flat and swing one kettlebell back between the legs",
@@ -60547,6 +60927,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "jerk kettlebells one split",
   "how": [
    "Hold a kettlebell at one shoulder, dip the knees and drive it up",
@@ -60591,6 +60972,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "oneSided": true,
   "move": "snatch kettlebells one split",
   "how": [
    "Swing one kettlebell back between the legs, back flat",
@@ -60632,6 +61014,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "free swing",
   "how": [
    "Hold a kettlebell in one hand and hinge with the back flat, sending it between the legs",
@@ -60781,6 +61164,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Fix one end of a barbell and hold the other at one shoulder, feet staggered",
    "Bend the knees slightly, then drive the bar forwards and up",
@@ -60820,6 +61204,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand shoulder-width apart and lift a non-bouncing medicine ball overhead in one hand",
    "Throw it hard to the floor, bending the hips and knees",
@@ -60866,6 +61251,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "oneSided": true,
   "move": "clean kettlebells one power",
   "how": [
    "Hinge with the back flat and grip the kettlebell, the free arm out for balance",
@@ -60901,6 +61287,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -60952,6 +61339,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -60959,6 +61347,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "oneSided": true,
   "move": "squat kettlebells overhead one",
   "how": [
    "Hold a kettlebell overhead in one hand, feet shoulder width apart",
@@ -60998,6 +61387,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Start in a high plank with one hand gripping a stable dumbbell",
    "Pull the dumbbell toward your side without rotating your hips",
@@ -61034,11 +61424,14 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "length": "long",
+  "oneSided": true,
   "move": "extension dumbbells one",
   "how": [
    "Hold a dumbbell overhead in one hand, palm facing forward",
@@ -61081,6 +61474,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "free onearm",
   "how": [
    "Set the feet wide, one hand under the chest and the other behind the back",
@@ -61176,6 +61570,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "oneSided": true,
   "how": [
    "Stand beside the barbell, bend down and grip its centre with one hand",
    "Stand up with a flat back and level shoulders",
@@ -61210,6 +61605,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "raise side dumbbells one",
   "how": [
    "Stand with a dumbbell in one hand at the side, elbow slightly bent",
@@ -61284,11 +61680,14 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "length": "long",
+  "oneSided": true,
   "move": "extension dumbbells one",
   "how": [
    "Hold a dumbbell overhead in one hand, palm facing backwards",
@@ -61327,11 +61726,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "length": "long",
   "oneSided": true,
   "move": "extension dumbbells one",
   "how": [
@@ -61571,6 +61972,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand on one leg holding a kettlebell",
    "Pass the kettlebell around your body while maintaining balance",
@@ -61712,6 +62114,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand on one leg with the knee slightly bent and arms ready to swing",
    "Jump up from that leg and kick its heel towards the glutes",
@@ -61748,6 +62151,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "legback cable",
   "how": [
    "Attach the low cable to one ankle and hold the frame",
@@ -61784,6 +62188,7 @@
   ],
   "support": "free",
   "back": 2,
+  "oneSided": true,
   "move": "singlehinge dumbbells one",
   "how": [
    "Stand on one leg holding a dumbbell",
@@ -61926,6 +62331,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Position yourself on the leg curl machine with one ankle against the pad",
    "Bend your knee to draw the pad toward your glutes",
@@ -62012,6 +62418,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "stepup high",
   "how": [
    "Stand on one leg with a high box behind",
@@ -62045,7 +62452,9 @@
    "abs"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "hip-extension",
   "bends": [
@@ -62151,6 +62560,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "jump one",
   "how": [
    "Stand on one leg facing a line of low cones",
@@ -62241,6 +62651,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand on one leg beside a line or low cone, knee slightly bent",
    "Hop sideways over it and land on the same foot",
@@ -62279,6 +62690,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "gym extension",
   "how": [
    "Sit in the leg extension machine with only one ankle behind the pad",
@@ -62314,7 +62726,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "kettlebell",
   "needs": [],
   "joints": "compound",
@@ -62326,6 +62740,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "lunge forward kettlebells",
   "how": [
    "Hold a kettlebell and step forward with one leg",
@@ -62432,6 +62847,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand facing a low box with one whole foot on top",
    "Push through that foot and swing the arms to jump straight up",
@@ -62523,6 +62939,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "oneSided": true,
   "sources": [
    "wger/1735"
   ],
@@ -62610,6 +63027,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Stand beside a low, steady box with the nearest foot on top",
    "Swing the arms and push through that foot to jump straight up",
@@ -63116,6 +63534,7 @@
   "joints": "compound",
   "movement": "locomotion",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -63152,6 +63571,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -63373,6 +63793,7 @@
   "support": "free",
   "back": 2,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Face a large tyre, one hand low on the handle, one near the head",
    "Lift the hammer over one shoulder and swing down, sliding the top hand",
@@ -63453,7 +63874,6 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
-  "oneSided": true,
   "move": "slide",
   "how": [
    "Lie on your back with heels on sliders and lift your hips",
@@ -63495,6 +63915,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "how": [
    "Stand with one foot on a slider",
    "Slide that foot sideways while bending the supporting knee",
@@ -64351,6 +64772,7 @@
   "support": "guided",
   "back": 1,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Set the Smith machine bar across the upper back, one leg out in front",
    "Sit down on the standing leg as far as control allows",
@@ -64467,6 +64889,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Grip the Smith machine bar near the middle with one hand",
    "Pull it up along the rails, elbow moving out to the side",
@@ -64490,7 +64913,10 @@
   "main": [
    "chest"
   ],
-  "helps": [],
+  "helps": [
+   "triceps",
+   "deltoids"
+  ],
   "load": "smith",
   "needs": [],
   "joints": "compound",
@@ -64535,7 +64961,9 @@
    "hamstring",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "gluteal"
+  ],
   "load": "smith",
   "needs": [],
   "joints": "compound",
@@ -64547,6 +64975,7 @@
   ],
   "support": "guided",
   "back": 1,
+  "oneSided": true,
   "move": "lunge split smith",
   "how": [
    "Stand beneath a Smith machine bar with one foot ahead of the other",
@@ -64812,7 +65241,9 @@
   "main": [
    "deltoids"
   ],
-  "helps": [],
+  "helps": [
+   "triceps"
+  ],
   "load": "smith",
   "needs": [
    "bench"
@@ -64875,6 +65306,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "lunge split smith",
   "how": [
    "Stand with the Smith machine bar across the upper back, one foot well behind",
@@ -65314,6 +65746,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -65936,6 +66369,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "jump split",
   "how": [
    "Stand in a split stance and lower into a lunge",
@@ -66076,6 +66510,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "lunge split dumbbells",
   "how": [
    "Hold a dumbbell at each side and take a long split stance, back heel lifted",
@@ -66238,7 +66673,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -66754,6 +67191,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "kickback dumbbells one",
   "how": [
    "Hinge forward with the back flat, one hand on a support and a dumbbell in the other",
@@ -66986,6 +67424,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "chop low cable",
   "how": [
    "Stand side-on to a low pulley, both hands on the handle",
@@ -67091,6 +67530,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "move": "chop high cable",
   "how": [
    "Stand side-on to a high pulley, both hands on the handle",
@@ -67394,11 +67834,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "length": "long",
   "move": "extension goblet",
   "how": [
    "Stand and hold one dumbbell overhead with both palms under the upper end",
@@ -67664,6 +68106,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "oneSided": true,
   "move": "gym standcurl",
   "how": [
    "Stand at the machine with one leg behind the ankle pad and hold the handles",
@@ -67708,6 +68151,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand upright holding a support for balance",
    "Turn one leg outward at the hip and lift it in front",
@@ -67752,6 +68196,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "raise side cable",
   "how": [
    "Stand side-on to a low pulley, the handle in the far hand",
@@ -67785,11 +68230,14 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "length": "long",
+  "oneSided": true,
   "move": "extension cable one",
   "how": [
    "Face away from a low pulley, the handle behind the head in one hand",
@@ -67858,6 +68306,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -68131,6 +68580,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand upright with your hands beside your head",
    "Bend sideways toward one hip",
@@ -68173,6 +68623,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "curl cable one",
   "how": [
    "Stand facing a low pulley and hold the handle in one hand, palm up",
@@ -68210,6 +68661,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "curl dumbbells one",
   "how": [
    "Stand behind an incline bench with one upper arm on the pad, dumbbell in hand",
@@ -68337,11 +68789,14 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "length": "long",
+  "oneSided": true,
   "how": [
    "Hold a towel behind the back, one hand overhead and the other low",
    "Straighten the upper arm while the lower hand resists lightly",
@@ -68728,6 +69183,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "oneSided": true,
   "move": "stepup knee",
   "how": [
    "Stand facing a box with one whole foot on top",
@@ -69181,7 +69637,9 @@
    "triceps"
   ],
   "load": "dumbbell",
-  "needs": [],
+  "needs": [
+   "bench"
+  ],
   "joints": "compound",
   "movement": "pullover",
   "bends": [
@@ -69538,7 +69996,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -69683,6 +70143,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "move": "free backabduct",
   "how": [
    "Lie on your back with your legs straight",
@@ -69801,6 +70262,7 @@
   "support": "supported",
   "back": 1,
   "level": "beginner",
+  "oneSided": true,
   "how": [
    "Lie with bent knees, a light medicine ball in one hand overhead",
    "Curl the trunk up and throw the ball forward",
@@ -69924,6 +70386,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "oneSided": true,
   "move": "lunge split",
   "how": [
    "Stand with one foot ahead of the other and hold a stable support",
@@ -69994,6 +70457,7 @@
   "joints": "isolation",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -70076,6 +70540,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Face away from the suspension strap and place the rear foot in the loop",
    "Bend the front knee and let the rear leg travel back",
@@ -71283,6 +71748,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -71836,7 +72302,6 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
-  "oneSided": true,
   "move": "trx press leg",
   "how": [
    "Face away from the anchor holding the handles and lean forward",
@@ -72036,11 +72501,13 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "length": "long",
   "move": "extension straps",
   "how": [
    "Face away from the suspension anchor holding the handles overhead",
@@ -72849,6 +73316,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "move": "jump side",
   "how": [
    "Stand on one leg beside a marked line",
@@ -73038,6 +73506,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -73246,6 +73715,7 @@
   "joints": "compound",
   "movement": "wrist",
   "bends": [
+   "shoulder",
    "wrist"
   ],
   "support": "free",
@@ -73935,6 +74405,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -74291,6 +74762,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "chop level cable",
   "how": [
    "Stand side-on to a cable and hold the handle with both hands",
@@ -74439,6 +74911,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -75074,7 +75547,10 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius"
+  ],
   "load": "cable",
   "needs": [
    "bench"
@@ -75087,6 +75563,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "row seated cable one",
   "how": [
    "Hold a cable handle in one hand",
@@ -75127,6 +75604,7 @@
    "upper-back"
   ],
   "helps": [
+   "biceps",
    "deltoids"
   ],
   "load": "cable",
@@ -75139,6 +75617,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "how": [
    "Stand beside a high cable and hold the handle with the farther hand",
    "Pull the handle diagonally down across your body",
@@ -75184,6 +75663,7 @@
   ],
   "support": "free",
   "back": 0,
+  "oneSided": true,
   "move": "lunge forward",
   "how": [
    "Stand upright and step forward with one leg",
@@ -75772,7 +76252,9 @@
    "abs",
    "triceps"
   ],
-  "helps": [],
+  "helps": [
+   "deltoids"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -75961,7 +76443,9 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -76531,6 +77015,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "oneSided": true,
   "how": [
    "Lie sideways over an exercise ball, feet braced, holding a light weight beside the head",
    "Curl the torso sideways up off the ball",
@@ -76774,6 +77259,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -77072,6 +77558,7 @@
   ],
   "support": "free",
   "back": 1,
+  "oneSided": true,
   "move": "stepup dumbbells",
   "how": [
    "Hold a dumbbell in each hand, facing a stable box",
@@ -77523,7 +78010,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -77606,6 +78095,7 @@
   ],
   "movement": "trunk-rotation",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",

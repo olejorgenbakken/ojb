@@ -198,6 +198,8 @@ struct Food: View {
 /// that is left.
 struct EatNext: View {
   var count = 2
+  /// Leaves out what is not usual now.
+  var isUsual = false
   private let kitchen = Kitchen.shared
   @State private var selected: Serving?
   /// The last is taken back first, so a second tap by mistake can be too.
@@ -205,7 +207,7 @@ struct EatNext: View {
   var body: some View {
     let usual = kitchen.diary.usual(at: .now, count)
     let next =
-      usual.isEmpty ? kitchen.protein.prefix(count).map { Serving(bites: [$0]) } : usual
+      usual.isEmpty && !isUsual ? kitchen.protein.prefix(count).map { Serving(bites: [$0]) } : usual
     let eaten = Set(kitchen.diary.eaten(on: .now).map(\.id))
     let last = logged.last { $0.bites.contains { eaten.contains($0.id) } }
     if !next.isEmpty || last != nil {
@@ -239,7 +241,7 @@ struct EatNext: View {
           .listRowSeparator(.hidden)
         }
       } header: {
-        Head("fork.knife", "Eat next")
+        Head("fork.knife", isUsual ? "Eaten at this time" : "Eat next")
       }
       .sheet(item: $selected) { plate in
         DishSheet(dish: Dish(name: kitchen.name(plate), bites: plate.bites), saveNew: false) { _ in

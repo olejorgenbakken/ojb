@@ -87,7 +87,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > weight. All can be refused, and the app still works.
 >
 > Location and WeatherKit: choose Today, More, Settings, then turn on Dress for the weather. The body
-> in Recovery is dressed for the weather, and Apple Weather with its data sources is shown last on
+> in Training, Recovery is dressed for the weather, and Apple Weather with its data sources is shown last on
 > that page. It is off to begin with. Location is also asked for by Choose when near on a place, by a yes to
 > the same question after the first session at a place, by Sit at a desk at the
 > office, and by the Stabel widget, and is not sent to any server from there.
@@ -162,7 +162,7 @@ own colours.
 | 2      | Food gives energy and building blocks          | `-tab food`, with a food plan and a meal                        |
 | 3      | Recovery makes room for adaptation             | `-tab recovery`, with muscles that are rested and some that not |
 | 4      | See how it is done, from the sides that matter | `-tab training -exercise barbell-bench-press`                   |
-| 5      | The plan fits the equipment that is there      | `-tab training -at gym -place YES`                              |
+| 5      | The plan fits the equipment that is there      | `-tab today -at gym -place YES`                                 |
 | 6      | Leave out what is not wanted                   | `-tab today -shown YES`                                         |
 
 | Watch | Page, without words above it            |

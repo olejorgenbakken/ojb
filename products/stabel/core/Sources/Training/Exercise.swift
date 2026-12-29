@@ -98,6 +98,8 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// The joints that work, for when one of them hurts.
   var bends: [String]?
   var isHardOnBack: Bool?
+  /// Each side is trained by itself, so a set is done twice.
+  var isOneSided: Bool?
   /// The weights there are where it is done, when they are known.
   var weights: Weights?
   /// The heaviest there is, when that was said in a session and nothing else is known.
@@ -110,6 +112,7 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     self.way = way
     bends = exercise.bends
     isHardOnBack = exercise.back == 2
+    isOneSided = exercise.oneSided
     id = exercise.id
     name = exercise.name
     main = exercise.main
@@ -139,8 +142,10 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     case nil: isHeavy ? 180 : isCompound ? 120 : 75
     }
   }
-  /// Seconds one set takes.
-  var work: TimeInterval { way == .stretch ? 60 : way == .fast ? 15 : 40 }
+  /// Seconds one set takes, with both sides in it. A stretch has a set for each side.
+  var work: TimeInterval {
+    way == .stretch ? 60 : (way == .fast ? 15 : 40) * (isOneSided == true ? 2 : 1)
+  }
   /// The smallest change there is weights for.
   var step: Double { weights?.step ?? (load == "machine" ? 5 : load == "dumbbell" ? 2 : 2.5) }
   var lightest: Double {
@@ -165,9 +170,13 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// and a machine has its own.
   var stock: String { separatesMachines || body > 0 ? machine?.id.uuidString ?? id : load }
 
-  /// What one set is worth to a group of muscles.
+  /// What one set is worth to a group of muscles. Abs that only hold the body still get nothing,
+  /// which is our own judgement: half is right on average, and was not measured for each muscle.
   func share(of group: Set<String>) -> Double {
-    !isHard ? 0 : !group.isDisjoint(with: main) ? 1 : !group.isDisjoint(with: helps) ? 0.5 : 0
+    !isHard
+      ? 0
+      : !group.isDisjoint(with: main)
+        ? 1 : !group.subtracting(["abs"]).isDisjoint(with: helps) ? 0.5 : 0
   }
   /// Where to begin when nothing is known: light enough to be safe, and the sets climb from there.
   var opening: Double {

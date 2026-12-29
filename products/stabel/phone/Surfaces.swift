@@ -114,7 +114,7 @@ import os
 
   private static func text(_ set: NextSet?, in workout: Workout) -> String {
     let target = workout.target
-    return workout.current.lift.text(kg: set?.kg ?? target.kg, reps: set?.reps ?? target.reps)
+    return workout.current.lift.asked(kg: set?.kg ?? target.kg, reps: set?.reps ?? target.reps)
   }
 
   private func save(_ input: Input) {

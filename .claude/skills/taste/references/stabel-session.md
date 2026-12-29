@@ -57,3 +57,18 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   lifting velocity nor a validated relationship with RiR.
 - **Repeated Action presses within one second of a completed action are ignored.** Approved:
   "Ignorer nye trykk i ett sekund etter en utført handling".
+- **What a plan has, decided on 2026-12-29:** abs count only where they are the main muscle. A plan has a direct
+  exercise for abs, and at least two direct sets for the shoulders. Arms may lose a set for it.
+- **Size plans use the long version of three exercises:** standing calf raise, seated leg curl and overhead triceps
+  extension. Only these three. A plan somebody has does not change by itself. Decided on 2026-12-29.
+  Derived: that holds for someone who never chose a goal too, so they keep the week they began with.
+- **A chosen muscle changes the plan.** Two short rounds may pay for a long one, and one smaller exercise may be
+  exchanged for one with the muscle as the main one. When nothing can change, the app says so. Decided on 2026-12-29.
+  Provisional: the words "No more sets for", and that the plan then stays as it was. Refused: one main lift for the
+  chosen muscle in strength, and a version on one leg when the weights at home are too light.
+- **Strength shows main lifts only, and power also shows the lifts the plan does fast**, when exercises are filtered.
+  Decided on 2026-12-29.
+- **A set on one side at a time says "each arm", "each leg" or "each side"**, and is timed as both. Provisional:
+  the words, and that history does not have them.
+- **The length of a session holds when the weights have grown.** Provisional: "40 min now, and up to 58 min as the
+  weights grow." where the length is chosen.
