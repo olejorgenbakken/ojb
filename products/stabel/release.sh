@@ -179,5 +179,6 @@ xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" \
   -authenticationKeyIssuerID "$ASC_ISSUER_ID" >"$out/upload.txt" 2>&1 ||
   failed "Nothing is uploaded. products/stabel/store/testflight.md has what has to exist first." "$out/upload.txt"
 build=$(value "$app" CFBundleVersion)
+[ -n "$build" ] || stop "It is uploaded, but its number was not found, so the release notes are not sent."
 echo "Build $build is uploaded. Apple needs some minutes before it is in TestFlight."
 echo "build=$build" >>"$GITHUB_OUTPUT"

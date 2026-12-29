@@ -26,8 +26,8 @@ on:
 permissions:
   contents: read
 
-# A preview uploads nothing to Apple, so it does not wait for a release or push one out of the queue.
-concurrency: ${{ inputs.to == 'preview' && format('{0}-preview-{1}', inputs.app, github.ref) || inputs.app }}
+# A preview and notes upload no build, so they do not wait for a release or push one out of the queue.
+concurrency: ${{ (inputs.to == 'preview' || inputs.to == 'notes') && format('{0}-{1}-{2}', inputs.app, inputs.to, github.ref) || inputs.app }}
 
 jobs:
   # On Linux, so that a missing step stops before the build.

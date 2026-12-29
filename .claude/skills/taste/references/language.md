@@ -82,7 +82,7 @@ groups**, chosen by the repo owner on 2026-12-29 over a short list and running t
 - **A line says what is possible now**, or what went wrong and no longer does, in the names the app has on
   the screen. One change, one line, no full stop: `Filters for genre, country and decade`.
 - **Never `Bug fixes and improvements`.** A fault nobody met is left out, and one somebody met is named:
-  `Filters showed only this year's titles`.
+  `The timer stopped when the phone was locked`.
 - **What needs an act comes with it, and first**: `Titles are now marked as seen without dates. Use Export
 before updating to keep them`.
 - **It is held against the code**, like the rest of the App Store, and what it says about health or training
