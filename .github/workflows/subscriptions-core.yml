@@ -65,7 +65,7 @@ jobs:
     steps:
       - name: Xcode Cloud has tested and built this commit
         if: env.BUILT == 'true'
-        run: echo "See its check, OJBTokens | Reserve, on the branch mac/${{ github.event.pull_request.number }}, which has the same files."
+        run: echo "See its check, OJBTokens | Reserve, on the branch mac/${{ github.event.pull_request.number }}, which is the same in all that the build reads."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.BUILT != 'true'
         with:
