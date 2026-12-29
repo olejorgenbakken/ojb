@@ -236,10 +236,6 @@ struct SignView: View {
     (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: daytime), size, daytime.title)
   }
 
-  init(wind: Double, size: Double) {
-    (look, shapes, self.size, name) = (.guide, Pictures.shapes(ofWind: wind), size, "Wind to the \(wind < 0 ? "left" : "right")")
-  }
-
   init(burden: Burden, size: Double) {
     (look, shapes, self.size, name) = (.loss, Pictures.shapes(of: burden), size, burden.title)
   }

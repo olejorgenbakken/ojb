@@ -23,15 +23,12 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
   drive(&run)
   #expect(run.stage == .workshop)
   #expect(run.options.contains(.buy(run.offers[0])) && !run.options.contains(.track(1)))
-  // The tracks can be read before anything is bought.
-  run.choose(.tracks)
-  #expect(run.options.contains(.track(1)))
-  run.choose(.workshop)
-  #expect(run.options.contains(.buy(run.offers[0])))
   #expect(run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
   #expect(run.nuts >= 5)
   let plan = run.plans[1]
   run.choose(.tracks)
+  // And not back.
+  #expect(run.options == run.plans.indices.map { .track($0) })
   run.choose(.track(1))
   #expect(run.stage == .ready)
   #expect(run.plan == plan)

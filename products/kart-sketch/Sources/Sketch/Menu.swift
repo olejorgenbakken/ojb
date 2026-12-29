@@ -365,7 +365,7 @@ private struct WorkshopView: View {
 
 // MARK: The tracks
 
-/// One card for each track. Nothing says what fits the car.
+/// A list of two or three tracks. Nothing says what fits the car, and there is no way back to the workshop.
 private struct TracksView: View {
   let menu: Menu
 
@@ -383,57 +383,45 @@ private struct TracksView: View {
   }
 
   private var content: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack {
-        Text("Track \(run.number + 1)").font(.title2.weight(.semibold))
-        Spacer()
-        SmallButton(menu: menu, option: .workshop) { Text("Workshop") }
-      }
-      ForEach(run.plans.indices, id: \.self) { card($0) }
-      car
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Track \(run.number + 1)").font(.title2.weight(.semibold))
+      ForEach(run.plans.indices, id: \.self) { track($0) }
     }
     .padding(16)
   }
 
   /// The track itself is behind what is said about it. A touch drives it.
-  private func card(_ index: Int) -> some View {
+  private func track(_ index: Int) -> some View {
     let plan = run.plans[index]
-    let weather = run.weather(of: plan)
     return Button {
       menu.choose(.track(index))
     } label: {
-      VStack(alignment: .leading, spacing: 4) {
-        conditions(index)
-        Spacer(minLength: 44)
-        VStack(alignment: .leading, spacing: 4) {
-          HStack(alignment: .firstTextBaseline) {
-            Text(run.title(of: plan))
-            Spacer(minLength: 8)
-            NutsView(nuts: run.pay(for: plan), isGain: true)
-          }
-          .font(.title3.weight(.semibold))
-          Text(run.effect(of: plan)).font(.callout)
-          if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
-          if let burden = plan.burden {
-            Text("\(burden.title). \(burden.effect). Legendary offers come more often after it").font(.callout.weight(.semibold))
-          }
+      HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+          name(index)
+          Spacer(minLength: 24)
+          wind(index)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Dark enough for the text on any track, and nowhere else.
-        .background {
-          Color.black.opacity(0.75)
-            .padding(-12)
-            .overlay(alignment: .top) {
-              LinearGradient(colors: [.black.opacity(0), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 32)
-                .padding(.horizontal, -12)
-                .offset(y: -44)
+        VStack(spacing: 6) {
+          let trait = plan.trait
+          FactCard(name: trait?.title ?? RoadType.road.title, effect: trait.effect) {
+            SignView(road: trait?.roadType ?? .road, size: factSign)
+          }
+          FactCard(name: plan.biome.title, effect: plan.biome.effect) {
+            SignView(biome: plan.biome, size: factSign)
+          }
+          if let daytime = game(index)?.track.daytime {
+            FactCard(name: daytime.title, effect: daytime.effect) { SignView(daytime: daytime, size: factSign) }
+          }
+          if let burden = plan.burden {
+            FactCard(name: burden.title, effect: "\(burden.effect). Better offers after") {
+              SignView(burden: burden, size: factSign)
             }
+          }
         }
+        .frame(width: 208)
       }
-      .foregroundStyle(.white)
       .padding(12)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background { picture(index) }
@@ -447,22 +435,48 @@ private struct TracksView: View {
     .accessibilityAddTraits(menu.selected == .track(index) ? .isSelected : [])
   }
 
-  /// A sign for all that is known about the track. What needs luck is found on the way.
-  private func conditions(_ index: Int) -> some View {
+  private func game(_ index: Int) -> Game? { menu.games.indices.contains(index) ? menu.games[index] : nil }
+
+  /// The biome and the nuts for finishing it. With `insight`, what on the car it is good for.
+  private func name(_ index: Int) -> some View {
     let plan = run.plans[index]
-    let size = 34.0
-    return HStack(spacing: 6) {
-      SignView(road: plan.trait?.roadType ?? .road, size: size)
-      SignView(biome: plan.biome, size: size)
-      ForEach(run.weather(of: plan).parts, id: \.rawValue) { SignView(weather: $0, in: plan.biome, size: size) }
-      if menu.games.indices.contains(index) {
-        SignView(wind: menu.games[index].strongestWind, size: size)
-        SignView(daytime: menu.games[index].track.daytime, size: size)
+    let linked = run.owned.filter { run.isLinked(.track(index), to: $0) }
+    return VStack(alignment: .leading, spacing: 4) {
+      Text(plan.biome.title)
+      NutsView(nuts: run.pay(for: plan), isGain: true)
+      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
+      if !linked.isEmpty {
+        HStack(spacing: 4) {
+          LinkView()
+          ForEach(linked, id: \.self) { SignView(change: $0, size: 22) }
+        }
       }
-      if let burden = plan.burden { SignView(burden: burden, size: size) }
     }
-    // The corner of a triangle is above the others.
-    .padding(.top, 6)
+    .font(.title3.weight(.semibold))
+    .modifier(OnPicture())
+  }
+
+  private func wind(_ index: Int) -> some View {
+    let plan = run.plans[index]
+    let weather = run.weather(of: plan)
+    return VStack(alignment: .leading, spacing: 6) {
+      if let wind = game(index)?.strongestWind {
+        HStack(spacing: 8) {
+          SockView(wind: wind).frame(width: 52, height: 52)
+          Text("\(Int(abs(wind).rounded())) m/s").fontWeight(.semibold)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second")
+      }
+      ForEach(weather.parts, id: \.rawValue) { part in
+        HStack(spacing: 8) {
+          SignView(weather: part, in: plan.biome, size: 24).accessibilityHidden(true)
+          Text(part.title(in: plan.biome)).fontWeight(.semibold)
+        }
+      }
+    }
+    .font(.callout)
+    .modifier(OnPicture())
   }
 
   @ViewBuilder private func picture(_ index: Int) -> some View {
@@ -472,15 +486,60 @@ private struct TracksView: View {
       Color(white: 0.3)
     }
   }
+}
 
-  private var car: some View {
-    HStack(spacing: 10) {
-      PartsView(parts: run.parts)
-      ForEach(run.owned, id: \.self) { change in
-        VStack(spacing: 2) {
-          SignView(change: change, size: 28)
-          LinkView().opacity(menu.selected.map { run.isLinked($0, to: change) } ?? false ? 1 : 0)
-        }
+/// Dark on white, as the cards in the workshop, so that it is read on any picture.
+private struct OnPicture: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .foregroundStyle(Color(white: 0.08))
+      .padding(8)
+      .background(Color.white)
+  }
+}
+
+private let factSign = 28.0
+
+/// One thing about a track: its sign, its name and what it does.
+private struct FactCard<Sign: View>: View {
+  let name: String
+  let effect: String
+  @ViewBuilder let sign: Sign
+
+  var body: some View {
+    HStack(spacing: 8) {
+      sign.frame(width: 40).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(name).font(.callout.weight(.semibold))
+        Text(effect).font(.caption).fixedSize(horizontal: false, vertical: true)
+      }
+      .multilineTextAlignment(.leading)
+      Spacer(minLength: 0)
+    }
+    .modifier(OnPicture())
+  }
+}
+
+/// The windsock at the top of the screen, standing still.
+private struct SockView: View {
+  let wind: Double
+
+  var body: some View {
+    Canvas { context, area in
+      let sock = Windsock.flat(wind: wind)
+      func path(_ points: [SIMD2<Float>]) -> SwiftUI.Path {
+        var path = SwiftUI.Path()
+        path.addLines(points.map { CGPoint(x: area.width * (0.5 + Double($0.x) * 0.86), y: area.height * (0.5 - Double($0.y) * 0.86)) })
+        path.closeSubpath()
+        return path
+      }
+      let disc = SwiftUI.Path(ellipseIn: CGRect(origin: .zero, size: area))
+      context.fill(disc, with: .color(Color(white: 0.85)))
+      var inside = context
+      inside.clip(to: disc)
+      inside.fill(path(sock.pole), with: .color(Color(white: 0.08)))
+      for (index, ring) in sock.rings.enumerated() {
+        context.fill(path(ring), with: .color(index.isMultiple(of: 2) ? Color(red: 0.84, green: 0.2, blue: 0.13) : .white))
       }
     }
   }
@@ -827,6 +886,17 @@ extension Trait? {
     case .short: "Over sooner, with fewer choices"
     case .loaded: "Every way gives something"
     case .lucky: "Nothing common on the signs"
+    }
+  }
+}
+
+extension Daytime {
+  var effect: String {
+    switch self {
+    case .night: "It is dark"
+    case .morning: "The sun is low"
+    case .midday: "The sun is high"
+    case .evening: "The sun goes down"
     }
   }
 }

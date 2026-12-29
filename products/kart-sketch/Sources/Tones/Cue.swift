@@ -260,7 +260,7 @@ public struct Cue: Equatable, Sendable {
   public mutating func choose(_ option: Run.Option, in run: Run) {
     guard run.canChoose(option) else { return act(.refuse) }
     switch option {
-    case .go, .tracks, .workshop, .track, .newRun, .endless: act(.choose)
+    case .go, .tracks, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .remove: act(.remove)
     case .repair: act(.repair)

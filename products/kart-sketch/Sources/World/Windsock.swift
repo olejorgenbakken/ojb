@@ -42,6 +42,26 @@ public enum Windsock {
     }
   }
 
+  /// Flat, for a menu: the pole and then each ring, in a window that is 1 wide. Up is up.
+  public static func flat(wind: Double) -> (pole: [SIMD2<Float>], rings: [[SIMD2<Float>]]) {
+    let all = directions(wind, clock: nil)
+    var place = all.reduce(SIMD3<Float>.zero, +) * length * -0.5
+    let pole = place
+    var rings: [[SIMD2<Float>]] = []
+    for (index, direction) in all.enumerated() {
+      let next = place + direction * length
+      func wide(_ index: Float) -> SIMD2<Float> {
+        SIMD2(-direction.y, direction.x) * (width.first + (width.last - width.first) * index / Float(Self.rings)) / 2
+      }
+      let (from, to) = (SIMD2(place.x, place.y), SIMD2(next.x, next.y))
+      let (first, last) = (wide(Float(index)), wide(Float(index + 1)))
+      rings.append([from + first, to + last, to - last, from - first])
+      place = next
+    }
+    let top = SIMD2(pole.x, pole.y + width.first / 2)
+    return ([top + [-0.012, 0], top + [0.012, 0], [top.x + 0.012, -0.6], [top.x - 0.012, -0.6]], rings)
+  }
+
   /// The sock and its pole. The middle of the sock is the middle of the window, however the wind blows, and
   /// the pole goes down behind the edge, so that its end is never seen.
   static func drawn(in window: Transform, wind: Double, clock: Double, glow: Float) -> (rings: [Instance], pole: Instance) {

@@ -38,18 +38,6 @@ public enum Pictures {
   public static func shapes(of daytime: Daytime) -> [[SIMD2<Float>]] { drawing(of: daytime).shapes }
   public static func shapes(of biome: Biome) -> [[SIMD2<Float>]] { drawing(of: biome).shapes }
   public static func shapes(of burden: Burden) -> [[SIMD2<Float>]] { drawing(of: burden).shapes }
-  /// One to three gusts, the way it blows. Above 0 is to the right.
-  public static func shapes(ofWind wind: Double) -> [[SIMD2<Float>]] {
-    let gusts = abs(wind) < 1.7 ? 1 : abs(wind) < 3.2 ? 2 : 3
-    return centred { pen in
-      for index in 0..<gusts {
-        let up = Float(index) * -0.26
-        let end = Float(index == 1 ? 0.34 : 0.2)
-        // Straight, and curled up at its end.
-        pen.line([[-0.34, up], [end, up]] + Pen.arc([end, up + 0.085], [0.085, 0.085], -90, 130))
-      }
-    }.shapes.map { shape in wind < 0 ? shape.map { [-$0.x, $0.y] }.reversed() : shape }
-  }
   static func mesh(of change: Change) -> Mesh { drawing(of: change).mesh }
   static func mesh(of road: RoadType) -> Mesh { drawing(of: road).mesh }
   static func mesh(of weather: Weather, in biome: Biome) -> Mesh { drawing(of: weather, in: biome).mesh }

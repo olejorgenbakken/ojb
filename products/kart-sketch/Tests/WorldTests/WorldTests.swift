@@ -485,7 +485,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
 @Test func theConditionsOfATrackHavePictures() {
   let all =
     Biome.allCases.map(Pictures.shapes(of:)) + Daytime.allCases.map(Pictures.shapes(of:))
-    + Burden.allCases.map(Pictures.shapes(of:)) + [-7.0, -3, -1, 1, 3, 7].map(Pictures.shapes(ofWind:))
+    + Burden.allCases.map(Pictures.shapes(of:))
   for (index, shapes) in all.enumerated() {
     let points = shapes.joined()
     let (across, up) = (points.map(\.x), points.map(\.y))
@@ -493,4 +493,14 @@ private func tracks(_ seed: UInt64) -> [Track] {
     #expect(abs(max(across.max()! - across.min()!, up.max()! - up.min()!) - 0.72) < 0.01, "\(index)")
     #expect(!all.dropFirst(index + 1).contains(shapes), "\(index)")
   }
+}
+
+/// The sock hangs without wind, is lifted by it, points the way it blows, and stays in the middle.
+@Test func theFlatWindsockPointsTheWayTheWindBlows() {
+  func end(_ wind: Double) -> SIMD2<Float> {
+    let rings = Windsock.flat(wind: wind).rings
+    return (rings.last![1] + rings.last![2]) / 2 - (rings[0][0] + rings[0][3]) / 2
+  }
+  #expect(abs(end(0).x) < 0.1 && end(0).y < -0.9)
+  #expect(end(3).x > 0.3 && end(7).x > end(3).x && end(-7).x < -0.9)
 }

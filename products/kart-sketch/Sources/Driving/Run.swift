@@ -23,7 +23,7 @@ public struct Run: Codable, Equatable, Sendable {
     case driving
     /// What can be bought, repaired and sold.
     case workshop
-    /// The tracks to choose from, some of them with a burden. It goes back and forth with the workshop.
+    /// The tracks to choose from, some of them with a burden. There is no way back to the workshop.
     case tracks
     case over
     case won
@@ -32,9 +32,8 @@ public struct Run: Codable, Equatable, Sendable {
   /// Everything the player can do when not driving.
   public enum Option: Hashable, Sendable {
     case go
-    /// To the tracks, and back to the workshop.
+    /// To the tracks, which ends the visit.
     case tracks
-    case workshop
     case track(Int)
     case buy(Change)
     case repair
@@ -151,7 +150,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .buy(let other), .remove(let other): other.isLinked(to: change)
     case .track(let index):
       level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
-    case .go, .tracks, .workshop, .repair, .newOffers, .newRun, .endless: false
+    case .go, .tracks, .repair, .newOffers, .newRun, .endless: false
     }
   }
 
@@ -186,7 +185,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .workshop:
       offers.map { .buy($0) } + [.newOffers] + (parts < Feel.parts ? [.repair] : []) + owned.map { .remove($0) }
         + [.tracks]
-    case .tracks: plans.indices.map { .track($0) } + [.workshop]
+    case .tracks: plans.indices.map { .track($0) }
     case .over: [.newRun]
     case .won: [.endless, .newRun]
     }
@@ -211,7 +210,7 @@ public struct Run: Codable, Equatable, Sendable {
     // Dearer for each track after the last one, so that nobody goes on forever.
     case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .tracks, .workshop, .track, .remove, .newRun, .endless: 0
+    case .go, .tracks, .track, .remove, .newRun, .endless: 0
     }
   }
 
@@ -219,7 +218,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .tracks, .workshop, .track, .repair, .newOffers, .remove, .newRun, .endless: true
+    case .go, .tracks, .track, .repair, .newOffers, .remove, .newRun, .endless: true
     }
   }
 
@@ -230,7 +229,6 @@ public struct Run: Codable, Equatable, Sendable {
     switch option {
     case .go: stage = .driving
     case .tracks: stage = .tracks
-    case .workshop: stage = .workshop
     case .track(let index):
       plan = plans[index]
       plans = []
