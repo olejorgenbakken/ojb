@@ -110,7 +110,7 @@ The simulator does not show whether the watch app and the watch face share the a
 
 1. Add the Stabel, Training and Recovery complications, and open the app on the watch once.
 2. Log a set, and look at the watch face. Training shows the next set with its weight, and Recovery counts
-   the muscles that are recovering. "Read failed" while the watch is unlocked means that the app group is
+   the muscles that are recovering. "Open Stabel to see recovery" after the app was opened means that the app group is
    wrong for `ojb.stabel.watchkitapp` or `ojb.stabel.watchkitapp.face`. Go back to
    step 4, and upload a new build.
 3. Turn off Sleep and pulse under Shown. Recovery shows only the logo, and Training stays.

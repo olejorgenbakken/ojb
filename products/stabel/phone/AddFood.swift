@@ -428,6 +428,7 @@ struct AddFood: View {
       let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200 || status == 404 else {
         problem = "Open Food Facts answered \(status). Try again, or make a new food."
+        search = code
         return
       }
       let found = status == 200 ? try Products.read(data, code: code, kitchen.kinds) : nil
@@ -437,6 +438,8 @@ struct AddFood: View {
       if found == nil { problem = "\(code) is not in Open Food Facts." }
     } catch {
       problem = "Open Food Facts could not be reached. \(error.localizedDescription)"
+      // The code stays, with Look up beside it, so it is not scanned again.
+      search = code
     }
   }
 }

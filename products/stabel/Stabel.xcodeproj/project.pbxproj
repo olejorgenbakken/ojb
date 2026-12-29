@@ -728,7 +728,7 @@
 				CODE_SIGN_ENTITLEMENTS = phone/Stabel.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads food barcodes, package names and nutrition labels. No picture is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, counts cardio from any app, and shows what was eaten.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation and VO₂ max, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, shows the next session near it in the widget, and dresses the body for the season, office and weather. Apple Weather gets the location to about 10 km when enabled.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
@@ -747,7 +747,7 @@
 				CODE_SIGN_ENTITLEMENTS = phone/Stabel.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads food barcodes, package names and nutrition labels. No picture is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, counts cardio from any app, and shows what was eaten.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation and VO₂ max, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, shows the next session near it in the widget, and dresses the body for the season, office and weather. Apple Weather gets the location to about 10 km when enabled.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
@@ -768,7 +768,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. The movement stays on the watch.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ojb.stabel;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp;
@@ -787,7 +787,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. The movement stays on the watch.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ojb.stabel;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp;

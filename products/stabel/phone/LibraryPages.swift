@@ -335,7 +335,7 @@ struct Credits: View {
       Section {
         ForEach(Study.all) { StudyRow(study: $0) }
       } header: {
-        Text("Goals and swaps").foregroundStyle(.secondary)
+        Text("Goals, sets and swaps").foregroundStyle(.secondary)
       }
       Section {
         ForEach(Study.food) { StudyRow(study: $0) }

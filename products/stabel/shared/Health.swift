@@ -12,6 +12,8 @@ enum Health {
     var bed = Vital()
     /// Whole days only.
     var steps = Vital()
+    var isStepsAsked = false
+    var isWeightAsked = false
     var pulse = Vital()
     /// In ms. One way of measuring it, never two.
     var variation = Vital()
@@ -165,7 +167,9 @@ enum Health {
 
   static func body() async throws -> Body {
     var body = Body()
-    if try await isAsked(.stepCount) {
+    if Shown.weight.isOn { body.isWeightAsked = try await isAsked(.bodyMass) }
+    body.isStepsAsked = try await isAsked(.stepCount)
+    if body.isStepsAsked {
       body.steps = try await days(.stepCount, .cumulativeSum, .count()) { $0.sumQuantity() }
     }
     body.isCardioAsked = try await isAsked(.cardio)

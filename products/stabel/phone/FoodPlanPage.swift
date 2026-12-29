@@ -381,7 +381,8 @@ struct FoodStudies: View {
         Link(destination: URL(string: "https://world.openfoodfacts.org")!) {
           source(
             "Open Food Facts",
-            "Contains data from Open Food Facts, available under the Open Database License.")
+            "Contains data from Open Food Facts, available under the Open Database License. The pictures are under CC BY-SA 3.0."
+          )
         }
         Link(destination: URL(string: "https://opendatacommons.org/licenses/odbl/1-0/")!) {
           source("Open Database License", "For Open Food Facts.")
@@ -417,10 +418,12 @@ extension Study {
       "With overweight, more protein keeps a little more fat-free mass while losing weight."),
     Study(
       "Refalo and others, 2026", "10.1519/SSC.0000000000000888",
-      "Young adults who lift kept their fat-free mass at about 1.9 g of protein for each kg while losing weight. It is an early finding."),
+      "Young adults who lift kept their fat-free mass at about 1.9 g of protein for each kg while losing weight. It is an early finding."
+    ),
     Study(
       "Murphy and Koehler, 2022", "10.1111/sms.14075",
-      "At about 500 kcal too little a day, training no longer added lean mass. The advice is not to go over."),
+      "At about 500 kcal too little a day, training no longer added lean mass. The advice is not to go over."
+    ),
     Study(
       "Helms and others, 2023", "10.1186/s40798-023-00651-y",
       "Gaining faster gives more fat and little more muscle."),

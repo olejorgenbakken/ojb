@@ -18,7 +18,9 @@ private struct TrainingShortcut: Widget {
     }
     .configurationDisplayName("Stabel")
     .description("Opens Stabel.")
-    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
+    .supportedFamilies([
+      .accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular,
+    ])
   }
 }
 private struct Shortcut: View {
@@ -64,7 +66,9 @@ private struct WorkoutWidget: Widget {
     }
     .configurationDisplayName("Training")
     .description("The next session or current set.")
-    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
+    .supportedFamilies([
+      .accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular,
+    ])
   }
 }
 
@@ -74,8 +78,7 @@ private struct WorkoutFace: View {
 
   private var training: WidgetData.Training? { entry.data?.training }
   private var text: String {
-    guard let data = entry.data else { return "Training read failed" }
-    guard let training = data.training else { return "Open Stabel to plan training" }
+    guard let training else { return "Open Stabel to plan training" }
     return [training.set, training.exercise ?? training.name].compactMap { $0 }
       .joined(separator: " ")
   }
@@ -94,7 +97,7 @@ private struct WorkoutFace: View {
           if let set = training.set { Text(set) }
         } else {
           Text("Training")
-          Text(entry.data == nil ? "Read failed" : "Open Stabel to plan training")
+          Text(text)
         }
       }
     default:
@@ -102,8 +105,9 @@ private struct WorkoutFace: View {
         AccessoryWidgetBackground()
         VStack {
           Image(systemName: "dumbbell")
-          Text(training?.set ?? training?.name ?? (entry.data == nil ? "Read failed" : "Training"))
-            .lineLimit(1).minimumScaleFactor(0.5)
+          if let training {
+            Text(training.set ?? training.name).lineLimit(1).minimumScaleFactor(0.5)
+          }
         }
       }
       .accessibilityElement(children: .ignore)
@@ -128,7 +132,8 @@ nonisolated private struct WorkoutTimeline: TimelineProvider {
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
     let current = entry()
     let calendar = Calendar.current
-    let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: current.date))
+    let tomorrow = calendar.date(
+      byAdding: .day, value: 1, to: calendar.startOfDay(for: current.date))
     let later = tomorrow.map { Entry(date: $0, data: current.data?.carried(to: $0)) }
     completion(Timeline(entries: [current] + [later].compactMap { $0 }, policy: .never))
   }
@@ -154,7 +159,9 @@ private struct RecoveryWidget: Widget {
     }
     .configurationDisplayName("Recovery")
     .description("Muscle recovery estimated from logged sets.")
-    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
+    .supportedFamilies([
+      .accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular,
+    ])
   }
 }
 
@@ -163,7 +170,7 @@ private struct RecoveryFace: View {
   @Environment(\.widgetFamily) private var family
 
   private var text: String {
-    guard let data = entry.data else { return "Recovery read failed" }
+    guard let data = entry.data else { return "Open Stabel to see recovery" }
     guard let count = data.recovering(at: entry.date) else { return "No training logged" }
     return count == 0 ? "Muscles rested" : "\(count) recovering"
   }
@@ -189,11 +196,9 @@ private struct RecoveryFace: View {
         AccessoryWidgetBackground()
         VStack {
           Image(systemName: "figure")
-          if entry.data == nil {
-            Text("Read failed").minimumScaleFactor(0.5)
-          } else if let count = entry.data?.recovering(at: entry.date) {
+          if let count = entry.data?.recovering(at: entry.date) {
             Text(count, format: .number)
-          } else {
+          } else if entry.data != nil {
             Text("No training").minimumScaleFactor(0.5)
           }
         }

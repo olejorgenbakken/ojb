@@ -159,7 +159,7 @@ struct Walk: View {
             )
             .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }
-          if average == nil, Health.isThere {
+          if average == nil, Health.isThere, !kitchen.body.isStepsAsked {
             Spacer(minLength: 4)
             Button("Read") { Task { await kitchen.connect(.facts) } }.buttonStyle(.bordered)
               .tint(.primary).accessibilityLabel("Read steps from Apple Health")
@@ -167,6 +167,12 @@ struct Walk: View {
         }
       } header: {
         Head("figure.walk", "Walk", average == nil ? nil : "7 days")
+      } footer: {
+        if average == nil, kitchen.body.isStepsAsked {
+          Text(
+            "Apple Health gave no steps. What it may share is in Settings, under Privacy and Security, Health."
+          ).foregroundStyle(.secondary)
+        }
       }
     }
   }

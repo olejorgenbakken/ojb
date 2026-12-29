@@ -78,11 +78,7 @@ The watch counts repetitions from how the wrist moves. The movement itself is no
 
 ## Camera
 
-The camera reads food barcodes on the phone. Pictures are not kept or sent. Text on a package is
-read on the phone and used to search the foods there. It is not sent. When a new food is made from
-the package, the largest text is filled in as its name, and is kept only if the food is saved. Nutrient
-values from a label are shown for review; values accepted and saved with a food are kept with that
-food.
+The camera reads food barcodes on the phone. Pictures are not kept or sent. Text on a package is read on the phone and used to search the foods there. It is not sent. When a new food is made from the package, the largest text is filled in as its name, and is kept only if the food is saved. Nutrient values from a label are shown for review; values accepted and saved with a food are kept with that food.
 
 ## Photos
 
