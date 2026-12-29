@@ -307,9 +307,17 @@ final class Theatre {
   }
   /// Where the icons go.
   func marks(_ groups: [[String]], radius: Float, apart: Float) -> [MuscleMark] {
-    // As it stands at rest, so they come back to the same places whatever it does just then.
+    // As it stands at rest and is seen when the camera has arrived, so they come back to the same
+    // places whatever it does just then.
+    let now = eye
+    eye = goal ?? eye
+    look()
     body.stand(.standing, at: 0)
-    defer { rest() }
+    defer {
+      eye = now
+      look()
+      rest()
+    }
     let view = camera.simdWorldTransform.inverse
     let (wide, high) = (Float(size.width), Float(size.height))
     let group = body.flesh.map { part in groups.firstIndex { $0.contains(part) } }
