@@ -16,8 +16,8 @@ struct SettingsPage: View {
         Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
         Text(
           """
-          To find suggestions, Trakt is asked about films and series that are liked, or seen when \
-          nothing is liked yet. In the posters to choose from, Trakt is sometimes asked for a genre \
+          To find suggestions, Trakt is asked about up to ten films and series that are liked, new \
+          and old, or seen without an opinion when those are not enough. In the posters to choose from, Trakt is sometimes asked for a genre \
           or a decade that much is marked in. Trakt gets no name, but the internet address of this \
           \(UIDevice.current.model).
           """
