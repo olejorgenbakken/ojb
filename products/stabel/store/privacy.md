@@ -8,60 +8,32 @@ Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mai
 
 ## What stays on the device
 
-What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes the sessions, the goal, places, the office and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, the answer about pregnancy, breastfeeding and eating disorders, and sleep, steps, pulse and cardio read from Health. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
+What is logged is kept on the device. Sessions, pain, the goal and places are on both the iPhone and the Apple Watch. The office, food, body weight, and the height, birth date and sex in the food plan are on the iPhone. A backup of the device includes the sessions, the goal, places, the office and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, and the answer about pregnancy, breastfeeding and eating disorders. Weight, height, birth date, sex, sleep, steps, pulse and cardio that come from Health are read again each time and not kept by the app. The food plan calculated from them is kept. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
 
-Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in
-its backup. Water logged there is not sent to Health or the watch. New food entries classified
-as water with no energy are not sent to Health. Entries already sent can still be changed or
-removed there.
+Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in its backup. Water logged there is not sent to Health or the watch. New food entries classified as water with no energy are not sent to Health. Entries already sent can still be changed or removed there.
 
-What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
+What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is eaten today, and the targets when there is a food plan, are sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers and the latest sessions to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
 
-Training history, sets, pain, the training goal, and places with their equipment names,
-units and weight steps are also sent between the iPhone and the Apple Watch. A pending
-copy stays on the sending device, out of the backup, until delivery succeeds. What is received
-waits the same way on the other device until it is saved. This uses Apple's connection
-between the paired devices, not a server or account. Different versions of a changed set
-are kept until the correct one is chosen on iPhone. Draft numbers are shared as described
-above; they become training history when the set is logged. HealthKit can also mirror a watch
-workout session to the iPhone. Its measurements are not used in the Live Activity.
+Training history, sets, pain, the training goal, and places with their position, equipment names, units and weight steps are also sent between the iPhone and the Apple Watch. A pending copy stays on the sending device, out of the backup, until delivery succeeds. What is received waits the same way on the other device until it is saved. This uses Apple's connection between the paired devices, not a server or account. Different versions of a changed set are kept until the correct one is chosen on iPhone. Draft numbers are shared as described above; they become training history when the set is logged. HealthKit can also mirror a watch workout session to the iPhone. Its measurements are not used in the Live Activity.
 
-The iPhone widgets use a separate copy of what they show: the session name, exercise and next set,
-the last seven days with training or logged food, muscle rest times, and saved place coordinates.
-For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken
-from what is usually eaten. Food from Health and the watch, and food logged before this distinction
-was kept, are left out, so the widget can show less than the app.
+The iPhone widgets use a separate copy of what they show: the session name, exercise and next set, the last seven days with training or logged food, muscle rest times, and saved place coordinates. For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken from what is usually eaten. Food from Health, and food logged before this distinction was kept, are left out, so the widget can show less than the app.
 
-The settings under Shown also apply to this copy. With Food off, it has no food. With Calories off,
-it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and
-pulse off, it has no muscle rest times.
+The settings under Shown also apply to this copy. With Food off, it has no food. With Calories off, it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and pulse off, it has no muscle rest times.
 
-This copy is not included in the device backup. During a session, a Live Activity can show the
-exercise, next set and rest timer on the Lock Screen and in the Dynamic Island. Others may be able
-to see the exercise and weight there.
+This copy is not included in the device backup. During a session, a Live Activity can show the exercise, next set and rest timer on the Lock Screen and in the Dynamic Island. Others may be able to see the exercise and weight there.
 
-The Apple Watch keeps its own copy of muscle rest times for the Recovery complication. The times
-are estimated from logged sets, not Health data. The copy contains no sets, weights or pain, is
-excluded from backup, and has no rest times when Sleep and pulse is off. Others may see the
-estimate on the watch face.
+The Apple Watch keeps its own copy of muscle rest times for the Recovery complication. The times are estimated from logged sets, not Health data. The copy contains no sets, weights or pain, is excluded from backup, and has no rest times when Sleep and pulse is off. Others may see the estimate on the watch face.
 
-For the Training complication, the watch also keeps a separate copy of the session name, exercise
-and next set, including weight. This copy is excluded from backup. Others may see it on the watch
-face. Shown has no switch for this training information.
+For the Training complication, the watch also keeps a separate copy of the session name, exercise and next set, including weight. This copy is excluded from backup. Others may see it on the watch face. Shown has no switch for this training information.
 
 ## Health
 
-Each kind of data is asked for when it is first needed, and each can be refused. The app works without it.
+Data is asked for in groups, when something in the group is first needed. Each kind can be refused. The app works without it.
 
 - Read: weight, height, birth date, sex, steps, sleep, workouts from other apps, VO₂ max, resting pulse, heart rate variation, heart rate, energy burned in a workout, and the energy, protein, carbohydrate, fat and fibre that was eaten
-- Saved: finished sessions as workouts with heart rate and energy, what was eaten with its vitamins and minerals, and weight
+- Saved: sessions done with the Apple Watch, as workouts with heart rate and energy, what was eaten with its vitamins and minerals, and weight
 
-Food corrections replace nutrient samples with the same sync identifiers. Removing food replaces
-its known nutrient values with zero. An older food version and its nutrient samples saved by this
-device are removed only for food in its log, after a newer version is in Health or is saved
-successfully. A replacement missing nutrient types or write access keeps the older data and shows
-the cause. Loose legacy samples are not searched for or automatically removed; they can be removed
-in Health.
+Food corrections replace nutrient samples with the same sync identifiers. Removing food replaces its known nutrient values with zero. An older food version and its nutrient samples saved by this device are removed only for food in its log, after a newer version is in Health or is saved successfully. A replacement missing nutrient types or write access keeps the older data and shows the cause. Loose legacy samples are not searched for or automatically removed; they can be removed in Health.
 
 When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
 
@@ -71,10 +43,13 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
-It stays on the device, unless Dress for the weather is turned on under Recovery. Then Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
+The current location stays on the device, unless Dress for the weather is turned on under Recovery. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. A place that is removed is no longer used, but its position is kept on both devices until the app is deleted there. A backup keeps it until that backup is replaced or deleted. Turning off Choose when near before removing the place deletes the position from the app. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
 
-The Stabel widget can also use location, with permission, to show the next session near a saved place.
-It continues without location and does not save the current location.
+The Stabel widget can also use location, with permission, to show the next session near a saved place. It continues without location and does not save the current location.
+
+## Notifications
+
+A notification says when a rest or a stretch is over, and names the exercise. It is made on the device. Others may see it on the Lock Screen.
 
 ## Movement
 
@@ -86,8 +61,7 @@ The camera reads food barcodes on the phone. Pictures are not kept or sent. Text
 
 ## Photos
 
-A picture of a session, an exercise or a month is added to Photos when Save Image is chosen. A photo can be put behind it with
-Add photo. The app gets only the photo that is chosen, and does not keep it.
+A picture of a session, an exercise or a month is added to Photos when Save Image is chosen. A photo can be put behind it with Add photo. The app gets only the photo that is chosen, and does not keep it. The finished picture that is shared is in a temporary file until the next one replaces it or the system removes it.
 
 ## What is sent
 
@@ -112,6 +86,6 @@ E-mail, the website and crash reports all rest on a legitimate interest, article
 
 ## Changing a choice
 
-Access to Health, location, movement, the camera and Photos is changed in Settings.
+Access to Health, location, movement, the camera, Photos and notifications is changed in Settings.
 
-Last changed 28 December 2026.
+Last changed 29 December 2026.

@@ -12,7 +12,8 @@ public enum Trakt {
   static let clientID = "USM_JoGj3zTkxuSPMrBR4pPoND-wyy5O3JYbumhuDwU"
   /// Registered at Trakt in exactly this form. Only for the app in development, since Trakt wants
   /// an https address before everybody can sign in.
-  static let returnAddress = "ojb-media://trakt"
+  static let returnAddress = "\(returnScheme)://trakt"
+  public static let returnScheme = "ojb-media"
 
   public enum List: String, CaseIterable, Sendable {
     case history, ratings, watchlist
@@ -25,6 +26,28 @@ public enum Trakt {
     /// The title of each thing that could not be read, or nothing when it has none. The person is
     /// told, since the rest is saved.
     public var unread: [String?] = []
+    /// If the list was read to its end.
+    var isWhole = false
+
+    /// The facts from before that the person has taken away at Trakt since. None when something in
+    /// the list could not be read, since it can be one of these.
+    public func gone(
+      from known: some Sequence<Fact>, in list: List, of account: String
+    ) -> Set<Fact.ID> {
+      guard isWhole, unread.isEmpty else { return [] }
+      let known = known.filter { fact in
+        guard fact.source == .service(.trakt), fact.id.hasPrefix("trakt \(account) ") else {
+          return false
+        }
+        return switch fact.event {
+        case .watched: list == .history
+        case .rated: list == .ratings
+        case .wanted: list == .watchlist
+        case .played, .heard, .unwanted, .answered: false
+        }
+      }
+      return Set(known.map(\.id)).subtracting(facts.map(\.id))
+    }
   }
 
   public enum Failure: Error {
@@ -39,9 +62,10 @@ public enum Trakt {
   ///   - calendar: decides which day something was watched, where the person is.
   ///   - ask: sends the request as the person, with ``Access/data(for:now:)``. It throws when the
   ///     answer is not a good one.
+  ///   - fetched: told how many there are so far, after each page.
   public static func read(
     _ list: List, account: String, calendar: Calendar, now: Date,
-    ask: (URLRequest) async throws -> Data
+    ask: (URLRequest) async throws -> Data, fetched: (Int) async -> Void = { _ in }
   ) async throws -> Answer {
     var works: [Work.ID: Work] = [:]
     // A page can repeat what was on the one before, when something was added in between.
@@ -49,6 +73,7 @@ public enum Trakt {
     var order: (works: [Work.ID], facts: [Fact.ID]) = ([], [])
     var unread: [String?] = []
     var last: Data?
+    var isWhole = false
     for page in 1... {
       if page > 1000 { throw Failure.endless }
       let data = try await ask(request(for: list, page: page))
@@ -56,7 +81,10 @@ public enum Trakt {
       if data == last { break }
       last = data
       let items = try decoder.decode([Line].self, from: data)
-      if items.isEmpty { break }
+      if items.isEmpty {
+        isWhole = true
+        break
+      }
       for line in items {
         // A season is not a work.
         if line.item?.type == "season" { continue }
@@ -72,10 +100,11 @@ public enum Trakt {
         }
         if facts.updateValue(fact, forKey: fact.id) == nil { order.facts.append(fact.id) }
       }
+      await fetched(facts.count)
     }
     return Answer(
       works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] },
-      unread: unread)
+      unread: unread, isWhole: isWhole)
   }
 
   /// Trakt writes `watched_at` where Swift has `watchedAt`.
@@ -86,8 +115,17 @@ public enum Trakt {
   }
 
   static func request(for list: List, page: Int) -> URLRequest {
-    var request = URLRequest(
-      url: URL(string: "https://api.trakt.tv/sync/\(list.rawValue)?page=\(page)&limit=250")!)
+    request(
+      "sync/\(list.rawValue)",
+      [URLQueryItem(name: "page", value: "\(page)"), URLQueryItem(name: "limit", value: "250")])
+  }
+
+  static func request(_ path: String, _ query: [URLQueryItem]) -> URLRequest {
+    var address = URLComponents(string: "https://api.trakt.tv/\(path)")!
+    if !query.isEmpty { address.queryItems = query }
+    // A plus is a space to many servers, and Foundation lets it stand.
+    address.percentEncodedQuery = address.percentEncodedQuery?.replacing("+", with: "%2B")
+    var request = URLRequest(url: address.url!)
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("2", forHTTPHeaderField: "trakt-api-version")
     request.setValue(clientID, forHTTPHeaderField: "trakt-api-key")
@@ -97,7 +135,7 @@ public enum Trakt {
 
 extension Trakt {
   /// One thing on a page. One that is wrong does not stop the others.
-  private struct Line: Decodable {
+  struct Line: Decodable {
     struct Name: Decodable {
       struct Media: Decodable { let title: String? }
       let movie: Media?
@@ -113,7 +151,7 @@ extension Trakt {
     }
   }
 
-  private struct Item: Decodable {
+  struct Item: Decodable {
     struct Media: Decodable {
       // The number from TMDB is there too. It may not be saved, so it is not read.
       struct Numbers: Decodable {
