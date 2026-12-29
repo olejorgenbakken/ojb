@@ -25,6 +25,8 @@ final class Theatre {
   private let ring = Ring()
   /// What stands in front, for the ring to take over when it changes.
   private var stands: Ring.Figure?
+  /// Who is wanted behind. The list may change in the middle of a turn.
+  private var beside: Ring.Around?
   /// The light in the studio, where it follows the time of day.
   private var hour: Daylight?
 
@@ -323,6 +325,9 @@ final class Theatre {
     if circles {
       ring.go(on: dt)
       body.fade(ring.pale)
+      if !ring.isTurning, ring.settle(beside, body), let playing, let gear {
+        body.stand(playing, after: clock, gear: gear)
+      }
     } else if travels {
       go(on: dt)
     } else if plays, let playing, let gear {
@@ -373,7 +378,7 @@ final class Theatre {
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
     let isDressed = wear == self.wear
-    self.wear = wear
+    (self.wear, beside) = (wear, around)
     guard key != shown else {
       if !isDressed {
         clothes?.remove()
@@ -381,8 +386,10 @@ final class Theatre {
       }
       if kg != load {
         change?.comes.grow(1)
-        gear?.load(kg, over: 0.45)
-        gear?.clear(from: camera.simdPosition)
+        if let gear {
+          ring.loads(gear) { gear.load(kg, over: 0.45) }
+          gear.clear(from: camera.simdPosition)
+        }
         stands?.kg = kg
       }
       if ring.settle(around, body), let move, let gear {
@@ -426,7 +433,7 @@ final class Theatre {
       if cuts { worn?.remove() }
     }
     let tools = Gear(next, kg: kg)
-    Ring.sign(tools)
+    if around != nil { Ring.sign(tools) }
     gear = tools
     holder.addChildNode(tools.root)
     let poses: [Float] = move == nil ? [0] : alone ? [still ?? 0] : [0, 0.25, 0.5, 0.75, 1]

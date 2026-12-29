@@ -132,10 +132,12 @@ final class Ring {
     (node.name, node.castsShadow) = ("mark", false)
     return node
   }
-  /// Puts the mark on the machines that have a place for it.
+  /// Shows the plate with the mark on the machines that have a place for it.
   static func sign(_ gear: Gear) {
     gear.root.enumerateHierarchy { node, _ in
-      if node.name == Machine.sign { node.addChildNode(logo(2)) }
+      guard node.name == Machine.sign else { return }
+      node.addChildNode(logo(2))
+      node.parent!.isHidden = false
     }
   }
   private static func platform() -> SCNNode {
@@ -178,8 +180,12 @@ final class Ring {
     if !isOn { root.addChildNode(floor) }
     let (old, new) = ([next, last], [around.next, around.last])
     guard zip(old, new).contains(where: { $0?.key != $1?.key }) else { return false }
+    // The same exercise can wait on both sides, and is then two.
+    var free = old.compactMap { $0 }
     let made = new.map { figure in
-      figure.map { one in old.compactMap { $0 }.first { $0.key == one.key } ?? waits(one, body) }
+      figure.map { one in
+        free.firstIndex { $0.key == one.key }.map { free.remove(at: $0) } ?? waits(one, body)
+      }
     }
     old.forEach { $0?.node.removeFromParentNode() }
     (next, last) = (made[0], made[1])
@@ -225,6 +231,15 @@ final class Ring {
     let apart = ((left?.reach ?? 0) + reach + 0.6) / 1.3
     wider = max(0, min(0.7 * Self.radius, apart - Self.radius))
     go(on: 0)
+  }
+  /// Changes the weight. In a turn the equipment lacks some of its colours, so it gets them back
+  /// first.
+  func loads(_ gear: Gear, _ load: () -> Void) {
+    comes?.pale(0)
+    load()
+    guard comes != nil else { return }
+    comes = Colours(gear.root)
+    comes?.pale(pale)
   }
   private func put(_ one: Statue, _ angle: Float) {
     one.node.simdPosition = place(angle)
