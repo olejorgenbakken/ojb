@@ -7,7 +7,7 @@ enum Piece: Int, CaseIterable {
   case coat, head, hair, eyes, mouth, glasses, pot, sleeve, mitten, collar, scarf
   case feather, mast, roll, sheet, patches
 
-  /// One of the greys in `LOOK.md`.
+  /// How light it is, from 0 to 1, until it gets a colour from `STYLE.md`.
   var grey: Float {
     switch self {
     case .tub, .ski, .mouth, .glasses, .mast: 0.05

@@ -1,6 +1,6 @@
 # Look and feel
 
-What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned into rules for a bathtub on skis, in greys.
+What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned into rules for a bathtub on skis: how things move, read and feel. What they look like is in [STYLE.md](STYLE.md): the idea, shapes, materials, colours, light, signals and the brand. Where the two disagree, `STYLE.md` wins.
 
 **[S]** is what a source says, with a link. Everything else, and every number without a link, is our own judgement: a place to start, changed when a picture or a run shows better. Metres and seconds, as in `Feel`. Sizes on screen are for a view 900 points high.
 
@@ -23,57 +23,39 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
 ## Rules for everything
 
 1. **Order of sight:** the edge to jump from, the floor to land on, the contraption, the danger, the landmark, all else. What is lower never has more contrast than what is higher.
-2. **Six greys**, and nothing between them on purpose:
-
-   | Grey | For                                                  |
-   | ---- | ---------------------------------------------------- |
-   | 0.05 | The contraption, and nothing else in the world       |
-   | 0.18 | The band at an edge, poles                           |
-   | 0.30 | Trees, timber                                        |
-   | 0.50 | Rock, roofs, the sides of the floors                 |
-   | 0.75 | Snow beside the track, the rider's mittens and scarf |
-   | 0.90 | Snow on the track, the avalanche                     |
-
-3. **Colour comes only from `Light`.** A lamp is white. No tinted fog, sparks or symbols.
-4. **Nothing thinner than 0.25 m** if it must be seen 60 m away. That is 3 points. Thinner things are left out, not drawn as a flicker.
-5. **Big, medium, small** in every object, about 6 to 3 to 1. One shape carries the outline. At most 5 shapes in a thing that is passed in under a second.
-6. **Round and slightly wrong:** corners are at least 15% of the shortest side, nothing stands quite straight (3 to 8 degrees), and no two sides are the same length.
-7. **Test in black:** fill it with one grey at 60 points high. If it cannot be named, change the outline and not the details.
-8. **Reduce Motion** turns off shake, tilt, widening of the view and idle movement. The game must be as easy to read without them.
+2. **Nothing thinner than 0.25 m** if it must be seen 60 m away. That is 3 points. Thinner things are left out, not drawn as a flicker.
+3. **Test in black:** fill it with one colour at 60 points high. If it cannot be named, change the outline and not the details.
+4. **Reduce Motion** turns off shake, tilt, widening of the view and idle movement. The game must be as easy to read without them.
 
 ## Contraption and rider
 
-- **Built from things that had another life.** Each part can be named: tub, skis, broom, bucket, stovepipe. The joke is that it works.
-- Tub 1.2 wide and 1.8 long, wider at the rim than at the foot by 15%. Skis 2.4 long, 0.25 wide, with tips that curl up 0.35. Feet of the tub show.
-- **The player sees the back**, so the back has the character: hat, scarf, elbows, the tub's plughole and a chain that swings.
-- The rider is 3 heads tall. Head 0.45 wide, mittens 0.25, no neck. Light mittens and scarf against the dark tub, so arms read when they cross it.
 - Nothing is higher than 2.0 above the floor. Then the floor is free from 5 m ahead. An open sail may reach 3.0, because it is only up in the air.
 - With the rider it fills a quarter to a third of the width and at most a quarter of the height.
 - **Every loss changes the outline.** After each lost part, and with each of the four changes, the black test gives a different shape. Without a ski it leans 4 degrees and drags a corner.
 - **The jump starts in the same step as the touch.** Stretch 12% upwards for 0.12 s, and never wait for a wind-up.
 - Anticipation comes from the rider, before the touch: a crouch when less than 0.4 s is left to the edge. It also says "now".
 - Landing: flat by `impact / 14 × 20%`, never more than 25%, and wide by as much, so the volume is kept. Back in 0.25 s with one overshoot of 5%.
-- **Overlap:** tub first, rider 0.06 s after, hat 0.12, scarf and chain 0.18. The scarf always shows the wind of the next jump.
-- Idle within 2 s of still ground: looks over the shoulder, pats the tub, holds the hat. The look back comes more often as the avalanche nears.
+- **Overlap:** tub first, rider 0.06 s after, head and hair rollers 0.12, towel and chain 0.18. The towel always shows the wind of the next jump.
+- Idle within 2 s of still ground: looks over the shoulder, pats the tub, straightens a hair roller. The look back comes more often as the avalanche nears.
 
 ## Terrain
 
-- **An edge has three signs:** a band of 0.18 across the last 1.0 m of the top, a rounded lip that catches light, and a front side at least two greys darker than the top. The band is 4 points high from 24 m away and 10 from 12, so it cannot be narrower.
-- **Two short poles at the near corners of every landing**, 1.2 high and 0.25 thick. They are 30 points at take-off and show the width before the surface can be seen. None on floors that follow without a gap.
-- The gap reads as a gap: what is below is at least 10 lower and two greys darker, with haze in it.
+- **An edge is a band** across the last 1.0 m of the top. It is 4 points high from 24 m away and 10 from 12, so it cannot be narrower.
+- **Two short posts at the near corners of every landing.** They are 30 points at take-off and show the width before the surface can be seen. None on floors that follow without a gap.
+- The gap reads as a gap: what is below is at least 10 lower and darker than the floors, with haze in it.
 - Keep 2 m beside each floor empty. The floor's own shape stays as it is in `Track`: snow may hang 0.2 over a side and never over an edge.
 - In a bend, a bank of snow on the outside, up to 1.0 high, says which way it goes. The inside stays low and open, since that is where the speed is. Polished stripes there show it.
-- **One landmark for each mountain**, 5 to 10 degrees wide, seen in two of three moments and closer to the finish each time. Ours are things people built up here: a leaning weather station, a stopped cable car, a ski jump nobody finished.
+- **One landmark for the whole way**, 5 to 10 degrees wide, seen in two of three moments and larger each time.
 - Every 250 m, about 10 s, one wide view: nothing on the outside of a long floor, so the valley opens.
 
 ## Trees and buildings
 
 - **Placed for the next jump:** pairs like a gate at the landing, a row that bends as the track does, a lone one at a fork. One that does none of this goes.
 - Never in front of the next two floors. In portrait the middle 40% of the width belongs to the track.
-- Trees 4 to 9 high, top-heavy: 3 rounded tiers, the lowest twice as wide as the top one, trunk a quarter of the height. Snow on top in one lump for each tier. At most 4 kinds, turned and scaled 80 to 130%.
+- Trees 4 to 9 high, with a trunk of at most a quarter of that. At most 4 kinds, turned and scaled 80 to 130%.
 - They sway with the game's wind, 2 to 5 degrees over 2 to 3 s, and drop their snow once when passed closer than 4 m.
-- Huts lean 5 degrees, with a roof 1.5 times as wide as the walls and a chimney too big for it. Doors 0.8 wide and windows 0.6, so size is known. One window lit at night.
-- **Near is simple, far is flat:** within 40 m full shapes, from 40 to 120 half the detail, beyond that one grey and an outline.
+- Huts have a roof 1.5 times as wide as the walls and a chimney too big for it. Doors 0.8 wide and windows 0.6, so size is known. One window lit at night.
+- **Near is simple, far is flat:** within 40 m full shapes, from 40 to 120 half the detail, beyond that one gradient and an outline.
 
 ## Avalanche
 
@@ -86,7 +68,7 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
   | 12 to 7       | Lumps the size of a bucket bounce past, the track darkens from below |
   | Under 7       | The front fills the bottom corners, never the middle                 |
 
-- A character and not a wall: 5 to 9 large round lobes that roll over each other, each on a beat of its own of 0.6 to 1.1 s, with a front that leans forward.
+- A character and not a wall: a sheet that is being pulled up over the mountain, with hands along its front. Each hand has a beat of its own of 0.6 to 1.1 s, and the front leans forward.
 - It carries what it has taken: a tree, a door, and the part it tore off you. That is the humour and the warning.
 - When it takes a part: 0.08 s of stillness, the part flies up and back, then a clear 30 again.
 
@@ -101,7 +83,7 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
 ## Weather and sky
 
 - One weather for each run, and it changes over at least 20 s. The wind keeps its direction, as in `Track`.
-- Wind has the same direction in scarf, trees, falling snow and poles' ribbons, and one glance at any of them is enough.
+- Wind has the same direction in towel, nightcaps, falling snow and wind socks, and one glance at any of them is enough.
 - Falling snow: 40 to 120 flakes of 0.04 to 0.08 near the camera, none in the middle third.
 - Haze gives depth in three steps: now, soon, far. The next two floors are never in it.
 - Clouds are 3 to 6 rounded lumps with a flat underside, moving with the wind.
@@ -109,9 +91,8 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
 ## Light
 
 - The true sun is our own day. It gives the mood, and no level is made for one hour.
-- Lit snow stays under full white, about 0.92, so a lip and a glitter can still be brighter.
-- Lit and shaded sides differ by at least 1.6 to 1 by day and 1.3 to 1 at dusk. If not, change the ambient light and not the greys.
-- **At night the order turns round:** the contraption is the lightest thing, then the edge bands and poles, then the snow. All shine white, and the edge is at least 2 to 1 against the floor.
+- Lit and shaded sides differ by at least 1.6 to 1 by day and 1.3 to 1 at dusk. If not, change the ambient light and not what things are painted with.
+- **At night the order turns round:** the contraption is the brightest thing, then the edges and landings, then the snow. The edge is at least 2 to 1 against the floor.
 - A shadow from the side may cross the track, but is never as dark as an edge band.
 
 ## Camera
@@ -146,9 +127,9 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
 - Duos where a small animal rides on a shoulder or back. Our rider is alone with the tub.
 - Pointed ears, goggles on the forehead, a goatee, green and yellow hair. A raccoon, a ring-striped tail, a mask, a cane, a cap like Sly's. A large-eared mechanic, a wrench, a small robot.
 - Ancient ruins with glowing machines, eggs or orbs to collect, glowing energy in several colours.
-- [Blue sparkles][sly] on what can be landed on, thief's marks, film noir titles. Ours are snow, poles and bands.
+- [Blue sparkles][sly] on what can be landed on, thief's marks, film noir titles.
 - Bolts as money and crates to break. If nuts become a reward, they are earned by driving and look like nuts from a tub.
-- Ink outlines around characters. Contrast in grey does that work here.
+- Ink outlines around characters. Contrast in colour does that work here.
 - Spy jazz, and drums from an invented people. No tune, sound, name, logo, level or model from any of the games, not even for a test.
 
 ## What was not checked
