@@ -117,7 +117,10 @@ struct Blocks: Part {
     let up = 0.18 * Float(game.level(.springs))
     box([0, 0.38 + up + high / 2, 0], [1.5, high, 3], 0.85)
     if game.changes.contains(.turbo) { box([0, 0.5 + up + high, 1.1], [0.7, 0.15 + 0.15 * Float(game.level(.turbo)), 0.6], 0.3) }
-    if game.changes.contains(.spoiler) { box([0, 0.75 + high, -1.4], [1.7, 0.08, 0.4], 0.12) }
+    if game.changes.contains(.spoiler) {
+      box([0, 0.75 + up + high, -1.3], [1.7, 0.08, 0.4], 0.12)
+      for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], 0.12) }
+    }
     if game.changes.contains(.catapult) { box([0, 0.12, 0], [2.3, 0.08, 4], 0.95) }
     // Mudguards, lamps ahead, a sail across the wind, and a blanket at the back.
     if game.changes.contains(.splash) { for side in [Float(-1), 1] { box([side * 0.8, 0.82, 0], [0.4, 0.06, 3.1], 0.12) } }
