@@ -159,16 +159,16 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   #expect(run.parts == 4)
   #expect(!run.options.contains(.repair))
   run.choose(.repair)
-  #expect(run.parts == 4 && run.nuts == 500 - 12)
+  #expect(run.parts == 4 && run.nuts == 500 - 2 * Run.repairPrice)
 }
 
 @Test func newOffersCostMoreEachTime() throws {
   var run = try workshop(3)
   let offers = run.offers
   run.choose(.newOffers)
-  #expect(run.nuts == 498 && run.offers != offers)
+  #expect(run.nuts == 497 && run.offers != offers)
   run.choose(.newOffers)
-  #expect(run.nuts == 495)
+  #expect(run.nuts == 493)
 }
 
 @Test func nothingIsBoughtWithoutNuts() {
@@ -248,12 +248,17 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   // Alone, these do nothing.
   for change in [Change.scrap, .streak, .echo] { #expect(jumping([change: 3], parts: 2, jumps: 5).gain == 0) }
   let one = jumping([.piston: 3]).gain
-  #expect(one > 3.5)
-  #expect(jumping([.piston: 3, .scrap: 1], parts: 2).gain > one * 1.1)
-  #expect(jumping([.piston: 3, .echo: 1]).gain > one * 1.7)
-  #expect(jumping([.piston: 3, .streak: 3], jumps: 8).gain > one * 1.4)
-  // Never faster than a car can land.
-  #expect(jumping([.piston: 3, .echo: 3, .scrap: 3, .streak: 3], parts: 1, jumps: 9).gain <= Feel.mostBoost)
+  #expect(one > 3)
+  #expect(jumping([.piston: 3, .scrap: 1], parts: 2).gain > one + 0.8)
+  #expect(jumping([.piston: 3, .streak: 3], jumps: 8).gain > one + 1.5)
+  // It counts for more and is not faster.
+  #expect(jumping([.piston: 3, .echo: 1]).gain == one)
+  #expect(jumping([.piston: 3, .echo: 3], jumps: 3).game.tally.boosts == 12)
+  // Never faster than a car can land, and each of them still does something when all are there.
+  let all: [Change: Int] = [.piston: 3, .scrap: 3, .streak: 3]
+  let most = jumping(all, parts: 1, jumps: 12).gain
+  #expect(most <= Feel.mostBoost)
+  for change in all.keys { #expect(jumping(all.filter { $0.key != change }, parts: 1, jumps: 12).gain < most - 2) }
 
   // Two on one track, and not one more.
   #expect(jumping([.piston: 3, .dynamo: 3], parts: 1, jumps: 40).game.parts == 3)
@@ -447,7 +452,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   #expect(workshops > 10 && count > 0 && count < workshops / 3, "\(count) of \(workshops)")
   let run = try workshop(with: [.piston], levels: [.piston: 3])
-  #expect(run.nextLevel(.piston) == 4 && run.rarity(of: .piston) == .legendary && run.price(.buy(.piston)) == 24)
+  #expect(run.nextLevel(.piston) == 4 && run.rarity(of: .piston) == .legendary && run.price(.buy(.piston)) == 32)
   #expect(run.nextLevel(.turbo) == 1)
 }
 

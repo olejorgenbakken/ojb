@@ -33,16 +33,18 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   #expect(own.row == 1 && own.tally.boosts == 1)
 }
 
-@Test func theFirstLevelJumpsOnceBetweenTwoRests() {
-  func falls(_ level: Int) -> Int {
+/// It pays for each jump, and stops when nothing can be taken.
+@Test func aJumpItMakesTakesFromTheMultiplier() {
+  func jumping(_ level: Int) -> Game {
     var platforms = [Box(centre: [0, -0.5, 60], size: [8, 1, 120])]
     for index in 0..<3 { platforms.append(Box(centre: [0, -0.5, 144 + 40 * Double(index)], size: [8, 1, 30])) }
     platforms.append(Box(centre: [0, -0.5, 450], size: [8, 1, 440]))
     var game = Game(track: Track(platforms: platforms, length: 600), changes: [.hopper], levels: [.hopper: level])
     while game.car.z < 300, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
-    return game.tally.falls
+    return game
   }
-  #expect(falls(1) == 1 && falls(2) == 1 && falls(3) == 0)
+  #expect([1, 2, 3].map { jumping($0).tally.falls } == [1, 1, 0])
+  #expect(abs(jumping(3).tally.times - 0.7) < 1e-9)
 }
 
 @Test func theCarSteersOnlyWhenThePlayerDoesNotAndItWouldMiss() {

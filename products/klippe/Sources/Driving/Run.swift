@@ -3,8 +3,8 @@
 public struct Run: Codable, Equatable, Sendable {
   public static let tracks = 8
   /// What each part costs to put back, and what new offers cost the first time in a workshop.
-  public static let repairPrice = 6
-  public static let newOffersPrice = 2
+  public static let repairPrice = 8
+  public static let newOffersPrice = 3
   /// For a hard way.
   public static let hardPay = 8
   /// How often a fourth level is among the offers, for a car that has the third.
@@ -284,7 +284,6 @@ public struct Run: Codable, Equatable, Sendable {
   /// Takes over what the car has when the track is finished or the run is over.
   public mutating func end(_ game: Game) {
     guard stage == .driving, game.status != .driving else { return }
-    let finish = pay(for: plan)
     changes = game.kept
     levels = game.levels
     // An extra part is a consumable, and is gone with the track.
@@ -295,12 +294,13 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     let atTheFinish = [
-      Pay(reason: .finish, nuts: finish),
+      Pay(reason: .finish, nuts: pay(for: plan)),
       Pay(reason: .castle, nuts: [0, 4, 6, 9][game.level(.castle)]),
       Pay(reason: .circuit, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.circuit)] : 0),
     ]
-    let times = Pay(reason: .times, nuts: multiplied(in: game) - collected(in: game))
-    pay = (atTheFinish + onTheWay(game) + [times]).filter { $0.nuts != 0 }
+    let all = atTheFinish + onTheWay(game)
+    let sum = all.reduce(0) { $0 + $1.nuts }
+    pay = (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }
     hasBetterOffer = game.tally.isHardDone
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
@@ -319,7 +319,7 @@ public struct Run: Codable, Equatable, Sendable {
     stage = .workshop
   }
 
-  /// What is multiplied at the finish.
+  /// What is paid besides the finish.
   private func onTheWay(_ game: Game) -> [Pay] {
     [
       Pay(reason: .nuts, nuts: game.tally.nuts),
@@ -328,11 +328,11 @@ public struct Run: Codable, Equatable, Sendable {
     ]
   }
 
-  /// Nuts collected so far on the track, before they are multiplied. They are the player's when it is finished.
+  /// Nuts collected so far on the track, before all of its pay is multiplied. They are the player's when it is finished.
   public func collected(in game: Game) -> Int { onTheWay(game).reduce(0) { $0 + $1.nuts } }
 
-  /// What they are worth at the finish. Half a nut is a whole one.
-  public func multiplied(in game: Game) -> Int { Int((Double(collected(in: game)) * game.tally.times).rounded(.up)) }
+  /// Rounded once, to the nearest whole nut, and half a nut is a whole one.
+  static func multiplied(_ nuts: Int, by times: Double) -> Int { Int((Double(nuts) * times + 1e-9).rounded()) }
 
   /// All other places than the one it is in, those it has not been to for long mostly first.
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
@@ -405,10 +405,10 @@ extension Change {
   func price(as rarity: Rarity) -> Int {
     if isLoss { return 0 }
     return switch rarity {
-    case .common: 6
-    case .uncommon: 10
-    case .rare: 16
-    case .legendary: 24
+    case .common: 8
+    case .uncommon: 14
+    case .rare: 22
+    case .legendary: 32
     }
   }
 }

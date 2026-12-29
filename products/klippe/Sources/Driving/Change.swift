@@ -42,7 +42,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case streak
   /// So many boosts put a part back.
   case dynamo
-  /// Each boost comes more than once.
+  /// Each boost counts as more than one.
   case echo
   /// More of what multiplies nuts lies on the way.
   case toll
@@ -63,7 +63,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
 
   // Modifiers that change how the game is played. What the car does for the player earns nothing: such a
   // jump or landing is no boost, and does not count in the row.
-  /// Jumps by itself when the player has not, some times between two rests.
+  /// Jumps by itself when the player has not, for some of what multiplies the pay.
   case hopper
   /// Steers towards the next platform in the air, while the player does not steer.
   case homing
@@ -125,8 +125,8 @@ public enum Change: String, CaseIterable, Codable, Sendable {
       .hoarder, .highway, .unlimited, .shoulder: .common
     case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .toll, .monsoon, .camper, .junction,
       .ramp, .castle, .scout: .uncommon
-    case .spoiler, .nomad, .waterski, .priority, .streak, .dynamo, .brink, .circuit: .rare
-    case .towing, .echo, .twin, .hopper, .homing: .legendary
+    case .spoiler, .nomad, .waterski, .priority, .streak, .dynamo, .brink, .echo, .circuit: .rare
+    case .towing, .twin, .hopper, .homing: .legendary
     }
   }
 
