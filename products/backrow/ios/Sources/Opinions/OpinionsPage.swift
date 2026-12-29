@@ -47,6 +47,8 @@ struct OpinionsPage: View {
   @State private var titles: [Work]?
   /// In the order they were given.
   @State private var said: [Said] = []
+  /// Answers that are on their way to be saved.
+  @State private var saving = 0
   /// When the last poster has landed.
   @State private var isDone = false
   /// Goes back by itself, also when the system stops the drag.
@@ -197,7 +199,7 @@ struct OpinionsPage: View {
   }
 
   private func tilt(of work: Work, in opinion: Fact.Opinion) -> Double {
-    switch top(opinion).reversed().firstIndex(where: { $0.id == work.id }) {
+    switch Array(top(opinion).reversed()).firstIndex(where: { $0.id == work.id }) {
     case 1: 6
     case 2: -7
     default: 0
@@ -344,14 +346,18 @@ struct OpinionsPage: View {
     }
   }
 
-  /// Shown at once, so that fast answers are not lost, and taken back if it is not saved.
+  /// Shown at once, so that fast answers are not lost, and in the end always what is saved.
   ///
   /// - Parameter opinion: nothing to take the answer back.
   private func say(_ opinion: Fact.Opinion?, about work: Work) {
-    let before = self.opinion(of: work)
     withAnimation(isStill ? nil : .snappy) { set(opinion, about: work) }
+    saving += 1
     Task {
-      if await !model.answer(opinion, about: work) { set(before, about: work) }
+      await model.answer(opinion, about: work)
+      saving -= 1
+      // Only when all are back, so that one that is saved does not undo a newer one.
+      guard saving == 0 else { return }
+      for title in titles ?? [] { set(model.library.known(title)?.opinion, about: title) }
     }
   }
 
@@ -367,6 +373,7 @@ struct OpinionsPage: View {
       }
     } else if let index {
       said.remove(at: index)
+      isDone = false
     }
   }
 }
