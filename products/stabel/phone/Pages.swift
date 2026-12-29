@@ -453,7 +453,7 @@ struct UpNext: View {
   @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
   /// The welcome has the same argument, with the kind of place.
-  @State private var placing = ["YES", "edit"].contains(
+  @State private var placing = ["YES", "edit", "new"].contains(
     UserDefaults.standard.string(forKey: "place"))
   @State private var asking = false
   @State private var isWhole = false
@@ -676,10 +676,20 @@ struct UpNext: View {
         Undoable(what: Self.text(time)) { store.shorten(time.whole, to: nil) }
           .listRowSeparator(.hidden)
       }
+      if store.active == nil, let made = store.made {
+        let changed = "\(made.count) \(made.count == 1 ? "exercise" : "exercises") changed"
+        Undoable(what: "\(made.spot.name) added\(made.count == 0 ? "" : ", " + changed)") {
+          store.undoMade()
+        }.listRowSeparator(.hidden)
+      }
       // With large text the exercises would push Start below the edge.
       if size.isAccessibilitySize { actions }
       if workout.entries.isEmpty {
-        Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
+        Text(
+          store.log.hurting.isEmpty
+            ? "Nothing in this session can be done at \(store.log.spot.name)."
+            : "Nothing can be trained without pain now."
+        ).foregroundStyle(.secondary)
       } else if store.active == nil {
         exercises
       }

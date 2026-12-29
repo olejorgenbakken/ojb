@@ -16,6 +16,8 @@ nonisolated struct Apparatus: Codable, Identifiable, Hashable, Sendable {
   var weights: Weights
   var changed: Date
   var linksOldSets = false
+  /// Taken away from its place. It is kept so that the other device does not bring it back.
+  var isGone: Bool?
 }
 
 /// The weights there are of one kind, such as dumbbells from 2 to 30 kg.
@@ -90,6 +92,26 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   /// A part without a date in a place that has dates was not known to an older app, and says nothing.
   private func date(of part: Part) -> Date {
     dates.map { $0[part.name] ?? .distantPast } ?? changed
+  }
+
+  /// The machines there are, by name.
+  var machinery: [Apparatus] {
+    (machines ?? []).filter { $0.isGone != true }.sorted { $0.name < $1.name }
+  }
+  /// Puts a machine here, or changes the one that is.
+  mutating func put(_ machine: Apparatus, at now: Date) {
+    var machine = machine
+    machine.changed = now
+    machines = (machines ?? []).filter { $0.id != machine.id } + [machine]
+  }
+  /// The sets that were done on it say so themselves, and stay in the history.
+  mutating func remove(_ machine: Apparatus, at now: Date) {
+    var machine = machine
+    machine.isGone = true
+    put(machine, at: now)
+    if selectedMachines?[machine.exercise] == machine.id {
+      selectedMachines?[machine.exercise] = nil
+    }
   }
 
   /// Dates what is different from how the place was.
@@ -233,7 +255,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     let isPlain = ["band", "suspension"].contains(exercise.load)
     lift.weights =
       isPlain || kind != .gym && exercise.load == "body" ? Weights.none : weights[exercise.load]
-    if let machine = machines?.first(where: {
+    if let machine = machinery.first(where: {
       $0.id == selectedMachines?[exercise.id] && $0.exercise == exercise.id
     }) {
       lift.machine = machine
@@ -244,6 +266,22 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     }
     lift.top = tops?[lift.stock]
     return lift
+  }
+}
+
+/// What an exercise of the week is at a place.
+nonisolated struct There: Hashable, Sendable {
+  var plan: Int, from: Exercise
+  /// Nothing when it is left out there.
+  var to: Exercise?
+  /// The session has it already, so it gets the sets.
+  var isMore = false
+  var isOther: Bool { to?.id != from.id }
+  /// Left out, or done without weights when it had them. These change the training the most.
+  var isLess: Bool {
+    let plain = ["body", "band", "suspension"]
+    guard let to else { return true }
+    return !plain.contains(from.load) && plain.contains(to.load)
   }
 }
 
@@ -467,6 +505,63 @@ nonisolated extension Log {
       spot.swaps = spot.swaps.mapValues { $0.filter { $0.value != Spot.leftOut } }
       save(spot, at: now)
     }
+  }
+  /// Every exercise of the week at a place, whether it is chosen or not, and what is done there when
+  /// there is one. Pain comes and goes, so it says nothing here. `asIs` is with what was agreed
+  /// before. Without it, only what somebody said cannot be done there is kept.
+  func week(at spot: Spot, asIs: Bool = false, in library: [String: Exercise], now: Date) -> [There]
+  {
+    var log = self
+    var spot = spot
+    if !asIs {
+      let lacks = spot.lacks ?? []
+      let had = spot.swaps
+      spot.swaps = had.mapValues { $0.filter { lacks.contains($0.key) } }
+      // What was chosen in place of a swap is with the exercise in the plan.
+      var open = spot
+      (open.lacks, open.swaps) = (nil, [:])
+      let first = lacks.isEmpty ? [] : week(at: open, in: library, now: now)
+      for there in first where there.to.map({ lacks.contains($0.id) }) == true {
+        spot.swaps[there.plan, default: [:]][there.from.id] = had[there.plan]?[there.from.id]
+      }
+    }
+    (log.pains, log.places, log.here) = ([], [spot], spot.id)
+    return plans.indices.flatMap { plan in
+      let parts = log.parts(of: plan).filter { $0.way != .stretch }
+      let entries = parts.compactMap { part in
+        log.fitted(part.id, in: plan, library).flatMap { library[$0] }.map {
+          Workout.Entry(
+            lift: spot.lift($0, part.way), sets: part.sets, together: part.together,
+            start: Workout.Start(kg: 0, reps: 0, isFirst: false, warmups: 0, gain: 0))
+        }
+      }
+      let swaps = log.missing(
+        from: Workout(name: "", plan: plan, began: now, changed: now, entries: entries),
+        in: library, now: now)
+      var week = parts.compactMap { part -> There? in
+        guard let from = library[part.id] else { return nil }
+        let here = log.fitted(part.id, in: plan, library).flatMap { library[$0] }
+        let swap = swaps.first { $0.from.id == here?.id }
+        return There(
+          plan: plan, from: from, to: swap.map(\.to) ?? here.flatMap { spot.fits($0) ? $0 : nil })
+      }
+      for index in week.indices where week[index].to != nil && week[index].isOther {
+        week[index].isMore = week.indices.contains {
+          $0 != index && week[$0].to?.id == week[index].to?.id
+            && ($0 < index || !week[$0].isOther)
+        }
+      }
+      return week
+    }
+  }
+  /// One yes for the whole week. It is remembered for the place.
+  mutating func agree(to week: [There], at spot: Spot, now: Date) {
+    var spot = spot
+    for there in week {
+      spot.swaps[there.plan, default: [:]][there.from.id] =
+        there.isOther ? there.to?.id ?? Spot.leftOut : nil
+    }
+    save(spot, at: now)
   }
   /// Yes to what `missing` came with. It is remembered for the place.
   mutating func agree(to swaps: [(from: Exercise, to: Exercise?)], in plan: Int, at now: Date) {
