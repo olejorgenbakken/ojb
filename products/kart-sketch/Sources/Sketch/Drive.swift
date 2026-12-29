@@ -27,6 +27,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private var game: Game
   private var world: World
   private var lastTime = CACurrentMediaTime()
+  private var lastSelected: Change?
+  private var lastLevels: [Change: Int] = [:]
 
   /// The real time of the day where the player is.
   private static func daytime(in place: Place, hoursAhead: Int = 0) -> Daytime {
@@ -118,6 +120,29 @@ final class Drive: NSObject, MTKViewDelegate {
     UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Run.self, from: $0) }
   }
 
+  /// Towards what was just selected, and back when nothing is.
+  private func turnCar(by step: Double) {
+    let selected = menu.shownPart
+    if selected != lastSelected {
+      if let selected {
+        menu.orbit.look(at: selected, level: menu.wanted == nil ? run.level(selected) : run.nextLevel(selected))
+      } else if run.levels == lastLevels {
+        // What was just bought is seen until it is in its place, and after that too.
+        menu.orbit.lookAway()
+      }
+    }
+    (lastSelected, lastLevels) = (selected, run.levels)
+    menu.orbit.advance(by: step, isStill: world.isStill)
+  }
+
+  private func bench(in height: Double) -> Bench {
+    let room = menu.room.isEmpty || height <= 0 ? nil : (menu.room.minY / height)...(menu.room.maxY / height)
+    var bench = Bench(view: menu.orbit.view, selected: menu.shownPart)
+    if let room { bench.room = room }
+    if let wanted = menu.wanted { bench.wanted = run.shown(with: wanted, on: game.track) }
+    return bench
+  }
+
   func toggleSound() { sound.toggle() }
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -152,9 +177,11 @@ final class Drive: NSObject, MTKViewDelegate {
     let size = view.drawableSize
     world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     let isWorkshop = run.stage == .workshop
+    if isWorkshop { turnCar(by: time) }
     let frame = world.frame(
       isWorkshop ? run.shown(on: game.track) : game, step: time, sun: sun,
-      shape: Float(size.width / max(size.height, 1)), shot: isWorkshop ? .workshop : .driving)
+      shape: Float(size.width / max(size.height, 1)), shot: isWorkshop ? .workshop : .driving,
+      bench: isWorkshop ? bench(in: view.bounds.height) : Bench())
     show(game, run, frame.light)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }

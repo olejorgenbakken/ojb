@@ -58,6 +58,9 @@ public struct Moment: Sendable {
   public var shot = Shot.driving
   /// How far each part that was just bought still is from its place on the car, from 1 to 0.
   var arriving: [Change: Float] = [:]
+  /// What was just taken off, from the car as it was, and how far away it is, from 0 to 1.
+  var leaving: [(change: Change, game: Game, share: Float)] = []
+  var bench = Bench()
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
@@ -112,8 +115,11 @@ public struct World: Sendable {
   /// The level of all that was on the car in the last frame of the workshop, and when what is new began to arrive.
   private var worn: [Change: Int]?
   private var arrivals: [Change: Double] = [:]
+  private var lastOnBench: Game?
+  private var departures: [(change: Change, game: Game, start: Double)] = []
   /// How long a part takes, in seconds.
   static let arrival = 0.6
+  static let departure = 0.35
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
   private var fog: SIMD2<Float>?
@@ -140,8 +146,10 @@ public struct World: Sendable {
   }
 
   /// `shape` is the width of the view divided by its height.
-  /// In the workshop the car stands still in the middle, and nothing about a track is there.
-  public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving) -> Frame {
+  /// In the workshop the car stands still and is seen as `bench` says, and nothing about a track is there.
+  public mutating func frame(
+    _ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving, bench: Bench = Bench()
+  ) -> Frame {
     let isWorkshop = shot == .workshop
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
@@ -153,20 +161,22 @@ public struct World: Sendable {
     }
     clock += step
     var sun = moved(sun, in: game.track, step: step)
-    // It is always day in the workshop, so that the car is seen well.
-    if isWorkshop { (sun.altitude, sun.azimuth) = (34, 215) }
+    // It is always day in the workshop, and the sun is behind the eye, as if the car is on a table that turns.
+    if isWorkshop { (sun.altitude, sun.azimuth) = (34, 188 + bench.view.yaw * 180 / .pi) }
     let fog = sea(game, step: step)
     edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
     switch shot {
     case .driving: camera.follow(game, on: path, step: step, shape: shape)
-    case .workshop: camera.show(game.car, on: path, shape: shape)
+    case .workshop: camera.show(game, on: path, bench: bench, shape: shape)
     case .preview: camera.overlook(game.track, on: path, shape: shape)
     }
     var moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
       dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill)
     moment.arriving = arriving(game, isWorkshop: isWorkshop)
+    moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
+    moment.bench = bench
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -194,7 +204,7 @@ public struct World: Sendable {
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
   private mutating func arriving(_ game: Game, isWorkshop: Bool) -> [Change: Float] {
     guard isWorkshop else {
-      (worn, arrivals) = (nil, [:])
+      (worn, arrivals, departures, lastOnBench) = (nil, [:], [], nil)
       return [:]
     }
     let now = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })
@@ -203,7 +213,14 @@ public struct World: Sendable {
       let new = now.keys.filter { worn[$0] == nil }
       for change in new.isEmpty ? now.keys.filter({ now[$0]! > worn[$0]! }) : new { arrivals[change] = clock }
     }
-    worn = now
+    // The wheels and the car itself stay, whatever is done to them.
+    if let worn, let before = lastOnBench, !isStill {
+      for change in worn.keys where now[change] == nil && ![.steering, .springs, .paper, .tripod].contains(change) {
+        departures.append((change, before, clock))
+      }
+    }
+    departures.removeAll { clock - $0.start >= Self.departure }
+    (worn, lastOnBench) = (now, game)
     arrivals = arrivals.filter { now[$0.key] != nil && clock - $0.value < Self.arrival }
     return arrivals.mapValues { Float(pow(1 - (clock - $0) / Self.arrival, 3)) }
   }

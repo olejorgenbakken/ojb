@@ -126,17 +126,14 @@ struct TopView: View {
   private var left: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
-        Image(systemName: "hexagon.fill").accessibilityHidden(true)
-        Text("\(top.nuts)").accessibilityLabel("\(top.nuts) nuts")
-        if top.collected > 0 {
-          Text("+\(top.collected)").accessibilityLabel("\(top.collected) nuts collected on this track")
-        }
-        if top.collected > 0 || top.times > 0.5 {
-          Text("× \(top.times.formatted())").accessibilityLabel("times \(top.times.formatted())")
-        }
+        Text("\(top.nuts)").font(.system(size: 22, weight: .semibold)).accessibilityHidden(true)
+        NutView(
+          size: 38, gain: top.collected, times: top.collected > 0 || top.times > 0.5 ? top.times : nil,
+          isGaining: top.gained > 0)
       }
-      .font(.system(size: 18, weight: .medium))
-      if !top.effects.isEmpty || top.gained > 0 {
+      .accessibilityElement()
+      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
+      if !top.effects.isEmpty {
         HStack(spacing: 10) {
           ForEach(top.effects, id: \.self) { effect in
             if case .change(let change) = effect {
@@ -144,9 +141,6 @@ struct TopView: View {
             } else if let symbol = effect.symbol {
               Image(systemName: symbol).font(.system(size: 28, weight: .medium)).accessibilityLabel(effect.title)
             }
-          }
-          if top.gained > 0 {
-            Text("+\(top.gained)").font(.system(size: 30, weight: .semibold)).accessibilityHidden(true)
           }
         }
         .frame(height: 40)

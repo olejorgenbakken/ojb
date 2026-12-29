@@ -519,3 +519,96 @@ private func tracks(_ seed: UInt64) -> [Track] {
   // Snow beside a dark wall.
   check { $0 % 40 < 20 ? [0.95, 0.95, 0.95] : [0.1, 0.1, 0.1] }
 }
+
+@Test func theNutHasSixFlatSidesAndAHole() {
+  func out(_ at: SIMD3<Float>) -> Float { SIMD3(at.x, at.y, 0).length }
+  let vertices = Nut.mesh.vertices
+  #expect(vertices.allSatisfy { out($0.position) > 0.249 && out($0.position) < 0.501 })
+  // The outside looks six ways, and not all around.
+  let sides = vertices.filter { abs($0.normal.z) < 0.01 && out($0.position) > 0.4 }
+  let ways = sides.map { SIMD2<Int>(Int(($0.normal.x * 100).rounded()), Int(($0.normal.y * 100).rounded())) }
+  #expect(Set(ways).count == 6)
+  #expect(sides.contains { $0.normal.y > 0.999 })
+  for turn in stride(from: Float(0), to: 6.3, by: 0.5) {
+    #expect(Nut.faces(turn: turn).flatMap(\.points).allSatisfy { abs($0.x) < 0.56 && abs($0.y) < 0.56 })
+  }
+}
+
+@Test func theCarIsTurnedByHandAndByItself() {
+  func wait(_ orbit: inout Orbit, _ seconds: Double) {
+    for _ in 0..<Int(seconds * 60) { orbit.advance(by: 1.0 / 60, isStill: false) }
+  }
+  var orbit = Orbit()
+  // By itself it takes the shortest way, and goes back when the player has not touched it.
+  for change in Change.allCases {
+    orbit.look(at: change)
+    let from = orbit.view.yaw
+    wait(&orbit, 2)
+    let goal = Orbit.view(of: change, level: 1, from: from)
+    #expect(abs((orbit.view.yaw - goal.yaw).remainder(dividingBy: 2 * .pi)) < 0.01 && abs(orbit.view.pitch - goal.pitch) < 0.01)
+    #expect(abs(orbit.view.yaw - from) <= .pi + 0.01, "\(change)")
+  }
+  orbit.lookAway()
+  wait(&orbit, 2)
+  #expect(abs((orbit.view.yaw - Orbit.home.yaw).remainder(dividingBy: 2 * .pi)) < 0.01)
+
+  // The hand wins, also right after it has let go.
+  orbit.hold()
+  orbit.drag(100, 0)
+  let turned = orbit.view
+  orbit.look(at: .spoiler)
+  orbit.release()
+  orbit.look(at: .spoiler)
+  wait(&orbit, 2)
+  #expect(orbit.view == turned)
+  orbit.lookAway()
+  wait(&orbit, 2)
+  #expect(orbit.view == turned)
+
+  // Thrown, it goes on for a while. Past a limit it comes back.
+  orbit.hold()
+  orbit.drag(0, 900)
+  orbit.pinch(20)
+  orbit.release(600, 0)
+  wait(&orbit, 4)
+  #expect(orbit.view.yaw > turned.yaw + 0.5)
+  #expect(orbit.view.pitch < 1.06 && orbit.view.zoom > 0.54)
+}
+
+/// It is in the middle of the room there is, whichever way it is seen and however wide the view is.
+@Test func theCarIsInItsRoom() {
+  let track = Track(seed: 3)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let game = Game(track: track, changes: [.wings, .spoiler])
+  var world = World(track: track)
+  let path = Path(track)
+  for shape in [Float(0.48), 1, 1.8] {
+    for change in Change.allCases {
+      let view = Orbit.view(of: change, level: 1)
+      let bench = Bench(view: view, room: 0.1...0.4)
+      let camera = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: bench).camera
+      let seen = camera.matrix * SIMD4(path.place(game.car) + [0, 0.8, 0], 1)
+      #expect(abs(seen.x / seen.w) < 0.01 && abs(seen.y / seen.w - 0.5) < 0.01, "\(change) \(shape)")
+    }
+  }
+}
+
+/// A frame shows where it belongs, and it is not on the car before it is bought.
+@Test func whatIsSelectedHasAFrameOnTheCar() {
+  let track = Track(seed: 3)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  var world = World(track: track)
+  func count(_ changes: Set<Change>, _ bench: Bench = Bench(), step: Double = 1) -> Int {
+    world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop, bench: bench)
+      .batches.reduce(0) { $0 + $1.instances.count }
+  }
+  for change in Change.allCases {
+    // What was on it before has to leave first.
+    _ = count([])
+    let without = count([])
+    let framed = count([], Bench(selected: change, wanted: Game(track: track, changes: [change])))
+    #expect(framed > without && (framed - without).isMultiple(of: 12), "\(change)")
+    _ = count([change])
+    #expect(count([change], Bench(selected: change)) > count([change]), "\(change)")
+  }
+}

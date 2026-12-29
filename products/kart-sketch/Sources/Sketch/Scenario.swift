@@ -8,10 +8,11 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [preview=1]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
-/// jump there. `adding` is on its way to the car in the workshop.
+/// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
+/// only selected there.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -65,11 +66,18 @@ struct Scenario {
         drive(Input(steer: number("steer", 0), jump: options["jump"] != nil))
       }
     }
+    // The car stands at the start in the workshop, as in the game.
+    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels) }
     if options["workshop"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop) }
+    if let one = options["selecting"].flatMap(Change.init) {
+      let wanted = Game(track: track, changes: changes.union([one]), levels: levels)
+      let bench = Bench(view: Orbit.view(of: one, level: 1), selected: one, wanted: wanted)
+      frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: bench)
+    }
     if let new = options["adding"].flatMap(Change.init) {
       let bought = Game(track: track, changes: changes.union([new]), levels: levels)
       _ = world.frame(bought, step: 0, sun: sun, shape: shape, shot: .workshop)
-      frame = world.frame(bought, step: 0.12, sun: sun, shape: shape, shot: .workshop)
+      frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: Orbit.view(of: new, level: 1)))
     }
     if options["preview"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .preview) }
     // What is seen along the edges can be asked for, since the pilot stays in the middle of a bend.

@@ -6,6 +6,8 @@ import SwiftUI
 import World
 
 private enum Key {
+  static let a: UInt16 = 0
+  static let d: UInt16 = 2
   static let left: UInt16 = 123
   static let right: UInt16 = 124
   static let down: UInt16 = 125
@@ -35,6 +37,9 @@ final class GameView: MTKView {
       case Key.up, Key.left: menu.move(by: -1)
       case Key.down, Key.right: menu.move(by: 1)
       case Key.space, Key.enter: if !event.isARepeat { menu.chooseSelected() }
+      // A quarter of a turn takes two.
+      case Key.a: menu.orbit.turn(by: -.pi / 4)
+      case Key.d: menu.orbit.turn(by: .pi / 4)
       case Key.delete: if !event.isARepeat { menu.removeSelected() }
       default: break
       }

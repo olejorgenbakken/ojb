@@ -17,6 +17,9 @@ final class Menu {
   /// The tracks to choose from as they will be, and the pictures of them.
   var games: [Game] = []
   var previews: [Preview] = []
+  /// How the car is turned, and where on the screen there is room for it. They are read when it is drawn.
+  @ObservationIgnored var orbit = Orbit()
+  @ObservationIgnored var room = CGRect.zero
   /// Any track, for a car that stands still.
   let standing = Track(seed: 1)
   /// For a picture, which cannot show what scrolls.
@@ -35,6 +38,14 @@ final class Menu {
 
   /// What is for sale and selected. The numbers of the car are shown with it before it is paid for.
   var wanted: Change? { if case .buy(let change) = selected { change } else { nil } }
+
+  /// The part to show on the car: one for sale, or one that is on it.
+  var shownPart: Change? {
+    switch selected {
+    case .buy(let change), .remove(let change): change
+    default: nil
+    }
+  }
 
   func see(_ achievement: Achievement) { seen.insert(achievement) }
 
@@ -169,8 +180,9 @@ private struct WorkshopView: View {
   var body: some View {
     VStack(spacing: 0) {
       heading
-      Color.clear
+      hand
         .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
       state
       owned
       panel
@@ -228,6 +240,22 @@ private struct WorkshopView: View {
   }
 
   // MARK: The car
+
+  /// Over the car, where it can be turned. A picture cannot show it.
+  @ViewBuilder private var hand: some View {
+    if menu.isPicture {
+      Color.clear
+    } else {
+      TurningArea(menu: menu)
+        .accessibilityElement()
+        .accessibilityLabel("The car")
+        .accessibilityHint("Swipe up or down to turn it")
+        .accessibilityAdjustableAction { menu.orbit.turn(by: $0 == .increment ? .pi / 4 : -.pi / 4) }
+        .accessibilityAction(named: "Closer") { menu.orbit.pinch(1.25) }
+        .accessibilityAction(named: "Further away") { menu.orbit.pinch(0.8) }
+        .accessibilityAction(named: "As it was") { menu.orbit.reset() }
+    }
+  }
 
   private var heading: some View {
     VStack(alignment: .leading, spacing: 4) {
@@ -449,7 +477,7 @@ private struct TracksView: View {
     let ink = menu.previews.indices.contains(index) ? menu.previews[index].ink : .light
     return VStack(alignment: .leading, spacing: 4) {
       Text(plan.biome.title)
-      NutsView(nuts: run.pay(for: plan), isGain: true)
+      NutView(size: 36, gain: run.pay(for: plan))
       if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout.weight(.semibold)) }
     }
     .font(.title2.weight(.semibold))
@@ -523,14 +551,14 @@ private struct FactCard<Sign: View>: View {
 
 // MARK: Pieces
 
+/// The nut with a number beside it, for prices.
 private struct NutsView: View {
   let nuts: Int
-  var isGain = false
 
   var body: some View {
     HStack(spacing: 4) {
-      Image(systemName: "hexagon.fill").imageScale(.small)
-      Text(isGain ? "+\(nuts)" : "\(nuts)")
+      NutView(size: 18)
+      Text("\(nuts)")
     }
     .accessibilityElement()
     .accessibilityLabel("\(nuts) nuts")

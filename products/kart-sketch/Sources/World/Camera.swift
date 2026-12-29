@@ -65,17 +65,24 @@ public struct Camera: Equatable, Sendable {
       at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
-  /// In the workshop the car is seen from the front and above. It is in the upper part of the view, where the
-  /// workshop leaves room for it.
-  mutating func show(_ car: SIMD3<Double>, on path: Path, shape: Float) {
+  /// In the workshop the eye goes around the car, and is tilted so that the car is in the middle of the room there is for it.
+  /// All of the car fits there.
+  mutating func show(_ game: Game, on path: Path, bench: Bench, shape: Float) {
     (tilt, widening, lastZ) = (0, 0, .infinity)
-    let height = tan(Float.pi / 6)
-    half = [height * shape, height]
-    // Further away in a narrow view, so that all of the car and what sticks out of it is there.
-    let away = max(1, 0.6 / Double(shape)) * 1.4
-    look(
-      from: path.place(car + [2.8 * away, 5 * away, 5.4 * away]), at: path.place(car + [1.05 * away, 0.2, 2 * away]),
-      shape: shape)
+    half = [tan(.pi / 6) * shape, tan(.pi / 6)]
+    let share = Float(max(0.1, bench.room.upperBound - bench.room.lowerBound))
+    let across: Float = game.changes.contains(.wings) ? 1.9 + 0.6 * Float(game.level(.wings)) : 2
+    let away = max(2.3 / (half.y * share), across / half.x) * Float(bench.view.zoom)
+    let (yaw, pitch) = (Float(bench.view.yaw) + path.heading(at: game.car.z), Float(bench.view.pitch))
+    let out = SIMD3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+    let level = -out
+    // From the angle, so that it never flips.
+    right = [-cos(yaw), 0, sin(yaw)]
+    let lower = atan((1 - Float(bench.room.lowerBound + bench.room.upperBound)) * half.y)
+    forward = level * Float(cos(lower)) - level.cross(right) * Float(sin(lower))
+    up = forward.cross(right)
+    eye = path.place(game.car) + [0, 0.8, 0] + out * away
+    setMatrix()
   }
 
   /// Over the start of a track, high enough to see how it goes on.
@@ -95,7 +102,10 @@ public struct Camera: Equatable, Sendable {
     up = forward.cross(right)
     let height = tan((Float.pi / 3 + Float(widening)) / 2)
     half = [height * shape, height]
+    setMatrix()
+  }
 
+  private mutating func setMatrix() {
     let depth = Self.far / (Self.far - Self.near)
     let look = Transform(
       [right.x, up.x, forward.x, 0], [right.y, up.y, forward.y, 0], [right.z, up.z, forward.z, 0],
