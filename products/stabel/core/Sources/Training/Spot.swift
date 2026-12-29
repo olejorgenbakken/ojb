@@ -85,7 +85,10 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
       Part("lacks", \.lacks), Part("tops", \.tops), Part("gone", \.isGone),
     ]
   }
-  private func date(of part: Part) -> Date { dates?[part.name] ?? changed }
+  /// A part without a date in a place that has dates was not known to an older app, and says nothing.
+  private func date(of part: Part) -> Date {
+    dates.map { $0[part.name] ?? .distantPast } ?? changed
+  }
 
   /// Dates what is different from how the place was.
   fileprivate mutating func change(from old: Spot?, at now: Date) {
@@ -328,7 +331,7 @@ nonisolated extension Log {
         spot.swaps[plan, default: [:]][id] = new
       }
     }
-    spot.lacks = (spot.lacks ?? []).union([old])
+    spot.lacks = (spot.lacks ?? []).subtracting([new]).union([old])
     choose(saving: spot, at: now)
   }
   /// It can be done here after all.
