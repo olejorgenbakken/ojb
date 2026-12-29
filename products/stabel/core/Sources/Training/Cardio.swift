@@ -101,15 +101,16 @@ nonisolated extension Vital {
           var local = calendar
           local.timeZone = night.from.zone ?? calendar.timeZone
           let clock = local.dateComponents([.hour, .minute], from: night.from.from)
-          // Counted from six in the evening, so that midnight is not a jump.
-          return Double((clock.hour! + 6) % 24) + Double(clock.minute!) / 60
+          // Counted from six in the evening, and from noon as less than nothing, so that neither
+          // midnight nor an early night is a jump.
+          return Double((clock.hour! + 12) % 24 - 6) + Double(clock.minute!) / 60
         })
     )
   }
   /// How far the last two weeks are from their average, as a standard deviation. A week of days
   /// is the least that says it.
   func spread(at now: Date) -> Double? {
-    let some = days.filter { $0.date > now - 14 * Diary.day && $0.date <= now }.map(\.value)
+    let some = values(14, at: now, withToday: true)
     guard some.count >= 7 else { return nil }
     let mean = some.reduce(0, +) / Double(some.count)
     return (some.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(some.count - 1)).squareRoot()

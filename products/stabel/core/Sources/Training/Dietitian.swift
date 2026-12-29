@@ -215,9 +215,7 @@ nonisolated extension Diary {
   /// the two weeks before this one, as a goal that follows what is done gave more steps than one
   /// that stands still (10.1371/journal.pone.0082901).
   func stepGoal(_ steps: Vital, at now: Date) -> Int {
-    let old = steps.days.filter {
-      $0.date > now - 21 * Self.day && $0.date <= now - 7 * Self.day
-    }.map(\.value).sorted()
+    let old = steps.values(14, at: now, skipping: 7).sorted()
     guard old.count >= 7 else { return mostSteps }
     let reached = old[Int((Double(old.count) * 0.6).rounded(.up)) - 1]
     return min(mostSteps, max(1000, (Int(reached / 500) + 1) * 500))
@@ -255,7 +253,7 @@ nonisolated extension Diary {
     if let plan, let eaten, eaten.protein < Double(plan.protein) * 0.85 {
       all.append(.protein(average: Int(eaten.protein), target: plan.protein))
     }
-    if let hours = sleep.average(7, at: now), hours < 7 {
+    if let hours = sleep.average(7, at: now, withToday: true), hours < 7 {
       all.append(.sleep(hours: hours))
     } else if let spread = bed.spread(at: now), spread > Self.irregular {
       all.append(.bedtime(minutes: Int((spread * 60).rounded())))
@@ -268,8 +266,14 @@ nonisolated extension Diary {
     if mayMove, let average = steps.average(7, at: now), average < Double(stepGoal) {
       all.append(.steps(average: Int(average), target: stepGoal))
     }
-    if let plan, let fibre = eaten?.fibre, fibre < Double(plan.fibre) * 0.75 {
-      all.append(.fibre(average: Int(fibre), target: plan.fibre))
+    // Nothing is said when much of the food does not say its fibre.
+    let (bites, days) = week(at: now)
+    let fibre = Intake.fibre(in: bites)
+    if let plan, eaten != nil, fibre.known >= 0.9 {
+      let average = fibre.amount / Double(days)
+      if average < Double(plan.fibre) * 0.75 {
+        all.append(.fibre(average: Int(average), target: plan.fibre))
+      }
     }
     return all
   }

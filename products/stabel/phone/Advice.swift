@@ -101,7 +101,7 @@ extension Advice {
       "\(average) of \(target) g a day this week"
     case .sleep(let hours): "\(hours.hours) a night this week, 7:00 is the least for most adults"
     case .bedtime(let minutes):
-      "Bedtime varies by \(minutes) min from night to night. Up to 30 goes with a healthier heart"
+      "Most nights begin within \(minutes) min of the usual time. Up to 30 goes with a healthier heart"
     case .train(let sessions):
       "\(sessions == 0 ? "None" : "\(sessions)") in 7 days. Two keep building strength"
     case .cardio(let minutes, let target):

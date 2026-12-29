@@ -267,7 +267,7 @@ private struct Nights: View {
     let known = Set(sleep.map { calendar.startOfDay(for: $0.date) })
     let missing = (0..<7).map { calendar.date(byAdding: .day, value: $0, to: first)! }
       .filter { !known.contains($0) }
-    let slept = vitals.sleep.average(7, at: .now)
+    let slept = vitals.sleep.average(7, at: .now, withToday: true)
     let pulse = vitals.pulse.average(7, at: .now)
     let variation = vitals.variation.average(7, at: .now)
     return Section {
@@ -338,14 +338,16 @@ private struct Nights: View {
               vitals.variation.usual(at: .now).map { variation < $0.lowerBound ? .near : .good })
           }
         }
-        if let spread = vitals.bed.spread(at: .now), let bed = vitals.bed.average(14, at: .now) {
+        if let spread = vitals.bed.spread(at: .now),
+          let bed = vitals.bed.average(14, at: .now, withToday: true)
+        {
           IconRow {
             Icon(
               .symbol("moon.fill", .recovery), size: 44,
               status: spread > Diary.irregular ? .near : .good)
             VStack(alignment: .leading, spacing: 1) {
               Text("Asleep at \(clock(bed))").fontWeight(.medium)
-              Text("Varies by \(Int((spread * 60).rounded())) min from night to night, last 14 days")
+              Text("Most nights within \(Int((spread * 60).rounded())) min of that, last 14 days")
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }.accessibilityElement(children: .combine)

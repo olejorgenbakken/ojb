@@ -102,9 +102,12 @@ struct WeekGrid: View {
     _ mark: Mark, _ name: String, _ days: [Date], sum: String? = nil, _ answer: (Date) -> Answer
   ) -> Row {
     let answers = days.map(answer)
-    return Row(
-      mark: mark, name: name, answers: answers,
-      sum: sum ?? "\(answers.count { $0 == .met }) of 7 days")
+    let known = answers.count { $0 != .unknown }
+    let counted =
+      known == 0
+      ? "No known days"
+      : "\(answers.count { $0 == .met }) of \(known) known \(known == 1 ? "day" : "days")"
+    return Row(mark: mark, name: name, answers: answers, sum: sum ?? counted)
   }
   private func sign(_ answer: Answer) -> some View {
     Group {

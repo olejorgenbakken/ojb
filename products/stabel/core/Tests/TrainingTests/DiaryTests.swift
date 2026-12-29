@@ -478,6 +478,44 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(nights.bed.days.map(\.value) == [5, 5])
     #expect(abs(nights.hours.days[0].value - 7.8) < 0.01)
   }
+  @Test func aWeekIsSevenWholeDays() {
+    let today = Calendar.current.startOfDay(for: now)
+    func days(_ range: ClosedRange<Int>, _ value: (Int) -> Double) -> Vital {
+      Vital(
+        days: range.reversed().map {
+          .init(
+            date: Calendar.current.date(byAdding: .day, value: -$0, to: today)!, value: value($0))
+        })
+    }
+    // Only the oldest day had steps, and today is not over.
+    #expect(days(0...8) { $0 == 7 ? 70_000 : $0 == 0 ? 7 : 0 }.average(7, at: now) == 10_000)
+    #expect(days(0...8) { $0 == 0 ? 14 : 7 }.average(7, at: now, withToday: true) == 8)
+    // The day a week ago belongs to this week, and not to what is usual.
+    #expect(days(0...35) { $0 < 8 ? 100 : 50 }.usual(at: now) == 50...50)
+    // One early night among late ones is an hour or two away, and not a day.
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let start = calendar.startOfDay(for: now)
+    let early = Slept(
+      from: start + 17.5 * 3600, to: start + 26 * 3600, zone: calendar.timeZone)
+    #expect(Vital.nights([early], in: calendar).bed.days.map(\.value) == [-0.5])
+  }
+  @Test func fibreThatIsNotSaidIsNotMissing() {
+    var diary = Diary.example(until: now)
+    let some = diary.advice(
+      sleep: Vital(), bed: Vital(), steps: Vital(), cardio: Cardio(), Log(), .low, at: now)
+    for at in diary.bites.indices { diary.bites[at].food.per100.fibre? /= 10 }
+    func isAdvised(_ diary: Diary) -> Bool {
+      advice(diary).contains { if case .fibre = $0 { true } else { false } }
+    }
+    #expect(!some.contains { if case .fibre = $0 { true } else { false } })
+    #expect(isAdvised(diary))
+    for at in diary.bites.indices where at.isMultiple(of: 3) {
+      diary.bites[at].food.per100.fibre = nil
+    }
+    #expect(!isAdvised(diary))
+    #expect(Intake.fibre(in: diary.bites).isLeast)
+  }
   @Test func onlyABedtimeThatMovesALotIsAdvisedOn() {
     func bed(_ swing: Double, _ count: Int = 14) -> Vital {
       Vital(
