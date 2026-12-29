@@ -171,8 +171,22 @@ final class Menu {
   }
 }
 
+extension Haptic {
+  /// The more it means, the heavier it is.
+  fileprivate var feedback: SensoryFeedback {
+    switch self {
+    case .trackChosen: .impact(weight: .light)
+    case .bought: .impact(weight: .medium)
+    case .legendary: .impact(weight: .heavy)
+    }
+  }
+}
+
 struct MenuView: View {
   @Bindable var menu: Menu
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @State private var haptic: Haptic?
+  @State private var hapticsPlayed = 0
 
   var body: some View {
     GeometryReader { space in
@@ -195,6 +209,16 @@ struct MenuView: View {
     } message: {
       Text("The nuts and all that is on the car are lost.")
     }
+    .onChange(of: menu.run) { old, new in
+      guard menu.settings.hasHaptics, let next = Haptic(from: old, to: new) else { return }
+      Task {
+        // The part is on its way to the car.
+        if next == .bought, !isStill { try? await Task.sleep(for: .seconds(World.arrival)) }
+        haptic = next
+        hapticsPlayed += 1
+      }
+    }
+    .sensoryFeedback(trigger: hapticsPlayed) { _, _ in haptic?.feedback }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
   }
@@ -599,7 +623,7 @@ private struct WorkshopView: View {
   private var panel: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text("For sale").textFont(isStrong: true)
+        Text(run.hasLegendaryOffer ? "Legendary for sale" : "For sale").textFont(isStrong: true)
         Spacer()
         SmallButton(menu: menu, option: .newOffers) {
           Text("New offers")

@@ -1,6 +1,6 @@
 /// What the person has chosen to see of a list that is all there.
 public struct Narrowing: Hashable, Sendable {
-  public enum State: CaseIterable, Sendable { case seen, notSeen, liked }
+  public enum State: CaseIterable, Sendable { case seen, notSeen, liked, disliked, unanswered }
 
   public var kind: Work.Kind?
   public var genre: String?
@@ -58,7 +58,42 @@ extension Narrowing.State {
     case .seen: title?.isSeen == true
     case .notSeen: title?.isSeen != true
     case .liked: title?.opinion == .like
+    case .disliked: title?.opinion == .dislike
+    case .unanswered: title?.isSeen == true && title?.opinion == nil
     }
+  }
+}
+
+extension Library {
+  /// How the list of all that is seen stands.
+  public enum Order: String, CaseIterable, Sendable { case lastChanged, name, newest, oldest }
+
+  /// All that is seen, with the genres and the country that Trakt has said.
+  public func history(
+    _ answers: [Question.ID: Answer], _ order: Order = .lastChanged
+  ) -> [Trakt.Listed] {
+    let listed = titles.filter(\.isSeen).map { title in
+      let leads = answers["groups \(title.id)"]?.leads ?? []
+      return Trakt.Listed(
+        work: title.work, genres: leads.filter { $0.kind == .genre }.map(\.number),
+        country: leads.first { $0.kind == .country }?.number)
+    }
+    // What has no year is last both ways.
+    return switch order {
+    case .lastChanged: listed
+    case .name:
+      listed.sorted {
+        ($0.work.title ?? "").localizedStandardCompare($1.work.title ?? "") == .orderedAscending
+      }
+    case .newest: listed.sorted { $0.work.year ?? .min > $1.work.year ?? .min }
+    case .oldest: listed.sorted { $0.work.year ?? .max < $1.work.year ?? .max }
+    }
+  }
+
+  /// What to ask so that all that is seen has its genres.
+  public func groupsToAsk(_ answers: [Question.ID: Answer]) -> [Question] {
+    titles.filter(\.isSeen).compactMap { Question.groups(of: $0.work) }
+      .filter { answers[$0.id] == nil }
   }
 }
 

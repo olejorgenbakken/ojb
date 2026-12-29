@@ -545,6 +545,19 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
+/// The wind changes a little at each landing, and the sock must not be thrown about, however long the game has been open.
+@Test func theWindsockMovesEvenlyWhenTheWindChanges() {
+  func edges(_ wind: Double, _ clock: Double) -> SIMD4<Float> {
+    let points = Windsock.faces(wind: wind, clock: clock).flatMap(\.points)
+    let (x, y) = (points.map(\.x), points.map(\.y))
+    return [x.min()!, x.max()!, y.min()!, y.max()!]
+  }
+  for clock in stride(from: 900.0, to: 903, by: 0.1) {
+    let change = edges(3.05, clock) - edges(3, clock)
+    #expect((change * change).sum().squareRoot() < 0.02, "\(clock)")
+  }
+}
+
 /// What is bought comes from the side of the car, and is in its place soon. What was there before stays.
 @Test func aNewPartComesToTheCar() {
   let track = Track(seed: 3)
