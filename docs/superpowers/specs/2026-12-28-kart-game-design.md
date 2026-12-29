@@ -122,16 +122,19 @@ and finishing with few parts left.
 
 ## Look
 
-The repo owner chose on 2026-12-28:
+The repo owner chose:
 
 - **Shaped like toys:** simple, round and a little exaggerated, with clear silhouettes.
-- **Greyscale and light:** materials are grey, and all colour comes from the sun and the sky.
+- **PlayStation 2 as the reference,** as one remembers it: clear shapes, hand-painted textures and
+  coloured light, but sharp and smooth on today's screens.
+- **A full, strong palette.** Each place has its own, and shadows are coloured. This replaced greyscale
+  on 2026-12-29, because the first scene looked far too generic.
 
 **Chosen on the repo owner's behalf, and free to change:** the rider is a round old lady with a
 saucepan as a helmet, the avalanche has hands of snow, wind socks show the wind, and the music is an
 original tune at 86 beats a minute. A jump is a little forgiving: a touch just after the edge or just
-before landing counts. `products/kart-sketch/LOOK.md` on the branch `claude/kart-sketch` has the
-guide, with sources.
+before landing counts. The guides are `STYLE.md` and `LOOK.md` in
+`products/kart-sketch` on the branch `claude/kart-sketch`.
 
 ## Upgrades
 
