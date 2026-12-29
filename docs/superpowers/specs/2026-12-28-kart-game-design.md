@@ -120,6 +120,30 @@ Nuts are what is spent in the workshop, and are given for how the kart is driven
 landings in a row that multiply the sum, a whole bend on the inside, a narrow escape from the chaser,
 and finishing with few parts left.
 
+## Look
+
+The repo owner chose on 2026-12-28:
+
+- **Shaped like toys:** simple, round and a little exaggerated, with clear silhouettes.
+- **Greyscale and light:** materials are grey, and all colour comes from the sun and the sky.
+
+**Chosen on the repo owner's behalf, and free to change:** the rider is a round old lady with a
+saucepan as a helmet, the avalanche has hands of snow, wind socks show the wind, and the music is an
+original tune at 86 beats a minute. A jump is a little forgiving: a touch just after the edge or just
+before landing counts. `products/kart-sketch/LOOK.md` on the branch `claude/kart-sketch` has the
+guide, with sources.
+
+## Upgrades
+
+The repo owner decided:
+
+- Upgrades have advantages and drawbacks, and some combinations are very good but rare.
+- Not all have a drawback. Some are simply amazing, but rare.
+- Some are funny, some are tricks, and some change the scene.
+
+**Proposed:** four levels, common, uncommon, rare and legendary. The two highest have no drawback. A
+great run comes from a lucky find or from common parts that fit together. No track demands an upgrade.
+
 ## Controls
 
 **Proposed.** The kart accelerates by itself.
@@ -169,8 +193,8 @@ changed before anything else is built.
 ## Open
 
 - The name.
-- What the chaser is.
-- The look. The `taste` skill sets greyscale, little motion and no illustrations, which does not fit
-  this game. It needs an exception from the repo owner before the graphics are made.
+- What nuts reward.
+- The `taste` skill has no exception for a 3D game that moves. The look chosen above needs one,
+  through `coordination`, before the game leaves its sketch.
 - What is kept between runs, if anything.
 - Price, and how it is sold.
