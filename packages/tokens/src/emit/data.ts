@@ -66,7 +66,7 @@ function tint({ grey, saturation }: Readonly<Record<string, number>>): string {
     --tone-saturation: ${String(saturation)};`;
 }
 
-/** Here and not in a product, because it is the only blur there is. */
+/** Here and not in a product, so that Swift and the web share one TONE. */
 function cssTone(): string {
   return `/**
  * The colour of a picture behind the page about it: \`<span data-tone>\` with

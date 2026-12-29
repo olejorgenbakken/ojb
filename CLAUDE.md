@@ -156,13 +156,14 @@ has its reason beside it. A new exception needs one too.
 ## Setup, once per clone
 
 ```sh
-pnpm install
-pnpm hooks:install   # points core.hooksPath at .githooks/
+pnpm install   # also points core.hooksPath at .githooks/
 ```
 
+**Every session runs it when it starts** (the repo owner, 2026-12-28). Without it nothing is checked
+before a push, and what is pushed is public.
+
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
-contents. Both of these touch files Claude cannot write, so they are run by
-hand.
+contents. Claude cannot write that file, so it is made by hand.
 
 ## Working together in git
 
@@ -190,7 +191,7 @@ covers and the session that owns it. Read them all with `cat .claude/areas/*.md`
 answers questions and audits. The others own their area and make the changes in it.
 
 - **Ask the owner before changing its area**, when the answer would change what you do.
-- **What no area covers belongs to `coordination`**, such as `packages/`, `scripts/` and the skills.
+- **What no area covers belongs to `coordination`**, such as the skills and most of `scripts/`.
 - **A new session is for work none of these own.** One that stays adds its own file, and a label
   with the same name. One that does not is closed when the work is in `main`.
 - **Change only your own file**, so that two sessions do not edit the same lines.
@@ -265,13 +266,17 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 
 A change to text only, such as docs, is merged by the session that made it.
 
-**A change to advice on health, training or food waits for the answer from `adviser-nutrition`**, also when
-only text is changed.
+**A change to advice on training waits for the answer from `adviser-training`, and one on food, weight or
+other health for `adviser-nutrition`**, also when only text is changed. What concerns both waits for both.
 
 **A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
 into the branch does not, when there was no conflict.
 
 **A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
+When GitHub has dropped that build twice on the same commit without finding a Mac, and `check` and `test`
+are green, a report from the repo owner's own Mac counts instead (the repo owner, 2026-12-28). It names
+the full commit, the Xcode version, the commands, and what passed, failed and was left out. An upload is
+always built and tested on GitHub.
 
 **A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.

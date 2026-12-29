@@ -27,8 +27,11 @@ use the lower strength for the next suggestion, but not for records or trends. C
 the correct version under All sessions after finishing. Different running sessions are
 kept separately. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
-outgoing snapshot is retained across disconnection; Sync training retries it. Example data is
-never sent. Delivery has not been verified on a real paired iPhone and watch.
+outgoing snapshot is retained across disconnection; Sync training retries it. When the other app
+can be reached, the latest session also goes at once as a message, since a file can take minutes.
+A message from the watch opens the iPhone app in the background. One from the iPhone does not open
+the watch app. Example data is never sent. Delivery has not been verified on a real paired iPhone
+and watch.
 
 The iPhone shortcut Next Workout Action can be assigned to the Action button. It starts the
 next session, logs a set, skips rest or advances a stretch. If the watch is running a session,
@@ -52,7 +55,7 @@ As of 28 December 2026. Remove a line when it is done.
 ### Needed before release
 
 - **Privacy:** the submitted build and the website have to show the same `store/privacy.md`. Build
-  202612281246 and the website both have the text at e75b26e. Every later change needs a new build.
+  202612281949 has the text at 01f1b24. Every later change needs a new build.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
 - **Release check:** `to=store` runs it before it uploads. It said Ready at e75b26e. Run it again on
   the `main` that is submitted.
@@ -60,9 +63,15 @@ As of 28 December 2026. Remove a line when it is done.
 ### Only the owner can do
 
 - **Apple:** complete the App Store Connect fields in `store/answers.md` and `store/listing.md`.
-  Build 202612281246 was uploaded from `main`; Apple's processing has not been confirmed.
+  Build 202612281949 was uploaded from `main` at 01f1b24; Apple's processing has not been confirmed.
 - **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
   they are shown on the product page.
+- **Contact on stabel.app/support:** the law asks for address and telephone number there when tips
+  are sold. Set `VITE_ADDRESS`, on one line, and `VITE_PHONE`, with +47, where the website is built,
+  and build it again. Until then the page shows only name and e-mail. They are kept out of git on
+  purpose. The build does not stop when one is missing. It has to from the day tips are sold.
+- **The day stabel.app moves:** read Cloudflare's terms again, since a change is reported for
+  15 January 2027, and check that it sets no cookies.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
@@ -131,7 +140,7 @@ open the app without them.
 
 ## The website
 
-`web/` is stabel.app, and Vercel publishes it on every push to `main`. `features.json` has each
+`web/` is stabel.app, and `websites.yml` publishes it to Cloudflare when it changes in `main`. `features.json` has each
 feature on the homepage: its words, its place, and the launch options that open the app on it.
 A feature is shown there once it has a picture.
 
