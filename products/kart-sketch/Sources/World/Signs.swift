@@ -34,38 +34,31 @@ public struct Signs: Sendable {
         }
     }
 
-    /// About one metre across. The line around goes from here in to the panel, which has the same middle for
-    /// its corners.
-    public var outline: [SIMD2<Float>] { edge(inset: 0) }
+    /// About one metre across. The corners, the line around and what is inside it are as on the Finnish signs,
+    /// which are in the public domain.
+    public var outline: [SIMD2<Float>] {
+      switch self {
+      case .modifier, .loss, .service, .attraction, .guide: Pen.rounded(size, radius: 0.113)
+      case .warning: Self.triangle(0.749, round: 0.04)
+      }
+    }
 
     /// What is inside the line.
     public var panel: [SIMD2<Float>] {
       switch self {
-      case .modifier, .service, .attraction, .guide: edge(inset: 0.035)
-      case .loss: edge(inset: 0.08)
-      case .warning: edge(inset: 0.095)
+      case .modifier, .service, .attraction, .guide: Pen.rounded(size - 0.114, radius: 0.056)
+      case .loss: Pen.rounded(size - 0.16, radius: 0.033)
+      // Its corners are sharp.
+      case .warning: Self.triangle(0.606, round: 0.004)
       }
     }
 
-    private func edge(inset: Float) -> [SIMD2<Float>] {
-      let round = 0.1 - inset
-      return switch self {
-      case .modifier, .loss, .service, .attraction: Pen.rounded(SIMD2(1, 1) - 2 * inset, radius: max(0.03, round))
-      case .guide: Pen.rounded(SIMD2(1.3, 0.94) - 2 * inset, radius: round)
-      // It stands on the same line as a square.
-      case .warning: Self.corners(3, from: 90, radius: 0.68, round: round).map { $0 - [0, 0.06] }
-      }
-    }
+    private var size: SIMD2<Float> { self == .guide ? [1.3, 0.94] : [1, 1] }
 
-    /// How large the picture is, and how far down.
-    var picture: (scale: Float, down: Float) { self == .warning ? (0.74, 0.1) : (1, 0) }
-
-    private static func corners(_ count: Int, from: Float, radius: Float, round: Float) -> [SIMD2<Float>] {
-      (0..<count).flatMap { corner -> [SIMD2<Float>] in
-        let each = 360 / Float(count)
-        let angle = from + Float(corner) * each
-        let middle = Pen.arc(.zero, [radius, radius], angle, angle + 1)[0]
-        return Pen.arc(middle, [round, round], angle - each / 2, angle + each / 2)
+    /// With a corner up, and its lower edge in line with that of a square.
+    private static func triangle(_ radius: Float, round: Float) -> [SIMD2<Float>] {
+      stride(from: Float(90), to: 450, by: 120).flatMap { angle in
+        Pen.arc(Pen.arc([0, -0.085], [radius, radius], angle, angle + 1)[0], [round, round], angle - 60, angle + 60)
       }
     }
 
@@ -208,7 +201,6 @@ public struct Signs: Sendable {
     to drawn: inout Drawn
   ) {
     let look = Look(way, in: game.track.biome)
-    let picture = look.picture
     let indices = Self.indices(of: way, in: game)
     let bars = way.change?.rarity.rawValue ?? 0
     let plate = Self.plates + plateOf[indices.name - Self.names] + (bars > 0 ? Self.plateWidths.count : 0)
@@ -222,7 +214,7 @@ public struct Signs: Sendable {
     }
     add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
     add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
-    add(indices.picture, up: -Double(Self.size * picture.down), layer: 2, scale: Self.size * picture.scale, look.ink)
+    add(indices.picture, layer: 2, scale: Self.size, look.ink)
     add(plate, up: name, layer: 0, Self.white)
     let row = bars > 0 ? 0.28 : 0
     add(indices.name, up: name + row, layer: 1, scale: Self.letters, Self.black)
