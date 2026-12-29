@@ -58,7 +58,13 @@ nonisolated struct Done: Codable, Hashable, Sendable {
     func rank(_ set: Done) -> (Double, Int, String) {
       return (set.strength + body * (1 + Double(set.able) / 30), set.able, set.version)
     }
-    let all = (alternatives ?? [self]) + (other.alternatives ?? [other])
+    // A set does not move, and an older app on the other device leaves out where it was done.
+    let known = place ?? other.place
+    let all = ((alternatives ?? [self]) + (other.alternatives ?? [other])).map {
+      var set = $0
+      set.place = set.place ?? known
+      return set
+    }
     func joined(_ set: Done, _ other: Done) -> Done {
       var set = set
       let older = Set((set.ancestors ?? []) + (other.ancestors ?? []) + [other.version])

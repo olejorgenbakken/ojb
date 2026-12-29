@@ -143,8 +143,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// The places there are to train, and the one that is used now. Older files have none.
   var places: [Spot]?
   var here: UUID?
-  /// The gym that sets without a place were done at. It is decided once, so that it does not move.
-  var origin: UUID?
+  /// The gym that sets without a place were done at, and when that was decided. It is decided once,
+  /// so that it does not move, and the first decision counts on both devices.
+  var origin: Origin?
+  struct Origin: Codable, Hashable, Sendable {
+    var place: UUID, since: Date
+  }
   /// When it was chosen.
   var chose: Date?
   /// The place the device last said it was at.
@@ -984,9 +988,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         places = (places ?? []) + [spot]
       }
     }
-    if let theirs = other.origin {
-      origin = origin.map { $0.uuidString < theirs.uuidString ? $0 : theirs } ?? theirs
-    }
+    origin = [origin, other.origin].compactMap(\.self)
+      .min { ($0.since, $0.place.uuidString) < ($1.since, $1.place.uuidString) }
+    if let last = workouts.last { findOrigin(at: last.began) }
     if let theirs = other.chose, theirs > chose ?? .distantPast {
       (here, chose) = (other.here, theirs)
     }

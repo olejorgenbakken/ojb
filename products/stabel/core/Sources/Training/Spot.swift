@@ -291,10 +291,12 @@ nonisolated extension Log {
   /// Asked for when a log is read, from the file or the other device.
   mutating func updatePlaces() {
     for index in (places ?? []).indices { places?[index].update() }
-    if origin == nil, spot.kind == .gym || spots.contains(where: { $0.kind == .gym }) {
-      let isSaved = spots.contains { $0.id == spot.id }
-      origin = spot.kind == .gym ? isSaved ? spot.id : nil : biggest.id
-    }
+  }
+  /// The chosen gym, or the biggest, once there is one that is saved.
+  mutating func findOrigin(at now: Date) {
+    let gyms = spots.filter { $0.kind == .gym }
+    guard origin == nil, !gyms.isEmpty else { return }
+    origin = Origin(place: (gyms.first { $0.id == spot.id } ?? biggest).id, since: now)
   }
   /// The gym with the most to train with, and the same one on both devices.
   var biggest: Spot {
@@ -306,7 +308,7 @@ nonisolated extension Log {
   func home(of place: UUID?) -> UUID {
     let isKnown = { (id: UUID) in (places ?? []).contains { $0.id == id } }
     if let place, place != Spot.gym.id || isKnown(place) { return place }
-    return origin ?? Spot.gym.id
+    return origin?.place ?? Spot.gym.id
   }
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
   /// A gym with everything, until something else is said. One that was saved is not forgotten, and it is
@@ -321,7 +323,7 @@ nonisolated extension Log {
   mutating func save(_ spot: Spot, at now: Date) {
     var spot = spot
     spot.change(from: places?.first { $0.id == spot.id }, at: now)
-    if origin == nil, spot.kind == .gym { origin = spot.id }
+    if origin == nil, spot.kind == .gym { origin = Origin(place: spot.id, since: now) }
     places = (places ?? []).filter { $0.id != spot.id } + [spot]
     // What was swapped is asked about again when it can no longer be done, and `session` sees to it.
   }

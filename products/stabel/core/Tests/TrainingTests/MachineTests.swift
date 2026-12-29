@@ -95,38 +95,72 @@ private let cable = "machine-seated-cable-row"
     log.choose(Spot.gym.id, at: now - 2 * day)
     #expect(kg(log, press) >= 100)
   }
-  @Test func setsFromBeforeCountAtOneGymOnBothDevices() {
-    var phone = Log()
-    phone.save(.gym, at: now - 60 * day)
-    phone.save(hotel, at: now - 60 * day)
+  /// The log as an older app sends it back.
+  private func old(_ log: Log) -> Log {
+    var log = log
+    log.origin = nil
+    log.workouts = log.workouts.map(old)
+    return log
+  }
+  private func old(_ workout: Workout) -> Workout {
+    var workout = workout
+    for index in workout.entries.indices {
+      workout.entries[index].lift.place = nil
+      for at in workout.entries[index].done.indices { workout.entries[index].done[at].place = nil }
+    }
+    return workout
+  }
+  @Test func theFirstDecisionOnOldSetsCountsOnBothDevices() {
+    var phone = away
+    phone.origin = nil
     train(&phone, press, kg: 100, days: 3, isOld: true)
-    (phone.origin, phone.here) = (nil, hotel.id)
     var watch = phone
-    watch.here = Spot.gym.id
-    phone.updatePlaces()
-    watch.updatePlaces()
-    #expect(phone.origin == hotel.id && watch.origin == Spot.gym.id)
+    phone.findOrigin(at: now)
+    watch.choose(hotel.id, at: now + 1)
+    // The watch has an older app, and then gets the new one.
+    phone.merge(old(watch))
+    #expect(phone.origin?.place == Spot.gym.id)
+    watch.findOrigin(at: now + day)
+    #expect(watch.origin?.place == hotel.id)
     let sent = phone
     phone.merge(watch)
     watch.merge(sent)
-    #expect(phone.origin == watch.origin && phone.origin != nil)
-    // It does not move when another place is chosen later.
-    let origin = phone.origin
-    phone.choose(Spot.gym.id, at: now)
-    phone.choose(hotel.id, at: now + 1)
-    phone.updatePlaces()
-    #expect(phone.origin == origin)
+    #expect(phone.origin?.place == Spot.gym.id && watch.origin == phone.origin)
     #expect(phone.history(of: press).count == 1)
+  }
+  @Test(arguments: [0.0, 60]) func anOlderAppDoesNotTakeThePlaceOfASet(later: Double) {
+    var phone = away
+    phone.choose(hotel.id, at: now - 5 * day)
+    train(&phone, press, kg: 60, days: 3)
+    phone.workouts[0].entries[0].sets = 3
+    var back = old(phone)
+    back.workouts[0].changed += later
+    if later > 0 {
+      // It corrects the first set and logs another.
+      back.workouts[0].entries[0].done[0].revise(kg: 65, reps: 9, left: 2, value: 65, unit: .kg)
+      var more = Done(kg: 60, reps: 10, left: 2, at: now - 3 * day + 90)
+      more.id = UUID()
+      back.workouts[0].entries[0].done.append(more)
+    }
+    var watch = back
+    let sent = phone
+    phone.merge(back)
+    watch.merge(sent)
+    #expect(phone.workouts == watch.workouts)
+    let entry = phone.workouts[0].entries[0]
+    #expect(entry.lift.place == hotel.id && entry.done.allSatisfy { $0.place == hotel.id })
+    #expect(entry.done.count == (later > 0 ? 2 : 1) && entry.done[0].alternatives == nil)
+    #expect(entry.done[0].kg == (later > 0 ? 65 : 60))
   }
   @Test func theGymOneBeganWithKeepsItsSetsWhenItIsSaved() {
     var log = Log()
     train(&log, press, kg: 100, days: 6)
     #expect(log.workouts[0].entries[0].done[0].place == Spot.gym.id)
-    log.updatePlaces()
+    log.findOrigin(at: now)
     #expect(log.origin == nil)
     log.save(.gym, at: now - 5 * day)
     log.save(hotel, at: now - 5 * day)
-    #expect(log.origin == Spot.gym.id && kg(log, press) >= 100)
+    #expect(log.origin?.place == Spot.gym.id && kg(log, press) >= 100)
   }
   @Test func strengthOverTimeIsFromOnePlaceAndSaysWhich() {
     var log = away

@@ -34,6 +34,7 @@ nonisolated struct LogFiles: Sendable {
     if let pains: [Pain] = try decoded(hurt, from: pain) { log.merge(Log(pains: pains)) }
     log.findBeginnings()
     log.updatePlaces()
+    log.findOrigin(at: now)
     log.forget(at: now)
     if isOld { try? write(log) }
     return (log, problem)
