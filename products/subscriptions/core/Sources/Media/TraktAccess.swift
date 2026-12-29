@@ -69,13 +69,13 @@ extension Trakt {
       let isGood = current != refused && current.ends.timeIntervalSince(now) > 3600
       if isGood, isSaved { return current }
       // Its own task, so that a page that closes does not stop it halfway.
-      let task = Task { try await renew(isGood: isGood) }
+      let task = Task { try await renew(isGood: isGood, now: now) }
       renewing = task
       defer { renewing = nil }
       return try await task.value
     }
 
-    private func renew(isGood: Bool) async throws -> Token {
+    private func renew(isGood: Bool, now: Date) async throws -> Token {
       if !isGood {
         if hasEnded { throw Failure.ended }
         let answer = try await ask(current.renewal)
@@ -86,7 +86,7 @@ extension Trakt {
           hasEnded = true
           throw Failure.ended
         }
-        current = try Token(from: answer.body)
+        current = try Token(from: answer.body, now: now)
         isSaved = false
       }
       if hasEnded { throw Failure.ended }
