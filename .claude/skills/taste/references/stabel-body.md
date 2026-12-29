@@ -81,8 +81,23 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **There each one stands on a round platform of rubber with the mark pressed into its front** (#282).
   It is the exception from no decoration, together with a small plate with the mark on the cable tower.
   The mark is never yellow, and never on a wall, the clothes or the body.
+- **On Training each muscle has the colour of its state.** Decided 2026-12-29 (#367): ready is strong
+  yellow, done has no colour, resting is a faded violet, and pain is red with stripes that lie still on
+  the skin.
+- **A muscle that is chosen is turned to the camera, which moves in on it**, and out again when it is let
+  go. With reduced motion it is there at once. He said yes to the film of it on 2026-12-29, and to the
+  icons: just outside the outline, level with their muscle, with a short faint line, and only for a
+  muscle that is well seen from this side. None covers the body or another icon.
+- **Its edges are smooth from close by too**, asked for on 2026-12-29. The edge of a colour, the line
+  around a muscle and the stripes are found for each point of the screen and not painted in a picture.
 
 Provisional, chosen while he was away and not confirmed by him:
+
+- On Training two fingers zoom, one finger then moves along the body as well as turning it, and the
+  icons are away until the whole body is seen again.
+- By day it breathes, moves its weight from one leg to the other, looks to the side now and then and
+  stretches its back. The hands stay down, so it is never cut by its frame. At night it sleeps, from 22
+  to 7, and gets up when it is touched or a muscle is chosen. With reduced motion it stands still.
 
 - With reduced motion the body is swapped at once. On the training page it is on a phone that is warm or
   saves power too.

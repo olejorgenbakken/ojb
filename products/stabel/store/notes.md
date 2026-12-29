@@ -15,6 +15,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Equipment stays dark in dark mode, with light on its edges
+- The edges of the muscles and the outline of the body are smooth from close by
 - Machines look like the ones in a gym, with their weights on them
 - Elliptical and Stair climber move the feet as the machines do
 - New pictures of the exercises and the equipment, where steel, leather and rubber can be told apart
