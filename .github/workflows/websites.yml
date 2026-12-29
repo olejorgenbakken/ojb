@@ -61,12 +61,14 @@ jobs:
           bad=0
           wrong() { echo "::error::$*"; bad=1; }
           for site in https://stabel.app https://lmfaole.party; do
-            rm -f page.txt
-            # In a file, since curl empties it before a new try.
-            curl -sS --retry 5 --retry-all-errors --max-time 20 -i -A Mozilla/5.0 -H "Accept: text/html" -o page.txt "$site/" || wrong "$site does not answer"
-            page=$(cat page.txt || true)
+            # A loop, since --retry in curl can leave the failed answer in front of the good one.
+            for _ in 1 2 3 4 5; do
+              page=$(curl -sS --fail --max-time 20 -i -A Mozilla/5.0 -H "Accept: text/html" "$site/") && break
+              page=""
+              sleep 3
+            done
             head=$(tr -d '\r' <<<"$page" | sed '/^$/q')
-            grep -q '^HTTP/[0-9.]* 200' <<<"$head" || wrong "$site/ is not 200"
+            grep -q '^HTTP/[0-9.]* 200' <<<"$head" || wrong "$site does not answer 200"
             grep -qi "^content-security-policy: script-src 'none'$" <<<"$head" || wrong "$site lets scripts run"
             ! grep -qi '^set-cookie:' <<<"$head" || wrong "$site sets a cookie"
             ! grep -q cloudflareinsights <<<"$page" || echo "::warning::$site has the script for Web Analytics, which is stopped"
