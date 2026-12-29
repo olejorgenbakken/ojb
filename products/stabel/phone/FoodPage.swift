@@ -386,11 +386,14 @@ struct AgainSection: View {
     .swipeActions(edge: .leading) {
       if at == nil {
         Button(confirms ? "Review" : "Log", systemImage: "plus") {
+          // It is what the row says that is reviewed or logged.
+          var dish = again.dish
+          dish.bites = again.bites
           if confirms {
-            opened = again
+            var row = again
+            row.dish = dish
+            opened = row
           } else {
-            var dish = again.dish
-            dish.bites = again.bites
             withAnimation { logged = (kitchen.log(dish), again.dish) }
           }
         }.tint(.food)

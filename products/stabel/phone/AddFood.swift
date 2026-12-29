@@ -211,7 +211,7 @@ struct AddFood: View {
         Head("fish.fill", "Much protein")
       }
     }
-    if protein.isEmpty, kitchen.again(at: at ?? .now).isEmpty {
+    if protein.isEmpty, kitchen.diary.usual(at: at ?? .now).isEmpty {
       Section {
         ForEach(kitchen.likely(6)) { food in row(food, kitchen.diary.grams(of: food)) }
       } header: {
