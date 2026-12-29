@@ -107,6 +107,7 @@ public struct Orbit: Equatable, Sendable {
       case .wings: (25, 45, 1)
       case .airjump: (120, 20, 0.75)
       case .spoiler: (155, 30, 0.75)
+      case .camper, .waterski: (40, 40, 0.8)
       case .nomad: (150, 35, 0.75)
       case .springs, .paper: (75, 15, 0.85)
       case .tripod: ([-135, 45, 135][max(0, min(2, level - 1))], 15, 0.8)

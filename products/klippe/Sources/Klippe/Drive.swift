@@ -56,9 +56,9 @@ final class Drive: NSObject, MTKViewDelegate {
     let words = CommandLine.arguments
     if let index = words.firstIndex(of: "--with"), words.indices.contains(index + 1) {
       let changes = words[index + 1].split(separator: ",").compactMap { Change(rawValue: String($0)) }
-      run = Run(seed: .random(in: 1...9999), trying: Set(changes.prefix(Run.slots)))
+      run = Run(seed: .random(in: Run.seeds), trying: Set(changes.prefix(Run.slots)))
     } else {
-      run = Self.saved() ?? Run(seed: .random(in: 1...9999))
+      run = Self.saved() ?? Run(seed: .random(in: Run.seeds))
     }
     let seen = UserDefaults.standard.stringArray(forKey: Self.seenKey) ?? []
     menu = Menu(run: run, seen: Set(seen.compactMap(Achievement.init(name:))))
@@ -69,6 +69,7 @@ final class Drive: NSObject, MTKViewDelegate {
     drawPreviews()
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
+    menu.restartWith = { [weak self] in self?.restart(with: $0) }
     menu.moved = { [weak self] in self?.sound.act(.move) }
   }
 
@@ -76,6 +77,8 @@ final class Drive: NSObject, MTKViewDelegate {
   func choose(_ option: Run.Option) {
     sound.choose(option, in: run)
     guard run.canChoose(option) else { return }
+    // Not from the run before, or everybody who used the same code would get the same runs after it.
+    if option == .newRun { return restart() }
     var next = run
     next.choose(option)
     // Without room for the new track, nothing is chosen.
@@ -90,8 +93,9 @@ final class Drive: NSObject, MTKViewDelegate {
   func goOn() { isResting = false }
 
   /// Gives up the run it is on.
-  func restart() {
-    let next = Run(seed: .random(in: 1...9999))
+  func restart() { restart(with: Run(seed: .random(in: Run.seeds))) }
+
+  private func restart(with next: Run) {
     guard load(next) else { return }
     run = next
     save()

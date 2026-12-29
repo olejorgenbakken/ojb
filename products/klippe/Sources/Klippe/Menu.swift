@@ -27,6 +27,7 @@ final class Menu {
   @ObservationIgnored var chosen: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored var restart: () -> Void = {}
+  @ObservationIgnored var restartWith: (Run) -> Void = { _ in }
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
   init(run: Run, seen: Set<Achievement> = []) {
@@ -117,6 +118,9 @@ struct MenuView: View {
 private struct BoxView: View {
   let menu: Menu
   @State private var isGivingUp = false
+  @State private var isAskingForCode = false
+  @State private var isWrongCode = false
+  @State private var code = ""
 
   var body: some View {
     let run = menu.run
@@ -136,6 +140,7 @@ private struct BoxView: View {
       #if os(iOS)
         if run.stage == .ready, run.number > 1 { givingUp }
       #endif
+      if run.stage != .ready || run.number == 1 { codes }
     }
     .font(.text())
     .monospacedDigit()
@@ -173,6 +178,33 @@ private struct BoxView: View {
   #else
     private static let help = "Drag to steer, also in the air. Flick up to jump."
   #endif
+
+  /// The run that is over can be sent to somebody, and one that was sent can be driven.
+  private var codes: some View {
+    HStack(spacing: 20) {
+      if menu.run.stage != .ready, let code = menu.run.code {
+        ShareLink(item: code) { Text("Share \(code)").underline() }
+          .accessibilityLabel("Share the code \(code)")
+      }
+      Button { isAskingForCode = true } label: { Text("Enter a code").underline() }
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+    .frame(minHeight: 44)
+    .alert("Enter a code", isPresented: $isAskingForCode) {
+      TextField("Code", text: $code).autocorrectionDisabled()
+      Button("Cancel", role: .cancel) {}
+      Button("Start") {
+        if let run = Run(code: code) { menu.restartWith(run) } else { isWrongCode = true }
+      }
+    } message: {
+      Text("The same code gives the same run.")
+    }
+    .alert("\(code) is not a code", isPresented: $isWrongCode) {
+    } message: {
+      Text("A code has 6 letters and digits.")
+    }
+  }
 
   private var givingUp: some View {
     Button { isGivingUp = true } label: { Text("Give up this run").underline() }
@@ -946,6 +978,7 @@ extension Change {
     case (.streak, 4): "A fall does not end the row"
     case (.spoiler, 4): "All of a bend counts as the inside"
     case (.scrap, 4): "Boosts are as big as with one part left"
+    case (.junction, 2...): "Three tracks to choose from, and more nuts"
     case (.toll, 4): "Each × counts twice"
     default: effect
     }
