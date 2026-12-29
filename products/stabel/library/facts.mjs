@@ -229,6 +229,29 @@ const OF_MUSCLE = {
   neck: "neck",
 };
 
+/** More joints work in these than their movement says, such as the elbow in an upright row. */
+const COMPOUND = new Set(["Hip thrust", "Plank", "Rollout", "Upright row"]);
+/** Where the sources disagree with the joints, or with each other, in more than one of four. */
+const UNCLEAR = new Set([
+  "brace",
+  "hip-extension",
+  "hip-flexion",
+  "pullover",
+  "trunk-extension",
+  "trunk-rotation",
+]);
+
+/** Whether several joints work or one, for when no source says. Unknown where that is unclear. */
+export function jointsOf(movement, family) {
+  if (COMPOUND.has(family)) {
+    return "compound";
+  }
+  if (UNCLEAR.has(movement)) {
+    return;
+  }
+  return MOVEMENTS[movement][0].length > 1 ? "compound" : "isolation";
+}
+
 const HOLDS =
   /\bhold\b|\bplank$|\bplank\b(?!.*(row|jack|reach|tap|twist|up|walk|drag|pull|lift|jump|saw|dip|climb))|\bl-sit|\bhang$|isometric|isometry|wall sit|\bstatic\b|^handstand$|front lever|elbow lever|^(tuck |dynamic )?planche|\bsqueezes\b|draw-in/;
 const MOVES =
@@ -264,6 +287,7 @@ export function facts({ name, family, main, load, level }) {
   return {
     guessed: !known,
     movement,
+    joints: jointsOf(movement, family),
     bends,
     support,
     back: back(movement, weight, load, support, text),

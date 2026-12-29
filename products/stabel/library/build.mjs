@@ -536,7 +536,7 @@ const exercises = [...new Set(group.values())]
         ...list.flatMap((r) => r.needs),
         ...namedNeeds(name, load),
       ]),
-      joints: first("joints"),
+      joints: first("joints") ?? more.joints,
       movement: more.movement,
       bends: more.bends,
       support: more.support,

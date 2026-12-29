@@ -765,6 +765,13 @@ muscle works long or short. These are rules written by hand from the name and th
 equipment, not measured. Filters and swaps are built on them. An exercise with an
 unknown trait is never said to be easy on anything.
 
+Whether an exercise works several joints or one decides its repetitions, rest and first weight.
+The sources say so for 998 of the 1,445 strength exercises. For 383 of the others, `jointsOf`
+works it out from the joints that bend, and it agrees with the sources in 869 of the 905 it can
+answer. It never replaces what a source says. The last 64 are left out, because the sources
+disagree about their movements: braces, hip extension, hip flexion, pullovers, back extension
+and trunk rotation. They get the repetitions and rest of an exercise for one joint.
+
 ## The food
 
 The plan starts at resting energy from weight, height, age and sex

@@ -285,6 +285,19 @@ private let areas: [Set<String>] = [
 }
 
 @Suite struct Joints {
+  @Test func onlyWhereTheSourcesDisagreeIsItUnknownHowManyWork() {
+    let unclear: Set = [
+      "brace", "hip-extension", "hip-flexion", "pullover", "trunk-extension", "trunk-rotation",
+    ]
+    let unknown = library.filter { $0.kind == .strength && $0.joints == nil }
+    #expect(Set(unknown.compactMap(\.movement)) == unclear)
+    for id in ["smith-press", "paused-squats", "upright-row-w-dumbbells", "dumbbell-hip-thrust"] {
+      #expect(byID[id]?.joints == "compound", "\(id)")
+    }
+    #expect(byID["butterfly-reverse"]?.joints == "isolation")
+    // A source says so, and the rule does not.
+    #expect(byID["jm-press"]?.joints == "compound")
+  }
   @Test func painStopsWhatBendsTheJointAndNotOnlyWhatTrainsBesideIt() {
     let knee = Pain(part: "knees", isLeft: true, level: .strong, at: now)
     let back = Pain(part: "lower-back", isLeft: nil, level: .strong, at: now)
