@@ -331,35 +331,16 @@ struct Muscles: View {
               Text(muscle.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(.secondary)
               if !log.isNew {
-                Text(short(muscle, state)).font(.body.weight(.semibold)).monospacedDigit()
+                Text(muscle.short(log)).font(.body.weight(.semibold)).monospacedDigit()
                   .lineLimit(1).minimumScaleFactor(0.7)
               }
             }.accessibilityElement(children: .ignore)
-              .accessibilityLabel("\(muscle.name), \(long(muscle, state))")
+              .accessibilityLabel("\(muscle.name), \(muscle.long(log))")
           }
         }
       }
     }
     .navigationTitle("Muscles")
-  }
-  private func sets(_ muscle: Muscle) -> (done: Int, goal: Int) {
-    (Int(muscle.sets(store.log)), max(1, muscle.goal(store.log).lowerBound))
-  }
-  private func short(_ muscle: Muscle, _ state: MuscleState) -> String {
-    switch state {
-    case .ready: "\(sets(muscle).done) of \(sets(muscle).goal)"
-    case .done: "Done"
-    case .resting: "\(muscle.hours(store.log)) h"
-    case .pain: "Hurts"
-    }
-  }
-  private func long(_ muscle: Muscle, _ state: MuscleState) -> String {
-    switch state {
-    case .ready: "ready, \(sets(muscle).done) of \(sets(muscle).goal) sets"
-    case .done: "done"
-    case .resting: "resting, \(muscle.hours(store.log)) hours left"
-    case .pain: "hurts"
-    }
   }
 }
 /// Controls to the left and the set in the middle, as in Workout.

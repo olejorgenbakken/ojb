@@ -730,7 +730,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads food barcodes, package names and nutrition labels. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation and VO₂ max, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, shows the next session near it in the widget, and dresses the body for the season, office and weather. Apple Weather gets the location to about 10 km when enabled.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, and shows the next session near it in the widget.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -749,7 +749,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads food barcodes, package names and nutrition labels. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation and VO₂ max, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, shows the next session near it in the widget, and dresses the body for the season, office and weather. Apple Weather gets the location to about 10 km when enabled.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, and shows the next session near it in the widget.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

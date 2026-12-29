@@ -10,8 +10,7 @@ the developer or third-party partners access for longer than needed to service t
 time. It defines third-party partners as analytics tools, advertising networks, SDKs or other vendors
 whose code is in the app. A barcode lookup is a direct web request to Open Food Facts, whose code is
 not in the app. Open Food Facts sees the device's IP address and may log it. The app also
-fetches the picture of the product from there, and the food table from Matvaretabellen. It sends
-location rounded to about 10 km to Apple Weather when enabled. Revisit this answer if Open Food
+fetches the picture of the product from there, and the food table from Matvaretabellen. Revisit this answer if Open Food
 Facts code is added or data goes through a server operated by the developer. Tips do not change it:
 Apple takes the payment, and the app sends nothing about it to the developer.
 
@@ -23,7 +22,7 @@ Apple takes the payment, and the app sends nothing about it to the developer.
 | Health or wellness topics       | Yes: advice on exercise and food, and calories          |
 | Medical or treatment            | None. Pain only lowers a weight or leaves something out |
 | Social media                    | No. A picture is shared only through the share sheet    |
-| Shared location                 | No. Nobody else sees it. Apple Weather gets it rounded  |
+| Shared location                 | No. Nobody else sees it                                 |
 | Dating and relationships        | No                                                      |
 | Other controls and capabilities | No                                                      |
 | Other content descriptors       | None                                                    |
@@ -86,16 +85,13 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > workouts from other apps and VO2 max to count cardio. It reads and saves what was eaten, and saves
 > weight. All can be refused, and the app still works.
 >
-> Location and WeatherKit: choose Today, More, Settings, then turn on Dress for the weather. The body
-> in Training, Recovery is dressed for the weather, and Apple Weather with its data sources is shown last on
-> that page. It is off to begin with. Location is also asked for by Choose when near on a place, by a yes to
-> the same question after the first session at a place, by Sit at a desk at the
-> office, and by the Stabel widget, and is not sent to any server from there.
+> Location: asked for by Choose when near on a place, by a yes to the same question after the first
+> session at a place, and by the Stabel widget. It is not sent to any server.
 >
 > Other permissions: notifications, for when a rest is over, asked at the first rest. Motion on the
 > watch, to count. Camera, to scan food. Photos, to save a picture that is shared.
 >
-> Network: Open Food Facts for a scanned barcode and its picture, Apple Weather as above, the App Store
+> Network: Open Food Facts for a scanned barcode and its picture, the App Store
 > for tips, and Matvaretabellen, a public food table, about once a month over Wi-Fi.
 >
 > Food: choose Food, then Scan, and point the camera at a barcode. What Open Food Facts has is shown
@@ -160,7 +156,7 @@ own colours.
 | ------ | ---------------------------------------------- | --------------------------------------------------------------- |
 | 1      | Training gives the signal                      | A working set: the body, the suggested weight and repetitions   |
 | 2      | Food gives energy and building blocks          | `-tab food`, with a food plan and a meal                        |
-| 3      | Recovery makes room for adaptation             | `-tab recovery`, with muscles that are rested and some that not |
+| 3      | Recovery makes room for adaptation             | `-tab training`, with muscles that are ready and some that rest |
 | 4      | See how it is done, from the sides that matter | `-tab training -exercise barbell-bench-press`                   |
 | 5      | The plan fits the equipment that is there      | `-tab today -at gym -place YES`                                 |
 | 6      | Leave out what is not wanted                   | `-tab today -shown YES`                                         |
