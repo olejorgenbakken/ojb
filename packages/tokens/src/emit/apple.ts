@@ -13,7 +13,9 @@
  * is not platform-specific.
  */
 
+import type { ColourToken } from "../colour/index.ts";
 import { COLOUR_TOKENS } from "../colour/index.ts";
+import { BACKROW_PALETTE } from "../voice/index.ts";
 import type { GeneratedFile } from "./file.ts";
 import type { ResolvedColour } from "./resolved.ts";
 import { resolveColour } from "./resolved.ts";
@@ -27,14 +29,25 @@ const INFO = { author: "xcode", version: 1 } as const;
 export function emitApple(): ReadonlyArray<GeneratedFile> {
   return [
     { path: `${CATALOG}/Contents.json`, text: json({ info: INFO }) },
-    ...COLOUR_TOKENS.map((token) => ({
-      path: `${CATALOG}/${token.name}.colorset/Contents.json`,
-      text: colourset(
-        resolveColour(token, "light"),
-        resolveColour(token, "dark"),
-      ),
-    })),
+    ...COLOUR_TOKENS.map((token) => file(CATALOG, token)),
+    // A namespace, so that a second app never takes this brand for its own:
+    // `Color("backrow/brand", bundle: .tokens)`.
+    {
+      path: `${CATALOG}/backrow/Contents.json`,
+      text: json({ info: INFO, properties: { "provides-namespace": true } }),
+    },
+    ...BACKROW_PALETTE.map((token) => file(`${CATALOG}/backrow`, token)),
   ];
+}
+
+function file(folder: string, token: ColourToken): GeneratedFile {
+  return {
+    path: `${folder}/${token.name}.colorset/Contents.json`,
+    text: colourset(
+      resolveColour(token, "light"),
+      resolveColour(token, "dark"),
+    ),
+  };
 }
 
 function colourset(light: ResolvedColour, dark: ResolvedColour): string {
@@ -54,8 +67,8 @@ function colourset(light: ResolvedColour, dark: ResolvedColour): string {
 /**
  * Components as 8-bit hex, which is what the colour already is.
  *
- * `srgb` rather than `display-p3`: every token is a grey or a red inside sRGB,
- * and declaring a wider space would claim a precision the source does not have.
+ * `srgb` rather than `display-p3`: every token is inside sRGB, and declaring a
+ * wider space would claim a precision the source does not have.
  */
 function component({ rgb, alpha }: ResolvedColour) {
   return {

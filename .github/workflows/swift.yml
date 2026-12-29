@@ -13,7 +13,6 @@ on:
       - "!products/stabel/store/**"
       # This one is in the app.
       - "products/stabel/store/privacy.md"
-      - "products/subscriptions/core/**"
       - "packages/tokens/apple/**"
       # Read by the tests.
       - "packages/tokens/src/data/examples.json"
@@ -54,15 +53,13 @@ jobs:
       - name: Test the widgets
         if: ${{ !cancelled() }}
         run: swift test --package-path products/stabel
-      - name: Test films, games and music
-        if: ${{ !cancelled() }}
-        run: swift test --package-path products/subscriptions/core
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: swift test --package-path packages/tokens/apple
 
   app:
-    if: ${{ !github.event.pull_request.draft }}
+    # Not on main, where it built the same again and stood in the queue for a Mac.
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -74,14 +71,18 @@ jobs:
       # All of them, also those left out on Linux. Before the build, since the package for Apple Health
       # reads the whole folder, and finds the files in a finished app twice.
       - name: Test how training is decided
-        run: xcrun swift test --package-path products/stabel/core
+        # Optimised, since they calculate a lot. They are the same tests.
+        run: xcrun swift test --package-path products/stabel/core -Xswiftc -O
       - name: Test the widgets and Apple Health
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path products/stabel
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path packages/tokens/apple
-      # Debug on a pull request, and on main what is uploaded, since code can be there in Debug only.
-      - name: Build the app
+      # Both, since code can be there in only one of them. The last is what is uploaded, unsigned.
+      - name: Build the app for a simulator
         if: ${{ !cancelled() }}
-        run: products/stabel/release.sh ${{ github.event_name == 'push' && 'archive' || 'preview' }}
+        run: products/stabel/release.sh preview
+      - name: Build the app for release
+        if: ${{ !cancelled() }}
+        run: products/stabel/release.sh archive

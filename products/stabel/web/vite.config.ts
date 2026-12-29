@@ -10,6 +10,8 @@ export default defineConfig({
       prerender: {
         crawlLinks: true,
         failOnError: true,
+        // A file in `public` is copied as it is. The build for Vercel stops when it is also made as a page.
+        ignoreUnprefixedPublicAssets: true,
         routes: ["/", "/404.html"],
       },
       hooks: {
