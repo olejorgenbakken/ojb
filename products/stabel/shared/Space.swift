@@ -62,6 +62,11 @@ nonisolated struct Daylight: Equatable {
   )
 }
 
+extension Color {
+  /// A muscle that helps. Paler than the one that is trained and not darker, so it never looks brown.
+  static let helping = brand.mix(with: .white, by: 0.45)
+}
+
 /// The room: one surface in one colour that has no corners, and nothing in it but the exercise.
 /// Lengths are decimetres.
 final class Space {

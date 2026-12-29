@@ -268,7 +268,8 @@ nonisolated enum Coach {
     return left >= aim
       ? Target(kg: kg, reps: min(reps + 1, max(high, reps)), reason: .moreReps)
       : Target(
-        kg: kg, reps: min(max(reps, low), lift.growsInReps(at: kg) ? max(high, reps) : high),
+        kg: kg,
+        reps: min(max(reps, low), isStuck(lift, sets[0], strength) ? max(high, reps) : high),
         reason: .same)
   }
 
