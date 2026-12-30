@@ -200,9 +200,10 @@ bezels and shows Apple's licence, so run it in a terminal.
 
 ## What can be left out
 
-**Settings**, in the More menu on Today, has a switch under Shown for each thing in `shared/Shown.swift`, with
-what goes when it is off. The second page of the welcome has four of them. Everything is on until it
-is turned off, and what is off is gone from every page, with nothing about it left.
+**Settings**, in the More menu on Today, has the page Features, with a switch for each thing that is part of the
+app or not. The second page of the welcome has four of them. Everything is on until it
+is turned off, and what is off is gone from every page, with nothing about it left. Under Workout is how a session
+goes: Rest, Warm-up sets, Reps left and Count reps. Haptics stands by itself. All but the first two are in `shared/Shown.swift`.
 
 | Off                    | What goes                                                           |
 | ---------------------- | ------------------------------------------------------------------- |
@@ -213,6 +214,7 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Sleep and pulse        | Both of them, also in workouts. Training keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
 | Reps left              | The question and displayed answers; recorded answers are kept       |
+| Count reps             | The watch does not count or read motion. The crown sets the number  |
 | Haptics                | What the app lets the hand feel, on both devices                    |
 
 Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
@@ -221,6 +223,13 @@ the phone, and a choice is sent to the watch by `shared/Pair.swift`, where the n
 arrives also when the other app is closed, the next time that one opens. Other values can be sent
 the same way, each under its own name. Delivery has not been tried between a real phone and
 watch: the simulators said that the watch app was not installed.
+
+Rest and Warm-up sets are in `core/Sources/Training/Options.swift`, saved with the training log and joined with the
+other device the same way, where the newest counts. They change neither the plan, the sets nor the weights, and the
+time of a session follows. Longer is a third more rest. Shorter is a third less, and never under 60 seconds for one joint
+or 90 for the others, since [resting over a minute gives a little more growth](https://doi.org/10.3389/fspor.2024.1429789).
+The shares are our own judgement. Stretches, the change-over in a pair and the rest after a warm-up set stay as they are. In a
+session that is on, a choice counts from the next rest and for the exercises that have not begun.
 
 What is new or moved in the app is checked against these:
 

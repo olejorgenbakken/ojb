@@ -510,7 +510,7 @@ struct GoalRow: View {
   @State private var isFitted = true
   /// What the length of a session depends on.
   private struct Key: Hashable {
-    var aim: Aim, spot: Spot, sessions: Int, waiting: Int
+    var aim: Aim, spot: Spot, sessions: Int, waiting: Int, options: Options?
   }
   var body: some View {
     let aim = store.log.aim
@@ -535,7 +535,7 @@ struct GoalRow: View {
       .task(
         id: Key(
           aim: aim, spot: store.log.spot, sessions: store.log.workouts.count,
-          waiting: store.log.pending.count)
+          waiting: store.log.pending.count, options: store.log.options)
       ) {
         let new = await store.proposal(for: aim).isFitted
         if !Task.isCancelled { isFitted = new }

@@ -5,6 +5,22 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Workout under Settings has shorter or longer rests, warm-up sets on or off, and counting on the watch on or off
+
+### Better
+
+- Settings is shorter, and what the app has in it is on a page of its own called Features
+- Each choice in Settings is said in a few words
+
+### Try first
+
+1. Open Settings and then Features, and turn Food off and on
+2. Choose Longer under Rest in the middle of a session, and look at the next rest
+3. Turn Warm-up sets off, and start a session with a heavy lift
+4. Turn Count reps off, and log a set on the watch with the crown
+
 ## 202612292355
 
 ### New

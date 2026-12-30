@@ -36,7 +36,7 @@ struct Welcome: View {
       Group {
         switch step {
         case .training: scroll { training }
-        case .shown: ShownList(isWelcome: true)
+        case .shown: WelcomeFeatures()
         default: FirstSession(result: $result, choice: $choice) { path.append(.areas) }
         }
       }
@@ -74,7 +74,7 @@ struct Welcome: View {
   private func title(_ step: Step) -> String {
     switch step {
     case .training: "Training"
-    case .shown: "Shown"
+    case .shown: "Features"
     case .session: "First session"
     case .areas: "Comes first"
     }

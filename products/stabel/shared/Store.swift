@@ -927,6 +927,16 @@ import UserNotifications
     log.answer(change.id, answer, at: .now)
     save()
   }
+  var options: Options {
+    get { log.options ?? Options() }
+    set {
+      let old = log.active?.planned
+      log.choose(newValue, at: .now)
+      // A weight that was chosen stays, unless a warm-up came or went.
+      if log.active?.planned != old { prepare() }
+      save()
+    }
+  }
   /// `keeps` is for what does not touch the next set, so a weight that was chosen stays.
   private func change(keeps: Bool = false, _ body: (inout Workout) -> Void) {
     guard var workout = log.active else { return }
