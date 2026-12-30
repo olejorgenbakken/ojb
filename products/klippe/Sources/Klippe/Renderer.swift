@@ -701,30 +701,20 @@ final class Renderer {
   }
 
   /// The pictures that hang on boards, on a page as large as what is drawn next.
-  func hang(_ layers: [Layer], width: Int, height: Int) {
-    pictures = page(pictures, width: width, height: height)
-    draw(layers, on: pictures)
-  }
+  func hang(_ layers: [Layer], width: Int, height: Int) { page(layers, in: &pictures, width: width, height: height) }
 
   /// What a veil shows.
-  func keep(_ layers: [Layer], width: Int, height: Int) {
-    kept = page(kept, width: width, height: height)
-    draw(layers, on: kept)
-  }
+  func keep(_ layers: [Layer], width: Int, height: Int) { page(layers, in: &kept, width: width, height: height) }
 
-  /// The same one when it has the size. Never `inout`: `encode` reads both pages, in a release build also when it uses none, and Swift
-  /// stops the app when that is while one of them is changed.
-  private func page(_ old: (any MTLTexture)?, width: Int, height: Int) -> (any MTLTexture)? {
-    if let old, old.width == width, old.height == height { return old }
-    let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
-    descriptor.storageMode = .private
-    descriptor.usage = [.renderTarget, .shaderRead]
-    guard let new = device.makeTexture(descriptor: descriptor) else { return old }
-    replace([old], with: [new])
-    return new
-  }
-
-  private func draw(_ layers: [Layer], on page: (any MTLTexture)?) {
+  private func page(_ layers: [Layer], in page: inout (any MTLTexture)?, width: Int, height: Int) {
+    if page?.width != width || page?.height != height {
+      let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
+      descriptor.storageMode = .private
+      descriptor.usage = [.renderTarget, .shaderRead]
+      guard let new = device.makeTexture(descriptor: descriptor) else { return }
+      replace([page], with: [new])
+      page = new
+    }
     guard let page, encode(layers, into: page) else { return }
     queue.commit([commands])
     queue.signalEvent(done, value: self.frame)

@@ -5,9 +5,22 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The nuts hang at the top right now, and the windsock at the top left
+- The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
+- At the finish × pushes the nut up. Then it falls off and straight down to its place in the workshop, and it is the same nut all the way
+- On its side, the phone has the nuts right over the buttons in the workshop
+- The pause button is at the left, below the windsock
+
 ### Fixed
 
-- The game no longer stops when you go from the workshop to the choice of track
+- The windsock in the workshop rises out of the ground, and does not jump up
+
+### Try first
+
+- Look at the nut while you drive. Do you see how much there is left to get?
+- Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
 
 ## 202612301942
 

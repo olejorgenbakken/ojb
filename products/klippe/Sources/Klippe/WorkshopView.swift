@@ -9,6 +9,7 @@ struct WorkshopView: View {
   @Environment(\.fit) private var fit
   @Environment(\.accessibilityReduceMotion) private var isStill
   @Environment(\.dynamicTypeSize) private var letters
+  @Environment(\.page) private var page
   @AccessibilityFocusState private var isAtNuts: Bool
   /// Where each thing for sale is, so that what is bought can go from there to the car.
   @State private var offered: [Good: CGRect] = [:]
@@ -49,13 +50,15 @@ struct WorkshopView: View {
             Spacer(minLength: 0)
             heading
             shelf.padding(.top, 12)
-            Spacer(minLength: 12)
+            Spacer(minLength: 8)
+            nuts.frame(maxWidth: .infinity, alignment: .trailing).padding(.bottom, Double(Stand.overBar))
             bar
           }
           .padding(16)
           .frame(width: 340 * fit.scale)
-          .background { haze }
           .comes(from: .trailing)
+          // The hole for the nut is where that is, also while the rest comes in.
+          .background { haze.comes(from: .trailing).modifier(NutHole(menu: menu)) }
         }
       } else {
         VStack(spacing: 0) {
@@ -182,10 +185,10 @@ struct WorkshopView: View {
 
   /// The same room whatever is chosen, so that nothing moves.
   private var heading: some View {
-    // One line each at the usual size. Larger letters get two, and the nuts a line of their own.
+    // One line each at the usual size. Larger letters get two, and the nuts a line of their own. On a wide screen they are further down.
     let isLarge = letters > .large
     return VStack(alignment: .leading, spacing: 6) {
-      if isLarge { nuts.frame(maxWidth: .infinity, alignment: .trailing) }
+      if isLarge, !fit.isWide { nuts.frame(maxWidth: .infinity, alignment: .trailing) }
       if !letters.isAccessibilitySize {
         ZStack(alignment: .topLeading) {
           VStack(alignment: .leading, spacing: 3) {
@@ -197,7 +200,7 @@ struct WorkshopView: View {
           if let words { said(words) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .topTrailing) { if !isLarge { nuts } }
+        .overlay(alignment: .topTrailing) { if !isLarge, !fit.isWide { nuts } }
       }
     }
     .foregroundStyle(paint)
@@ -222,9 +225,17 @@ struct WorkshopView: View {
     if let kind = words.kind { Text(kind).textFont(15, .subheadline, isStrong: true) }
   }
 
+  /// How much further in the nut is than the margin of the page. It is right below the thread, which on some screens needs more room at the
+  /// edge than the page does.
+  private var nutInset: Double {
+    let place = Stand.nut(in: SIMD2(Float(page.width), Float(page.height)), trailing: Float(menu.trailing))
+    let outside = menu.trailing + (fit.isWide ? 0 : max(0, page.width - 640 * fit.scale) / 2)
+    return max(0, Double(place) - outside - Double(Stand.margin) - Double(Stand.nut) / 2 * fit.scale)
+  }
+
   private var nuts: some View {
-    NutSum(nuts: run.nuts, stuck: menu.stuck)
-      .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.purse = $0 }
+    NutSum(menu: menu)
+      .padding(.trailing, nutInset)
       .accessibilityElement()
       .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
       .accessibilitySortPriority(7)
@@ -339,7 +350,7 @@ struct WorkshopView: View {
       .accessibilitySortPriority(1)
     }
     .fixedSize(horizontal: false, vertical: true)
-    .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { if fit.isWide { menu.edge = $0 - 28 } }
+    .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { if fit.isWide { menu.edge = $0 - Double(Stand.overBar) + 6 } }
   }
 
   private var settings: some View {

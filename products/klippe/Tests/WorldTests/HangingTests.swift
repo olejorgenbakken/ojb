@@ -7,7 +7,8 @@ import Testing
 @testable import World
 
 private let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-private let shapes: [Float] = [0.46, 0.56, 0.75, 1.33, 1.6, 2.17]
+/// An iPhone, the smallest one, both on their side, an iPad both ways and as narrow as its windows get, and a Mac.
+private let sizes: [SIMD2<Float>] = [[402, 874], [375, 667], [874, 402], [667, 375], [1024, 1366], [1366, 1024], [375, 1024], [320, 1000], [744, 1133], [1280, 800]]
 
 /// Driven until a number of parts are lost, and what hangs there then.
 private func driven(losing count: Int, isStill: Bool = false) -> (hanging: Hanging, game: Game) {
@@ -38,6 +39,8 @@ private func camera(_ shape: Float = 0.46) -> Camera {
   var world = World(track: Track(seed: 3))
   return world.frame(Game(track: Track(seed: 3)), step: 0, sun: sun, shape: shape).camera
 }
+
+private func camera(_ size: SIMD2<Float>) -> Camera { camera(size.x / size.y) }
 
 private let meshes = Blocks.meshes
 
@@ -79,6 +82,12 @@ extension [Batch] {
 }
 
 extension Hanging {
+  /// On a screen, with the thread where that has it.
+  fileprivate func on(_ size: SIMD2<Float>) -> Hanging {
+    var new = self
+    new.aim(at: Stand(size: size).purse(), step: 0)
+    return new
+  }
   fileprivate func drawn(_ camera: Camera, wind: Double = 4, clock: Double = 0) -> [Batch] { drawn(from: camera, wind: wind, clock: clock, dark: 0) }
 }
 
@@ -140,7 +149,7 @@ private func points(_ side: Double) -> Seen {
 @Test func theSockPointsWithTheWind() {
   let (left, right) = (points(-1), points(1))
   #expect(right.high.x - left.high.x > 0.05 && right.low.x - left.low.x > 0.05)
-  #expect(left.low.x > 0.44 && right.high.x < 1)
+  #expect(left.low.x > 0 && right.high.x < 0.6, "\(left) \(right)")
 }
 
 /// Past the last jump there is no wind to know of, and it is drawn up out of the picture.
@@ -153,15 +162,14 @@ private func points(_ side: Double) -> Seen {
 // MARK: Where it is
 
 /// Each in its corner. On a phone the island is between them, from 34 to 66 % of the width.
-@Test(arguments: shapes) func eachIsInItsCorner(shape: Float) {
-  let (hanging, _) = driven(losing: 0)
-  let camera = camera(shape)
+@Test(arguments: sizes) func eachIsInItsCorner(size: SIMD2<Float>) {
+  let (hanging, camera) = (driven(losing: 0).hanging.on(size), camera(size))
   for wind in stride(from: -7.0, through: 7, by: 1.75) {
     let drawn = hanging.drawn(camera, wind: wind, clock: wind)
     let (nuts, sock) = (Seen(drawn.nuts, from: camera), Seen(drawn.sock, from: camera))
-    #expect(nuts.low.x > 0 && nuts.high.x < 0.345 && nuts.low.y > 0, "\(nuts)")
-    #expect(sock.low.x > 0.5 && sock.high.x < 1 && sock.low.y > 0, "\(sock)")
-    guard shape == 0.46 else { continue }
+    #expect(nuts.low.x > 0.655 && nuts.high.x < 1 && nuts.low.y > 0, "\(nuts)")
+    #expect(sock.low.x > 0 && sock.high.x < 0.6 && sock.low.y > 0, "\(sock)")
+    guard size == sizes[0] else { continue }
     // The island, without its round corners.
     var island = Seen([Batch](), from: camera)
     (island.low, island.high) = ([0.355, 0.0126], [0.645, 0.05])
@@ -170,7 +178,7 @@ private func points(_ side: Double) -> Seen {
 }
 
 /// Whichever way it blows and however hard, it is never behind the button for a pause.
-@Test(arguments: shapes) func thePauseButtonIsBesideTheSock(shape: Float) {
+@Test(arguments: [Float(0.46), 0.56, 0.75, 1.33, 1.6, 2.17]) func thePauseButtonIsBelowTheSock(shape: Float) {
   let (hanging, _) = driven(losing: 0)
   let camera = camera(shape)
   // In points, on the smallest phone and the largest screen of that shape.
@@ -178,8 +186,8 @@ private func points(_ side: Double) -> Seen {
     let (wide, side) = (high * Double(shape), shape > 1.9 ? 59.0 : 0)
     let down = World.pause(width: wide, height: high)
     var button = Seen([Batch](), from: camera)
-    button.low = [Float((wide - side - 56) / wide), Float(down / high)]
-    button.high = [Float((wide - side - 12) / wide), Float((down + 44) / high)]
+    button.low = [Float((side + 12) / wide), Float(down / high)]
+    button.high = [Float((side + 56) / wide), Float((down + 44) / high)]
     for wind in stride(from: -7.0, through: 7, by: 0.5) {
       let isFree = stride(from: 0.0, to: 3, by: 0.4).allSatisfy { clock in
         !hanging.drawn(camera, wind: wind, clock: clock).sock.pieces(from: camera).contains { $0.overlaps(button) }
@@ -190,12 +198,13 @@ private func points(_ side: Double) -> Seen {
 }
 
 /// All of it makes room before the signs of a choice can be read, and is never in front of them.
-@Test(arguments: [Float(0.46), 0.7, 1.6, 2.17]) func nothingHangsInFrontOfTheSigns(shape: Float) {
-  let signs = Signs()
+@Test(arguments: [sizes[0], [1024, 1366], [1280, 800], [874, 402]]) func nothingHangsInFrontOfTheSigns(size: SIMD2<Float>) {
+  let (signs, shape) = (Signs(), size.x / size.y)
   var looks = 0
   var game = Game(track: Track(seed: 1))
   var pilot = Pilot(takingLeft: true)
   var world = World(track: game.track)
+  world.purse = Stand(size: size).purse()
   let path = Path(game.track)
   while game.status == .driving, game.track.ways.isEmpty {
     for _ in 0..<6 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
@@ -316,13 +325,6 @@ private func read(_ batches: [Batch]) -> String {
   }
   #expect(abs((began ?? 0) - Hanging.wait) < 0.05)
   #expect(counts.contains(13) && counts.last == 26 && counts == counts.sorted() && hanging.isPaid)
-  // It lies where the workshop has its own until that has come, and the other falls out of the picture.
-  func places() -> [SIMD3<Float>] { hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w.xyz) }
-  let landed = places()
-  for _ in 0..<84 { hanging.follow(game, isDriving: false, paid: nil, step: 1.0 / 60, isStill: false) }
-  #expect(!landed.isEmpty && read(hanging.drawn(camera)).hasPrefix("26") && places().contains { ($0 - landed[0]).length < 0.001 })
-  for _ in 0..<12 { hanging.follow(game, isDriving: false, paid: nil, step: 1.0 / 60, isStill: false) }
-  #expect(hanging.drawn(camera).isEmpty)
   // With Reduce Motion the sum is there, and nothing turns.
   hanging = Hanging()
   hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: true)
@@ -330,6 +332,161 @@ private func read(_ batches: [Batch]) -> String {
   #expect(hanging.count == 26 && !hanging.isPaid && read(hanging.drawn(camera)).hasPrefix("26"))
   for _ in 0..<30 { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: true) }
   #expect(hanging.isPaid)
+  // And then only the nut is there, where the workshop has it.
+  hanging.follow(game, isDriving: false, hasPlace: true, paid: (13, 26), step: 1.0 / 60, isStill: true)
+  let drawn = hanging.drawn(camera)
+  #expect(brass(drawn, from: camera, on: sizes[0]).count == 1 && !drawn.contains { $0.mesh == Blocks.engraved + Nut.Piece.screw.rawValue })
+}
+
+/// Where the middle of the brass nut is, in points from the top left, and how large it is.
+private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float>) -> [(at: SIMD2<Float>, wide: Float)] {
+  batches.filter { $0.mesh == Blocks.engraved + Nut.Piece.brass.rawValue }.flatMap(\.instances).map { one in
+    let at = camera.matrix * one.transform.w
+    let place = SIMD2(at.x, at.y) / at.w
+    return ([(place.x + 1) / 2 * size.x, (1 - place.y) / 2 * size.y], one.transform.x.xyz.length / at.w / camera.half.y * size.y / 2)
+  }
+}
+
+/// It is at the very bottom with no nuts, right on the black one, and at the top with all there are. In between it is as far up as the number
+/// is of the most, and it goes there without a jerk.
+@Test(arguments: [false, true]) func theNutIsAsHighAsTheNumberIsOfTheMost(isStill: Bool) {
+  let (size, track) = (sizes[0], Track(seed: 3))
+  let camera = camera(size)
+  let game = Game(track: track)
+  var hanging = Hanging().on(size)
+  func down() -> Float { brass(hanging.drawn(camera), from: camera, on: size)[0].at.y }
+  hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: isStill)
+  let (most, lowest) = (game.mostNuts, down())
+  #expect(most > 4)
+  var downs: [Float] = []
+  for nuts in 0...most {
+    var game = game
+    game.give(nuts)
+    var last = down()
+    for _ in 0..<90 {
+      hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill)
+      if !isStill { #expect(abs(down() - last) < 4) }
+      last = down()
+    }
+    downs.append(last)
+  }
+  let long = lowest - downs[most]
+  #expect(abs(downs[0] - lowest) < 0.5 && long > (isStill ? 15 : 40), "\(downs)")
+  for (nuts, down) in downs.enumerated() { #expect(abs((lowest - down) / long - Float(nuts) / Float(most)) < 0.02, "\(nuts) of \(most)") }
+  // More than there is cannot be, and it would not go past the top.
+  var more = game
+  more.give(3 * most)
+  for _ in 0..<90 { hanging.follow(more, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill) }
+  #expect(abs(down() - downs[most]) < 1)
+  // And down again with the number.
+  for _ in 0..<120 { hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill) }
+  #expect(abs(down() - lowest) < 0.5)
+}
+
+/// From the first frame of the track until the workshop is left there is one brass nut and never two or none. It hangs right above its place,
+/// goes up when the black one pushes it, and then down, off the end and straight to where the workshop has it.
+@Test(arguments: sizes) func theNutFallsStraightToItsPlaceInTheWorkshop(size: SIMD2<Float>) throws {
+  let track = Track(seed: 3)
+  let stand = Stand(size: size)
+  var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
+  world.purse = stand.purse()
+  let place = SIMD2((world.purse.x + 1) / 2 * size.x, (1 - world.purse.y) / 2 * size.y)
+  #expect(place.x > 0 && place.x < size.x - Stand.nut / 2 && place.y < size.y - Stand.nut / 2)
+  func next(_ shot: Shot) throws -> (at: SIMD2<Float>, wide: Float) {
+    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y, shot: shot, bench: Bench(stand: stand))
+    let nuts = brass(frame.batches, from: frame.camera, on: size)
+    #expect(nuts.count == 1)
+    return try #require(nuts.first)
+  }
+  while !game.isStopped {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    _ = try next(.driving)
+  }
+  let before = try next(.driving)
+  // The car can still sway a little.
+  #expect(abs(before.at.x - place.x) < 3)
+  world.paid = (13, 26)
+  var way: [(at: SIMD2<Float>, wide: Float)] = []
+  while !world.isPaid { way.append(try next(.driving)) }
+  let top = way.indices.min { way[$0].at.y < way[$1].at.y }!
+  #expect(way[top].at.y < before.at.y - 10, "\(way[top]) from \(before)")
+  // Up, and then down. At its place it bounces once.
+  for (one, two) in zip(way[...top], way[...top].dropFirst()) { #expect(two.at.y < one.at.y + 3) }
+  let down = way[top...].prefix { $0.at.y < place.y - 0.7 * Stand.nut }
+  for (one, two) in zip(down, down.dropFirst()) { #expect(two.at.y > one.at.y - 1) }
+  // It comes off the end above its place, and has some way to fall.
+  let off = try #require(way[top...].first { $0.wide < way[top].wide - 1 })
+  #expect(place.y - off.at.y > 40, "\(off) to \(place)")
+  // Never to the side, and in no frame further than something that falls.
+  for one in way { #expect(abs(one.at.x - place.x) < 3, "\(one)") }
+  for (one, two) in zip(way, way.dropFirst()) { #expect(abs(two.at.y - one.at.y) < size.y * 0.09) }
+  // It lies there when the workshop comes, and for as long as that is seen.
+  for step in 0..<180 {
+    let one = try next(.workshop)
+    #expect((one.at - place).length < 1.5, "\(step): \(one) at \(place)")
+  }
+  // The page tells where it is, and that is only further down.
+  world.purse = stand.purse(down: place.y + 20)
+  for _ in 0..<60 { _ = try next(.workshop) }
+  #expect((try next(.workshop).at - place - [0, 20]).length < 1.5)
+}
+
+/// A touch does not wait for the count. The same nut goes on down to its place, with what was paid in it.
+@Test func aTouchDoesNotTakeTheNutAway() throws {
+  let camera = camera()
+  for wait in [0.1, 0.8, 1.2, 1.6, 2.0, 2.8] {
+    var (hanging, game) = finished()
+    for _ in 0..<Int(wait * 60) { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: false) }
+    var last = try #require(brass(hanging.drawn(camera), from: camera, on: sizes[0]).first).at
+    for _ in 0..<90 {
+      hanging.follow(game, isDriving: false, hasPlace: true, paid: (13, 26), step: 1.0 / 60, isStill: false)
+      let nuts = brass(hanging.drawn(camera), from: camera, on: sizes[0])
+      #expect(nuts.count == 1 && (nuts[0].at - last).length < 90, "\(wait)")
+      last = nuts[0].at
+    }
+    let place = Stand.phone.purse()
+    #expect(abs(last.x - (place.x + 1) / 2 * 402) < 1.5 && abs(last.y - (1 - place.y) / 2 * 874) < 1.5)
+  }
+}
+
+/// It comes in with the page when it is not from the road, and goes out with it. With Reduce Motion it is there or not.
+@Test(arguments: [false, true]) func theNutComesAndGoesWithThePage(isStill: Bool) {
+  let game = Game(track: Track(seed: 3))
+  for size in [sizes[0], sizes[2]] {
+    let camera = camera(size)
+    var hanging = Hanging().on(size)
+    func seen(_ frames: Int, hasPlace: Bool) -> [SIMD2<Float>] {
+      (0..<frames).compactMap { _ in
+        hanging.follow(game, isDriving: false, hasPlace: hasPlace, paid: nil, step: 1.0 / 60, isStill: isStill)
+        return hanging.isInWorkshop ? brass(hanging.drawn(camera), from: camera, on: size).first?.at : nil
+      }
+    }
+    let come = seen(40, hasPlace: true)
+    #expect(isStill ? come[0] == come[39] : (come[0] - come[39]).length > 20)
+    #expect(come.suffix(5).allSatisfy { ($0 - come[39]).length < 0.1 })
+    let gone = seen(40, hasPlace: false)
+    #expect(isStill ? gone.isEmpty : gone.count > 5 && gone.count < 14)
+    #expect(!hanging.isInWorkshop)
+    // In a picture there is no time for it to come.
+    var still = Hanging().on(size)
+    still.follow(game, isDriving: false, hasPlace: true, paid: nil, step: 0, isStill: isStill)
+    #expect((brass(still.drawn(camera), from: camera, on: size)[0].at - come[39]).length < 0.1)
+  }
+}
+
+/// Wherever the workshop is come to from, its windsock rises out of the ground, and is never far up at once.
+@Test(arguments: [Shot.driving, .edge, .ledge, .fall, .leap]) func thePoleRises(from: Shot) {
+  let track = Track(seed: 3)
+  var world = World(track: track)
+  let game = Game(track: track)
+  func high(_ shot: Shot) -> Float? {
+    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46, shot: shot)
+    return shot == .workshop ? frame.batches.first { $0.mesh == Blocks.sock }?.instances.map(\.transform.w.y).max() : nil
+  }
+  for _ in 0..<5 { _ = high(from) }
+  let way = (0..<130).compactMap { _ in high(.workshop) }
+  #expect(way.count == 130 && way[129] - way[0] > 3, "\(way[0]) \(way[129])")
+  for (one, two) in zip(way, way.dropFirst()) { #expect(two - one < 0.35, "\(from)") }
 }
 
 // MARK: The digits

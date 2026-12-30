@@ -106,7 +106,7 @@ final class PhoneController: UIViewController {
     pauseTop?.constant = World.pause(width: view.bounds.width, height: view.bounds.height)
   }
 
-  /// At the edge, below the windsock.
+  /// At the edge, below the windsock, and on the other side from the thread, where the nut falls.
   private func pauseButton() -> UIButton {
     var look = UIButton.Configuration.filled()
     look.image = UIImage(systemName: "pause.fill")
@@ -127,7 +127,7 @@ final class PhoneController: UIViewController {
     NSLayoutConstraint.activate([
       button.widthAnchor.constraint(equalToConstant: 44),
       button.heightAnchor.constraint(equalToConstant: 44),
-      button.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
+      button.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12),
       pauseTop,
     ])
     return button

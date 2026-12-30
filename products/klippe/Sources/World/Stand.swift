@@ -1,3 +1,5 @@
+import Foundation
+
 /// Where the car stands on the page of the workshop, and where there is room for the signs around it. In points from the top
 /// left.
 public struct Stand: Equatable, Sendable {
@@ -42,21 +44,32 @@ public struct Stand: Equatable, Sendable {
   private static let least: Float = 60
   private static func scale(_ size: SIMD2<Float>) -> Float { Float(Fit(width: Double(size.x), height: Double(size.y)).scale) }
 
-  /// About where the page has its nut, until it has told: from the middle of the screen, in halves of it, and how large the nut is
-  /// in half heights.
-  public var purse: SIMD3<Float> {
-    let scale = Self.scale(size)
-    guard size.x > size.y else { return purse(at: [size.x - 61 * scale, edge + 36 * scale]) }
-    // An iPhone on its side has its island and its line outside the page.
-    let (side, below): (Float, Float) = size.x > 1.9 * size.y ? (62, 21) : (0, 0)
-    // What is over and under the words is as high.
-    let free = max(0, size.y - below - 32 - 254 * scale) / 2
-    return purse(at: [size.x - side - 91 * scale, 16 + free + 17 * scale])
+  /// How wide the nut of the page is, and how far from its side the page begins, in points.
+  public static let (nut, margin): (Float, Float) = (34, 16)
+
+  /// How far over the buttons the nut is on a wide screen, in points. It is as low as the stone allows, since it has to fall down to it from a
+  /// thread that is long for a low screen.
+  public static let overBar: Float = 34
+
+  /// How far from the right edge of the screen the middle of the nut is. The thread hangs right above it while driving, so it is as near to
+  /// the edge as the page allows, and no nearer than the plate of the thread needs. `trailing` is what the phone has over that edge.
+  public static func nut(in size: SIMD2<Float>, trailing: Float) -> Float {
+    let scale = scale(size)
+    // Upright, a page that is not as wide as the screen is in the middle of it.
+    let beside = size.x > size.y ? 0 : max(0, size.x - 640 * scale) / 2
+    return max(trailing + beside + margin + nut / 2 * scale, Hanging.reach(size / 2) * Hanging.Layout.size(size / 2))
   }
 
-  /// The same for a nut that is there, in points.
-  public func purse(at nut: SIMD2<Float>) -> SIMD3<Float> {
-    [nut.x / size.x * 2 - 1, 1 - nut.y / size.y * 2, 50 * Self.scale(size) / size.y]
+  /// The place of the nut: from the middle of the screen, in halves of it, and how large it is in half heights. The page tells how far down it
+  /// is, and until then it is about there. How far to the side is never told, since the thread hangs there already. An iPhone on its side has its
+  /// island and its line outside the page.
+  public func purse(down: Float? = nil, trailing: Float? = nil) -> SIMD3<Float> {
+    let scale = Self.scale(size)
+    let isLong = size.x > 1.9 * size.y
+    let about = size.x > size.y ? size.y - (isLong ? 21 : 0) - Self.margin - 52 * scale - Self.overBar - Self.nut / 2 * scale : edge + 36 * scale
+    let x = size.x - Self.nut(in: size, trailing: trailing ?? (isLong ? 62 : 0))
+    // As large as `NutView` draws it, which is across the corners.
+    return [x / size.x * 2 - 1, 1 - (down ?? about) / size.y * 2, 2 * Self.nut * 0.94 * cos(.pi / 6) * scale / size.y]
   }
 
   /// An iPhone upright.

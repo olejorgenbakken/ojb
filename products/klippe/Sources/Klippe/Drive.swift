@@ -435,8 +435,11 @@ final class Drive: NSObject, MTKViewDelegate {
     untouched = touched == menu.counter ? untouched + time : 0
     touched = menu.counter
     let page = Stand(size: SIMD2(Float(view.bounds.width), Float(view.bounds.height)))
-    // The nut is at the left of the sum, and as wide as that is high.
-    world.purse = menu.purse.map { page.purse(at: [Float($0.minX + $0.height / 2), Float($0.midY)]) } ?? page.purse
+    let trailing = Double(view.safeAreaInsets.right)
+    if trailing != menu.trailing { menu.trailing = trailing }
+    // Right below the thread. Only how far down it is comes from the page.
+    world.purse = page.purse(down: menu.purse.map { Float($0.midY) }, trailing: Float(trailing))
+    (world.hasPurse, world.roll) = (!menu.isSettingUp && passing == nil, menu.roll())
     (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
     seen = (drawn, shot)

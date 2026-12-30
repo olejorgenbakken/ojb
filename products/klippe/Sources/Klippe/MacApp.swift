@@ -76,7 +76,7 @@ struct Desk: NSViewRepresentable {
       pause.widthAnchor.constraint(equalToConstant: 44),
       pause.heightAnchor.constraint(equalToConstant: 44),
       pauseTop,
-      pause.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+      pause.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
     ])
     menu.wrote = { [unowned view] in view.takeKeys() }
     view.drive = drive

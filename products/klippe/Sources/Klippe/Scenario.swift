@@ -84,6 +84,7 @@ struct Scenario {
     // The car stands at the start in the workshop, as in the game.
     if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels, parts: Int(number("parts", 4))) }
     let stand = Stand(size: [Float(number("width", 430)), Float(number("height", 900))])
+    world.purse = stand.purse()
     var home = Orbit.home
     home.yaw += number("turn", 0) * .pi / 180
     if options["workshop"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: Bench(view: home, stand: stand)) }
