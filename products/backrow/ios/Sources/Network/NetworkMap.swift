@@ -108,7 +108,9 @@ struct NetworkMap: View, Animatable {
   var camera: Camera
   /// From a little nearer each other to their places.
   var spread = 1.0
-  /// One more each time the light runs out. Between two whole numbers it is on its way.
+  /// How many times the light has run out. It is one more for each.
+  var turns = 0.0
+  /// The same number, but on its way there.
   var lit = 0.0
 
   nonisolated var animatableData:
@@ -130,10 +132,7 @@ struct NetworkMap: View, Animatable {
   }
 
   /// How far out the light is, from 0 to 1.
-  private var reach: Double {
-    let part = lit - lit.rounded(.down)
-    return part == 0 ? 1 : part
-  }
+  private var reach: Double { min(1, max(0, lit - turns + 1)) }
 
   var body: some View {
     let network = plan.network
