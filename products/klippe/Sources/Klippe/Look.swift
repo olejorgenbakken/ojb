@@ -102,3 +102,24 @@ extension View {
 
 /// The corners of all cards, panels and buttons.
 let corners = RoundedRectangle(cornerRadius: 12)
+
+/// Draws a short movement from the seconds since it began, and nothing more when it is over. With Reduce Motion it is over at once.
+struct Played<Content: View>: View {
+  let began: Date?
+  let lasts: Double
+  @ViewBuilder let content: (Double) -> Content
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @State private var ended: Date?
+
+  var body: some View {
+    let isOver = isStill || began == ended
+    TimelineView(.animation(paused: isOver)) { time in
+      content(isOver ? .infinity : began.map { time.date.timeIntervalSince($0) } ?? .infinity)
+    }
+    .task(id: began) {
+      guard let began else { return }
+      try? await Task.sleep(for: .seconds(max(0, lasts + began.timeIntervalSinceNow)))
+      if !Task.isCancelled { ended = began }
+    }
+  }
+}
