@@ -24,7 +24,7 @@ struct PlanFood: View {
           }
         }
         if let plan {
-          if Shown.weight.isOn, plan.course != .keep { pace(plan) }
+          if Shown.weight.isOn, plan.course != .keep, !draft.needsCare { pace(plan) }
           if Shown.calories.isOn || Shown.nutrients.isOn { day(plan) }
         } else if !draft.isAsking {
           Text(missing).foregroundStyle(.secondary)
@@ -150,7 +150,12 @@ private struct Sliders: View {
     slider(
       "Fat", plan.fat, room.fat, step: 1, isOwn: draft.wishes.fat != nil, fat(kcal)
     ) { draft.wishes.fat = Double($0) * 9 / kcal }
-    LabeledContent("Carbohydrate", value: "\(plan.carbs) g").labeledContentStyle(GreyValue())
+    VStack(alignment: .leading, spacing: 1) {
+      LabeledContent("Carbohydrate", value: "\(plan.carbs) g").labeledContentStyle(GreyValue())
+      if plan.carbs < 130 {
+        note("Few carbohydrates. With diabetes medicine or kidney disease, ask a doctor first.")
+      }
+    }
     Stepper(
       value: Binding {
         plan.fibre
@@ -178,12 +183,9 @@ private struct Sliders: View {
     return each < 1.2
       ? "Less than what gives most for muscle."
       : each > 2.2
-        ? "More than this gives little for most. With kidney disease, ask a doctor first." : nil
+        ? "So much gives little extra for most. With kidney disease, ask a doctor first." : nil
   }
   private func fat(_ kcal: Double) -> String? {
-    if plan.carbs < 130 {
-      return "Few carbohydrates. With diabetes medicine or kidney disease, ask a doctor first."
-    }
     let share = Double(plan.fat) * 9 / kcal
     return share < 0.25
       ? "Less than what is advised for health."

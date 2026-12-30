@@ -422,13 +422,8 @@ import SwiftUI
     save()
   }
   private func applyCareAnswer(_ needsCare: Bool, using log: Log) {
-    diary.needsCare = needsCare
-    if needsCare {
-      Shown.calories.isOn = false
-      if diary.plan?.course == .lose {
-        diary.chosen = diary.draft(.keep, goal: nil, activity(log), at: .now)
-      }
-    }
+    if needsCare { Shown.calories.isOn = false }
+    diary.answer(needsCare: needsCare, activity(log), training: training(log), at: .now)
   }
   func set(_ shift: Shift, isOff: Bool) {
     diary.set(shift, isOff: isOff, at: .now)

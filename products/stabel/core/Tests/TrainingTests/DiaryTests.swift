@@ -1005,7 +1005,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let plan = try #require(
       draft(diary, .gain, .init(protein: 2.4, by: now + 90 * day), goal: 100))
     #expect(plan.wishes == nil)
-    #expect(diary.planned(plan, at: now) == nil && diary.likely(plan, at: now) == nil)
+    #expect(diary.weeks(plan) == nil && diary.likely(plan, at: now) == nil)
     diary.chosen = plan
     #expect(diary.arrival(at: now) == nil)
   }
@@ -1017,8 +1017,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary.likely(usual, at: now) == nil)
     let likely = try #require(diary.likely(soon, at: now))
     #expect(likely > 85 && likely < 95)
-    let span = try #require(diary.planned(soon, at: now))
-    #expect(span.lowerBound > now + 30 * day)
+    #expect(try #require(diary.weeks(soon)) * 7 > 30)
   }
   @Test func theDayIsASpanAndOnlyOnceItIsKnown() throws {
     var diary = diary(person(), kg: 95)
@@ -1037,6 +1036,29 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     // The weight goes the other way.
     diary.chosen = diary.draft(.gain, goal: 95, .low, at: now - 30 * day)
     #expect(diary.arrival(at: now) == .early)
+  }
+  @Test func aYesTakesOwnFiguresAwayAtOnce() throws {
+    for course in FoodPlan.Course.allCases {
+      var diary = diary(person(), kg: 95)
+      let goal = course == .keep ? nil : course == .lose ? 85.0 : 100
+      diary.chosen = draft(
+        diary, course, .init(tempo: .slower, protein: 2.8, by: now + 90 * day), goal: goal)
+      diary.answer(needsCare: true, .low, at: now)
+      let plan = try #require(diary.plan)
+      #expect(plan.wishes == nil && plan.course == (course == .lose ? .keep : course))
+      #expect(plan.protein == draft(diary, plan.course, goal: plan.goal)?.protein)
+    }
+  }
+  @Test func ownProteinAloneLeavesCarbohydrate() throws {
+    for kg in stride(from: 60.0, through: 150, by: 10) {
+      var diary = diary(person(), kg: kg)
+      for course in FoodPlan.Course.allCases {
+        guard let plan = draft(diary, course, .init(protein: 3), goal: course == .gain ? 160 : 58)
+        else { continue }
+        #expect(plan.carbs >= 49 && plan.kept.carbs >= 49, "\(kg) \(course)")
+        diary.chosen = plan
+      }
+    }
   }
   @Test func aPlanFromBeforeHasNoWishes() throws {
     let plan = try #require(draft(diary(person(), kg: 95)))

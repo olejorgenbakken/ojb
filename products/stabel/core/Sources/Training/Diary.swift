@@ -236,7 +236,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// towards the goal beyond chance. All of these are our own judgement.
   func arrival(at now: Date) -> Arrival? {
     guard needsCare != true, let chosen, let plan, let goal = plan.goal, let kg else { return nil }
-    let from = now - 28 * Self.day
+    // Most of what the first week does is water.
+    let from = max(now - 28 * Self.day, chosen.since + 7 * Self.day)
     let recent = weighings.filter { $0.at >= from && $0.at <= now }
     guard now.timeIntervalSince(chosen.since) >= 21 * Self.day, recent.count >= 6,
       let first = recent.first?.at, let last = recent.last?.at,

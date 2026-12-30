@@ -157,13 +157,32 @@ nonisolated extension Diary {
     if course == .keep { wishes.by = nil }
     return wishes
   }
-  /// When a plan that is not begun would reach its goal. A formula can miss by some hundred kcal,
-  /// so it is a span: a fifth sooner to a quarter later, which is our own judgement.
-  func planned(_ plan: FoodPlan, at now: Date) -> ClosedRange<Date>? {
-    guard needsCare != true, let goal = plan.goal, let kg else { return nil }
+  /// How many weeks a plan takes at its own pace. The energy that is burned is an estimate that can
+  /// miss by enough to double it, so it is never said as a date.
+  func weeks(_ plan: FoodPlan) -> Double? {
+    guard needsCare != true, let goal = plan.goal, let kg, abs(plan.pace) >= 0.05 else {
+      return nil
+    }
     let weeks = (goal - kg) / plan.pace
-    guard abs(plan.pace) >= 0.05, weeks > 0, weeks <= 52 else { return nil }
-    return now + weeks * 0.8 * 7 * Self.day...now + weeks * 1.25 * 7 * Self.day
+    return weeks > 0 && weeks <= 52 ? weeks : nil
+  }
+  /// Takes the answer to what is asked before losing weight, a date and own figures. A yes ends all
+  /// of them at once, and the plan is made again without.
+  mutating func answer(
+    needsCare: Bool, _ activity: Person.Activity, training: Double = 0, at now: Date
+  ) {
+    self.needsCare = needsCare
+    guard needsCare, let plan, plan.course == .lose || plan.wishes != nil else { return }
+    let isLosing = plan.course == .lose
+    if let new = draft(
+      isLosing ? .keep : plan.course, goal: isLosing ? nil : plan.goal, activity,
+      training: training, at: now)
+    {
+      chosen = new
+    } else {
+      chosen = isLosing ? nil : plan
+      chosen?.wishes = nil
+    }
   }
   /// What the weight is likely to be on the date that was chosen, when that is too soon for the
   /// goal. Nothing when there is time enough. It is to the nearest half kilo that is reached.

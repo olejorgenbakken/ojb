@@ -163,6 +163,8 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
     /// When the goal should be reached. It never changes the food, only what is said about it.
     var by: Date?
     var isEmpty: Bool { self == Self() }
+    /// Whether what the energy is made of was chosen. Fat then has limits, as carbohydrate is what is left.
+    var hasOwn: Bool { protein != nil || fat != nil }
   }
   /// What can be chosen, in grams. The limits are our own judgement, near those for people who
   /// lift (10.1186/s12970-017-0177-8) and the Nordic ones (10.6027/nord2023-003). A diet with next
@@ -226,7 +228,7 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
       : min(max(Int(grams.rounded()), room.protein.lowerBound), room.protein.upperBound)
     (fat, carbs) = Self.rest(
       of: kcal, protein, fat: wishes?.fat,
-      in: Room(kcal: kcal, counted: counted, protein: protein).fat)
+      in: wishes?.hasOwn == true ? Room(kcal: kcal, counted: counted, protein: protein).fat : nil)
     fibre =
       wishes?.fibre.map { min(max($0, Room.fibre.lowerBound), Room.fibre.upperBound) }
       ?? (person.sex == .male ? 35 : person.sex == .female ? 25 : 30)
@@ -236,7 +238,7 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
     of kcal: Double, _ protein: Int, fat share: Double? = nil, in room: ClosedRange<Int>? = nil
   ) -> (fat: Int, carbs: Int) {
     var fat = Int((kcal * (share ?? 0.3) / 9).rounded())
-    if share != nil, let room { fat = min(max(fat, room.lowerBound), room.upperBound) }
+    if let room { fat = min(max(fat, room.lowerBound), room.upperBound) }
     return (fat, max(0, Int(((kcal - Double(protein * 4 + fat * 9)) / 4).rounded())))
   }
   /// The same plan with as much food as is used, for one who does not follow the weight.
@@ -248,7 +250,12 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
     if course == .lose, wishes?.protein == nil {
       new.protein = Int((Double(protein) * 0.8 / 5).rounded()) * 5
     }
-    (new.fat, new.carbs) = Self.rest(of: Double(burned), new.protein, fat: wishes?.fat)
+    let kcal = Double(burned)
+    let counted = Double(protein) / (wishes?.protein ?? (course == .lose ? 2 : 1.6))
+    (new.fat, new.carbs) = Self.rest(
+      of: kcal, new.protein, fat: wishes?.fat,
+      in: wishes?.hasOwn == true
+        ? Room(kcal: kcal, counted: counted, protein: new.protein).fat : nil)
     return new
   }
 }

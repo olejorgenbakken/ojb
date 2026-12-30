@@ -153,6 +153,17 @@ extension Study {
       "Young adults who lift kept their fat-free mass at about 1.9 g of protein for each kg while losing weight. It is an early finding."
     ),
     Study(
+      "Garthe and others, 2011", "10.1123/ijsnem.21.2.97",
+      "Athletes who lifted and aimed to lose 0.7 % of their weight a week gained lean mass. Those who aimed for twice that did not."
+    ),
+    Study(
+      "Jäger and others, ISSN, 2017", "10.1186/s12970-017-0177-8",
+      "1.4 to 2.0 g of protein for each kg is enough for most who train. Those who lift may need 2.3 to 3.1 g while losing weight."
+    ),
+    Study(
+      "Ashtary-Larky and others, 2022", "10.1080/10408398.2021.1890689",
+      "Those who lift lost more fat-free mass with next to no carbohydrate."),
+    Study(
       "Murphy and Koehler, 2022", "10.1111/sms.14075",
       "At about 500 kcal too little a day, training no longer added lean mass. The advice is not to go over."
     ),

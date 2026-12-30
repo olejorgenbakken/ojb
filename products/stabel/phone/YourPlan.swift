@@ -111,7 +111,7 @@ struct YourPlan: View {
         goal
         if hasWeight, let plan = draft.food { PlanVerdict(draft: draft, plan: plan) }
         if Shown.food.isOn, draft.hasFood,
-          draft.isAsking || draft.needsCare || draft.shown == .lose
+          draft.isAsking || draft.diary.needsCare != nil || draft.shown == .lose
         {
           CareQuestion(draft: draft)
         }
@@ -330,11 +330,11 @@ struct YourPlan: View {
         case .keep:
           row(
             .topic(.training), nil, "Training and food can both go on",
-            "Strength can grow at the same weight, and muscle too, but slower.")
+            "Strength and muscle can grow at the same weight.")
         case .gain:
           row(
             .topic(.food), nil, "A little more food",
-            "It is there for the muscle. More than this gives mostly fat.")
+            "It is there for the muscle. A lot more gives mostly fat.")
         }
       } header: {
         Head("link", "Together")
@@ -395,23 +395,22 @@ private struct PlanVerdict: View {
   var draft: PlanDraft, plan: FoodPlan
   var body: some View {
     let diary = draft.diary
-    let span = diary.planned(plan, at: .now)
+    let weeks = diary.weeks(plan)
     if diary.needsCare != true, let goal = plan.goal, let kg = diary.kg {
       if let by = plan.wishes?.by, let likely = diary.likely(plan, at: .now) {
-        let weeks = by.timeIntervalSinceNow / Diary.day / 7
-        let pace = abs(goal - kg) / weeks
+        let pace = abs(goal - kg) / (by.timeIntervalSinceNow / Diary.day / 7)
         Section {
           words(
             "exclamationmark.triangle", "A faster pace than Stabel plans",
             "\(goal.formatted()) kg by \(day(by)) takes \(pace.weight) kg a week.\(plan.course == .lose && pace > kg * 0.007 ? " Losing that fast can cost muscle." : "") The food stays as it is."
           )
-          if let span {
-            choice("calendar", "Move the date", "To \(day(span.upperBound))") {
-              draft.wishes.by = span.upperBound
-            }
+          if let weeks {
+            // A week more, since the plan is only an estimate.
+            let later = Date.now + (weeks + 1) * 7 * Diary.day
+            choice("calendar", "Move the date", "To \(day(later))") { draft.wishes.by = later }
           }
           if abs(likely - kg) >= 0.5 {
-            choice("scalemass", "Aim for \(likely.formatted()) kg", "Likely by \(day(by))") {
+            choice("scalemass", "Aim for \(likely.formatted()) kg", "At that pace by \(day(by))") {
               draft.goal = likely
             }
           }
@@ -423,10 +422,12 @@ private struct PlanVerdict: View {
       } else {
         Section {
           words(
-            "flag", span.map(between) ?? "Too early to say when",
-            span == nil
+            "flag",
+            weeks.map { "About \(max(1, Int($0.rounded()))) weeks at the pace of the plan" }
+              ?? "Too early to say when",
+            weeks == nil
               ? "It is far away, or the pace is slow."
-              : "At the pace of the plan, about \(abs(plan.pace).weight) kg a week. The weight will tell."
+              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until the weight has been followed for three weeks."
           )
         }
       }
