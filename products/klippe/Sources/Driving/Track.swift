@@ -237,6 +237,8 @@ public struct Track: Equatable, Sendable {
   public private(set) var hardEnd: Double?
   public private(set) var seed: UInt64 = 0
   private var firstWeather: Weather?
+  /// The weather it begins in.
+  private(set) var began = Weather.clear
   private var firstDaytime = Daytime.midday
   /// What sets this track apart from the others, if anything does.
   public private(set) var trait: Trait?
@@ -476,7 +478,7 @@ public struct Track: Equatable, Sendable {
       }
       if isSlope { maker.slopes.append((stretchStart - 40)...(rest + 2)) }
       if isInFog { maker.fog.append((stretchStart - 80)...maker.z) }
-      if roadType.isHazard || isWindyWay { maker.hazards.append(Hazard(end: rest, nuts: (roadType == .narrow ? 4 : isWindyWay ? 3 : 2) * (hasRoadwork ? 2 : 1))) }
+      if roadType.isHazard || isWindyWay { maker.hazards.append(Hazard(end: rest, nuts: (roadType == .narrow ? 4 : isWindyWay ? 3 : 2) * (hasRoadwork ? 2 : 1), roadType: roadType)) }
       if bends {
         let isRight = maker.turnsRight(using: &random)
         let sharpest = 1 / Double.random(in: 45...80, using: &random)
@@ -495,7 +497,7 @@ public struct Track: Equatable, Sendable {
     phenomena = lucky.filter { $0.fits(weather, in: place, at: daytime) }
     hasOwnDaytime = notices.contains(.nightfall) || zip(maker.choices, ways).contains { $0[$1].daytime != nil }
     (warm, fog, slopes, hazards) = (maker.warm, maker.fog, maker.slopes, maker.hazards)
-    (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
+    (self.weather, self.firstWeather, self.trait, began) = (weather, firstWeather, trait, firstWeather ?? drawn)
     (self.biome, self.goal, self.tunnel, self.room, self.difficulty, self.notices) = (biome, goal, tunnel, room, difficulty, notices)
     bends = maker.bends
     choices = maker.choices
@@ -859,4 +861,5 @@ public struct SeededRandom: RandomNumberGenerator, Codable, Equatable, Sendable 
 public struct Hazard: Equatable, Sendable {
   public let end: Double
   public let nuts: Int
+  public let roadType: RoadType
 }

@@ -880,8 +880,8 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
 /// An iPhone upright, a small one, on its side, an iPad, and a Mac, with what the workshop leaves free there.
 private let pages = [
   Stand.phone, Stand(size: [375, 667], across: 8...367, down: 64...302, edge: 294),
-  Stand(size: [874, 402], across: 70...764, down: 0...243, edge: 235), Stand(size: [820, 1180], across: 8...812, down: 74...760, edge: 752),
-  Stand(size: [1440, 900], across: 0...1392, down: 0...539, edge: 531),
+  Stand(size: [874, 402], across: 64...498, down: 12...372, edge: 290), Stand(size: [820, 1180], across: 8...812, down: 74...760, edge: 752),
+  Stand(size: [1440, 900], across: 8...880, down: 40...760, edge: 640),
 ]
 
 /// The near side follows the hand, and the car stays in the middle of its room. There are words below the edge of the stone, so

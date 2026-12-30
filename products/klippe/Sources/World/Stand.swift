@@ -21,9 +21,8 @@ public struct Stand: Equatable, Sendable {
     let sign: Float = scale > 1 ? min(64, 48 * scale) : isWide || high < 300 ? 44 : 48
     (self.size, self.edge) = (size, edge)
     var room = Around.Room(across: across, down: down, sign: sign)
-    // The number beside it has up to three digits.
-    let trailing = isWide ? max(0, size.x - across.upperBound - Self.gear) : 0
-    room.nut = [size.x - Self.nut(in: size, trailing: trailing) - (Self.nut / 2 + 62) * scale, edge - (Self.nut + 4) * scale]
+    // On a wide screen it is outside of this. The number beside it has up to three digits.
+    if !isWide { room.nut = [size.x - Self.nut(in: size, trailing: 0) - (Self.nut / 2 + 62) * scale, edge - (Self.nut + 4) * scale] }
     self.room = room
     // Upright it is as wide as the screen, and what is wide on it goes out of the picture. There must be room for a sign
     // over it and one under it.
@@ -36,8 +35,8 @@ public struct Stand: Equatable, Sendable {
   public init(size: SIMD2<Float>) {
     let scale = Self.scale(size)
     if size.x > size.y {
-      let edge = max(12 + Self.least - 8, size.y - (Self.isLow(size) ? 167 : 262 * scale))
-      self.init(size: size, across: 8...max(8 + Self.least, size.x - Self.gear), down: 12...(edge + 8), edge: edge)
+      let left: Float = scale > 1 ? 8 : 64
+      self.init(size: size, across: left...max(left + Self.least, size.x * 0.58), down: 12...max(12 + Self.least, size.y - 28), edge: size.y * 0.73)
     } else {
       let top: Float = size.y > 700 ? 104 : 64
       let edge = max(top + Self.least - 8, size.y - 370 * scale)
@@ -51,11 +50,8 @@ public struct Stand: Equatable, Sendable {
   /// How wide the nut of the page is, and how far from its side the page begins, in points.
   public static let (nut, margin): (Float, Float) = (34, 16)
 
-  /// How wide the button for the settings is, at the right of the car on a wide screen, in points.
-  public static let gear: Float = 48
-
-  /// Whether the words have no room over the signs in the workshop: an iPhone on its side.
-  public static func isLow(_ size: SIMD2<Float>) -> Bool { size.x > size.y && size.y < 480 }
+  /// How far over the buttons the edge of the stone is on a wide screen, in points.
+  public static let overBar: Float = 28
 
   /// How far from the right edge of the screen the middle of the nut is. The thread hangs right above it while driving, so it is as near to
   /// the edge as the page allows, and no nearer than the plate of the thread needs. `trailing` is what the phone has over that edge.
@@ -72,7 +68,8 @@ public struct Stand: Equatable, Sendable {
   public func purse(down: Float? = nil, trailing: Float? = nil) -> SIMD3<Float> {
     let scale = Self.scale(size)
     let isLong = size.x > 1.9 * size.y
-    let about = edge - Self.nut / 2 * scale
+    let ground = size.x > size.y ? size.y - (isLong ? 21 : 0) - Self.margin - 52 * scale - Self.overBar : edge
+    let about = ground - Self.nut / 2 * scale
     let x = size.x - Self.nut(in: size, trailing: trailing ?? (isLong ? 62 : 0))
     // As large as `NutView` draws it, which is across the corners.
     return [x / size.x * 2 - 1, 1 - (down ?? about) / size.y * 2, 2 * Self.nut * 0.94 * cos(.pi / 6) * scale / size.y]

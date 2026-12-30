@@ -39,37 +39,49 @@ struct WorkshopView: View {
   private var words: Counter.Words? { menu.counter.words(in: run) }
   /// The words need all of the room above, and are there in place of the car.
   private var isCovered: Bool { letters.isAccessibilitySize && words != nil && menu.counter.open(in: run).isEmpty }
-  /// An iPhone on its side.
-  private var isLow: Bool { Stand.isLow(SIMD2(Float(page.width), Float(page.height))) }
-  /// Room for three signs, and for a sign and its price, in points.
-  private static let (shelfWide, shelfHigh) = (GoodSign.size * 3 + 16, 116.0)
+  private var paint: AnyShapeStyle { fit.isWide ? AnyShapeStyle(.words) : AnyShapeStyle(Color.paleStone) }
 
   var body: some View {
-    VStack(spacing: 0) {
-      car
-      VStack(alignment: .leading, spacing: 0) {
-        if !isLow { heading.padding(.bottom, 28) }
-        // Beside each other on a wide screen, and the words too when there is no height for them.
-        let row = fit.isWide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 20)) : AnyLayout(VStackLayout(spacing: 20))
-        row {
-          if isLow { heading.frame(height: Self.shelfHigh, alignment: .topLeading) }
-          shelf.frame(width: fit.isWide ? Self.shelfWide * fit.scale : nil)
-          if fit.isWide, !isLow { Spacer(minLength: 0) }
-          bar.frame(maxWidth: fit.isWide ? 240 * fit.scale : .infinity)
+    Group {
+      if fit.isWide {
+        HStack(spacing: 0) {
+          car
+          VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 0)
+            heading
+            shelf.padding(.top, 12)
+            Spacer(minLength: 8)
+            nuts.frame(maxWidth: .infinity, alignment: .trailing).padding(.bottom, Double(Stand.overBar))
+            bar
+          }
+          .padding(16)
+          .frame(width: 340 * fit.scale)
+          .comes(from: .trailing)
+          // The hole for the nut is where that is, also while the rest comes in.
+          .background { haze.comes(from: .trailing).modifier(NutHole(menu: menu)) }
+        }
+      } else {
+        VStack(spacing: 0) {
+          car
+          VStack(alignment: .leading, spacing: 0) {
+            heading
+            shelf.padding(.top, 28).padding(.bottom, 20)
+            bar
+          }
+          .padding(.horizontal, 16)
+          .padding(.top, 32)
+          .padding(.bottom, 14)
+          .frame(maxWidth: 640 * fit.scale)
+          .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { menu.edge = $0 }
+          .comes(from: .bottom)
+          // The nut stands on the edge of the stone, right over all of this. It comes by itself, since the page only goes as far down as it is
+          // high, and this would be left at the bottom of the screen.
+          .overlay(alignment: .topTrailing) { nuts.padding(.trailing, 16).comes(from: .bottom).alignmentGuide(.top) { $0[.bottom] } }
         }
       }
-      .padding(.horizontal, 16)
-      .padding(.top, isLow ? 16 : 32)
-      .padding(.bottom, 14)
-      .frame(maxWidth: fit.isWide ? .infinity : 640 * fit.scale)
-      .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { menu.edge = $0 }
-      .comes(from: .bottom)
-      // The nut stands on the edge of the stone, right over all of this. It comes by itself, since the page only goes as far down as it is
-      // high, and this would be left at the bottom of the screen.
-      .overlay(alignment: .topTrailing) { nuts.padding(.trailing, 16).comes(from: .bottom).alignmentGuide(.top) { $0[.bottom] } }
     }
     .overlay { signs }
-    .overlay(alignment: .topTrailing) { settings.comes(from: .top) }
+    .overlay(alignment: fit.isWide && fit.scale == 1 ? .topLeading : .topTrailing) { settings.comes(from: .top) }
     .overlayPreferenceValue(RingPlace.self) { place in
       GeometryReader { space in SlidingRing(place: place.map { space[$0] }, menu: menu) }
     }
@@ -115,7 +127,7 @@ struct WorkshopView: View {
     .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
     .overlay {
       Color.clear
-        .padding(EdgeInsets(top: fit.isWide ? 0 : 44, leading: 0, bottom: -8, trailing: fit.isWide ? Double(Stand.gear) : 0))
+        .padding(EdgeInsets(top: fit.isWide ? 0 : 44, leading: fit.isWide && fit.scale == 1 ? 48 : 0, bottom: fit.isWide ? 12 : -8, trailing: 0))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
         .allowsHitTesting(false)
     }
@@ -192,7 +204,7 @@ struct WorkshopView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    .foregroundStyle(Color.paleStone)
+    .foregroundStyle(paint)
     .accessibilitySortPriority(5)
   }
 
@@ -243,8 +255,8 @@ struct WorkshopView: View {
         .frame(maxWidth: .infinity)
       }
     }
-    // Also when all is sold.
-    .frame(minHeight: Self.shelfHigh * fit.scale, alignment: .top)
+    // Room for the sign and its price, also when all is sold.
+    .frame(minHeight: 116 * fit.scale, alignment: .top)
     .accessibilitySortPriority(6)
   }
 
@@ -275,6 +287,8 @@ struct WorkshopView: View {
     }
     .buttonStyle(Held { touched = .now })
     .focusable(false)
+    // On a wide screen they stand on the stone, as signs do.
+    .background(alignment: .top) { if fit.isWide { posts } }
     .accessibilityElement()
     .accessibilityLabel(label(good, price.nuts, isLeast: price.isLeast))
     .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
@@ -290,13 +304,33 @@ struct WorkshopView: View {
     return "\(what), \(price == 0 ? "free" : "\(isLeast ? "from " : "")\(price) nuts")"
   }
 
+  private var posts: some View {
+    HStack(spacing: 26 * fit.scale) { ForEach(0..<2, id: \.self) { _ in Rectangle().frame(width: 4 * fit.scale, height: 1200) } }
+      .foregroundStyle(Color(red: 0.62, green: 0.6, blue: 0.62))
+      .padding(.top, 40 * fit.scale)
+      .frame(height: 100, alignment: .top)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+  }
+
+  /// So that words can be read on any place, and nothing is a box.
+  private var haze: some View {
+    Rectangle().fill(.page).opacity(0.86)
+      .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12)], startPoint: .leading, endPoint: .trailing) }
+      .padding(.leading, -40)
+      // Down to the stone, which is dark by itself.
+      .frame(maxHeight: .infinity)
+      .mask(alignment: .top) { Rectangle().frame(height: max(0, menu.edge)).ignoresSafeArea() }
+      .ignoresSafeArea()
+      .allowsHitTesting(false)
+  }
+
   // MARK: The two buttons
 
   private var bar: some View {
     let deal = menu.deal
     let isBuying = deal.kind == .buy && deal.option != nil
-    let stack = fit.isWide ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-    return stack {
+    return HStack(spacing: 8) {
       DealButton(menu: menu, deal: deal, obstacle: words?.note)
         // Its place is empty while it rests, except after new offers, when only the price changes.
         .comes(from: .bottom)
@@ -306,7 +340,7 @@ struct WorkshopView: View {
       // It never moves, and always goes on.
       Button { menu.choose(.tracks) } label: {
         Image(systemName: "arrow.right").textFont(20, .title2, isStrong: true)
-          .frame(maxWidth: fit.isWide ? .infinity : 64 * fit.scale)
+          .frame(width: 64 * fit.scale)
           .frame(minHeight: 52 * fit.scale, maxHeight: .infinity)
           .modifier(Filled(isMain: !isBuying))
           .overlay { if menu.isOnward { corners.strokeBorder(Color.deepWater, lineWidth: 4) } }
@@ -317,6 +351,7 @@ struct WorkshopView: View {
       .accessibilitySortPriority(1)
     }
     .fixedSize(horizontal: false, vertical: true)
+    .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { if fit.isWide { menu.edge = $0 - Double(Stand.overBar) } }
   }
 
   private var settings: some View {
