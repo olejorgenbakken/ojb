@@ -21,7 +21,10 @@ backrow.download. `ci` owns them, and how they are built and hosted. Its session
   page must contain, and #148 the mark. The support page says that the app downloads no films or music.
 
 - **The glyphs on the privacy page** are in `products/stabel/web/public/icons.svg`, from Lucide. The build stops when
-  `privacy.md` names one that is not there, or has a line or a part that cannot be read.
+  `privacy.md` names one that is not there, or has a line or a part that cannot be read or filled in.
+- **Backrow's privacy page is made from its own `store/privacy.md`** by `products/home/web/vite.config.ts`, with the code and
+  the style of Stabel's in `privacy.ts` and `privacy.css` there. Its glyphs are in `products/home/web/public/icons.svg`, each
+  under Apple's name, as in the text. The next app gets a page like `backrow/privacy.html`.
 
 ## After a change
 

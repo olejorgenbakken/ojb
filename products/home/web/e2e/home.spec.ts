@@ -8,42 +8,52 @@ const links = [
   ["hei@lmfaole.party", "mailto:hei@lmfaole.party"],
 ] as const;
 
-for (const width of [320, 1440]) {
-  for (const colorScheme of ["light", "dark"] as const) {
+const looks = [320, 1440].flatMap((width) =>
+  (["light", "dark"] as const).flatMap((colorScheme) =>
     // The browser's own text size setting. WCAG 1.4.4 asks for twice the default.
-    for (const textSize of [16, 32]) {
-      test(`${String(width)} ${colorScheme} ${String(textSize)}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await page.emulateMedia({ colorScheme });
-        const devtools = await page.context().newCDPSession(page);
-        await devtools.send("Page.enable");
-        await devtools.send("Page.setFontSizes", {
-          fontSizes: { standard: textSize },
-        });
-        await page.goto("/");
+    [16, 32].map((textSize) => ({ width, colorScheme, textSize })),
+  ),
+);
 
-        const overflow = await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth -
-            document.documentElement.clientWidth,
-        );
-        expect(overflow, "content wider than the screen").toBe(0);
-
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-          .options({ rules: { "color-contrast-enhanced": { enabled: true } } })
-          .analyze();
-        expect(violations).toEqual([]);
-
-        // Attached to the run, to be looked at.
-        await page.screenshot({
-          path: test.info().outputPath("page.png"),
-          fullPage: true,
-        });
+for (const path of ["/", "/backrow/privacy"]) {
+  for (const { width, colorScheme, textSize } of looks) {
+    test(`${path} ${String(width)} ${colorScheme} ${String(textSize)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      const devtools = await page.context().newCDPSession(page);
+      await devtools.send("Page.enable");
+      await devtools.send("Page.setFontSizes", {
+        fontSizes: { standard: textSize },
       });
-    }
+      await page.goto(path);
+      // Closed groups are looked at too.
+      await page.evaluate(() => {
+        for (const group of document.querySelectorAll("details")) {
+          group.open = true;
+        }
+      });
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, "content wider than the screen").toBe(0);
+
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .options({ rules: { "color-contrast-enhanced": { enabled: true } } })
+        .analyze();
+      expect(violations).toEqual([]);
+
+      // Attached to the run, to be looked at.
+      await page.screenshot({
+        path: test.info().outputPath("page.png"),
+        fullPage: true,
+      });
+    });
   }
 }
 

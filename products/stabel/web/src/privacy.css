@@ -1,0 +1,92 @@
+/* The privacy page, here and on lmfaole.party. `privacy.ts` makes what is in it. */
+@scope (main[data-privacy]) {
+  article {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  svg {
+    --icon: 1.2cap;
+
+    flex: none;
+    inline-size: var(--icon);
+    block-size: var(--icon);
+    margin-block: 0 -0.1cap;
+  }
+
+  p {
+    color: var(--fg-muted);
+  }
+
+  ul[data-icons] {
+    --column: 10.5em;
+
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, var(--column)), 1fr)
+    );
+    gap: var(--space-md);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Many short lines, read downwards. */
+  details ul[data-icons] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
+
+  ul[data-icons] > li,
+  summary {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+  }
+
+  :is(li, summary) p,
+  summary > * {
+    margin: 0;
+  }
+
+  article > details {
+    padding-inline: var(--space-md);
+    background: var(--surface);
+    border-radius: var(--radius);
+  }
+
+  /* The four lines that are the whole answer, with the icon over the words. */
+  h1 + ul[data-icons] > li {
+    flex-direction: column;
+  }
+
+  h1 + ul[data-icons] svg {
+    --icon: 1.6em;
+  }
+
+  summary {
+    padding-block: var(--space-md);
+    cursor: pointer;
+  }
+
+  summary > svg:last-child {
+    margin-inline-start: auto;
+    transition: rotate var(--motion);
+  }
+
+  details[open] > summary > svg:last-child {
+    rotate: 90deg;
+  }
+
+  details[open] {
+    padding-block-end: var(--space-md);
+  }
+
+  details > section {
+    padding-block-end: var(--space-lg);
+  }
+
+  article > details + details {
+    margin-block-start: var(--space-xs);
+  }
+}

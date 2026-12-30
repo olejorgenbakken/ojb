@@ -12,6 +12,8 @@ on:
       - "products/stabel/features.json"
       - "products/stabel/store/privacy.md"
       - "products/stabel/library/exercises.json"
+      # Shown on the personal website.
+      - "products/backrow/ios/store/privacy.md"
       - "packages/tokens/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/websites.yml"
