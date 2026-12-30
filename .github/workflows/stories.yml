@@ -19,7 +19,8 @@ concurrency:
 jobs:
   make:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # Its Python is 3.12, which the list of packages is made for. The newest Ubuntu has a later one.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     timeout-minutes: 180
@@ -33,7 +34,7 @@ jobs:
       - name: Fetch the packages and the model
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: --require-hashes -r "$CODE/requirements.txt"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --no-cache-dir --only-binary :all: --require-hashes -r "$CODE/requirements.txt"
           mkdir "$RUNNER_TEMP/model" "$RUNNER_TEMP/files"
           for file in onnx/model.onnx model.safetensors config.json tokenizer.json vocab.txt; do
             curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/model/$(basename "$file")" "$MODEL/$file"
