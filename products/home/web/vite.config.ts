@@ -15,7 +15,7 @@ function glyph(name: string) {
 }
 
 export default defineConfig({
-  build: { rollupOptions: { input: ["index.html", "backrow/privacy.html"] } },
+  build: { rolldownOptions: { input: ["index.html", "backrow/privacy.html"] } },
   plugins: [
     {
       name: "privacy",

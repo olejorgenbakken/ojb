@@ -124,9 +124,9 @@ function details({ icon, name, blocks, parts }: Group, glyph: Icon) {
   const inside = parts.map((part) => {
     const words = written(part.blocks, glyph);
     const isShort = part.blocks.some(({ kind }) => kind === "items");
-    return !isShort
-      ? `<details><summary>${glyph(part.icon)}<h4>${shown(part.name)}</h4>${glyph("chevron-right")}</summary>${words}</details>`
-      : `<section><h4>${shown(part.name)}</h4>${words}</section>`;
+    return isShort
+      ? `<section><h4>${shown(part.name)}</h4>${words}</section>`
+      : `<details><summary>${glyph(part.icon)}<h4>${shown(part.name)}</h4>${glyph("chevron-right")}</summary>${words}</details>`;
   });
   return `<details><summary>${glyph(icon)}<div><h3>${shown(name)}</h3>${written(blocks, glyph)}</div>${glyph("chevron-right")}</summary>${inside.join("")}</details>`;
 }
