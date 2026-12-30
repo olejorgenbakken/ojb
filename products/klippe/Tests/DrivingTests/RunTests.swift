@@ -596,7 +596,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
 @Test func theFirstTrackHasNothingThatNeedsLuck() {
   for seed in UInt64(1)...60 {
     for daytime in [Daytime.night, .morning, .midday, .evening] {
-      #expect(Run(seed: seed).game(at: daytime).track.phenomenon == nil)
+      #expect(Run(seed: seed).game(at: daytime).track.phenomena.isEmpty)
     }
   }
 }

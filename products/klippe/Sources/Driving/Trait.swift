@@ -72,6 +72,7 @@ public struct Plan: Codable, Equatable, Sendable {
       case .bumps: 6
       case .long: 7
       }
-    return road + [Weather.rain, .dust, .windy].count(where: weather.contains) + (notices.contains(.nightfall) ? Self.nightPay : 0)
+    // Wind counts twice, since it is behind about twice as many falls. Rain and dust are behind few.
+    return road + [Weather.rain, .dust, .windy, .windy].count(where: weather.contains) + (notices.contains(.nightfall) ? Self.nightPay : 0)
   }
 }

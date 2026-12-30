@@ -4,6 +4,7 @@ import SwiftUI
 /// What the app has in it, how a workout goes, and who made it.
 struct SettingsPage: View {
   private let store = Store.shared
+  @AppStorage("pictures") private var pictures = false
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
@@ -16,6 +17,10 @@ struct SettingsPage: View {
               .symbol("square.grid.2x2.fill", .brand), "Features", "What the app has in it")
           }
           Shown.Switches([.haptics])
+          Toggle(isOn: $pictures) {
+            SettingRow(.symbol("photo.fill", .brand), "Pictures", "On widgets and the Lock Screen")
+          }.tint(.brandText)
+          .onChange(of: pictures) { Surfaces.shared.update(.current) }
         }
         Section {
           Picker(selection: Bindable(store).options.rest) {

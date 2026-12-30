@@ -97,7 +97,7 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
     func share(_ count: Int) -> Double { Double(count) / Double(results.count) }
     return (share(results.count { $0.falls.count >= 3 }), share(results.count(where: \.isWon)))
   }
-  let (new, poor) = (await runs(.new, .nothing), await runs(.middling, .nothing, count: 400))
+  let (new, poor) = (await runs(.new, .nothing, count: 400), await runs(.middling, .nothing, count: 400))
   let (middling, good) = (await runs(.middling, .sensible), await runs(.good, .sensible))
   // The first two tracks let a middling driver through, and half of the new ones.
   #expect(new.third > 0.4 && poor.third > 0.9, "\(new) \(poor)")

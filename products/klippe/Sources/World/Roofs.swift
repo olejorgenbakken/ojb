@@ -5,6 +5,8 @@ struct Roofs: Setting {
   let depth = 20.0
   let reach = 120.0
   let isWater = false
+  /// Leaves.
+  let carried = Carried(size: [0.22, 0.05, 0.16], colour: SIMD3(hex: 0xE0A050), high: 9, tumbles: true)
 
   private static let walls: [SIMD3<Float>] = [0xB87C62, 0xA86454, 0x8E7484, 0x9A5862, 0xB08A6C, 0x726C8A].map { SIMD3(hex: $0) }
   private static let brick = SIMD3<Float>(hex: 0x7C4A50)

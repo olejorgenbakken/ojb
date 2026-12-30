@@ -17,6 +17,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The ways give signs to put up at the next track, which change what it is. There is room for two, and one is only used up by the track you choose
 - The workshop now and then has a tool that is used at once: WELD, SWAP or COPY
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
+- Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
+- Three new things to discover, in three of the places
+- Each place has its own weather and its own sound
 
 ### Better
 
@@ -30,13 +33,24 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - STEERING stops × at 2, and HOPPER ends the row of landings
 - MONSOON brings wind too, which SAIL turns into speed, and SPLASH gives nuts for bad weather
 - Things in the workshop cost more
+- With the phone in silent mode, change the volume to hear the game until you leave it
+- Rain, dust and wind are softer to listen to, and thunder is far away
+- A track with wind pays 2 nuts more, since it is the hardest weather
+- Some things in nature can be seen at the same time
+
+### Fixed
+
+- The iPhone taps your hand at once when you buy a part and when you choose a track
+- The engine no longer hums all the time
+- The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first
 
 - Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
 - Write a code with the phone on its side. Is there room beside the keyboard?
-- Buy something for the wheels or the roof twice. Is it clear what came off?
-- Put a sign up at a track before you choose one. Is it clear what it did?
+- Buy something for the roof twice, and put a sign up at a track. Is it clear what each of them did?
+- Listen with and without headphones. Is the hum gone, and is any sound tiring?
+- Drive in rain and snow for a while. Is it smooth, and does the phone get warm?
 
 ## 202612300100
 

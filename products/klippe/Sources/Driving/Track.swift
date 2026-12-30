@@ -134,13 +134,13 @@ public struct Track: Equatable, Sendable {
   public private(set) var daytime = Daytime.midday
   /// It has had a way into another time than the real one.
   public private(set) var hasOwnDaytime = false
-  private var isLucky = false
-  /// Whether what needs luck can be seen on it.
-  static func hasLuck(_ seed: UInt64) -> Bool {
+  /// What the weather has become, the place and the hour make together. There can be more than one.
+  public private(set) var phenomena: Set<Phenomenon> = []
+  /// What can be seen on it when all else fits. Each has a chance of its own.
+  static func lucky(_ seed: UInt64) -> Set<Phenomenon> {
     var random = SeededRandom(state: seed ^ 0x10CC)
-    return random.happens(0.5)
+    return Set(Phenomenon.allCases.filter { random.happens($0.luck) })
   }
-  public var phenomenon: Phenomenon? { Phenomenon(weather, in: biome, at: daytime, isLucky: isLucky) }
   /// The platforms where warm air lifts the car in the jump from them.
   public private(set) var warm: Set<Int> = []
   /// Where the road is down in the sea of fog, and where it slopes.
@@ -201,7 +201,7 @@ public struct Track: Equatable, Sendable {
   }
 
   /// Whether its left side is icy. That is where the walls stand between the road and the morning sun.
-  public func isIcy(_ platform: Box) -> Bool { phenomenon == .ice && platform.size.x >= 5 }
+  public func isIcy(_ platform: Box) -> Bool { phenomena.contains(.ice) && platform.size.x >= 5 }
 
   /// The choice that is not made yet, if there is one.
   public var nextChoice: Choice? { choices.count > ways.count ? choices.last : nil }
@@ -240,7 +240,7 @@ public struct Track: Equatable, Sendable {
     var weather = firstWeather ?? drawn
     var hardEnd: Double?
     var daytime = firstDaytime
-    let hasLuck = Self.hasLuck(seed)
+    let lucky = Self.lucky(seed)
 
     var maker = Maker(isHot: biome == .desert, room: room)
     maker.add(length: 80, gap: 0, width: 8)
@@ -277,7 +277,7 @@ public struct Track: Equatable, Sendable {
         // One of the two ways goes down into the fog, and there is no telling which before it is seen.
         var sides = SeededRandom(state: seed ^ UInt64(0xF06 + index))
         let low: Side = Bool.random(using: &sides) ? .left : .right
-        isInFog = side == low && Phenomenon(weather, in: biome, at: daytime, isLucky: hasLuck) == .fogsea
+        isInFog = side == low && lucky.contains(.fogsea) && Phenomenon.fogsea.fits(weather, in: biome, at: daytime)
         maker.part(side, down: isInFog ? Feel.fogDepth : 0, using: &random)
       }
       stretches += 1
@@ -291,7 +291,7 @@ public struct Track: Equatable, Sendable {
       let isNarrow = roadType == .narrow || (roadType == .road && hard > 0.4 && random.happens(character.narrow))
       let isSlope = roadType == .slope
       let faster = isSlope ? Feel.slopeSpeed : 0
-      let isWarm = Phenomenon(weather, in: biome, at: daytime, isLucky: hasLuck) == .dustdevil
+      let isWarm = lucky.contains(.dustdevil) && Phenomenon.dustdevil.fits(weather, in: biome, at: daytime)
       let stretchStart = maker.z
       let isStaircase =
         roadType == .bumps || (roadType == .road && !isNarrow && random.happens(character.stairs))
@@ -346,7 +346,8 @@ public struct Track: Equatable, Sendable {
     self.init(platforms: maker.platforms, length: isWhole ? maker.z - 40 : maker.z)
     (self.seed, self.ways) = (seed, ways)
     allChoices = count
-    (self.daytime, self.firstDaytime, self.isLucky) = (daytime, firstDaytime, hasLuck)
+    (self.daytime, self.firstDaytime) = (daytime, firstDaytime)
+    phenomena = lucky.filter { $0.fits(weather, in: biome, at: daytime) }
     hasOwnDaytime = zip(maker.choices, ways).contains { $0[$1].daytime != nil }
     (warm, fog, slopes, hazards) = (maker.warm, maker.fog, maker.slopes, maker.hazards)
     (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
@@ -486,7 +487,7 @@ public struct Track: Equatable, Sendable {
       switch Int.random(in: 0..<10, using: &random) {
       case 0..<4:
         // It comes on top of what is there, and two kinds are the most.
-        let more = weather.isPair ? [] : biome.kinds.filter { !weather.contains($0) }
+        let more = weather.isPair ? [] : biome.weathers.filter { !weather.contains($0) }
         return Way(weather: (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random)!)
       case 4..<6: return Way(daytime: Daytime.allCases.filter { $0 != daytime }.randomElement(using: &random)!)
       default: break
