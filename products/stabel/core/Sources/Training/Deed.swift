@@ -65,7 +65,7 @@ nonisolated extension Deed.Turn {
   /// Edited a little at a time, so what is done within minutes is one thing.
   fileprivate var isEdited: Bool {
     switch self {
-    case .place, .options, .own, .portions, .glass: true
+    case .pain, .place, .options, .own, .portions, .glass: true
     default: false
     }
   }
@@ -88,6 +88,7 @@ nonisolated extension Deed.Turn {
   /// The same end from an earlier beginning.
   fileprivate func since(_ earlier: Self) -> Self {
     switch (earlier, self) {
+    case (.pain(let was, _), .pain(_, let now)): .pain(was: was, now: now)
     case (.place(let was, _), .place(_, let now)): .place(was: was, now: now)
     case (.options(let was, _), .options(_, let now)): .options(was: was, now: now)
     case (.own(let was, _), .own(_, let now)): .own(was: was, now: now)
@@ -145,7 +146,8 @@ nonisolated extension Deed {
     self.init(at: now, how: first.how, name: name ?? "", turns: turns)
   }
 
-  static func turns(from old: Log, to new: Log) -> [Turn] {
+  /// `isTurned` is when something was taken back, and sets that came are then a change too.
+  static func turns(from old: Log, to new: Log, isTurned: Bool = false) -> [Turn] {
     var turns: [Turn] = []
     let (before, after) = (old.workouts.byID, new.workouts.byID)
     for workout in new.workouts where before[workout.id] == nil {
@@ -155,12 +157,14 @@ nonisolated extension Deed {
       guard after[workout.id] != workout else { continue }
       let now = after[workout.id]?.marks ?? []
       // A set that came late from the other device takes nothing away.
-      guard !Set(workout.marks).isSubset(of: now) else { continue }
+      guard isTurned ? workout.marks != now : !Set(workout.marks).isSubset(of: now) else {
+        continue
+      }
       turns.append(.session(id: workout.id, was: workout, now: now))
     }
     for pain in new.pains {
       let was = old.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
-      if let was, (was.level, was.isGone) == (pain.level, pain.isGone) { continue }
+      if let was, was.isLike(pain) { continue }
       if was == nil, pain.isGone { continue }
       // One that was over is no beginning to go back to.
       turns.append(.pain(was: was?.isGone == true ? nil : was, now: pain))
@@ -255,8 +259,7 @@ nonisolated extension Log {
         workouts.first { $0.id == id }?.marks ?? [] == marks
       case .pain(let was, let told):
         pains.contains {
-          ($0.part, $0.isLeft, $0.level, $0.isGone)
-            == (told.part, told.isLeft, told.level, told.isGone)
+          $0.part == told.part && $0.isLeft == told.isLeft && $0.isLike(told)
         } && (told.isGone ? was?.counts(at: now) == true : told.counts(at: now))
       case .place(_, let spot):
         places?.contains { $0.id == spot.id && $0.isLike(spot) } == true
@@ -266,7 +269,8 @@ nonisolated extension Log {
       }
     }
   }
-  mutating func undo(_ deed: Deed, at now: Date) {
+  /// `session` is the one that is on, as it was before the pain that is taken back.
+  mutating func undo(_ deed: Deed, _ session: Workout? = nil, at now: Date) {
     guard canUndo(deed, at: now) else { return }
     for turn in deed.turns {
       switch turn {
@@ -274,7 +278,8 @@ nonisolated extension Log {
         if let was { putBack(sets: was, at: now) } else { remove(from: id, at: now) }
       case .pain(let was, let told):
         undo(
-          pains.first { $0.part == told.part && $0.isLeft == told.isLeft } ?? told, to: was, nil,
+          pains.first { $0.part == told.part && $0.isLeft == told.isLeft } ?? told, to: was,
+          session,
           at: now)
       case .place(let was, let spot):
         guard let mine = places?.first(where: { $0.id == spot.id }) else { continue }
@@ -284,9 +289,13 @@ nonisolated extension Log {
       }
     }
   }
-  /// The figures a set had, and the sets that were taken away.
+  /// The sets as they were.
   private mutating func putBack(sets old: Workout, at now: Date) {
     let known = Dictionary(old.entries.flatMap(\.done).map { ($0.key, $0) }) { first, _ in first }
+    // Sets that were not there go again, when their removal is done once more.
+    let mine = workouts.first { $0.id == old.id }?.entries.flatMap(\.done).map(\.key) ?? []
+    let more = Set(mine).subtracting(known.keys)
+    if !more.isEmpty { remove(more, from: old.id, at: now) }
     if let index = workouts.firstIndex(where: { $0.id == old.id }) {
       for entry in workouts[index].entries.indices {
         for set in workouts[index].entries[entry].done.indices {
@@ -402,18 +411,30 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
   mutating func note(from old: Log, to new: Log, at now: Date) {
     let turns = Deed.turns(from: old, to: new)
     // More than one can come at once from the other device, and each is its own.
-    for turn in turns { add([turn], Self.name(turn, new, old), at: now) }
+    for turn in turns {
+      var at = now
+      // One from the other device can be from long ago.
+      if case .session(let id, nil, _) = turn,
+        let ended = new.workouts.first(where: { $0.id == id }).map({ $0.ended ?? $0.began })
+      {
+        at = min(ended, now)
+      }
+      add([turn], Self.name(turn, new, old), at: at)
+    }
+    tidy(at: now)
   }
   mutating func note(from old: Diary, to new: Diary, at now: Date) {
     let turns = Deed.turns(from: old, to: new)
     guard let first = turns.first else { return }
     add(turns, Self.name(first, new, old), at: now)
+    tidy(at: now)
   }
   /// Puts in what was there before the journal, so that it does not begin empty.
   mutating func begin(with log: Log, at now: Date) {
     guard !hasTraining else { return }
     hasTraining = true
-    for workout in log.workouts {
+    let from = now - Deed.kept
+    for workout in log.workouts where workout.ended ?? workout.began > from {
       add(
         [.session(id: workout.id, was: nil, now: workout.marks)], workout.name,
         at: workout.ended ?? workout.began)
@@ -426,7 +447,8 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
   mutating func begin(with diary: Diary, at now: Date) {
     guard !hasFood else { return }
     hasFood = true
-    let eaten = Dictionary(grouping: diary.bites.filter { !$0.isGone }) {
+    let from = now - Deed.kept
+    let eaten = Dictionary(grouping: diary.bites.filter { !$0.isGone && $0.at > from }) {
       Calendar.current.startOfDay(for: $0.at)
     }
     for plate in eaten.values.flatMap(Serving.all) {
@@ -434,22 +456,16 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
         ids: plate.bites.map(\.id), was: [], now: plate.bites.map(\.mark))
       add([turn], diary.dish(plate)?.name ?? plate.name, at: plate.at)
     }
-    for water in diary.water { add([.water(was: nil, now: water)], nil, at: water.at) }
-    for one in diary.weighings where !one.isFromHealth {
+    for water in diary.water where water.at > from {
+      add([.water(was: nil, now: water)], nil, at: water.at)
+    }
+    for one in diary.weighings where !one.isFromHealth && one.at > from {
       add([.weight(id: one.id, was: nil, now: one)], nil, at: one.at)
     }
     tidy(at: now)
   }
   private mutating func add(_ turns: [Deed.Turn], _ name: String?, at now: Date) {
     guard let deed = Deed(turns, name, at: now), let first = turns.first else { return }
-    // What comes back by Undo on another page takes the removal back, and is not new.
-    if deed.how == .added,
-      let at = all.lastIndex(where: { $0.turns.first?.subject == first.subject }),
-      all[at].how == .removed, !all[at].isUndone
-    {
-      (all[at].turns, all[at].isUndone) = (turns, true)
-      return
-    }
     if first.isEdited, turns.count == 1, let last = all.last, !last.isUndone,
       last.turns.count == 1, last.turns[0].subject == first.subject,
       now.timeIntervalSince(last.at) < 600, deed.how == .changed, last.how != .removed
@@ -459,7 +475,6 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
       return
     }
     all.append(deed)
-    tidy(at: now)
   }
   /// It was taken back, or done again. `turns` is how to do the opposite.
   mutating func turn(_ id: UUID, _ turns: [Deed.Turn]) {
@@ -474,7 +489,8 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
     for index in all.indices {
       all[index].turns = all[index].turns.map { turn in
         guard case .pain(let was, let told) = turn else { return turn }
-        return .pain(was: was?.known(at: now), now: told.known(at: now))
+        let old = was.flatMap { now < $0.ended + Pain.kept ? $0.known(at: now) : nil }
+        return .pain(was: old, now: told.known(at: now))
       }
     }
   }
@@ -509,6 +525,13 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
   }
 }
 nonisolated extension Pain {
+  /// Whether the same was told, whenever it was.
+  fileprivate func isLike(_ other: Pain) -> Bool {
+    #if OWN
+      guard answers == other.answers else { return false }
+    #endif
+    return (level, isGone) == (other.level, other.isGone)
+  }
   fileprivate func known(at now: Date) -> Pain {
     var pain = self
     let left = earlier?.filter { now < $0.ended + Self.kept } ?? []

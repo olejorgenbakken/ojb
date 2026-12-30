@@ -194,7 +194,7 @@ struct WeightPage: View {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
       weight.listRowSeparator(.hidden)
-      if let reweighed { undo(reweighed) }
+      if let reweighed { told(reweighed) }
       if kitchen.isWeightRead { weighings }
     }
     .listSectionSpacing(22)
@@ -206,12 +206,9 @@ struct WeightPage: View {
     .sheet(isPresented: $weighing) { WeighSheet() }
     .sheet(item: $correcting) { WeighSheet($0) { reweighed = $0 ?? reweighed } }
   }
-  private func undo(_ was: Kitchen.Reweighed) -> some View {
+  private func told(_ was: Kitchen.Reweighed) -> some View {
     Section {
-      Undoable(what: was.isGone ? "Removed" : "Changed") {
-        kitchen.bringBack(was)
-        reweighed = nil
-      }
+      Told(was.isGone ? "Removed" : "Changed")
     } footer: {
       if Shown.food.isOn, let old = was.plan, let plan = kitchen.plan {
         if kitchen.diary.weighings.isEmpty {
@@ -240,9 +237,7 @@ struct WeightPage: View {
               row(one).contentShape(.rect)
             }.buttonStyle(.plain).accessibilityHint("Change")
               .swipeActions {
-                Button("Remove", systemImage: "trash", role: .destructive) {
-                  withAnimation { reweighed = kitchen.reweigh(one, nil) ?? reweighed }
-                }
+                RemoveButton { reweighed = kitchen.reweigh(one, nil) ?? reweighed }
               }
           } else {
             row(one)

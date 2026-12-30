@@ -113,8 +113,8 @@ struct Changes: View {
       } present: {
         sheet = $0
       }
-    case .training(let change): because(change.why) { ChangeRow(change: change) }
-    case .food(let shift): because(shift.reason.name) { ShiftRow(shift: shift) }
+    case .training(let change): because(change.why) { ChangeRow(change: change, isInChanges: true) }
+    case .food(let shift): because(shift.reason.name) { ShiftRow(shift: shift, isInChanges: true) }
     }
   }
   /// What the app did by itself says why.

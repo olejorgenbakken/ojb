@@ -682,14 +682,12 @@ struct UpNext: View {
     Section {
       title.listRowSeparator(.hidden)
       if store.active == nil, let time = store.time, time.chosen != nil {
-        Undoable(what: Self.text(time)) { store.shorten(time.whole, to: nil) }
-          .listRowSeparator(.hidden)
+        Told(Self.text(time)).listRowSeparator(.hidden)
       }
       if store.active == nil, let made = store.made {
         let changed = "\(made.count) \(made.count == 1 ? "exercise" : "exercises") changed"
-        Undoable(what: "\(made.spot.name) added\(made.count == 0 ? "" : ", " + changed)") {
-          store.undoMade()
-        }.listRowSeparator(.hidden)
+        Told("\(made.spot.name) added\(made.count == 0 ? "" : ", " + changed)")
+          .listRowSeparator(.hidden)
       }
       // With large text the exercises would push Start below the edge.
       if size.isAccessibilitySize { actions }
@@ -783,9 +781,9 @@ struct Question: View {
     }.frame(maxWidth: .infinity, alignment: stacked ? .leading : .center)
   }
 }
-/// Something the app changed. It can be undone, and done again.
+/// Something the app changed. In Changes it can be undone, and done again.
 struct ChangeRow: View {
-  var change: Change
+  var change: Change, isInChanges = false
   private let store = Store.shared
   private var isOff: Bool { change.answer == .no }
   var body: some View {
@@ -818,12 +816,13 @@ struct ChangeRow: View {
         }
       }.opacity(isOff ? 0.6 : 1)
       Spacer(minLength: 4)
-      if canUndo {
+      if isInChanges, canUndo {
         Button(
           isOff ? "Redo" : "Undo",
           systemImage: isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"
         ) {
           withAnimation { store.answer(change, isOff ? .yes : .no) }
+          Kitchen.shared.review(store.log)
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
       }
     }
@@ -1035,7 +1034,11 @@ struct PainSheet: View {
           }
         #endif
         if let pained = store.pained, known != nil {
-          Undoable(what: pained.what) { store.undoPain() }
+          if store.active == nil {
+            Told(pained.what)
+          } else {
+            Undoable(what: pained.what) { store.undoPain() }
+          }
         }
         ForEach(changed, id: \.0.id) { lift, effect in
           HStack(spacing: 14) {

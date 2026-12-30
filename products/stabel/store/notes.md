@@ -5,18 +5,28 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Changes lists everything that was done in the last nine weeks, and each thing can be undone or opened
+- Reset under Settings deletes training, food and weight, or everything
+
 ### Better
 
 - Log food is a large button on Food, with Scan beside it
 - The week on Today opens each of the last seven days, with training, sleep, steps and food
 - The week on Food is the same one, with the calories, the average and all nutrients on one page
 - Another session is in the card for the session on Today
+- Undo is gathered in Changes, and is only elsewhere during a session
+- Remove is always red when a row is swiped
 - The buttons at the top of Today, a finished session and Exercises are out in the open, without a menu
 
 ### Try first
 
 1. On Food, press Log food, and log something
 2. On Today, tap a day under The week, and go to another day from there
+3. Remove a meal by a swipe, open Changes on Today, and undo it there
+4. Remove an old session under Training, and bring it back in Changes
+5. Open Reset under Settings, read what it says, and cancel
 
 ## 202612300618
 

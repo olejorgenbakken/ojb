@@ -14,7 +14,7 @@ The gym one begins with has the same identity on both devices, so what is added 
 is in the list until another gym is there. The latest choice of place counts on both devices. When something
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
 New place answers for the whole week at once: `Log.week(at:)` in `Spot.swift` says what each exercise becomes
-there, and one yes is remembered for every session, with Undo on Today. Nothing is saved before it. When equipment
+there, and one yes is remembered for every session, and Today says so. Nothing is saved before it. When equipment
 is added to a place or taken away, its page has a button that says how many exercises change. What was said not to
 be there is kept.
 The six kinds of equipment on the page are those that change the most exercises in the usual weeks. Which they are
@@ -35,13 +35,13 @@ the session page is hidden. A tap on a set corrects it, and a swipe removes it. 
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
 its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
 sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
-left out is shown with Undo, and is not left out again the next time when something else can be.
+left out is shown, the whole session is one tap away, and it is not left out again the next time when something else can be.
 Another session, in the card on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
 or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
-session, with Undo until another is removed or the app is closed. A session without a set left is not
+session, and Changes brings it back. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
@@ -211,18 +211,24 @@ bezels and shows Apple's licence, so run it in a terminal.
 why. A row opens where it is changed, and has Undo, or Redo when it was undone. Undo is there only while
 everything is as that row left it, so that nothing newer is lost.
 
+Undo is nowhere else, except where Changes does not reach: in a session that is on, such as Undo last set, a
+removed set, an exercise that was left out or pain, and on Apple Watch. A row that was swiped has a red
+Remove, `RemoveButton`, since the colour of the app would make it yellow.
+
 Nothing reports to the list. `Journal` compares the log and the food at each save with what they were before, and
 `Deed` in the core says what differs. One save of food is one row. Edits of the same place, food or choice within
 ten minutes are one row too. The first time, the list is filled with the sessions, meals, water, weighings and
-pain that are there with a date. It is in `NotInBackup/journal.json` on iPhone, without positions and without
+pain that are there with a date. A session from the watch has the time it ended, and food that comes from Health
+is not listed. It is in `NotInBackup/journal.json` on iPhone, without positions and without
 anything read from Health. A goal and a swapped exercise are
 in `Log.changes` already, and are shown among the rest. The switches in Settings, and the choice of a place or a
 next session, are not on the list.
 
 **Reset**, under Settings, deletes training, food and weight, or everything, after a question. `Log.cleared` and
 `Diary.cleared` hold the date, and nothing from before it is merged or read again. A watch with an older app keeps
-its own copy until it is updated, but cannot bring it back on iPhone. Reset cannot be used during a
-session, or before the files are read.
+its own copy until it is updated, but cannot bring it back on iPhone, since a place has the date it was made. Of a
+session that went on on a watch out of reach, the sets done after the reset are kept. Reset cannot be used during a
+session on either device, or before the files are read.
 
 ## What can be left out
 
@@ -561,7 +567,7 @@ One main goal, size, strength or power, with flexibility and balance as addition
 Balance is offered from 65, and to those whose age is not known.
 A new goal starts with the next session. One button, "Optimize to goal", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
-and all of it can be undone at once.
+and all of it can be undone at once under Changes.
 
 | Goal        | What the plan does                                              | From                                                                                                                                |
 | ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

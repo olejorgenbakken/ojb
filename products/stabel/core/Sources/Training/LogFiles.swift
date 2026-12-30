@@ -110,14 +110,19 @@ nonisolated struct LogFiles: Sendable {
         at: file, to: hidden.appending(path: file.lastPathComponent))
     }
   }
-  /// Deletes what could not be read and was kept aside. Nothing else does.
-  func removeUnread() throws { try Self.removeUnread(["training", "pain"], in: [hidden, inbox]) }
-  static func removeUnread(_ names: [String], in folders: [URL]) throws {
+  /// Deletes what could not be read and was kept aside. Nothing else does. What came from the other
+  /// device had other names before, so it is all that is not food.
+  func removeUnread() throws {
+    try Self.removeUnread(in: [hidden, inbox]) { name in
+      !FoodFiles.names.contains { name.hasPrefix($0) }
+    }
+  }
+  static func removeUnread(in folders: [URL], _ isOne: (String) -> Bool) throws {
     for folder in folders where FileManager.default.fileExists(atPath: folder.path) {
       let files = try FileManager.default.contentsOfDirectory(
         at: folder, includingPropertiesForKeys: nil)
       for file in files
-      where names.contains(where: { file.lastPathComponent.hasPrefix("\($0)-unread-") }) {
+      where file.lastPathComponent.contains("-unread-") && isOne(file.lastPathComponent) {
         try FileManager.default.removeItem(at: file)
       }
     }

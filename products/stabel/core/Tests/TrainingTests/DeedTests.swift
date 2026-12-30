@@ -43,7 +43,8 @@ private struct Kept {
     log.undo(deed, at: at)
     diary.undo(deed, at: at)
     deeds.turn(
-      deed.id, Deed.turns(from: trained, to: log) + Deed.turns(from: eaten, to: diary))
+      deed.id,
+      Deed.turns(from: trained, to: log, isTurned: true) + Deed.turns(from: eaten, to: diary))
   }
 }
 
@@ -89,8 +90,11 @@ private struct Kept {
     #expect(kept.log.workouts[0].marks.count == 2)
     kept.undo(1)
     #expect(kept.log.workouts[0].marks == marks)
+    #expect(kept.deeds.all[1].isUndone && kept.log.canUndo(kept.deeds.all[1], at: now + 60))
+    kept.undo(1, at: now + 120)
+    #expect(kept.log.workouts[0].marks.count == 2 && !kept.deeds.all[1].isUndone)
   }
-  @Test func undoOnAnotherPageTakesTheRemovalBack() {
+  @Test func whatIsLoggedAgainIsNew() {
     var kept = Kept()
     kept.eat { $0.put([Bite(food("a"), 100, at: now)], at: now) }
     var bite = kept.diary.bites[0]
@@ -99,8 +103,41 @@ private struct Kept {
     #expect(kept.deeds.all.map(\.how) == [.added, .removed])
     bite.isGone = false
     kept.eat(now + 2) { $0.put([bite], at: now + 2) }
-    #expect(kept.deeds.all.map(\.isUndone) == [false, true])
-    #expect(kept.deeds.all.allSatisfy { kept.diary.canUndo($0) })
+    #expect(kept.deeds.all.map(\.how) == [.added, .removed, .added])
+    #expect(kept.deeds.all.allSatisfy { !$0.isUndone })
+  }
+  @Test func newPainIsNotTheOldOne() {
+    var kept = Kept()
+    let day = 86_400.0
+    func knee(_ level: Pain.Level, _ days: Double, isGone: Bool = false) -> Pain {
+      var pain = Pain(part: "knees", isLeft: true, level: level, at: now + days * day)
+      pain.isGone = isGone
+      return pain
+    }
+    kept.train { $0.hurts(knee(.mild, 0)) }
+    kept.train(now + 4 * day) { $0.hurts(knee(.mild, 4, isGone: true)) }
+    kept.train(now + 25 * day) { $0.hurts(knee(.strong, 25)) }
+    #expect(kept.deeds.all.map(\.how) == [.added, .removed, .added])
+    #expect(!kept.deeds.all[1].isUndone)
+  }
+  @Test func painIsForgottenHereToo() {
+    var deeds = Deeds()
+    let day = 86_400.0
+    var (old, new) = (Log(), Log())
+    old.pains = [Pain(part: "knees", isLeft: true, level: .mild, at: now)]
+    new.pains = [Pain(part: "knees", isLeft: true, level: .strong, at: now + 60 * day)]
+    deeds.note(from: old, to: new, at: now + 60 * day)
+    deeds.tidy(at: now + 100 * day)
+    guard case .pain(let was, _) = deeds.all[0].turns[0] else {
+      Issue.record("No pain is left")
+      return
+    }
+    #expect(was == nil)
+  }
+  @Test func aSessionFromTheWatchHasItsOwnDate() {
+    var kept = Kept()
+    kept.train { $0.workouts = [workout(now - 300 * 86_400), workout(now - 86_400)] }
+    #expect(kept.deeds.all.map(\.at) == [now - 86_400 + 600])
   }
   @Test func aMealIsOneAndGoesBackToWhatItWas() {
     var kept = Kept()
@@ -215,7 +252,7 @@ private struct Kept {
   private func full() -> Log {
     var log = Log()
     log.workouts = [workout(now - 86_400)]
-    log.active = workout(now - 60)
+    log.active = workout(now - 3600)
     log.chosen = Aim(goal: .strength, since: now - 86_400)
     log.save(.usual(.home), at: now - 86_400)
     log.choose(log.places![0].id, at: now - 86_400)
@@ -244,6 +281,28 @@ private struct Kept {
     #expect(phone.workouts.map(\.began) == [now + 60])
     watch.merge(phone)
     #expect(watch.workouts.map(\.began) == [now + 60])
+  }
+  @Test func aSessionThatGoesOnKeepsWhatIsNew() {
+    var (phone, watch) = (full(), full())
+    phone.active = nil
+    phone.clear(at: now)
+    watch.active = workout(now - 200)
+    phone.merge(watch)
+    #expect(phone.active?.id == watch.active?.id)
+    #expect(phone.active?.entries.flatMap(\.done).map(\.at) == [now + 160])
+  }
+  @Test func aPlaceFromBeforeStaysAway() {
+    var (phone, watch) = (full(), full())
+    phone.clear(at: now)
+    var spot = watch.places![0]
+    spot.name = "Changed"
+    watch.save(spot, at: now + 60)
+    phone.merge(watch)
+    #expect(phone.places?.isEmpty != false)
+    phone.save(.usual(.home), at: now + 90)
+    phone.merge(watch)
+    watch.merge(phone)
+    #expect(phone.spots.count == 1 && watch.spots.count == 1)
   }
   @Test func foodInHealthDoesNotComeBack() throws {
     var diary = Diary()

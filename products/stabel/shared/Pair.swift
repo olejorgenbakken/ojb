@@ -149,6 +149,14 @@ import os
     onTrainingError?(message)
   }
 
+  /// What waits to be sent is not sent as it was, and the file is deleted. The latest goes instead.
+  func cancelTraining() {
+    guard !Self.isPretending, WCSession.isSupported() else { return }
+    for transfer in WCSession.default.outstandingFileTransfers
+    where transfer.file.metadata?[trainingKey] as? String == trainingKind {
+      transfer.cancel()
+    }
+  }
   private func finishTraining(_ file: URL, error: String?) {
     if trainingInFlight == file { trainingInFlight = nil }
     do {

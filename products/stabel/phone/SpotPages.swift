@@ -5,7 +5,6 @@ import SwiftUI
 struct SpotList: View {
   @Environment(\.dismiss) private var dismiss
   @State private var path: [Spot] = []
-  @State private var gone: (spot: Spot, isHere: Bool)?
   @State private var isMaking = UserDefaults.standard.string(forKey: "place") == "new"
   /// How many exercises change at each place.
   @State private var changes: [UUID: Int] = [:]
@@ -15,12 +14,6 @@ struct SpotList: View {
   var body: some View {
     NavigationStack(path: $path) {
       List {
-        if let gone {
-          Undoable(what: "Removed \(gone.spot.name)") {
-            store.bringBack(gone.spot, isHere: gone.isHere)
-            self.gone = nil
-          }
-        }
         Section {
           ForEach(store.log.choices) { spot in
             HStack(spacing: 14) {
@@ -45,13 +38,10 @@ struct SpotList: View {
                 .labelStyle(.iconOnly).buttonStyle(.borderless).font(.title3)
             }
             // The gym one began with is the way back, and is not saved before it is chosen.
-            .deleteDisabled(!store.log.spots.contains { $0.id == spot.id })
-          }
-          .onDelete { rows in
-            guard let spot = rows.first.map({ store.log.choices[$0] }) else { return }
-            withAnimation {
-              gone = (spot, spot.id == store.log.spot.id)
-              store.remove(spot)
+            .swipeActions {
+              if store.log.spots.contains(where: { $0.id == spot.id }) {
+                RemoveButton { store.remove(spot) }
+              }
             }
           }
         }
@@ -89,7 +79,6 @@ private struct SpotPage: View {
   var copy: () -> Void
   /// The week there when the equipment is used as it is now, and how many exercises that changes.
   @State private var change: (week: [There], count: Int)?
-  @State private var removed: (machine: Apparatus, isSelected: Bool)?
   private let store = Store.shared
   var body: some View {
     List {
@@ -144,9 +133,7 @@ private struct SpotPage: View {
                 .font(.sans(13, .caption)).foregroundStyle(.secondary)
             }
           }.accessibilityElement(children: .combine)
-        }
-        .onDelete { rows in
-          for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
+            .swipeActions { RemoveButton { spot.swaps[swap.plan]?[swap.from] = nil } }
         }
       } header: {
         Text("Changed here").foregroundStyle(.secondary)
@@ -155,16 +142,11 @@ private struct SpotPage: View {
     if let lacks = spot.lacks, !lacks.isEmpty {
       Section {
         ForEach(lacks.sorted { Library.name($0) < Library.name($1) }, id: \.self) { id in
-          Ends {
-            Text(Library.name(id))
-          } end: {
-            Button("Undo") {
-              withAnimation {
-                spot.lacks?.remove(id)
-                for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
-              }
-            }.buttonStyle(.bordered).tint(.primary)
-              .accessibilityLabel("Undo, \(Library.name(id))")
+          Text(Library.name(id)).swipeActions {
+            RemoveButton {
+              spot.lacks?.remove(id)
+              for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
+            }
           }
         }
       } header: {
@@ -178,7 +160,7 @@ private struct SpotPage: View {
     let tops = (spot.tops ?? [:]).compactMap { stock, kg in
       top(stock, kg).map { (stock: stock, name: $0.name, text: $0.text) }
     }.sorted { $0.name < $1.name }
-    if !kits.isEmpty || !tops.isEmpty || !spot.machinery.isEmpty || removed != nil {
+    if !kits.isEmpty || !tops.isEmpty || !spot.machinery.isEmpty {
       Section {
         ForEach(kits, id: \.self) { kit in
           VStack(alignment: .leading, spacing: 0) {
@@ -187,27 +169,11 @@ private struct SpotPage: View {
           }
         }
         ForEach(tops, id: \.stock) { top in
-          Ends {
-            VStack(alignment: .leading) {
-              Text(top.name)
-              Text("Heaviest here, \(top.text)")
-                .font(.sans(13, .caption)).foregroundStyle(.secondary)
-            }
-          } end: {
-            Button("Undo") { withAnimation { spot.tops?[top.stock] = nil } }
-              .buttonStyle(.bordered).tint(.primary)
-              .accessibilityLabel("Undo, heaviest \(top.name)")
-          }
-        }
-        if let removed {
-          Undoable(what: "Removed \(removed.machine.name)") {
-            spot.put(removed.machine, at: .now)
-            if removed.isSelected {
-              spot.selectedMachines = spot.selectedMachines ?? [:]
-              spot.selectedMachines?[removed.machine.exercise] = removed.machine.id
-            }
-            self.removed = nil
-          }
+          VStack(alignment: .leading) {
+            Text(top.name)
+            Text("Heaviest here, \(top.text)")
+              .font(.sans(13, .caption)).foregroundStyle(.secondary)
+          }.swipeActions { RemoveButton { spot.tops?[top.stock] = nil } }
         }
         ForEach(spot.machinery) { machine in
           if let exercise = Library.shared.byID[machine.exercise] {
@@ -220,14 +186,7 @@ private struct SpotPage: View {
                 Text(machine.name)
                 Text(machine.range).font(.sans(13, .caption)).foregroundStyle(.secondary)
               }
-            }
-          }
-        }
-        .onDelete { rows in
-          guard let machine = rows.first.map({ spot.machinery[$0] }) else { return }
-          withAnimation {
-            removed = (machine, spot.selectedMachines?[machine.exercise] == machine.id)
-            spot.remove(machine, at: .now)
+            }.swipeActions { RemoveButton { spot.remove(machine, at: .now) } }
           }
         }
       } header: {

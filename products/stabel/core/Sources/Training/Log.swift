@@ -1084,18 +1084,20 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// so that one of them does not begin again.
   mutating func clear(at date: Date) {
     cleared = date
-    workouts.removeAll { $0.began <= date }
+    workouts = workouts.compactMap { $0.after(date) }
     changes.removeAll { $0.date <= date }
     pains.removeAll { $0.at <= date }
     for index in pains.indices {
       pains[index].earlier?.removeAll { $0.began <= date }
       pains[index].since = pains[index].since.map { max($0, date) }
     }
-    if let began = active?.began, began <= date { active = nil }
-    otherSessions?.removeAll { $0.began <= date }
+    // One that goes on where nothing was heard of this keeps what was done since.
+    active = active?.after(date)
+    otherSessions = otherSessions?.compactMap { $0.after(date) }
     undone?.removeAll { $0.at <= date }
     if chosen.map({ $0.since <= date }) == true { chosen = nil }
-    places?.removeAll { $0.changed <= date }
+    // One from before can have been changed since on a device that had not heard of this.
+    places?.removeAll { $0.made ?? .distantPast <= date }
     if chose ?? .distantPast <= date { (here, chose, seen) = (nil, nil, nil) }
     if origin.map({ $0.since <= date }) == true { origin = nil }
     if picked.map({ $0.at <= date }) == true { picked = nil }

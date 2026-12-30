@@ -302,6 +302,8 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
+    // Everything was deleted on the iPhone, and so is what was kept aside here.
+    if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
     let sameSet =
       previous?.id == log.active?.id && previous?.at == log.active?.at
@@ -362,11 +364,11 @@ import UserNotifications
     }
     save()
   }
-  /// A session as it was before a set or all of it was removed, until something else is.
+  /// The session that is on, as it was before a set was removed, until something else is.
   private(set) var removed: Workout?
   #if os(iOS)
     func remove(_ sets: Set<String>? = nil, from workout: Workout) {
-      removed = workout
+      removed = log.active?.id == workout.id ? workout : nil
       log.remove(sets, from: workout.id, at: .now)
       if log.active?.id == workout.id { prepare() }
       save()
@@ -384,16 +386,33 @@ import UserNotifications
     func undo(_ deed: Deed) {
       guard !isUnread else { return }
       let before = log
-      log.undo(deed, at: .now)
+      var session: Workout?
+      if case .pain(_, let told) = deed.turns.first, let pained, pained.pain.key == told.key {
+        // What the pain took out of the session comes back with it.
+        session = pained.before
+        #if OWN
+          session = pained.whole ?? session
+        #endif
+      }
+      log.undo(deed, session, at: .now)
       guard log != before else { return }
+      if let made, !log.spots.contains(where: { $0.id == made.spot.id }) { log.choose(made.before) }
       (pained, removed, made) = (nil, nil, nil)
       if log.active != before.active { prepare() }
       save()
       Surfaces.shared.update(.forLog(log))
     }
+    /// Whether a session is on, here or on the watch.
+    var isTraining: Bool {
+      log.active != nil || onWatch.map { !log.isOver($0) } == true
+    }
     /// Deletes all training. The other device does the same when it hears of it.
     func reset() -> Bool {
-      guard !isUnread, log.active == nil else { return false }
+      guard !isUnread, !isTraining else { return false }
+      guard Journal.shared.forget(food: false) else {
+        problem = Journal.shared.problem
+        return false
+      }
       let before = log
       log.clear(at: .now)
       save()
@@ -402,11 +421,13 @@ import UserNotifications
       #endif
       guard lastSaveSucceeded else {
         log = before
+        // One of the two files may have been written.
+        try? files.write(before)
         return false
       }
+      Pair.shared.cancelTraining()
       (pained, removed, made, short) = (nil, nil, nil, nil)
       for key in ["short", "askedNear"] { UserDefaults.standard.removeObject(forKey: key) }
-      Journal.shared.forget(food: false)
       do {
         try files.removeUnread()
       } catch {
@@ -731,10 +752,9 @@ import UserNotifications
     for choice: Aim, _ log: Log, _ library: [String: Exercise]
   ) async -> Proposal { log.proposal(for: choice, in: library, now: .now) }
   /// The next sessions follow the goal. One that is going on is finished as it began.
-  func optimize(to aim: Aim) -> Change? {
+  func optimize(to aim: Aim) {
     log.follow(aim, at: .now)
     save()
-    return log.changes.last
   }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
@@ -910,7 +930,7 @@ import UserNotifications
     }
     return gains
   }
-  /// The place that was just made, for Undo on Today.
+  /// The place that was just made, which Today tells about.
   private(set) var made: (spot: Spot, count: Int, before: UUID?)?
   /// One yes to a new place and to what the sessions become there.
   func use(_ spot: Spot, _ week: [There]) {
@@ -925,21 +945,9 @@ import UserNotifications
     save()
     return log.spots.first { $0.id == spot.id } ?? spot
   }
-  func undoMade() {
-    guard let made else { return }
-    log.remove(made.spot, at: .now)
-    log.choose(made.before)
-    self.made = nil
-    save()
-  }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)
     if made?.spot.id == spot.id { made = nil }
-    save()
-  }
-  func bringBack(_ spot: Spot, isHere: Bool) {
-    log.save(spot, at: .now)
-    if isHere { log.choose(spot.id) }
     save()
   }
   func arrive(at point: Spot.Point) {

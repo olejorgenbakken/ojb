@@ -33,9 +33,9 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - Without food, the weight is a fact in "The day", and a tap opens the earlier ones and weighing. Weight
     never has a tab. Decided on 2026-12-29. Provisional: it says "None" until the first weighing.
   - No plus for food in the bar. Decided on 2026-12-29.
-  - One thing to answer at a time, and "2 more" opens the rest in Changes. An Undo counts in that number.
+  - One thing to answer at a time, and "2 more" opens the rest in Changes. What was changed counts in that number.
   - Helps most now fits the hour: weighing in the morning, sleep in the evening.
-  - A visible plus on the rows of Eat next logs what the row shows, with Undo. A tap opens the meal.
+  - A visible plus on the rows of Eat next logs what the row shows. A tap opens the meal.
   - Eat next stays when little is left of the day.
   - Provisional: with the largest text Start comes before the exercises, so it is not below the edge. The
     small card says "3 sessions in 7 days" when nothing is done today. A tap on "Next: Legs" shows the whole card, the hours are 04 to 11 for weighing and 17 to
@@ -44,6 +44,10 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Changes is a complete log of what was done**, with Undo and a way to edit each thing. Decided on 2026-12-30.
   Provisional: a section for each day, All, Training and Food on top, a tap opens where it is changed, Undo is a round
   button on the row and becomes Redo, what was undone is struck through, and it goes nine weeks back.
+- **Undo is only in Changes.** Decided on 2026-12-30: with a complete log it is taken away everywhere else. Provisional:
+  it stays where the log does not reach, in a session that is on and on Apple Watch. A row still says "Logged".
+- **Remove is always red when a row is swiped.** Decided on 2026-12-30, after it was yellow on Food. It is a filled button,
+  since that is how iOS draws a swipe, and so an exception to red being text only.
 - **Less time today** is chosen by a tap on the minutes on Today, for this session only. What is left out is
-  shown, with Undo, the plan does not change, and the same exercises are not cut each time. Decided on
+  shown, the plan does not change, and the same exercises are not cut each time. Decided on
   2026-12-29. Provisional: the times are 20, 30, 40 and so on, it lasts the day, and it is on iPhone only.

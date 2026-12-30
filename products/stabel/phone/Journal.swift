@@ -21,7 +21,7 @@ import SwiftUI
     let before = deeds
     if let log {
       if let turning {
-        deeds.turn(turning, Deed.turns(from: log, to: new))
+        deeds.turn(turning, Deed.turns(from: log, to: new, isTurned: true))
         self.turning = nil
       } else {
         deeds.note(from: log, to: new, at: .now)
@@ -33,11 +33,14 @@ import SwiftUI
     log = new
     if deeds != before { write() }
   }
-  func note(_ new: Diary) {
+  /// `isRead` is when it came from Health, and was not done here.
+  func note(_ new: Diary, isRead: Bool = false) {
     guard read() else { return }
     let before = deeds
     if let diary {
-      if let turning {
+      if isRead {
+        // Only what is done after it is compared.
+      } else if let turning {
         deeds.turn(turning, Deed.turns(from: diary, to: new))
         self.turning = nil
       } else {
@@ -65,10 +68,19 @@ import SwiftUI
       note(Store.shared.log)
     }
   }
-  func forget(food: Bool) {
-    guard read() else { return }
+  /// Forgets all of it before it is deleted where it was logged, so that nothing here can bring it
+  /// back. Says if it was saved.
+  func forget(food: Bool) -> Bool {
+    guard read() else { return false }
+    let before = deeds
     deeds.forget(food: food)
-    write()
+    guard write() else {
+      deeds = before
+      return false
+    }
+    // What is deleted next is not something that was done.
+    if food { diary = nil } else { log = nil }
+    return true
   }
 
   /// Nothing is written before what is there has been read. One that holds something else is begun
@@ -85,14 +97,16 @@ import SwiftUI
     }
     return true
   }
-  private func write() {
-    guard !Self.isPretending else { return }
+  @discardableResult private func write() -> Bool {
+    guard !Self.isPretending else { return true }
     do {
       try LogFiles.leaveOutOfBackup(Self.folder)
       try JSONEncoder().encode(deeds).write(to: Self.file, options: .atomic)
       problem = nil
+      return true
     } catch {
       problem = "Changes was not saved. \(error.localizedDescription)"
+      return false
     }
   }
   private static var isPretending: Bool {

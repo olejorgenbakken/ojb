@@ -5,7 +5,6 @@ struct Food: View {
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
-  @State private var changed: WaterChange?
   var body: some View {
     let diary = kitchen.diary
     List {
@@ -162,15 +161,10 @@ struct Food: View {
           }
         }.frame(maxWidth: .infinity, alignment: .leading)
         Button("Log \(amount.formatted()) mL water", systemImage: "plus") {
-          withAnimation {
-            if let water = kitchen.logWater(amount) {
-              changed = WaterChange(water: water, isGone: false)
-            }
-          }
+          withAnimation { _ = kitchen.logWater(amount) }
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
       }
     }
-    if changed != nil { WaterUndo(last: $changed) }
   }
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {
@@ -257,7 +251,7 @@ struct NextMeals: View {
   }
   var next: [Serving]
   @Binding var selected: Serving?
-  /// The last is taken back first, so a second tap by mistake can be too.
+  /// The last is told on top, and moves the next one from under the finger.
   @Binding var logged: [Eaten]
   private let kitchen = Kitchen.shared
   static func last(_ logged: [Eaten]) -> Eaten? {
@@ -266,10 +260,7 @@ struct NextMeals: View {
   }
   var body: some View {
     if let last = Self.last(logged) {
-      Undoable(what: "Logged \(last.name)") {
-        kitchen.remove(last.bites)
-        logged.removeAll { $0.bites == last.bites }
-      }
+      Told("Logged \(last.name)")
     }
     ForEach(next, id: \.foods) { plate in
       let name = kitchen.name(plate)
@@ -355,35 +346,28 @@ struct AgainSection: View {
   /// A swipe opens it too.
   var confirms = false
   var limit: Int?
-  /// Shows how to undo it, in place of this list.
+  /// Tells it, in place of this list.
   var done: ((Logged) -> Void)?
   private let kitchen = Kitchen.shared
   @State private var opened: Picked?
   @State private var showsAll = false
   @State private var logged: Logged?
   /// The row it was logged from. What is usual is not suggested right after it was eaten, but the
-  /// row stays with its Undo, so that another one does not come under the finger.
+  /// row stays, so that another one does not come under the finger.
   @State private var source: Picked?
-  @State private var unpinned: Edible?
   var body: some View {
-    let canUndo = logged?.isThere == true
-    let all = list(with: canUndo ? source : nil)
+    let isLogged = logged?.isThere == true
+    let all = list(with: isLogged ? source : nil)
     let isLong = !showsAll && all.count > limit ?? .max
     let rows = (isLong ? Array(all.prefix(limit ?? 0)) : all).enumerated().map {
       Picked(again: $1, index: $0)
     }
-    if !all.isEmpty || canUndo || unpinned != nil {
+    if !all.isEmpty || isLogged {
       Section {
-        if canUndo, !rows.contains(where: { $0.id == source?.id }) { taken }
-        if let unpinned {
-          Undoable(what: "Favourite removed") {
-            kitchen.favourite(unpinned)
-            if kitchen.diary.favourites.contains(unpinned.id) { self.unpinned = nil }
-          }
-        }
+        if isLogged, !rows.contains(where: { $0.id == source?.id }) { Told("Logged") }
         ForEach(rows) { one in
           row(one)
-          if canUndo, one.id == source?.id { taken }
+          if isLogged, one.id == source?.id { Told("Logged") }
         }
         if isLong {
           Button("Show all \(all.count)", systemImage: "chevron.down") {
@@ -417,14 +401,6 @@ struct AgainSection: View {
     }
     return all
   }
-  @ViewBuilder private var taken: some View {
-    if let logged {
-      Undoable(what: "Logged") {
-        logged.undo()
-        self.logged = nil
-      }
-    }
-  }
   private func tell(_ new: Logged, from one: Picked) {
     if let done { return done(new) }
     withAnimation { (logged, source) = (new, one) }
@@ -434,7 +410,7 @@ struct AgainSection: View {
     let again = one.again
     var dish = again.dish
     (dish.bites, dish.makes) = (again.bites, nil)
-    tell(Logged(bites: kitchen.log(dish), dish: again.dish), from: one)
+    tell(Logged(bites: kitchen.log(dish)), from: one)
   }
   private func row(_ one: Picked) -> some View {
     let again = one.again
@@ -461,10 +437,8 @@ struct AgainSection: View {
     .swipeActions {
       if again.kind == .favourite {
         Button("Remove favourite", systemImage: "star.slash") {
-          let food = again.bites[0].food
-          withAnimation { kitchen.unfavourite(food) }
-          if !kitchen.diary.favourites.contains(food.id) { unpinned = food }
-        }
+          withAnimation { kitchen.unfavourite(again.bites[0].food) }
+        }.tint(.red)
       }
     }
   }
@@ -532,32 +506,9 @@ struct FoodRow: View {
   }
 }
 
-/// The last water that was logged or removed.
-struct WaterChange {
-  var water: Diary.Water, isGone: Bool
-}
-struct WaterUndo: View {
-  @Binding var last: WaterChange?
-  private let kitchen = Kitchen.shared
-  var body: some View {
-    if let last {
-      Undoable(what: "\(last.water.ml.formatted()) mL \(last.isGone ? "removed" : "logged")") {
-        if last.isGone {
-          kitchen.restoreWater(last.water)
-        } else {
-          kitchen.removeWater(last.water.id)
-        }
-        // It stays when the change was not saved.
-        let isThere = kitchen.diary.water.contains { $0.id == last.water.id }
-        if isThere == last.isGone { self.last = nil }
-      }
-    }
-  }
-}
 /// The water of today, and how much a tap logs.
 struct WaterPage: View {
   private let kitchen = Kitchen.shared
-  @State private var last: WaterChange?
   @State private var choosing = false
   @State private var amount = ""
   var body: some View {
@@ -577,20 +528,12 @@ struct WaterPage: View {
         }.buttonStyle(.plain).accessibilityHint("Change")
       }
       Section {
-        if last != nil { WaterUndo(last: $last) }
         if entries.isEmpty { Text("No water logged today").foregroundStyle(.secondary) }
         ForEach(entries) { entry in
           LabeledContent(entry.at.formatted(date: .omitted, time: .shortened)) {
             Text("\(entry.ml.formatted()) mL").monospacedDigit()
           }.swipeActions {
-            Button("Remove", systemImage: "trash", role: .destructive) {
-              withAnimation {
-                kitchen.removeWater(entry.id)
-                if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
-                  last = WaterChange(water: entry, isGone: true)
-                }
-              }
-            }
+            RemoveButton { kitchen.removeWater(entry.id) }
           }
         }
       } header: {
@@ -616,6 +559,7 @@ struct ShiftRow: View {
   var shift: Shift
   /// Nothing around it says that it is a change, and why.
   var isAlone = false
+  var isInChanges = false
   private let kitchen = Kitchen.shared
   var body: some View {
     HStack(spacing: 12) {
@@ -634,7 +578,7 @@ struct ShiftRow: View {
         }
       }.opacity(shift.isOff ? 0.6 : 1)
       Spacer(minLength: 4)
-      if kitchen.diary.canUndo(shift) {
+      if isInChanges, kitchen.diary.canUndo(shift) {
         Button(
           shift.isOff ? "Redo" : "Undo",
           systemImage: shift.isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"

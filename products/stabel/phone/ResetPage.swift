@@ -29,7 +29,7 @@ struct ResetPage: View {
   init(close: @escaping () -> Void) { self.close = close }
   /// Nothing is deleted under a session, or before what is there has been read.
   private var why: String? {
-    if store.active != nil { return "End the session first." }
+    if store.isTraining { return "End the session first." }
     return store.isUnread || kitchen.isUnread ? "What was logged cannot be read yet." : nil
   }
   var body: some View {
@@ -76,13 +76,15 @@ struct ResetPage: View {
   private func delete(_ part: Part) {
     guard why == nil else { return }
     done = nil
-    let isDone =
-      switch part {
-      case .training: store.reset()
-      case .food: kitchen.reset()
-      case .everything: store.reset() && kitchen.reset()
-      }
-    guard isDone else { return }
+    if part != .food {
+      guard store.reset() else { return }
+      done = .training
+    }
+    if part != .training {
+      // What is deleted already is still told.
+      guard kitchen.reset() else { return }
+      done = .food
+    }
     if part == .everything {
       store.options = Options()
       for one in Shown.allCases where Shown.off.contains(one) { one.isOn = true }
@@ -90,14 +92,12 @@ struct ResetPage: View {
         UserDefaults.standard.removeObject(forKey: key)
       }
       // The choice of how sessions are done is a setting, and no longer something that was done.
-      Journal.shared.forget(food: false)
+      _ = Journal.shared.forget(food: false)
     }
     Surfaces.shared.update(.current)
     if part == .everything {
       Model.shared.beginsAgain = true
       close()
-    } else {
-      withAnimation { done = part }
     }
   }
 }
