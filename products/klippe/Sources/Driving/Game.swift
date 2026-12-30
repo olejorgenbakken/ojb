@@ -238,6 +238,8 @@ public struct Tally: Equatable, Sendable {
   public var fastBoosts = 0
   /// Parts that were put back on the way.
   public var mended = 0
+  /// Parts found on the road.
+  public var found = 0
   /// It got onto an escape.
   public var isEscaped = false
   /// A hard way was driven to its end.
@@ -883,6 +885,11 @@ public struct Game: Equatable, Sendable {
       case .times:
         guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
         multiply(by: Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
+      case .part, .oldCar:
+        // It has to be driven to, so a magnet does not help. A whole car has no use for it.
+        guard aside < 2, up > -0.3, up < 1.5, parts < model.parts else { continue }
+        parts += 1
+        tally.found += 1
       }
       taken.insert(index)
     }

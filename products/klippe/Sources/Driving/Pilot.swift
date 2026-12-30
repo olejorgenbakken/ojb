@@ -74,7 +74,13 @@ public struct Pilot: Sendable {
           platforms.remove(at: other)
         }
       }
-      let islands = Set(game.track.aside.map { game.track.platforms[$0].centre })
+      // Past the islands, but over those with a part that a driver has lost.
+      var skipped = game.track.aside
+      if skill != nil, game.parts < game.model.parts, game.track.hasFind, let spot = game.track.spot?.platform {
+        skipped.subtract([spot - 1, spot])
+        skipped.insert(spot + 1)
+      }
+      let islands = Set(skipped.map { game.track.platforms[$0].centre })
       platforms.removeAll { islands.contains($0.centre) }
     }
     let platforms = game.isBelow ? game.road : platforms

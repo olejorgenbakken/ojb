@@ -202,7 +202,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
     let y = game.tally
     if game.status == .finished { (finishedNuts, finishedTime, finishedBoosts) = (finishedNuts + y.nuts, finishedTime + clock, finishedBoosts + y.boosts) }
     run.end(game)
-    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, 0, y.boosts, y.fastBoosts, 0, 0, y.skips, y.mended, Int(clock), game.status == .finished ? 1 : 0, run.parts, run.nuts].map(String.init).joined(separator: ":"))
+    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, y.found, y.boosts, y.fastBoosts, game.track.spot == nil ? 0 : 1, game.track.pickups.contains { $0.kind == .oldCar } ? 1 : 0, y.skips, y.mended, Int(clock), game.status == .finished ? 1 : 0, run.parts, run.nuts].map(String.init).joined(separator: ":"))
     falls.append(game.tally.falls)
     if game.status == .finished { earned += run.pay.reduce(0) { $0 + $1.nuts } }
     if setup.isEndless, run.stage == .won { run.choose(.endless) }

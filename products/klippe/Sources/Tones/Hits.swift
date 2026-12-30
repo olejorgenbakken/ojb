@@ -41,6 +41,11 @@ extension Mixer {
     if new.boosts != old.boosts { boost(new) }
     if new.falls != old.falls { fall(hadRow: old.row) }
     if new.parts < old.parts, new.stage != .waiting { tearOff() }
+    if new.parts > old.parts, new.stage == .driving {
+      hit(.bucket, 520, 0.4)
+      ring(2, 0.3, wait: 0.06)
+      ring(6, 0.3, side: 0.2, wait: 0.14)
+    }
     if new.shields != old.shields {
       duck = 1
       hit(.bucket, 520, 0.55)

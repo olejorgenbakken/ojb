@@ -104,6 +104,8 @@ public struct Run: Codable, Equatable, Sendable {
   public var offers: [Change] { shelf.compactMap { $0 } }
   /// How many things are for sale, and never more. A car or a tool takes one of the places.
   static let places = 3
+  /// How often what there is to find is an old car.
+  private static let oldCarShare = 0.25
   public private(set) var pay: [Pay] = []
   private(set) var timesRenewed = 0
   /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
@@ -183,7 +185,7 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
       var track = Track(
         seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, room: room,
-        reach: reach, difficulty: difficulty, notices: plan.notices)
+        reach: reach, difficulty: difficulty, notices: plan.notices, find: find)
       track.horizon = horizon
       return Game(
         track: track,
@@ -193,6 +195,13 @@ public struct Run: Codable, Equatable, Sendable {
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
     return game(room: car.extraReach, reach: car.reach)
+  }
+
+  /// What there is to find on this track, if it has a place for it: now and then an old car, and else a part that was lost.
+  private var find: Pickup.Kind? {
+    var random = SeededRandom(state: plan.seed ^ 0x01DC)
+    if number > 2, random.happens(Self.oldCarShare) { return .oldCar }
+    return parts < mostParts ? .part : nil
   }
 
   /// One of the tracks to choose from, as it will be when it is chosen.
@@ -472,8 +481,6 @@ public struct Run: Codable, Equatable, Sendable {
     otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
     drawTool()
     renewOffers()
-    // A car that has lost more than one gets one back. The last of them is for what is on the car.
-    if parts < mostParts - 1 { parts += 1 }
     parts = min(mostParts, parts + mended)
     stage = .workshop
   }

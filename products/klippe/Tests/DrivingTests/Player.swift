@@ -29,6 +29,8 @@ struct Player {
     var busy: Double
     /// How often it thinks of the jump in the air, or the glide.
     var saves: Double
+    /// How often it drives to a part it lost, which it has to see in time. A guess.
+    var finds: Double { ["new": 0.6, "middling": 0.8, "good": 0.95][name] ?? 1 }
 
     static let new = Level(
       name: "new", skill: .new, late: 0.03, misses: 0.03, slip: 0.4, wrong: 0.15, thumb: 12, expects: 0.3, learns: 3, busy: 1.4, saves: 0.6)
@@ -158,7 +160,10 @@ struct Player {
       let all = game.track.platforms
       for island in game.track.aside.sorted() where game.track.aside.contains(island - 1) == false {
         guard let road = path.first(where: { !game.track.aside.contains($0) && all[$0].start <= all[island].start + 0.5 && all[$0].end > all[island].end + 0.5 }) else { continue }
-        if crosses[island] == nil { crosses[island] = random.happens(crossing) }
+        if crosses[island] == nil { crosses[island] = random.happens(
+          // Most drive to a part they lost, when they see it in time.
+          game.parts < game.model.parts && game.track.spot?.platform == island + 1 && game.track.pickups.contains { [.part, .oldCar].contains($0.kind) }
+            ? level.finds : crossing) }
         path.removeAll { crosses[island]! ? $0 == road : $0 == island || $0 == island + 1 }
       }
     }
@@ -187,7 +192,9 @@ struct Player {
 
     let wanted = index + 1 < path.count && forced == nil
       ? game.track.pickups.enumerated().first {
-        $1.kind != .nut && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
+        $1.kind == .times && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
+          // Not one on an island beside it.
+          && abs($1.place.x - here.centre.x) < here.size.x / 2
       } : nil
     var isGreedy = false
     if let wanted {

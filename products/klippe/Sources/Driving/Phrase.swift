@@ -96,8 +96,14 @@ extension Track {
     mutating func turn(_ side: Side) { random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : side == .right ? 0xF00D : 0xBEEF)) }
 
     /// As many metres as so many jumps take today.
-    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isBumps: Bool, isFirst: Bool) {
+    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isBumps: Bool, isFirst: Bool, hasSpot: Bool) {
       left += Double(jumps) * (31.8 - 2.9 * hard) * 0.9
+      if hasSpot {
+        way = -way
+        left -= Self.add(.islands, count: 1, on: &maker, hard: hard, easier: easier, way: way, hasSpot: true, using: &random)
+        last = .islands
+        guard left > 45 else { return }
+      }
       repeat {
         let phrase = next(isBumps: isBumps, isFirst: isFirst && maker.phrases.isEmpty)
         // Too little room for it: some of the plain road, or nothing.
@@ -135,7 +141,8 @@ extension Track {
 
     /// Adds it, and says how many metres it took for a new car.
     private static func add(
-      _ phrase: Phrase, count: Int, on maker: inout Maker, hard: Double, easier: Double, way: Double, using random: inout SeededRandom
+      _ phrase: Phrase, count: Int, on maker: inout Maker, hard: Double, easier: Double, way: Double,
+      hasSpot: Bool = false, using random: inout SeededRandom
     ) -> Double {
       var used = 0.0
       // The first tracks are a little kinder, since there is more to read.
@@ -193,7 +200,11 @@ extension Track {
           let small = max(slack + 3, maker.ride.reach(rise: 0, fast: max(maker.fast, maker.ride.landing)) * heat - gap + 1)
           let across = max(2.8, wide - 1.8)
           for step in [0.0, 1.0] {
-            maker.platforms.append(Box(centre: [line + way * 2.9, top - 0.5, z + gap + step * (small + gap) + small / 2], size: [across, 1, small]))
+            // Room beside the car for what stands there.
+            let more = hasSpot && step == 1 ? 2.0 : 0
+            maker.platforms.append(
+              Box(centre: [line + way * (2.9 + more / 2), top - 0.5, z + gap + step * (small + gap) + small / 2], size: [across + more, 1, small]))
+            if more > 0 { maker.spot = Track.Spot(platform: maker.platforms.count - 1, side: way) }
             maker.phrases[maker.platforms.count - 1] = phrase
             maker.aside.insert(maker.platforms.count - 1)
           }

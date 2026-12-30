@@ -222,6 +222,22 @@ struct Blocks: Part {
         }
       }
     }
+    for one in left where one.kind == .part {
+      let swing = 0.4 * Float(sin(moment.idle * 2.2))
+      func block(_ size: SIMD3<Float>, z: Float = 0, _ colour: SIMD3<Float>) {
+        let place = path.transform(at: one.place + [0, 1.3, 0], turn: 0.9 + swing, roll: 0.25, scale: .one)
+        boxes.append(Instance(place * Transform(at: [0, 0, z], scale: size), grey: 1, glow: 0.35 * moment.dark, colour: colour))
+      }
+      // Luggage from the roof, larger than there so that it is seen in time, with straps in the colour of the car.
+      block([0.95, 0.95, 2], Palette.stone)
+      for z in [Float(-0.55), 0.55] { block([1.05, 1.05, 0.4], z: z, Palette.lichen) }
+    }
+    if let index = game.track.pickups.firstIndex(where: { $0.kind == .oldCar }), let spot = game.track.spot {
+      let (place, wide) = (game.track.pickups[index].place, game.track.platforms[spot.platform].size.x)
+      if moment.isNear(place.z) {
+        boxes += Self.oldCar(at: place + [spot.side * (wide / 2 - 1.1), 0, 0], side: Float(spot.side), hasPart: !game.taken.contains(index), on: path)
+      }
+    }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
@@ -237,6 +253,21 @@ struct Blocks: Part {
     var pieces = car(game, dark: moment.dark, air: moment.air)
     if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
+  }
+
+  /// Its nose is towards the road, the bonnet is up and a wheel is gone.
+  private static func oldCar(at place: SIMD3<Double>, side: Float, hasPart: Bool, on path: Path) -> [Instance] {
+    let whole = path.transform(at: place, turn: -side * 0.5, roll: side * 0.07, scale: .one)
+    func box(_ at: SIMD3<Float>, _ size: SIMD3<Float>, pitch: Float = 0, _ colour: SIMD3<Float>) -> Instance {
+      Instance(whole * Transform(at: at, pitch: pitch, scale: size), grey: 1, colour: colour)
+    }
+    let rust = SIMD3<Float>(hex: 0x9A5A3C)
+    return [
+      box([0, 0.62, 0], [1.4, 0.5, 2.9], rust), box([0, 1.08, -0.4], [1.2, 0.5, 1.3], rust * 0.8), box([0, 1.05, -0.4], [1.22, 0.3, 0.9], Palette.tyre),
+      box([0, 0.9, 0.95], [1.1, 0.06, 0.9], Palette.tyre), box([0, 1.25, 0.62], [1.3, 0.07, 1], pitch: -1, rust),
+      box([-0.72, 0.33, -0.9], [0.22, 0.66, 0.66], Palette.tyre), box([0.72, 0.33, -0.9], [0.22, 0.66, 0.66], Palette.tyre),
+      box([side * 0.72, 0.33, 0.9], [0.22, 0.66, 0.66], Palette.tyre),
+    ] + (hasPart ? [box([0, 1.5, -0.4], [0.4, 0.34, 1.3], Palette.stone)] : [])
   }
 
   /// The car on its stone, and a frame around what is selected.
