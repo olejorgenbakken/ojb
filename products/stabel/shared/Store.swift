@@ -768,7 +768,8 @@ import UserNotifications
   func leaveOut(_ entry: Workout.Entry) {
     change(keeps: log.active?.current.lift != entry.lift) { $0.leaveOut(entry, at: .now) }
     Bell.set(
-      for: hold?.until ?? log.active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
+      for: hold?.until ?? log.active?.restUntil,
+      saying: hold == nil ? "Rest is over" : "Hold is over"
     )
   }
   func bringBack(_ entry: Workout.Entry, to place: Int) {
@@ -1014,7 +1015,8 @@ import UserNotifications
     let used = Set(workout.entries.map(\.lift.id) + [swappedOut?.id].compactMap(\.self))
     return Array(
       Swap.others(
-        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used,
+        for: exercise, workout.current.lift.way,
+        in: Library.shared.all.filter { log.aim.allows($0) }, without: used,
         at: log.spot
       )
       .filter { log.effect(on: Lift($0.exercise), at: .now) != .out }.prefix(count))
@@ -1485,7 +1487,9 @@ extension Lift {
     let name = name.lowercased()
     if name.contains("arm and leg") { return "each side" }
     // The legs do most of the work, and one arm holds the weight.
-    if ["single-arm", "snatch", "clean"].contains(where: { name.contains($0) }) { return "each arm" }
+    if ["single-arm", "snatch", "clean"].contains(where: { name.contains($0) }) {
+      return "each arm"
+    }
     return switch main {
     case "quadriceps", "hamstring", "gluteal", "adductors", "calves", "tibialis": "each leg"
     case "abs", "obliques", "lower-back", "neck": "each side"
