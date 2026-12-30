@@ -152,7 +152,7 @@ To whom, and when.
 
 ### Sent by the app {send}
 
-- {barcode} [Open Food Facts](https://world.openfoodfacts.org/privacy): A barcode that is looked up, with the name and e-mail address of the app. Nothing about the person.
+- {barcode} [Open Food Facts](https://world.openfoodfacts.org/privacy): A barcode that is looked up, with the name and e-mail address of the app. No name or account of the person.
 - {table} [Matvaretabellen](https://www.matvaretabellen.no): A request for the food table, about once a month and only over Wi-Fi.
 - {credit-card} [Apple](https://www.apple.com/legal/privacy/): A request for prices when Tip the developer is opened, and the payment of a tip.
 - {globe} All three see the internet address: As every web page does.
@@ -180,6 +180,7 @@ Who receives it, and for how long.
 
 - {mail} An e-mail is used to answer it: Cloudflare and Google receive it, also in the US. It is deleted within three months after the last message.
 - {globe} stabel.app has no account, cookies or tracking: Cloudflare in the US gets the internet address of the visitor.
+- {smartphone} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight.
 
 ### The full text {file-text}
 
