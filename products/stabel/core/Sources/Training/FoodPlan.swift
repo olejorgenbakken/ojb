@@ -268,6 +268,8 @@ nonisolated struct Shift: Codable, Hashable, Identifiable, Sendable {
     case reached(Double)
     /// Losing weight while most exercises get weaker.
     case weaker
+    /// Losing weight much faster than planned, in kilos a week.
+    case fast(Double)
     /// The training got another goal.
     case goal(Goal)
     /// An earlier weighing was corrected.

@@ -319,3 +319,32 @@ private let areas: [Set<String>] = [
     #expect(shoulder.effect(on: Lift(byID["machine-leg-extension"]!)) == .none)
   }
 }
+
+@Suite struct FewerSessions {
+  /// `done` is how many sessions there were in each of the last weeks, the newest first.
+  private func log(_ done: [Int], days: Int = 4, chosen weeks: Double = 8) -> Log {
+    var log = Log()
+    log.chosen = Aim(days: days, since: now - weeks * 7 * 86_400)
+    for (week, count) in done.enumerated().reversed() {
+      for one in (0..<count).reversed() {
+        let began = now - (Double(week * 7 + one) + 0.5) * day
+        let entry = Workout.Entry(
+          lift: press, sets: 1, together: nil,
+          start: .init(kg: 100, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [])
+        log.workouts.append(
+          Workout(name: "", plan: 0, began: began, changed: began, entries: [entry]))
+      }
+    }
+    return log
+  }
+  @Test func whatIsDoneIsSuggestedWhenThePlanHasMore() {
+    #expect(log([3, 2, 3, 2]).fewer(at: now) == 3)
+    #expect(log([1, 1, 1, 1]).fewer(at: now) == 2)
+  }
+  @Test func oneFullWeekABreakOrANewPlanSaysNothing() {
+    #expect(log([3, 4, 3, 2]).fewer(at: now) == nil)
+    #expect(log([3, 0, 3, 2]).fewer(at: now) == nil)
+    #expect(log([3, 2, 3, 2], chosen: 3).fewer(at: now) == nil)
+    #expect(log([1, 1, 1, 1], days: 2).fewer(at: now) == nil)
+  }
+}

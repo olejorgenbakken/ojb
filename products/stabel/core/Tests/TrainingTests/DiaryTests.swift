@@ -667,6 +667,81 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary.shifts.last?.reason == .weaker)
     #expect(diary.plan!.burned - diary.plan!.kcal < before.burned - before.kcal)
   }
+  /// A weighing every other day, from `kg` and down by `perWeek`.
+  private func falling(
+    _ perWeek: Double, from kg: Double = 90, days: Int = 60, _ course: FoodPlan.Course = .lose
+  ) throws -> Diary {
+    var diary = diary(person(), kg: kg)
+    diary.weighings = stride(from: days, through: 0, by: -2).map { ago in
+      Weighing(at: now - Double(ago) * day, kg: kg - perWeek * Double(days - ago) / 7)
+    }
+    var plan = try #require(
+      diary.draft(course, goal: course == .lose ? 75 : nil, .low, at: now))
+    plan.since = now - Double(days) * day
+    diary.chosen = plan
+    return diary
+  }
+  @Test func aWeightThatFallsTooFastGivesMoreFood() throws {
+    var diary = try falling(1.4)
+    let before = try #require(diary.plan)
+    guard case .falling(let pace, true) = diary.signs(at: now).first else {
+      Issue.record("\(diary.signs(at: now))")
+      return
+    }
+    #expect(abs(pace - 1.4) < 0.05)
+    diary.decide(.low, isWeaker: false, at: now)
+    guard case .fast = diary.shifts.last?.reason else {
+      Issue.record("no shift")
+      return
+    }
+    #expect((50...250).contains(diary.plan!.kcal - before.kcal))
+    #expect(diary.plan!.kcal <= diary.plan!.burned)
+    // Half a percent a week is what was planned, and the first weeks are water.
+    #expect(try falling(0.45).signs(at: now).isEmpty)
+    #expect(try falling(1.4, days: 24).signs(at: now).isEmpty)
+    guard case .falling(_, false) = try falling(1.4, days: 34).signs(at: now).first else {
+      Issue.record("not seen after five weeks")
+      return
+    }
+  }
+  @Test func losingWithoutAPlanForItIsSaid() throws {
+    guard case .unplanned(let kg) = try falling(0.6, .keep).signs(at: now).first else {
+      Issue.record("not said")
+      return
+    }
+    #expect(kg > 4)
+    #expect(try falling(0.3, .keep).signs(at: now).isEmpty)
+    #expect(try falling(0.6).signs(at: now).isEmpty)
+  }
+  @Test func underweightIsSaidFirst() throws {
+    // A body mass index of 18.5 is 62.7 kg here.
+    #expect(try falling(0, from: 62, .keep).signs(at: now).first == .underweight)
+    #expect(try falling(0, from: 64, .keep).signs(at: now).isEmpty)
+  }
+  @Test func littleFoodIsAskedAboutAndNeverLowersThePlan() throws {
+    var diary = Diary.example(until: now)
+    #expect(!diary.signs(at: now).contains(.little))
+    for index in diary.bites.indices { diary.bites[index].grams *= 0.62 }
+    #expect(diary.signs(at: now).contains(.little))
+    diary.needsCare = true
+    #expect(!diary.signs(at: now).contains(.little))
+  }
+  @Test func stillWeakerAfterFourWeeksKeepsTheWeight() throws {
+    var diary = Diary.example(until: now, burning: 3200)
+    diary.shifts = []
+    diary.decide(.low, isWeaker: true, at: now)
+    let first = try #require(diary.shifts.last)
+    #expect(first.reason == .weaker && first.to.course == .lose)
+    var early = diary
+    early.decide(.low, isWeaker: true, at: now + 20 * day)
+    #expect(early.plan?.course == .lose)
+    diary.decide(.low, isWeaker: true, at: now + 29 * day)
+    #expect(diary.shifts.last?.reason == .weaker && diary.plan?.course == .keep)
+    // One that was taken back is not made again.
+    diary.set(try #require(diary.shifts.last), isOff: true, at: now + 30 * day)
+    diary.decide(.low, isWeaker: true, at: now + 50 * day)
+    #expect(diary.plan?.course == .lose)
+  }
   @Test func aWrongWeighingIsWorkedOutAgainAndCanComeBack() throws {
     var diary = Diary.example(until: now)
     diary.shifts = []

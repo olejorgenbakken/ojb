@@ -229,7 +229,8 @@ nonisolated extension Diary {
     {
       return shift(to, .reached(goal), at: now)
     }
-    let last = max(chosen?.since ?? plan.since, shifts.last?.date ?? .distantPast)
+    let since = chosen?.since ?? plan.since
+    let last = max(since, shifts.last?.date ?? .distantPast)
     guard now.timeIntervalSince(last) >= 14 * Self.day,
       let new = draft(plan.course, goal: plan.goal, activity, training: training, at: now),
       let spread = self.burned(activity, at: now)?.spread
@@ -239,6 +240,22 @@ nonisolated extension Diary {
       FoodPlan(
         plan.course, goal: plan.goal, kcal: Double(kcal), burned: Double(burned),
         isLearned: new.isLearned, kg: kg, person: person, since: now, wishes: new.wishes)
+    }
+    // So fast costs muscle and can do harm, so it does not wait for what is burned to be learned.
+    if plan.course == .lose, let fall = fall(at: now) {
+      let more = min(plan.kcal + 250, burned)
+      if more - plan.kcal >= 50 { return shift(to(more), .fast(fall.perWeek), at: now) }
+    }
+    // It did not help to lose more slowly, so the weight is kept.
+    if isWeaker, plan.course == .lose,
+      shifts.contains(where: {
+        $0.reason == .weaker && !$0.isOff && $0.date >= since
+          && now.timeIntervalSince($0.date) >= 28 * Self.day
+      }),
+      !shifts.contains(where: { $0.isOff && $0.reason == .weaker && $0.to.course == .keep }),
+      let to = draft(.keep, goal: nil, activity, training: training, at: now)
+    {
+      return shift(to, .weaker, at: now)
     }
     if isWeaker, plan.course == .lose, burned - plan.kcal > 250 {
       return shift(to((burned + plan.kcal) / 2), .weaker, at: now)
@@ -251,6 +268,68 @@ nonisolated extension Diary {
     if isWeaker, new.kcal < plan.kcal { return }
     let step = max(-250, min(250, new.kcal - plan.kcal))
     shift(to(plan.kcal + step), .pace(was: was, wanted: plan.pace), at: now)
+  }
+  /// What a body or a diary says that has to be looked at before anything else. The app sees a
+  /// weight and never why it moved, so it names no illness.
+  enum Sign: Hashable, Sendable {
+    /// Under where underweight begins.
+    case underweight
+    /// Kilos a week, over three weeks. It is long when it has gone on for four more.
+    case falling(perWeek: Double, isLong: Bool)
+    /// Kilos lost in half a year with no plan to lose any.
+    case unplanned(Double)
+    /// Less is written down than the plan gives, on most days in two weeks.
+    case little
+  }
+  /// The most important first. The limits are our own judgement, but for underweight.
+  func signs(at now: Date) -> [Sign] {
+    guard person.isAdult(at: now) else { return [] }
+    var signs: [Sign] = []
+    if let kg, let last = weighings.last?.at, now.timeIntervalSince(last) <= 14 * Self.day {
+      if let low = person.kg(index: 18.5), kg < low { signs.append(.underweight) }
+      if let fall = fall(at: now) {
+        signs.append(.falling(perWeek: fall.perWeek, isLong: fall.isLong))
+      } else if let lost = lostUnplanned(at: now) {
+        signs.append(.unplanned(lost))
+      }
+    }
+    if let plan, isKept != true, needsCare != true, let chosen,
+      now.timeIntervalSince(chosen.since) >= 14 * Self.day,
+      wholeDays(14, before: now).count(where: { $0.eaten.kcal < Double(plan.kcal) * 0.75 }) >= 10
+    {
+      signs.append(.little)
+    }
+    return signs
+  }
+  /// Losing more than one percent a week over three weeks, beyond chance and faster than planned.
+  /// Most of the first week of a plan is water.
+  private func fall(at now: Date) -> (perWeek: Double, isLong: Bool)? {
+    guard let kg, now.timeIntervalSince(chosen?.since ?? .distantPast) >= 28 * Self.day
+    else { return nil }
+    let wanted = max(0, -(plan?.pace ?? 0))
+    func perWeek(_ days: Double) -> Double? {
+      let from = now - days * Self.day
+      let known = weighings.filter { $0.at >= from && $0.at <= now }
+      guard known.count >= 6, let first = known.first?.at, let last = known.last?.at,
+        last.timeIntervalSince(first) >= (days - 7) * Self.day,
+        let slope = slope(from: from, to: now)
+      else { return nil }
+      let pace = -slope.perDay * 7
+      return pace > kg * 0.01 && pace - 2 * slope.error * 7 > wanted ? pace : nil
+    }
+    guard let pace = perWeek(21) else { return nil }
+    let isOld = now.timeIntervalSince(chosen?.since ?? .distantPast) >= 56 * Self.day
+    return (pace, isOld && perWeek(49) != nil)
+  }
+  /// Five percent in half a year. What was lost before there was a plan is not known to be unplanned.
+  private func lostUnplanned(at now: Date) -> Double? {
+    guard let chosen, let kg, plan?.course != .lose, chosen.course != .lose,
+      !shifts.contains(where: { $0.from.course == .lose || $0.to.course == .lose })
+    else { return nil }
+    let from = max(chosen.since, now - 182 * Self.day)
+    guard let most = trend.filter({ $0.date >= from }).map(\.value).max(), kg <= most * 0.95
+    else { return nil }
+    return most - kg
   }
   /// Works the plan out again when an earlier weighing was corrected, without waiting for the two
   /// weeks. The course and the goal stay. `date` is when the weighing was. The limits are our own

@@ -160,6 +160,20 @@ nonisolated extension Log {
   }
   var plans: [Plan] { aim.plans }
 
+  /// Fewer sessions than the plan has, when that is what was done in each of the last four weeks. A
+  /// week with none is a break, and says nothing about how many there is time for.
+  func fewer(at now: Date) -> Int? {
+    let days = aim.days ?? Program.usual
+    guard chosen != nil, aim.since <= now - 28 * Self.day else { return nil }
+    let done = (0..<4).map { week in
+      let end = now - Double(week) * 7 * Self.day
+      return workouts.count { $0.began <= end && $0.began > end - 7 * Self.day }
+    }
+    guard let most = done.max(), let least = done.min(), least > 0, most < days else { return nil }
+    let fewer = max(most, Program.counts.lowerBound)
+    return fewer < days ? fewer : nil
+  }
+
   /// What a week would be with another goal, with the weights it would start at.
   func outlook(_ aim: Aim, in library: [String: Exercise], now: Date) -> Outlook {
     let log = settled(aim)
