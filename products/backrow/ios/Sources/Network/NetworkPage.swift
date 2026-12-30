@@ -79,7 +79,7 @@ struct NetworkPage: View {
   private var map: some View {
     let map = NetworkMap(
       plan: plan, chosen: chosen, images: images, camera: camera,
-      spread: spread, lit: lit)
+      spread: spread, turns: lit, lit: lit)
     return
       map
       .onGeometryChange(for: CGSize.self) {
@@ -311,7 +311,8 @@ struct NetworkPage: View {
 
   /// The page grows out of the node on the map.
   private func enter(_ id: Network.Node.ID) {
-    guard let route = plan.network[id].flatMap(route(to:)) else { return }
+    // The fingers can go on after the page has taken over.
+    guard path.isEmpty, let route = plan.network[id].flatMap(route(to:)) else { return }
     chosen = id
     model.enterPage(
       from: NetworkStart(
@@ -319,7 +320,7 @@ struct NetworkPage: View {
       at: camera
     ) { path.append(route) }
     // Under the page, so that the network is not too near when the page is closed.
-    if camera.zoom > Self.nearest { camera = fitting() }
+    if pinched != 1 { camera = fitting() }
   }
 
   private func choose(_ id: Network.Node.ID?) {
