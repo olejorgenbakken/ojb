@@ -204,6 +204,9 @@ without asking the repo owner, and picks the model and the effort:
 - **It ends when its change is in `main`**, and `coordination` archives it. What was decided is then in the area's
   file, and what is left is an issue. Text that repeats itself or is no longer true is cut in the same change.
 - **What is not in a file is lost.** So nothing the repo owner says is left only in a conversation.
+- **What every session must know is in this file, and nothing else is**, since every step reads it. What concerns one app
+  is in its area's file, taste is in the `taste` skill, and what is left to do is an issue. What cannot be public is
+  told to `coordination`.
 - **An area is a file and a label**, not a session. In this repo "the owner of an area", `stabel`, `backrow`, `klippe`,
   `3d`, `quality` and `ci` mean the task that works there now, or `coordination` when there is none.
 - **An adviser** is a helper that reads `adviser-<name>.md`, answers one question and ends. What it settles is
@@ -225,6 +228,18 @@ They may also answer a task directly, and the task writes the answer in the file
 **A question is always asked with `AskUserQuestion`**, one at a time, with two or three options and which one is
 recommended, so that the repo owner answers with a tap. **What the choice is about is sent with it**: pictures with
 `SendUserFile`, and an artifact as a link in the question. The rest of the work goes on meanwhile.
+
+### How the repo owner works
+
+Everything here is their own words or choices, gathered on 2026-12-30.
+
+- **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
+  is not, and what they must do, with exact steps and links.
+- **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
+  private artifact. What moves is shown moving. This holds for all the apps.
+- **They want few buttons and few words**, and often choose the calmest option.
+- **A yes to an upload is given to `coordination`**, by a button, and holds for one upload.
+- **They do not write to answer.** What they find in a build is passed on in their own words, with nothing added.
 
 ### The repo is public
 
