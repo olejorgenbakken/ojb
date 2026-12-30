@@ -21,6 +21,7 @@ struct Blocks: Part {
   static let ofCar = forms..<(forms + Form.allCases.count)
   static let scenery = forms + Form.allCases.count
   static let sock = scenery + Scenery.meshes.count
+  static let rag = sock + 1
   private static let leaves: Set = [Scenery.crown.mesh, Scenery.spruce.mesh]
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
@@ -66,8 +67,22 @@ struct Blocks: Part {
     return mesh
   }()
 
-  let rocks: [Rock]
-  let ground: Ground
+  /// All that is built in one biome. A track with a tunnel has two, and only one of them is there at a time.
+  struct Built {
+    let rocks: [Rock]
+    let ground: Ground
+
+    fileprivate init(_ all: [Stretch], in biome: Biome) {
+      let stretches = all.filter { $0.biome == biome }
+      let setting = biome.setting
+      let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(biome).ground)
+      rocks = stretches.indices.map { index in
+        Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
+      }
+      self.ground = ground
+    }
+  }
+  let sides: [Biome: Built]
   private let path: Path
   /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
   private struct Way {
@@ -83,10 +98,14 @@ struct Blocks: Part {
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
     // all of the next ones.
-    var stretches = [Stretch(track: track, path: path, from: -.infinity, to: .infinity)]
-    func addWay(_ track: Track, from end: Double) {
-      stretches.append(Stretch(track: track, path: Path(track), from: end, to: end + Track.seen))
+    var stretches: [Stretch] = []
+    func add(_ track: Track, _ path: Path, from: Double, to: Double) {
+      let turn = track.tunnel?.turn ?? .infinity
+      if from < turn { stretches.append(Stretch(track: track, path: path, from: from, to: to, biome: track.biome, roadEnds: turn)) }
+      if let tunnel = track.tunnel, to > turn { stretches.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
     }
+    add(track, path, from: -.infinity, to: .infinity)
+    func addWay(_ track: Track, from end: Double) { add(track, Path(track), from: end, to: end + Track.seen) }
     for (index, side) in track.ways.enumerated() {
       let before = Track.before(track, choice: index)
       for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
@@ -94,21 +113,18 @@ struct Blocks: Part {
     if let choice = track.nextChoice {
       for side in choice.sides {
         let way = track.taking(side)
+        let rock = stretches.count { $0.biome == way.place(at: choice.end) }
         addWay(way, from: choice.end)
         // Other weather is seen over the way that has it, long before its sign can be read.
-        if way.weather != track.weather, !way.weather.isEmpty {
+        let weather = way.weather(at: choice.end)
+        if weather != track.weather(at: choice.end), !weather.isEmpty {
           let platform = track.platforms[choice.platform(side)]
           let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
-          ahead.append(Way(track: way, path: Path(way), start: start, rock: stretches.count - 1))
+          ahead.append(Way(track: way, path: Path(way), start: start, rock: rock))
         }
       }
     }
-    let setting = track.biome.setting
-    let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(track.biome).ground)
-    rocks = stretches.indices.map { index in
-      Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
-    }
-    self.ground = ground
+    sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
   }
@@ -116,11 +132,13 @@ struct Blocks: Part {
   mutating func batches(at moment: Moment) -> [Batch] {
     let game = moment.game
     // What is wet is darker. Snow is not.
-    let rain = game.track.biome == .peaks ? 0 : Float(moment.air.rain)
+    let rain = game.place == .peaks ? 0 : Float(moment.air.rain)
     let wet = 1 - 0.25 * rain
-    let road = Palette(game.track.biome).road
+    let road = Palette(game.place).road
     /// What has no light of its own turns grey at night, so the least there can be is enough to keep what is left here.
     func beside(_ block: Instance) -> Instance {
+      // The lamps in a tunnel are all the light there is.
+      if block.look.x == 0 { return block }
       var block = block
       block.look.x *= wet
       if block.look.y > 0 {
@@ -134,23 +152,28 @@ struct Blocks: Part {
       return block
     }
     var still: [Int: [Instance]] = [:]
-    for (index, rock) in rocks.enumerated() {
+    let here = sides[game.place]!
+    for (index, rock) in here.rocks.enumerated() {
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
-      for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
+      for one in rock.still {
+        let isAfar = one.z > game.track.length + Horizon.from
+        // From above, the choice of track is only about the track.
+        if isAfar, moment.shot == .preview { continue }
+        guard moment.isNear(one.z, behind: 40, ahead: isAfar ? 900 : Self.small.contains(one.mesh) ? 180 : 400) else { continue }
         var block = beside(one.block)
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
-        if Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
+        if !isAfar, Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far
         still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)
       }
     }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
-    let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
+    let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
@@ -162,12 +185,12 @@ struct Blocks: Part {
     }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
-    let below = game.track.platforms.filter {
+    let below = (game.track.platforms + game.track.below).filter {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
-    }.map(\.top).max()
+    }.map(\.top).filter { $0 <= game.car.y }.max()
     var light: [Instance] = []
-    if let below, game.car.y >= below, !game.isOnPlatform {
-      let palette = Palette(game.track.biome)
+    if let below, !game.isOnPlatform {
+      let palette = Palette(game.place)
       // The jets light the road, all around the shadow, since that is what is seen from above.
       let burns = game.level(.rocket) > 0 ? moment.doing.fresh(.rocket, 0.5) : 0
       if burns > 0 {
@@ -191,7 +214,7 @@ struct Blocks: Part {
         boxes.append(
           Instance(
             path.transform(at: [platform.centre.x, platform.top + 0.03, z], scale: [Float(platform.size.x) * 0.9, 0.04, 0.45]),
-            grey: 1, glow: isLit ? 0.9 : 0, colour: isLit ? Nut.brass : Palette(game.track.biome).strata[0], castsShadow: false))
+            grey: 1, glow: isLit ? 0.9 : 0, colour: isLit ? Nut.brass : Palette(game.place).strata[0], castsShadow: false))
       }
     }
     let rings = splash(moment) + fish(moment)
@@ -210,16 +233,38 @@ struct Blocks: Part {
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
     for one in left where one.kind == .times { boxes += Self.times(path.transform(at: one.place + [0, 0.85, 0])) }
-    // In the green of the car, on the road.
-    for one in left where one.kind == .part {
-      boxes.append(Instance(path.transform(at: one.place + [0, 0.45, 0], turn: 0.5, scale: [0.6, 0.6, 1.6]), grey: 1, glow: 0.3, colour: Palette.lichen))
+    var (cloth, rags, old) = ([Instance](), [Instance](), [Piece]())
+    for (index, pickup) in game.track.pickups.enumerated() where ![.nut, .times].contains(pickup.kind) && moment.isNear(pickup.place.z) {
+      // What the car lacks is the next band of its windsock.
+      let isLacking = pickup.kind == .oldCar || game.parts < game.model.parts
+      let hasBand = moment.shot == .driving && isLacking && game.isThere(index)
+      guard pickup.kind == .oldCar || hasBand,
+        let platform = game.track.platforms.first(where: { $0.start < pickup.place.z && $0.end > pickup.place.z && abs(pickup.place.x - $0.centre.x) < $0.size.x / 2 })
+      else { continue }
+      // At the outer edge of an island, and else on the side where it is taken.
+      let side = pickup.kind == .part ? (pickup.place.x < platform.centre.x ? -1 : 1) : game.track.spot?.side ?? 1
+      let outer = SIMD3(platform.centre.x + side * (platform.size.x / 2 - (pickup.kind == .part ? 0.2 : 1.1)), pickup.place.y, pickup.place.z)
+      var top = path.transform(at: outer + [0, 3.6, 0], scale: .one)
+      if pickup.kind == .oldCar {
+        let car = path.transform(at: outer, turn: -Float(side) * 0.5, roll: Float(side) * 0.07, scale: .one)
+        old += Self.oldCar(at: car, side: Float(side))
+        top = car * Transform(at: [0, 3.6, -1.2], scale: .one)
+        light.append(Instance(car * Transform(at: [0, 2.45, -1.2], scale: [0.09, 2.3, 0.09]), grey: 1, colour: Palette.tyre))
+      } else {
+        light.append(Instance(path.transform(at: outer + [0, 1.8, 0], scale: [0.18, 3.6, 0.18]), grey: 1, colour: Palette.tyre))
+      }
+      if hasBand {
+        let band = Self.band(game.parts, from: top, side: Float(side), past: Float(moment.game.car.z - pickup.place.z), isFaded: pickup.kind == .oldCar, moment)
+        cloth += band.dropLast()
+        rags += band.suffix(1)
+      }
     }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
     let twist = moment.twist ?? Twist.driven(game)
-    var pieces = car(game, twist, moment.stance, dark: moment.dark, air: moment.air, doing: moment.doing)
+    var pieces = old + car(game, twist, moment.stance, dark: moment.dark, air: moment.air, doing: moment.doing)
     pieces += moment.stance.leaving.flatMap { gone in
       car(gone.game.at(game), twist, Stance(parts: [gone.change: gone.part]), dark: moment.dark).filter { $0.change == gone.change }
     }
@@ -230,16 +275,57 @@ struct Blocks: Part {
       plates += pole.cloth
     }
     let sock = moment.sock?.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark) ?? Sock.Drawn()
-    plates += [Batch(mesh: Self.sock, instances: sock.whole), Batch(mesh: Self.sock + 1, instances: sock.rags)]
+    plates += [Batch(mesh: Self.sock, instances: cloth + sock.whole), Batch(mesh: Self.rag, instances: rags + sock.rags)]
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders + light + sock.rods)] + plates + Self.batches(of: pieces)
+  }
+
+  /// A band that was torn off the windsock, and caught on something. It flies with the wind there, and hangs when there is none.
+  /// The car pushes it out from the road when it comes close, or it would hang in front of the eye. `past` is metres it has come past.
+  private static func band(_ number: Int, from top: Transform, side: Float, past: Float, isFaded: Bool, _ moment: Moment) -> [Instance] {
+    let colours = number.isMultiple(of: 2) ? [Palette.rock, Palette.stone] : [Palette.stone, Palette.rock]
+    let (wind, clock) = (Float(moment.air.wind), moment.idle)
+    let share = min(1, abs(wind) / 7)
+    let push = max(0, min(1, (past + 16) / 11))
+    var at = SIMD3<Float>.zero
+    return (0..<4).map { piece in
+      let loose = (0.25 + share) * Float(piece + 1) / 4
+      let lift = share.squareRoot() * 1.3 + 0.3 * loose * Float(sin(clock * 7.5 - Double(piece) * 1.2))
+      let swing = 0.4 * loose * Float(sin(clock * 6 - Double(piece)))
+      // Towards the eye a little, so that its round mouth is seen.
+      let free = SIMD3((wind < 0 ? -1 : 1) * sin(lift), -cos(lift), -0.3 + swing)
+      let ahead = (free + (SIMD3(side, 0.15 * swing, 0.3) - free) * push).normalized
+      let across = ahead.cross([0, 0, 1]).normalized
+      let wide = 0.67 * Float(pow(Double(Sock.taper), Double(piece)))
+      let place = Transform(SIMD4(across * wide, 0), SIMD4(ahead.cross(across) * wide, 0), SIMD4(ahead * 0.75, 0), SIMD4(at, 1))
+      at += ahead * 0.75
+      // The last of it is a rag of the band beside.
+      let colour = colours[piece == 3 ? 1 : 0]
+      return Instance(
+        top * place, grey: 1, glow: 0.12 + 0.35 * moment.dark, colour: isFaded ? colour * 0.7 + Palette.metal * 0.3 : colour)
+    }
+  }
+
+  /// A car that somebody left, of the same kind as the first. Its nose is towards the road, the bonnet is up and a wheel is gone.
+  private static func oldCar(at place: Transform, side: Float) -> [Piece] {
+    let (rust, gone) = (SIMD3<Float>(hex: 0x9A5A3C), Mounts(.rally).wheels.first { $0.z > 0 && $0.x * side < 0 }!)
+    var pieces = Car(.rally).pieces.filter { piece in
+      let at = piece.at.w.xyz
+      return !([.tyre, .slick, .hub, .nut, .drum].contains(piece.form) && (at - [gone.x, gone.size / 2, gone.z]).length < gone.size / 2)
+    }
+    for index in pieces.indices {
+      let colour = pieces[index].colour
+      pieces[index].glow = 0
+      pieces[index].colour = colour == Palette.lichen ? rust : colour == Palette.moss ? rust * 0.75 : colour * 0.6 + rust * 0.15
+    }
+    return pieces.map { Piece(change: nil, form: $0.form, isTrim: true, block: Instance(place * $0.at, grey: 1, colour: $0.colour)) }
   }
 
   /// The rock where a track begins or ends. Its front can be some metres further out than its place.
   private func ledge(_ ledge: Ledge, out: Double) -> [Instance] {
-    let palette = Palette(path.biome)
+    let palette = Palette(path.track.place(at: ledge.edge.z))
     var (front, top) = (out, 0.03)
     // Down into the ground, wherever that is.
-    let deep = path.biome.setting.depth + 8
+    let deep = path.track.place(at: ledge.edge.z).setting.depth + 8
     return [(high: 0.16, out: 0.0, colour: palette.strata[0]), (deep, 0.12, Self.dark(palette.strata[2]))].map { band in
       front += band.out
       let (long, middle) = (Ledge.deep + front, (front - Ledge.deep) / 2)
@@ -253,7 +339,7 @@ struct Blocks: Part {
   /// What the ground is like there: boards by the sea, tiles on the roofs, ripples in the sand, and else patches of what grows or
   /// lies there. All of it is lower than what the wheels stand on.
   private func laid(on ledge: Ledge, to front: Double) -> (boxes: [Instance], patches: [Instance]) {
-    let palette = Palette(path.biome)
+    let palette = Palette(path.track.place(at: ledge.edge.z))
     var random = SeededRandom(state: UInt64(abs(ledge.edge.z) * 10) + 7)
     let (from, half, base) = (0.15 - Ledge.deep, Ledge.wide / 2, palette.strata[0])
     func flat(_ x: Double, _ z: Double, _ size: SIMD2<Float>, _ colour: SIMD3<Float>, turn: Float = 0, high: Float = 0.03, above: Double = 0) -> Instance {
@@ -283,7 +369,7 @@ struct Blocks: Part {
           colours[index % colours.count], turn: .random(in: -0.35...0.35, using: &random), high: high, above: Double(index) * 0.0006)
       }
     }
-    switch path.biome {
+    switch path.track.place(at: ledge.edge.z) {
     case .sea: return (rows(0.55, 0.9, 5...9, 0.86...1.08), [])
     case .roofs: return (rows(0.62, 0.92, 0.7...0.9, 0.84...1.1), [])
     case .desert: return (rows(0.8, 0.45, 4...11, 0.9...0.97), [])
@@ -317,7 +403,7 @@ struct Blocks: Part {
 
   /// At night there can be something in the sea that shines where the water moves.
   private func shine(_ ring: inout Instance, _ share: Double, _ moment: Moment) {
-    guard moment.game.track.biome == .sea, moment.air.glow > 0 else { return }
+    guard moment.game.place == .sea, moment.air.glow > 0 else { return }
     let much = Float(moment.air.glow * share) * moment.dark
     ring.look.y = max(ring.look.y, 0.6 * much)
     ring.colour = SIMD4(ring.colour.xyz + (Palette.seaglow - ring.colour.xyz) * much, ring.colour.w)
@@ -325,13 +411,13 @@ struct Blocks: Part {
 
   /// Rings where fish come up, or drops and waves, seen only when the water shines.
   private func fish(_ moment: Moment) -> [Instance] {
-    guard moment.game.track.biome == .sea, moment.air.glow > 0.01 else { return [] }
+    guard moment.game.place == .sea, moment.air.glow > 0.01 else { return [] }
     let sea = Palette.atNight(Palette(.sea).ground, dark: moment.dark)
     return drops.prefix(Int(24 + 40 * max(moment.air.rain, moment.air.windy))).map { drop in
       let share = around(drop.y + moment.idle * 0.12)
       let z = ((moment.game.car.z / 160 - drop.z).rounded(.up) + drop.z) * 160
       let x = (drop.x < 0.5 ? -1 : 1) * (8 + 40 * around(drop.x * 2))
-      let water = ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
+      let water = sides[moment.game.place]!.ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
       let wide = Float(0.4 + 3 * share.squareRoot())
       let place = path.transform(at: [x, water + 0.15, z], scale: [wide, 1, wide])
       var ring = Instance(place, grey: 1, colour: sea, castsShadow: false)
@@ -360,11 +446,11 @@ struct Blocks: Part {
   private func splash(_ moment: Moment) -> [Instance] {
     guard let splash = moment.splash else { return [] }
     let (at, water, palette) = (
-      splash.at, ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.track.biome))
+      splash.at, sides[moment.game.place]!.ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.place))
     let fall = Splash.fall
     guard splash.since > fall else { return [] }
     // What falls into sand, moss or clouds is only gone.
-    guard moment.game.track.biome.setting.isWater else { return [] }
+    guard moment.game.place.setting.isWater else { return [] }
     let share = Float((splash.since - fall) / (Splash.lasts - fall))
     let colour = Palette.stone + (palette.ground - Palette.stone) * share * share
     let wide = 0.8 + 13 * share.squareRoot()
@@ -494,7 +580,7 @@ struct Blocks: Part {
   /// What the weather is made of, blowing or falling through the air around the car.
   private func weather(_ moment: Moment) -> [Instance] {
     let (game, clock) = (moment.game, moment.idle)
-    let (air, biome) = (moment.air, game.track.biome)
+    let (air, biome) = (moment.air, game.place)
     let platform = air.ground
     /// The same place in the world again and again, `width` metres apart.
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
@@ -563,7 +649,7 @@ struct Blocks: Part {
         return one
       }
     }
-    let (isSnow, carried) = (track.biome == .peaks, track.biome.setting.carried)
+    let (isSnow, carried) = (way.track.place(at: way.start.z) == .peaks, way.track.place(at: way.start.z).setting.carried)
     let drop: SIMD3<Float> = isSnow ? [0.5, 0.5, 0.5] : [0.2, 5, 0.2]
     let fall: SIMD3<Double> = isSnow ? [wind, -5, -1] : [0, -30, 0]
     return fill(.rain, 240, fall, drop, high: 44, grey: isSnow ? 0.95 : 0.22)

@@ -8,6 +8,10 @@ struct Stretch {
   let path: Path
   var from: Double
   var to: Double
+  /// Where all of this is.
+  let biome: Biome
+  /// Where the road ends here. What stands beside it goes on, or it would be empty behind the mountain with the tunnel.
+  var roadEnds = Double.infinity
 
   var last: Double { min(track.nextChoice?.end ?? track.length + 320, to) }
 
@@ -20,7 +24,7 @@ struct Stretch {
 
   /// Where its road is, every fourth metre, and how far it goes to each side. Right after a choice that is far from the middle.
   var road: [(place: SIMD3<Float>, side: Double)] {
-    track.platforms.flatMap { platform in
+    (track.platforms + track.below).flatMap { platform in
       stride(from: platform.start, to: platform.end + 4, by: 4).map { min($0, platform.end) }.filter { $0 >= from && $0 <= last }
         .map { (path.place([platform.centre.x, 0, $0]), platform.size.x / 2) }
     }
@@ -34,6 +38,7 @@ struct Site {
   let palette: Palette
   /// Nothing stands where the ledges are, and the road to the first one.
   private let kept: [Box]
+  let biome: Biome
   /// Metres along the track that are built here.
   let from: Double
   let last: Double
@@ -48,7 +53,7 @@ struct Site {
   private var loose: [(z: Double, mesh: Int, block: Instance)] = []
 
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground, _ palette: Palette) {
-    (track, path, from, last) = (stretch.track, stretch.path, stretch.from, stretch.last)
+    (track, path, from, last, biome) = (stretch.track, stretch.path, stretch.from, stretch.last, stretch.biome)
     (self.ground, self.palette) = (ground, palette)
     let (before, after) = (stretch.track.before.edge, stretch.track.after?.edge)
     kept = [Rock.approach(stretch.track)] + [before, after].compactMap { $0 }.map { edge in
@@ -97,14 +102,15 @@ struct Site {
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
     let place = path.place([x, 0, z])
-    return !(track.platforms + kept).contains {
+    return !(track.platforms + kept + track.below).contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
     } && isFree(x, z, room + 5) && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
   }
 
   /// Along the part that is built here, at the same places also when more is built later.
   func places(from first: Double = -60, every step: Double) -> [Double] {
-    stride(from: first, to: last, by: step).filter { $0 >= from }
+    let opens = track.nextChoice == nil && !track.horizon.isEmpty && biome.setting.isClose
+    return stride(from: first, to: opens ? min(last, track.length + Horizon.opens) : last, by: step).filter { $0 >= from }
   }
 
   // MARK: What is put there
@@ -120,10 +126,10 @@ struct Site {
   /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
-    glow: Float = 0, casts: Bool = true
+    glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false
   ) {
-    let place = path.transform(at: at, turn: Float(turn), roll: Float(roll), scale: SIMD3<Float>(size))
-    loose.append((at.z, mesh, Instance(place, grey: 1, glow: glow, colour: colour, castsShadow: casts)))
+    let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
+    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts)))
   }
 
   /// Three thin rings on the water around what stands in it.

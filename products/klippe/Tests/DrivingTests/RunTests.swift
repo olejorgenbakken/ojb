@@ -151,7 +151,8 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   }
 }
 
-@Test func nothingInTheWorkshopPutsAPartBackByItself() throws {
+/// Only what is found and what is on the car give parts back.
+@Test func theWorkshopDoesNotMend() throws {
   #expect(try (1...4).map { try workshop(3, parts: $0).parts } == [1, 2, 3, 4])
 }
 
@@ -653,6 +654,24 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
       plain.end(finished())
       buying.end(finished())
     }
+  }
+}
+
+@Test func theNextPlacesAreSeenBehindTheFinish() throws {
+  for seed in 1...20 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    while run.stage == .ready {
+      run.choose(.go)
+      let track = run.game().track
+      let (seen, isLast) = (track.horizon, run.number == Run.tracks)
+      #expect(track.choices.isEmpty || track.taking(.left).horizon == seen)
+      run.end(finished())
+      #expect(isLast ? seen.isEmpty : seen == run.plans.map(\.biome), "seed \(seed)")
+      guard run.stage == .workshop else { break }
+      run.choose(.tracks)
+      run.choose(.track(0))
+    }
+    #expect(run.number == Run.tracks)
   }
 }
 

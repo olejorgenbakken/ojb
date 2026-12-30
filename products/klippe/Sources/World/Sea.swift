@@ -15,6 +15,8 @@ struct Sea: Setting {
   private static let deck = SIMD3<Float>(hex: 0x8A5C48)
   private static let red = SIMD3<Float>(hex: 0xA8464A)
 
+  private static let skin = SIMD3<Float>(hex: 0x33475C)
+
   func carry(_ platform: Platform, on site: inout Site) {
     var random = site.random(platform.box.start, 26)
     let isBoat = Double.random(in: 0...1, using: &random) < 0.3 && platform.index > 0
@@ -98,6 +100,40 @@ struct Sea: Setting {
     for z in site.places(from: 236, every: 230) {
       if let x = [-36.0, 30, -44, 44].first(where: { site.isEmpty($0, z, 17) }) { lighthouse(x, z, &site) }
     }
+    if site.from < 0, site.track.hasBigOne, let (x, z) = Self.placeOfBack(on: site) { back(x, z, &site) }
+  }
+
+  /// Where the road points at it for a while, before the first choice. After that nobody knows where the road goes.
+  static func placeOfBack(on site: Site) -> (x: Double, z: Double)? {
+    let end = site.track.choices.first?.end ?? site.track.length
+    for z in stride(from: 130, to: end + 140, by: 20) {
+      for x in [-58.0, 58, -76, 76, -94, 94] where site.isEmpty(x, z, 32) {
+        let place = site.path.place([x, 0, z])
+        let seen = stride(from: 20, to: end, by: 10).filter { from in
+          let to = place - site.path.place([0, 0, from])
+          let turn = atan2(to.x, to.z) - site.path.heading(at: from)
+          return (60...210).contains((to * [1, 0, 1]).length) && abs(atan2(sin(turn), cos(turn))) < 0.2
+        }
+        if seen.count > 5 { return (x, z) }
+      }
+    }
+    return nil
+  }
+
+  /// As large as what lies in the sand of the desert. It is only there.
+  private func back(_ x: Double, _ z: Double, _ site: inout Site) {
+    let (water, away) = (site.floor(x, z), x < 0 ? -1.0 : 1)
+    // It lies across, so that the whole length is seen from the road: one long back, and a part of the tail behind it.
+    func at(_ along: Double, _ up: Double) -> SIMD3<Double> { [x + away * along, water + up, z + along * 0.35] }
+    for (along, high, long) in [(-17.0, 6.0, 20.0), (-6, 9.5, 26), (6, 8, 22), (27, 3.6, 13)] {
+      site.put(Scenery.crown.mesh, at(along, 0), [long, high * 2, 13], Self.skin, turn: away * -0.33)
+    }
+    // All lean the same way, the tallest in the middle.
+    for (along, up, high) in [(-23.0, 3.2, 3.4), (-17, 5.4, 4.6), (-11, 7.6, 6), (-4.5, 8.8, 7), (2, 8, 6), (8, 6.8, 4.6), (13, 4.4, 3.4), (27, 3.2, 3)] {
+      site.put(
+        Scenery.mountain.mesh, at(along, up + high * 0.3), [high * 0.95, high, 1.8], Self.skin * 0.7, turn: away * -0.33, roll: away * -0.4)
+    }
+    for (along, radius) in [(-20.0, 11.0), (-2, 15), (27, 9)] { site.ring(x + away * along, z + along * 0.35, radius) }
   }
 
   /// On the largest skerry, where the road can be seen to go.

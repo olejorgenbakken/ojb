@@ -84,14 +84,16 @@ struct Air: Sendable {
 
   mutating func follow(_ game: Game, step: Double, isStill: Bool) {
     func ease(_ value: inout Double, to goal: Double, over seconds: Double) { value += (goal - value) * min(1, step / seconds) }
-    ease(&rain, to: game.strength(of: .rain), over: 1)
-    ease(&dust, to: game.strength(of: .dust), over: 1)
-    ease(&windy, to: game.strength(of: .windy), over: 1)
+    // It stops at the mouth of a tunnel.
+    let change = game.isInTunnel ? 0.08 : 1.0
+    ease(&rain, to: game.strength(of: .rain), over: change)
+    ease(&dust, to: game.strength(of: .dust), over: change)
+    ease(&windy, to: game.strength(of: .windy), over: change)
     ease(&wind, to: game.wind, over: 0.4)
     if !isStill { blown += wind * step }
-    ease(&snow, to: game.track.biome == .peaks ? rain : 0, over: 8)
+    ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
-    ease(&ground, to: game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
+    ease(&ground, to: game.road.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
     ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
@@ -240,10 +242,18 @@ public struct World: Sendable {
   }
 
   /// All that stands still along the way the car is on.
-  private var rocks: [Rock.Solid] { parts.lazy.compactMap { ($0 as? Blocks)?.rocks[0].solids }.first ?? [] }
+  private func rocks(_ game: Game) -> [Rock.Solid] { parts.lazy.compactMap { ($0 as? Blocks)?.sides[game.place]?.rocks[0].solids }.first ?? [] }
 
   /// Goes to the end of the movement at once, for a touch that does not want to wait.
   public mutating func settle() { move?.since = .infinity }
+
+  /// What the car is seen in between the lamps of a tunnel.
+  private static let lamplight: Light = {
+    var light = Light(altitude: -14)
+    (light.zenith, light.horizon) = (Palette.light * 0.05, Palette.light * 0.12)
+    (light.ambient, light.sun) = (Palette.light * 0.35 + 0.22, .zero)
+    return light
+  }()
 
   /// `shape` is the width of the view divided by its height.
   /// In the workshop the car is seen as `bench` says.
@@ -318,7 +328,7 @@ public struct World: Sendable {
     let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
-    let palette = Palette(game.track.biome)
+    let palette = Palette(game.place)
     let towards = Self.onSlope(sun)
     // Clouds take the light out of the sky, and most of its colour.
     var sky = palette.sky(at: sun.altitude)
@@ -331,6 +341,13 @@ public struct World: Sendable {
     let blue = 0.35 * air.y * (1 - dust)
     light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
     light.horizon = sky * (0.35 + 0.65 * air.y)
+    // The eye gets used to the lamps in a tunnel. It has when the place is changed, so that no light is seen to jump, and it
+    // is out again before the car is.
+    if let tunnel = game.track.tunnel {
+      let (into, out) = ((game.car.z - tunnel.range.lowerBound) / (tunnel.turn - tunnel.range.lowerBound - 0.5), 1 - (game.car.z - tunnel.turn - 1.5) / 14)
+      let share = Float(max(0, min(1, into, out)))
+      for side in [\Light.zenith, \.horizon, \.ambient, \.sun] { light[keyPath: side] += (Self.lamplight[keyPath: side] - light[keyPath: side]) * share }
+    }
     let onGround = light.ambient + light.sun * max(0, towards.y).squareRoot()
     // As bright as the water that is drawn.
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
@@ -340,7 +357,7 @@ public struct World: Sendable {
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
       haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
-      aurora: [game.track.biome == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
+      aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
       batches: batches)
   }
 
@@ -359,7 +376,7 @@ public struct World: Sendable {
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
   ) -> (twist: Twist, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
     if let seen, seen.shot != shot {
-      if shot == .fall { fall = Fall(game, among: rocks) }
+      if shot == .fall { fall = Fall(game, among: rocks(game)) }
       if shot == .leap { flight = game.track.after.map { Flight(game, from: $0) } }
       let way = Move.way(from: seen.shot, to: shot, edge: flight?.untilEdge ?? 0)
       move = isStill ? nil : Move(aim: seen.aim, twist: seen.twist, page: seen.page, at: [.edge, .leap].contains(seen.shot) ? seen.at : nil, way: way)
@@ -393,7 +410,7 @@ public struct World: Sendable {
       game.put(at: (isThere ? ledge.edge + SIMD3<Double>(still.at) : flight!.at) + SIMD3<Double>(pose.at - still.at))
       twist = isThere ? pose.twist : flight!.twist(pose)
     case .fall:
-      var now = fall ?? Fall.cold(game, among: rocks)
+      var now = fall ?? Fall.cold(game, among: rocks(game))
       if fall == nil || isStill { now.advance(by: max(0, Fall.settled - now.since)) } else { now.advance(by: step) }
       fall = now
       game.put(at: now.at)
@@ -494,7 +511,7 @@ public struct World: Sendable {
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
     let isThere = !track.phenomena.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
-    let below: Float = track.biome == .roofs ? 4.5 : 3
+    let below: Float = game.place == .roofs ? 4.5 : 3
     let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]
     let share = Float(min(1, step * 1.5))

@@ -182,11 +182,12 @@ private func finishing(
   level: Int = 1, parts: Int = 4
 ) -> Track? {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-  func game(room: Double) -> Game {
-    let track = Track(seed: seed, weather: weather, daytime: daytime, biome: biome, room: room, difficulty: difficulty)
+  func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
+    let track = Track(seed: seed, weather: weather, daytime: daytime, biome: biome, room: room, reach: reach, difficulty: difficulty)
     return Game(track: track, changes: changes, levels: levels, parts: parts)
   }
-  var game = game(room: game(room: 0).extraReach)
+  let first = game(room: 0)
+  var game = game(room: first.extraReach, reach: first.reach)
   let parts = game.parts
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
@@ -772,6 +773,22 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
     #expect(elsewhere.tally.bounces == 0)
   }
   #expect(bounces > 10)
+}
+
+/// The road ahead is lower, so the sea is too, and further down than a fall from the road is.
+@Test(arguments: [0.0, 2, 3, 4, 6])
+func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
+  var track = Track(
+    platforms: [
+      Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -0.5 - drop, 245], size: [8, 1, 20]),
+      Box(centre: [0, -0.5 - drop, 400], size: [8, 1, 200]),
+    ], length: 10_000)
+  track.biome = .sea
+  var game = Game(track: track, changes: Set(quickest.keys), levels: quickest)
+  while game.isOnPlatform { game.advance(by: tick, input: Input()) }
+  #expect(game.speed >= Feel.skipSpeed)
+  while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.tally.bounces == 1 && game.tally.falls == 0 && game.parts == Feel.parts)
 }
 
 /// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.

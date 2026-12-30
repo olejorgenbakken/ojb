@@ -32,6 +32,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
 - Three new things to discover, in three of the places
 - Each place has its own weather and its own sound
+- The places you can go next stand far behind the finish
 
 ### Better
 
@@ -44,7 +45,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Some of what keeps the car safe takes ×, and it is never under 0.5
 - There are fewer upgrades, and none that do the same. Camper, Beacon, Hoarder and Streak now give ×, and Towing takes × in place of a part
 - Bends count as boosts for Dynamo and Radar
-- Repairs are no longer sold. A part lies on the road now and then when more than one is lost
+- Repairs are no longer sold. What a fall took hangs on a post further on, and an old car beside the road may have a part
+- Now and then a way leads into a tunnel, and nobody says where it comes out
+- The road is built of rhythms, such as short hops, stairs, islands and one long leap, so that tracks feel less alike
 - Garage puts parts back after a track
 - Steering stops × at 2, and Autopilot ends the row of landings
 - Chaser brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
@@ -65,6 +68,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - The iPhone taps your hand when a part you buy is fast on the car, and at once when you choose a track
 - The engine no longer hums all the time
+- A bounce on the sea is not a fall, also where the road ahead is lower
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first

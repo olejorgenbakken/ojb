@@ -54,6 +54,7 @@ public struct Cue: Equatable, Sendable {
   /// How strong the weather is, from 0 to 1.
   package var strength: Float = 0
   package var biome = Biome.canyon
+  package var isInTunnel = false
   /// From 0 at the start of a run to 1 at the finish of its last track. It rises on each track too.
   package var intensity: Float = 1
 
@@ -154,9 +155,10 @@ public struct Cue: Equatable, Sendable {
     parts = game.parts
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
     multiplier = Int(game.tally.times * 2) - 1
-    weather = game.track.weather
+    weather = game.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
-    biome = game.track.biome
+    biome = game.place
+    isInTunnel = game.isInTunnel
     intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)
 
     z = game.car.z
@@ -183,7 +185,7 @@ public struct Cue: Equatable, Sendable {
   /// Where the car is on the road, or how far below it.
   private mutating func followRoad(_ game: Game) {
     let car = game.car
-    let platforms = game.track.platforms
+    let platforms = game.road
     (edge, bend, depth) = (0, 0, 0)
     guard game.isOnPlatform else {
       // The lowest it can still land on. What it jumped from counts too, when the next is higher.

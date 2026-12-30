@@ -60,6 +60,52 @@ func everyFrameCanBeDrawn(biome: Biome) {
   }
 }
 
+/// On one of twelve tracks at sea and nowhere else, and then the road points at it for a while.
+@Test func theBigOneIsSeldomAndSeen() {
+  let big = (1...1200 as ClosedRange<UInt64>).filter { Track(seed: $0, biome: .sea).hasBigOne }
+  #expect((75...130).contains(big.count))
+  #expect(!Track(seed: big[0], biome: .desert).hasBigOne)
+  for seed in big.prefix(12) {
+    let track = Track(seed: seed, biome: .sea)
+    let whole = track.taking(.left)
+    // It stays where it was when more of the track is made.
+    let places = [track, whole].map { track -> [SIMD3<Double>] in
+      let rock = Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks[0]
+      return rock.still.filter { $0.mesh == Scenery.mountain.mesh }.map { [$0.z, Double($0.block.transform.w.x), Double($0.block.transform.w.z)] }
+    }
+    #expect(places[0].count == 8 && places[0] == places[1], "seed \(seed)")
+  }
+}
+
+/// From the last platform, with nothing close to the road in front of them.
+@Test(arguments: Biome.allCases)
+func theNextPlacesStandBehindTheFinish(biome: Biome) throws {
+  var track = Track(seed: 4, biome: biome)
+  track.horizon = Biome.allCases.filter { $0 != biome }
+  while track.nextChoice != nil { track = track.taking(.left) }
+  let still = Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks[0].still
+  let afar = still.filter { $0.z > track.length + Horizon.from }
+  #expect(afar.count > 50)
+  if biome.setting.isClose {
+    #expect(!still.contains { ($0.z > track.length + Horizon.opens + 30) && $0.z < track.length + Horizon.from })
+  }
+  var game = Game(track: track)
+  game.place(on: track.platforms.count - 1)
+  var world = World(track: track)
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = 20
+  let frame = world.frame(game, step: 0, sun: sun, shape: 0.48)
+  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles } <= 100_000)
+  let drawn = frame.batches.flatMap(\.instances).map(\.transform)
+  // The hills do not lean in the wind either.
+  let isDrawn = afar.allSatisfy { drawn.contains($0.block.transform) }
+  #expect(isDrawn)
+  // Not where a track is chosen, which is only about the track.
+  let above = world.frame(game, step: 0, sun: sun, shape: 0.48, shot: .preview).batches.flatMap(\.instances).map(\.transform)
+  let isAbove = above.contains(try #require(afar.first).block.transform)
+  #expect(!isAbove)
+}
+
 /// Also when the car is held against the side of a bend, where the view turns away from it.
 @Test(arguments: [-1, 0, 1] as [Double])
 func theSledStaysInThePicture(steer: Double) {
@@ -141,10 +187,10 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
   for seed in UInt64(1)...6 {
     for track in tracks(seed, biome) {
       let blocks = Blocks(track: track, path: Path(track))
-      for rock in blocks.rocks { #expect(floating(rock.solids).isEmpty, "seed \(seed)") }
+      for rock in blocks.sides[track.biome]!.rocks { #expect(floating(rock.solids).isEmpty, "seed \(seed)") }
       // Each platform of the rules has rock or a bridge under all of it.
       for platform in track.platforms {
-        let under = blocks.rocks[0].solids.filter {
+        let under = blocks.sides[track.biome]!.rocks[0].solids.filter {
           !$0.isGround && abs($0.high.y - platform.top) < 0.01
             && $0.low.x <= platform.centre.x - platform.size.x / 2 + 0.01
             && $0.high.x >= platform.centre.x + platform.size.x / 2 - 0.01
@@ -159,6 +205,29 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
           #expect(isThere, "seed \(seed), z \(z)")
         }
       }
+    }
+  }
+}
+
+/// It is held up as all other road is, and what holds the road above it leaves room for the car.
+@Test(arguments: Biome.allCases)
+func theRoadBelowIsHeldAndOpen(biome: Biome) throws {
+  for seed in 1...200 as ClosedRange<UInt64> {
+    let track = Track(seed: seed, biome: biome, difficulty: 0.5).taking(.left)
+    guard let last = track.below.last else { continue }
+    let blocks = Blocks(track: track, path: Path(track))
+    let near = blocks.sides[track.biome]!.rocks[0].solids.filter { $0.isGround || $0.high.z > track.below[0].start - 20 && $0.low.z < last.end + 60 }
+    #expect(floating(blocks.sides[track.biome]!.rocks[0].solids).isEmpty, "seed \(seed)")
+    for low in track.below {
+      #expect(near.contains { abs($0.high.y - low.top) < 0.01 && abs($0.high.x - $0.low.x - low.size.x) < 0.01 })
+      let isBlocked = near.contains { solid in
+        guard solid.high.y > low.top + 0.1, solid.low.y < low.top + 2, solid.high.y - solid.low.y > 1.1 else { return false }
+        // A mountain narrows down to its top, so it is only as wide as it is at the height of the road.
+        let share = biome == .peaks && solid.high.y - solid.low.y > 12 ? (solid.high.y - low.top) / (solid.high.y - solid.low.y) : 1
+        let (middle, half) = ((solid.low + solid.high) / 2, (solid.high - solid.low) / 2 * share)
+        return abs(middle.x - low.centre.x) < half.x + low.size.x / 2 - 1 && middle.z - half.z < low.end && middle.z + half.z > low.start
+      }
+      #expect(!isBlocked, "seed \(seed)")
     }
   }
 }
@@ -186,7 +255,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     for track in tracks(seed, biome) {
       let path = Path(track)
       let all = Blocks(track: track, path: path)
-      let blocks = all.rocks.flatMap(\.still).map { (mesh: $0.mesh, block: $0.block.transform) }
+      let blocks = all.sides[biome]!.rocks.flatMap(\.still).map { (mesh: $0.mesh, block: $0.block.transform) }
       for platform in track.platforms {
         let middle = path.place([0, platform.top, platform.centre.z])
         let near = blocks.filter { _, block in
@@ -223,13 +292,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   let track = (1...50 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first {
     $0.nextChoice?.middlePlatform == nil && $0.taking(.left).nextChoice != nil && $0.taking(.left).nextChoice?.middlePlatform == nil
   }!
-  #expect(Blocks(track: track, path: Path(track)).rocks.count == 3)
+  #expect(Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks.count == 3)
   let after = track.taking(.left)
-  #expect(Blocks(track: after, path: Path(after)).rocks.count == 4)
+  #expect(Blocks(track: after, path: Path(after)).sides[track.biome]!.rocks.count == 4)
   // Near the choice, all that was there before is there after.
   let end = track.nextChoice!.end
-  let new = Set(Blocks(track: after, path: Path(after)).rocks.flatMap(\.still).map { "\($0.block)" })
-  let old = Blocks(track: track, path: Path(track)).rocks.flatMap(\.still)
+  let new = Set(Blocks(track: after, path: Path(after)).sides[track.biome]!.rocks.flatMap(\.still).map { "\($0.block)" })
+  let old = Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks.flatMap(\.still)
   let near = old.filter { $0.z > end - 80 && $0.z < end + 80 }
   let gone = near.count { !new.contains("\($0.block)") }
   #expect(near.count > 200 && gone == 0)
@@ -313,7 +382,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let track = Track(seed: seed)
     guard track.nextChoice!.middlePlatform == nil else { continue }
     let platform = track.platforms[track.nextChoice!.leftPlatform]
-    let solids = Blocks(track: track, path: Path(track)).rocks[0].solids
+    let solids = Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks[0].solids
     for x in [-2.6, 2.6].flatMap({ [$0 - Signs.posts.out, $0 + Signs.posts.out] }) {
       let isThere = solids.contains {
         $0.low.x < x - 0.2 && $0.high.x > x + 0.2 && $0.low.z < platform.start + 2.8 && $0.high.z > platform.start + 3.3

@@ -22,7 +22,7 @@ public struct Signs: Sendable {
       } else if way.daytime != nil {
         self = .guide
       } else {
-        self = way.roadType == .escape ? .service : [.road, .easy].contains(way.roadType) ? .guide : .warning
+        self = [.escape, .tunnel].contains(way.roadType) ? .service : [.road, .easy].contains(way.roadType) ? .guide : .warning
       }
     }
 
@@ -154,7 +154,7 @@ public struct Signs: Sendable {
     let index =
       way.daytime.map { RoadType.allCases.count + weathers.count + Daytime.allCases.firstIndex(of: $0)! }
       ?? way.weather.map { weather in
-        RoadType.allCases.count + weathers.firstIndex { $0 == (game.track.biome, weather) }!
+        RoadType.allCases.count + weathers.firstIndex { $0 == (game.track.place(at: game.track.nextChoice?.z ?? game.car.z), weather) }!
       } ?? RoadType.allCases.firstIndex(of: way.roadType)!
     return (pictures + roads + index, roadNames + index)
   }
@@ -214,7 +214,7 @@ public struct Signs: Sendable {
     to drawn: inout Drawn
   ) {
     let way = game.given(by: way)
-    let look = Look(way, in: game.track.biome)
+    let look = Look(way, in: game.track.place(at: game.track.nextChoice?.z ?? game.car.z))
     let indices = Self.indices(of: way, in: game)
     let plate = Self.plates + plateOf[indices.name - Self.names]
     let name = -Double(Self.size + Self.plateHeight) / 2 - 0.08
