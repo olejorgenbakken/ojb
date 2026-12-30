@@ -328,7 +328,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 
 @Test func theSignShowsTheLevelItWillHave() {
   let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
-  for letter in titles.joined() + "123" { #expect(Letters.drawn[letter] != nil, "\(letter)") }
+  for letter in titles.joined() { #expect(Letters.drawn[letter] != nil, "\(letter)") }
   func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil, _ item: Item? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
     (way.raise, way.item) = (nil, item)
@@ -346,7 +346,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   for change in Change.allCases {
     for level in 0...3 {
       let game = Game(track: Track(seed: 3), changes: level == 0 ? [] : [change], levels: [change: level])
-      check(way(change), game, Pictures.mesh(of: change, level: min(3, level + 1)), "\(change.title) \(min(3, level + 1))")
+      check(way(change), game, Pictures.mesh(of: change, level: min(3, level + 1)), change.title)
     }
   }
   let game = Game(track: Track(seed: 3))
@@ -359,12 +359,12 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     }
   }
   for daytime in Daytime.allCases { check(way(nil, .road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
-  // All but the boards, the plates, the bar and the marker.
+  // All but the boards, the plates and the marker. The levels of an upgrade have one name.
   #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map({ "\($0.title) 3" }) + Item.allCases.map(\.title) + Daytime.allCases.map(\.title) {
+  for title in Change.allCases.map(\.title) + Item.allCases.map(\.title) + Daytime.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
   }

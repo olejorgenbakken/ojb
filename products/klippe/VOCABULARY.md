@@ -363,14 +363,14 @@ Upgrades stay when the car is rebuilt, but what the new car has no place for com
 
 ## Rarities
 
-A sign shows the rarity as what it is made of, and so does the part on the car. A sign on the road also has bars on its plate.
+A sign shows the rarity as what it is made of, and so does the part on the car.
 
-| Name      | Made of     | Bars | Swift name           |
-| --------- | ----------- | ---- | -------------------- |
-| common    | Green paint | 1    | `common`             |
-| uncommon  | Bronze      | 2    | `uncommon`, `bronze` |
-| rare      | Silver      | 3    | `rare`, `silver`     |
-| legendary | Gold        | 4    | `legendary`, `gold`  |
+| Name      | Made of     | Swift name           |
+| --------- | ----------- | -------------------- |
+| common    | Green paint | `common`             |
+| uncommon  | Bronze      | `uncommon`, `bronze` |
+| rare      | Silver      | `rare`, `silver`     |
+| legendary | Gold        | `legendary`, `gold`  |
 
 ## On the screen
 
@@ -406,8 +406,7 @@ A sign shows the rarity as what it is made of, and so does the part on the car. 
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
-The picture is the same on the road, at the top and in the workshop, and shows the level as how many there are. A white plate under it has the name, the
-level and the bars.
+The picture is the same on the road, at the top and in the workshop, and shows the level as how many there are. A white plate under it has the name.
 
 | Sign                         | What it is for                                                               | Swift name   |
 | ---------------------------- | ---------------------------------------------------------------------------- | ------------ |

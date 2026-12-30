@@ -1,6 +1,6 @@
 import Shapes
 
-/// Letters and digits, made like those on road signs: narrow, open and far apart, with one width of
+/// Letters, made like those on road signs: narrow, open and far apart, with one width of
 /// line and ends that are cut flat.
 enum Letters {
   private static let width: Float = 0.155
@@ -112,9 +112,6 @@ enum Letters {
     "W": [[[0, 1], [0.22, 0], [0.45, 0.8], [0.68, 0], [0.9, 1]]],
     "Y": [[[0, 1], [0.3, 0.46], [0.6, 1]], [[0.3, 0.46], [0.3, 0]]],
     "Z": [[[0, 1], [0.52, 1], [0, 0], [0.52, 0]]],
-    "1": [[[0, 0.8], [0.2, 1], [0.2, 0]]],
-    "2": [arc(0.26, 0.73, 0.25, 0.27, 160, -35) + [[0, 0], [0.53, 0]]],
-    "3": [arc(0.25, 0.76, 0.24, 0.24, 150, -90) + arc(0.25, 0.26, 0.27, 0.26, 90, -150)],
   ]
 
   private static let smalls: [Character: [[SIMD2<Float>]]] = [

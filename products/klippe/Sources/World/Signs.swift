@@ -5,8 +5,8 @@ import Shapes
 /// The road signs. One for each of the two ways ahead stands on the rock between them, and has the shape
 /// and colours of a sign that is known from real roads: a triangle warns, a blue square is a service, a brown
 /// one is an attraction, and a green one shows the way. It is a sheet of metal with its line at the very edge,
-/// on two posts with a footing. Under it is a white plate, as wide as the name needs, with the level it will
-/// have, and its rarity as one to four bars.
+/// on two posts with a footing. Under it is a white plate, as wide as the name needs. What an upgrade is made of tells how
+/// seldom it is, and its picture tells the level.
 public struct Signs: Sendable {
   /// What a sign is about, each with a shape and colours of its own.
   public enum Look: Int, CaseIterable, Sendable {
@@ -87,27 +87,26 @@ public struct Signs: Sendable {
     }
   }
 
-  /// For each look a board and its panel, the plates, a bar, a marker for a bend and its arrow, a board of each metal, the
-  /// pictures, and then the names. There is one of both for each level of each change, each item, each kind of road, the weather
-  /// in each biome, and the times of the day.
+  /// For each look a board and its panel, the plates, a marker for a bend and its arrow, a board of each metal, the
+  /// pictures, and then the names. There is one of both for each change, each item, each kind of road, the weather in each biome, and the
+  /// times of the day, and a picture for each level of a change.
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
   private let plateOf: [Int]
   private static let plates = Look.allCases.count * 2
-  private static let bar = plates + plateWidths.count * 2
-  private static let marker = bar + 1
+  private static let marker = plates + plateWidths.count
   private static let metals = marker + 2
   static let pictures = metals + Alloy.allCases.count
   private static let items = Change.allCases.count * Change.highestLevel
   private static let roads = items + Item.allCases.count
   private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
   private static let names = pictures + roads + RoadType.allCases.count + weathers.count + Daytime.allCases.count
-  private static let itemNames = names + items
+  private static let itemNames = names + Change.allCases.count
   private static let roadNames = itemNames + Item.allCases.count
 
-  /// As with real plates there are a few sizes. The high one also has room for the bars.
+  /// As with real plates there are a few sizes.
   static let plateWidths: [Float] = [3.2, 4.1, 5]
-  private static let plateHeights: [Float] = [1.05, 1.6]
+  private static let plateHeight: Float = 1.05
   static let letters: Float = 0.62
   private static let white: SIMD3<Float> = [0.98, 0.97, 0.94]
   private static let black: SIMD3<Float> = [0.02, 0.018, 0.018]
@@ -121,11 +120,8 @@ public struct Signs: Sendable {
     var arrow = Pen(width: 0)
     for side in [Float(-1), 1] { arrow.fill([[-0.3, side * 0.42], [0.02, side * 0.42], [0.3, 0], [-0.02, 0]]) }
     let boards: [Mesh] = Look.allCases.flatMap { [Pen.sheet($0.outline, thick: 0.03), filled($0.panel)] }
-    let plates: [Mesh] = Self.plateHeights.flatMap { height in
-      Self.plateWidths.map { Pen.sheet(Pen.rounded([$0, height], radius: 0.12), thick: 0.08) }
-    }
+    let plates: [Mesh] = Self.plateWidths.map { Pen.sheet(Pen.rounded([$0, Self.plateHeight], radius: 0.12), thick: 0.08) }
     let others: [Mesh] = [
-      filled([[-0.2, -0.22], [0.12, -0.22], [0.2, 0.22], [-0.12, 0.22]]),
       Pen.sheet(Pen.rounded([0.9, 1.1], radius: 0.06), thick: 0.05), arrow.mesh,
     ]
     let metals: [Mesh] = Alloy.allCases.map { AlloyBoard($0).mesh }
@@ -134,7 +130,7 @@ public struct Signs: Sendable {
       levels.map { Pictures.mesh(of: $0.0, level: $0.1) } + Item.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
       + Self.weathers.map { Pictures.mesh(of: $0.1, in: $0.0) }
       + Daytime.allCases.map { Pictures.mesh(of: $0) }
-    let changeNames: [Mesh] = levels.map { Letters.mesh("\($0.0.title) \($0.1)") }
+    let changeNames: [Mesh] = Change.allCases.map { Letters.mesh($0.title) }
     let otherNames: [Mesh] =
       Item.allCases.map { Letters.mesh($0.title) } + RoadType.allCases.map { Letters.mesh($0.title) } + Self.weathers.map { Letters.mesh($0.1.title(in: $0.0)) }
       + Daytime.allCases.map { Letters.mesh($0.title) }
@@ -148,8 +144,8 @@ public struct Signs: Sendable {
   /// Which picture and which name.
   static func indices(of way: Way, in game: Game) -> (picture: Int, name: Int) {
     if let change = way.change {
-      let index = Change.allCases.firstIndex(of: change)! * Change.highestLevel + game.nextLevel(change) - 1
-      return (pictures + index, names + index)
+      let index = Change.allCases.firstIndex(of: change)!
+      return (pictures + index * Change.highestLevel + game.nextLevel(change) - 1, names + index)
     }
     if let item = way.item {
       let index = Item.allCases.firstIndex(of: item)!
@@ -220,10 +216,8 @@ public struct Signs: Sendable {
     let way = game.given(by: way)
     let look = Look(way, in: game.track.biome)
     let indices = Self.indices(of: way, in: game)
-    let bars = way.change?.rarity.rawValue ?? 0
-    let plate = Self.plates + plateOf[indices.name - Self.names] + (bars > 0 ? Self.plateWidths.count : 0)
-    let high = Self.plateHeights[bars > 0 ? 1 : 0]
-    let name = -Double(Self.size + high) / 2 - 0.08
+    let plate = Self.plates + plateOf[indices.name - Self.names]
+    let name = -Double(Self.size + Self.plateHeight) / 2 - 0.08
     /// `up` is from the middle, and `layer` is how many thin sheets are behind it.
     func add(_ mesh: Int, right: Double = 0, up: Double = 0, layer: Double, scale: Float = 1, _ colour: SIMD3<Float>) {
       let place = path.transform(
@@ -243,13 +237,9 @@ public struct Signs: Sendable {
       add(indices.picture, layer: 2, scale: Self.size, look.ink)
     }
     add(plate, up: name, layer: 0, Self.white)
-    let row = bars > 0 ? 0.28 : 0
-    add(indices.name, up: name + row, layer: 1, scale: Self.letters, Self.black)
-    for bar in 0..<bars {
-      add(Self.bar, right: (Double(bar) - Double(bars - 1) / 2) * 0.56, up: name - 0.5, layer: 1, Self.black)
-    }
+    add(indices.name, up: name, layer: 1, scale: Self.letters, Self.black)
 
-    let low = ground.map { ($0 - middle.y) / size } ?? name - Double(high) / 2
+    let low = ground.map { ($0 - middle.y) / size } ?? name - Double(Self.plateHeight) / 2
     // Behind the triangle they end where it is still wide.
     let top = ground == nil ? Self.posts.up : look == .warning ? 0 : Double(Self.size) / 2 - 0.2
     for side in [-Self.posts.out, Self.posts.out] {
