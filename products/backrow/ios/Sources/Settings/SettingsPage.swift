@@ -33,6 +33,9 @@ struct SettingsPage: View {
         )
         .foregroundStyle(Color.grey)
       }
+      Section {
+        Toggle("Haptics", isOn: $model.hasHaptics).tint(.green)
+      }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
         Button("Delete everything", role: .destructive) { isAsking = true }

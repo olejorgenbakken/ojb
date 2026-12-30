@@ -668,3 +668,56 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   #expect(abs(speed(6) - speed(1) - 3.5) < 1e-9 && speed(1) > Game(track: Track(seed: 1)).topSpeed)
 }
+
+/// What is felt when the run goes on like this.
+private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
+  let old = run
+  run.choose(option)
+  return Haptic(from: old, to: run)
+}
+
+@Test func aPurchaseAndAChosenTrackAreFeltAndNothingElse() throws {
+  var run = try workshop(with: [.airjump])
+  #expect(Haptic(from: run, to: run) == nil)
+  #expect(haptic(&run, .buy(.nomad)) == .bought && haptic(&run, .remove(.airjump)) == nil)
+  // It is there already, so nothing is bought.
+  #expect(haptic(&run, .buy(.nomad)) == nil)
+  #expect(haptic(&run, .tracks) == nil && haptic(&run, .track(0)) == .trackChosen && haptic(&run, .go) == nil)
+  // A repair, and a new run in the middle of this one.
+  run = try workshop(3, parts: 2)
+  #expect(haptic(&run, .repair) == nil && Haptic(from: run, to: Run(seed: 1)) == nil)
+  run.choose(.tracks)
+  #expect(Haptic(from: run, to: Run(seed: 1)) == nil)
+}
+
+@Test func somethingLegendaryIsFeltWhenItComesForSale() throws {
+  var run = try workshop(with: [.piston], levels: [.piston: 3])
+  var (felt, renewed) = (0, 0)
+  while run.canChoose(.newOffers) {
+    let now = haptic(&run, .newOffers)
+    #expect(now == (run.hasLegendaryOffer ? .legendary : nil))
+    renewed += 1
+    guard now != nil else { continue }
+    felt += 1
+    // Only when it comes, and not again when something beside it is bought.
+    var next = run
+    if let other = run.offers.first(where: { run.rarity(of: $0) != .legendary && run.canChoose(.buy($0)) }) {
+      #expect(haptic(&next, .buy(other)) == .bought && next.hasLegendaryOffer)
+    }
+  }
+  #expect(felt > 0 && felt < renewed / 3, "\(felt) of \(renewed)")
+}
+
+@Test func somethingLegendaryIsFeltWhenTheWorkshopOpens() throws {
+  var (felt, opened) = (0, 0)
+  for seed in 1...400 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    run.choose(.go)
+    let driving = run
+    run.end(finished())
+    let now = Haptic(from: driving, to: run)
+    #expect(now == (run.hasLegendaryOffer ? .legendary : nil))
+    (felt, opened) = (felt + (now == nil ? 0 : 1), opened + 1)
+  }
+  #expect(felt > 0 && felt < opened / 10, "\(felt) of \(opened)")
+}

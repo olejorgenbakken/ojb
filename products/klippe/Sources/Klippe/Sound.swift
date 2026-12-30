@@ -15,6 +15,8 @@ final class Sound {
   private let band = Band(style: Sound.style)
   private var cue = Cue()
   private var untilStart = 0.0
+  /// From 0 to 1.
+  var volume = 1.0 { didSet { if volume != oldValue { engine.mainMixerNode.outputVolume = Float(volume) } } }
 
   init() {
     guard let format = AVAudioFormat(standardFormatWithSampleRate: Band.rate, channels: 2)
@@ -59,10 +61,5 @@ final class Sound {
   /// For what is not chosen, as moving in the menu.
   func act(_ action: Cue.Action) {
     cue.act(action)
-  }
-
-  func toggle() {
-    cue.isOn.toggle()
-    band.send(cue)
   }
 }

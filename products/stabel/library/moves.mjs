@@ -1803,6 +1803,11 @@ const SHOWS = {
   "free hipcircles": ["Hip circles"],
   "free leancable": ["Leaning cable lateral raise"],
   "free crossdown": ["Cross-body cable triceps extension"],
+  "free hipbell": ["Dumbbell hip thrust"],
+  "free hipbell one": ["Dumbbell single-leg hip thrust"],
+  "free legcurlbench": ["Dumbbell leg curl", "Hamstring curl"],
+  "free gorillarow": ["Alternative dumbbell gorilla rows"],
+  "free gorillarow kettlebells": ["Kettlebell gorilla row"],
   "free support": [
     "Parallel bar hold",
     "Parallel support hold (chairs or parallel bars)",

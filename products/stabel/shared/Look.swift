@@ -19,7 +19,15 @@ extension Font {
 }
 
 enum Picture {
+  /// They are read again each time a page is drawn, so they are kept while there is room.
+  private static let kept = NSCache<NSString, UIImage>()
   static func named(_ name: String) -> UIImage {
+    if let image = kept.object(forKey: name as NSString) { return image }
+    let image = read(name)
+    kept.setObject(image, forKey: name as NSString)
+    return image
+  }
+  private static func read(_ name: String) -> UIImage {
     // The ones in moves/ are heic, since there are hundreds of them.
     ["png", "jpg", "heic"].lazy
       .compactMap { Bundle.main.url(forResource: name, withExtension: $0) }

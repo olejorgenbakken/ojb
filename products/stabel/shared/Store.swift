@@ -316,7 +316,9 @@ import UserNotifications
     {
       let selected = spot.lift(exercise, lift.way)
       log.active?.entries[index].lift = selected
-      log.active?.entries[index].start = log.start(selected, now: .now)
+      // Not in one line, for the same reason as in `hurts`.
+      let start = log.start(selected, now: .now)
+      log.active?.entries[index].start = start
       log.active?.changed = .now
       prepare()
     }
@@ -542,6 +544,7 @@ import UserNotifications
     (pained, made) = (nil, nil)
     prepare()
     save()
+    Haptic.go.play()
   }
   nonisolated enum Step: Codable, Sendable, Equatable {
     case started, logged, restSkipped, holdStarted, finished, nothingToStart, ignored
@@ -775,7 +778,9 @@ import UserNotifications
     let pain = Pain(part: part, isLeft: isLeft, level: level, at: .now)
     tell(pain) { $0.hurts(pain) }
     #if OWN
-      pained?.whole = pained?.before
+      // Reading it in the same line that changes it stops the app.
+      let before = pained?.before
+      pained?.whole = before
     #endif
   }
   func tell(_ pain: Pain, _ change: (inout Log) -> Void) {
@@ -1559,7 +1564,7 @@ private struct HoldEnds: ViewModifier {
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
       guard !Task.isCancelled, Store.shared.hold?.until == until else { return }
       #if os(watchOS)
-        WKInterfaceDevice.current().play(.success)
+        Haptic.done.play()
       #endif
       withAnimation { Store.shared.done(left: 4) }
     }
@@ -1567,17 +1572,61 @@ private struct HoldEnds: ViewModifier {
 }
 private struct RestEnds: ViewModifier {
   var until: Date
+  /// The rest that was said to be nearly over. The page and the bar under it both count.
+  private static var told: Date?
   func body(content: Content) -> some View {
     content.task(id: until) {
+      let soon = until.addingTimeInterval(-10)
+      // In a rest shorter than 20 seconds it would come right after the set.
+      if soon > .now, let rest = Store.shared.rest, soon.timeIntervalSince(rest.from) >= 10 {
+        try? await Task.sleep(for: .seconds(soon.timeIntervalSinceNow))
+        guard !Task.isCancelled, Store.shared.active?.restUntil == until else { return }
+        if Self.told != until, Self.isNow(soon) { Haptic.soon.play() }
+        Self.told = until
+      }
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
       guard !Task.isCancelled, Store.shared.active?.restUntil == until else { return }
-      #if os(watchOS)
-        WKInterfaceDevice.current().play(.notification)
-      #else
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-      #endif
+      if Self.isNow(until) { Haptic.go.play() }
       withAnimation { Store.shared.skipRest() }
     }
+  }
+  /// The app may have slept past the moment, and then it is no longer news.
+  private static func isNow(_ date: Date) -> Bool { Date.now.timeIntervalSince(date) < 2 }
+}
+/// What the app says to the hand. Each feeling has one meaning, and what it says is also on the screen.
+enum Haptic {
+  /// A rest is nearly over.
+  case soon
+  /// Begin: a session has started, or a rest is over.
+  case go
+  /// A set is logged, or a food is found.
+  case done
+
+  func play() {
+    guard Shown.haptics.isOn else { return }
+    #if os(watchOS)
+      let type: WKHapticType =
+        switch self {
+        case .soon: .click
+        case .go: .start
+        case .done: .success
+        }
+      WKInterfaceDevice.current().play(type)
+    #else
+      switch self {
+      case .soon: UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
+      case .go: UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+      case .done: UINotificationFeedbackGenerator().notificationOccurred(.success)
+      }
+    #endif
+  }
+}
+extension View {
+  /// `sensoryFeedback`, unless haptics are off.
+  func haptic<T: Equatable>(
+    _ feedback: SensoryFeedback, trigger: T, when: @escaping (T, T) -> Bool = { _, _ in true }
+  ) -> some View {
+    sensoryFeedback(feedback, trigger: trigger) { Shown.haptics.isOn && when($0, $1) }
   }
 }
 

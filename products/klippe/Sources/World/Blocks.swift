@@ -181,15 +181,20 @@ struct Blocks: Part {
     let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
       .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0)) }
     let nuts = left.filter { $0.kind == .nut }
-      .map { nut in
+      .flatMap { nut in
         let swing = 0.3 * Float(sin(moment.idle * 2.2 + nut.place.z))
-        return Self.brass(path.transform(at: nut.place, turn: Nut.turned + swing, scale: [1.1, 1.1, 1.1]))
+        return Self.brass(isEdged: moment.isEdged) { wider, back in
+          path.transform(
+            at: nut.place + [0, 0, back], turn: Nut.turned + swing, scale: SIMD3(repeating: 1.1) + [1.6, 1.6, 0] * wider)
+        }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
     // Two bars across each other, as the sign for times.
     for one in left where one.kind == .times {
       for roll in [Float.pi / 4, -.pi / 4] {
-        boxes.append(Self.brass(path.transform(at: one.place + [0, 0.75, 0], roll: roll, scale: [1.7, 0.32, 0.3])))
+        boxes += Self.brass(isEdged: moment.isEdged) { wider, back in
+          path.transform(at: one.place + [0, 0.75, back], roll: roll, scale: SIMD3(1.7, 0.32, 0.3) + [wider, wider, 0])
+        }
       }
     }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
@@ -220,9 +225,10 @@ struct Blocks: Part {
     return ([Instance(place, grey: 1, colour: colour, castsShadow: false)], [])
   }
 
-  /// What can be taken has a colour of its own.
-  private static func brass(_ place: Transform) -> Instance {
-    Instance(place, grey: 0.6, glow: 0.45, colour: Nut.brass)
+  /// What can be taken has a colour of its own. For those who do not see it, there is a dark one behind, a little wider.
+  private static func brass(isEdged: Bool, _ place: (_ wider: Float, _ back: Double) -> Transform) -> [Instance] {
+    let one = Instance(place(0, 0), grey: 0.6, glow: 0.45, colour: Nut.brass)
+    return isEdged ? [Instance(place(0.26, 0.3), grey: 1, colour: SIMD3(hex: Brand.deepWater), castsShadow: false), one] : [one]
   }
 
   /// A block of the car, and the change it is there for.

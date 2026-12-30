@@ -4,7 +4,7 @@ import simd
 extension Patterns {
   static func freeMore(_ name: String, _ w: inout Words) -> Move? {
     morePush(name, &w) ?? morePull(name, &w) ?? moreLegs(name, &w) ?? moreLoose(name, &w)
-      ?? oneHand(name) ?? otherGrip(name) ?? moreHips(name) ?? moreTrunk(name)
+      ?? oneHand(name) ?? otherGrip(name) ?? moreHips(name, &w) ?? moreTrunk(name)
   }
   private static func named(_ name: String) -> Move? { Move.all.first { $0.name == name } }
 
@@ -401,8 +401,79 @@ extension Patterns {
 
   // MARK: Hips
 
-  private static func moreHips(_ name: String) -> Move? {
+  private static func moreHips(_ name: String, _ w: inout Words) -> Move? {
     switch name {
+    case "hipbell":
+      // A dumbbell across the hips, with a hand on each end.
+      guard var m = Patterns.move(w.has("one") ? "thrust one" : "thrust") else { return nil }
+      let hold = Arm.near(
+        V3(1.95, 2.9, 2.05), elbow: V3(1, -0.2, -0.6), grip: V3(-0.1, -1, 0.2),
+        palm: V3(-1, 0, 0))
+      each(&m) {
+        $0.arm = hold
+        $0.fist = -0.2
+        for i in $0.right.indices { ($0.right[i].arm, $0.right[i].fist) = (hold, -0.2) }
+      }
+      // The thighs come up towards the hands at the bottom.
+      m.from.arm.hand!.y += 0.75
+      for i in m.from.right.indices { m.from.right[i].arm.hand!.y += 0.75 }
+      let on = Part.Spot.limb("hips")
+      m.parts += [
+        Part(form: .roll(0.16, 1.2), on: on, at: V3(0, 1.4, 1.95), look: .steel, rests: true),
+        Part(
+          form: .roll(0.7, 0.6), on: on, at: V3(0.6, 1.4, 1.95), look: .dark, pair: true,
+          rests: true),
+      ]
+      m.weight = 24
+      return m
+    case "gorillarow":
+      // Wide over two weights on the floor, and one at a time is pulled to the hip.
+      let kettles = w.has("kettlebells")
+      var low = Pose()
+      (low.foot, low.out, low.knee) = (V3(4.1, -7.46, 0), 32, V3(0.9, 0, 1))
+      (low.lean, low.head, low.load) = (80, -26, 0.2)
+      low.hips = V3(0, kettles ? -2.7 : -3.3, 0)
+      low.bend = kettles ? 4 : 10
+      let high = Room.floor + (kettles ? 3.1 : 0.9)
+      let z = point(low, V3(0, 5.8, 0)).z
+      low.arm = .at(
+        V3(kettles ? 1.75 : 1.4, high, z + 0.3), elbow: V3(0.6, 0.1, -1), grip: V3(0, -1, 0),
+        palm: V3(-1, 0, 0),
+        along: V3(0, 0, 1))
+      low.other { _ in }
+      var up = low
+      let shoulder = point(low, V3(0, 5.8, 0))
+      up.arm.hand = V3(kettles ? 1.75 : 1.4, shoulder.y - 2.9, shoulder.z - 1.1)
+      up.arm.elbow = V3(0.3, 0.8, -1)
+      up.twist = 5
+      var like = Move(
+        name: "", from: low, to: up, main: ["upper-back"],
+        helps: ["biceps", "trapezius", "gluteal"], turn: 0.8)
+      (like.kit, like.weight) = (kettles ? .kettlebells : .dumbbells, 20)
+      like.more = [Side(turn: 1.5)]
+      return there(low, [(1.1, up), (1.3, low), (1.1, up.mirrored)], like: like)
+    case "legcurlbench":
+      guard var m = Patterns.move("free legcurl dumbbell") else { return nil }
+      let top: Float = -4.4
+      each(&m) {
+        $0.rests = (top, on: ["hips", "spine", "chest", "thigh"])
+        let z = $0.hips.z + 5.8
+        $0.arm = .at(
+          V3(2.15, top - 0.35, z + 0.6), elbow: V3(1, 0.3, -0.3), grip: V3(-0.3, -0.5, 0.8),
+          palm: V3(-1, 0, 0.2), along: V3(0, 0, 1))
+        $0.fist = 0.15
+      }
+      m.parts.removeFirst()
+      let (a, b): (Float, Float) = (-4.2, 8.4)
+      m.parts += [
+        Part(form: .box(V3(2.6, 0.7, b - a)), at: V3(0, top - 0.36, (a + b) / 2)),
+        Room.beam(V3(0, top - 0.7, a + 1.4), V3(0, Room.low, a + 1.4), 0.5),
+        Room.beam(V3(0, top - 0.7, b - 1.4), V3(0, Room.low, b - 1.4), 0.5),
+        Room.beam(V3(-1.6, Room.low, a + 1.4), V3(1.6, Room.low, a + 1.4)),
+        Room.beam(V3(-1.6, Room.low, b - 1.4), V3(1.6, Room.low, b - 1.4)),
+        Room.beam(V3(0, Room.low, a + 1.4), V3(0, Room.low, b - 1.4)),
+      ]
+      return m
     case "flutterprone":
       guard var m = Patterns.move("superman arms") else { return nil }
       var up = m.from

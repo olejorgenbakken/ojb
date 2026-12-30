@@ -1,6 +1,15 @@
 /// How a muscle is seen up close: from which side, around which point, and how much around it.
 struct Focus {
   var middle: V3, size: Float, turn: Float
+  /// Of a part, or of one side of it, as in "right deltoids". They are measured on the left side.
+  static func on(_ part: String) -> Focus? {
+    if let focus = all[part] { return focus }
+    guard let side = ["left ", "right "].first(where: part.hasPrefix),
+      var focus = all[String(part.dropFirst(side.count))]
+    else { return nil }
+    if side == "right " { (focus.middle.x, focus.turn) = (-focus.middle.x, -focus.turn) }
+    return focus
+  }
   static let all: [String: Focus] = [
     "chest": Focus(middle: V3(0, 5, 0), size: 2.9, turn: 0.25),
     "deltoids": Focus(middle: V3(0.3, 5.6, 0), size: 3.2, turn: 0.5),

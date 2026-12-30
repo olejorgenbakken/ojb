@@ -53,5 +53,44 @@ extension Font {
   }
 }
 
+extension EnvironmentValues {
+  /// How the menus and the numbers lie. `MenuView` and `TopView` measure it.
+  @Entry var fit = Fit(width: 1, height: 1)
+}
+
+/// Letters that are larger on a large screen.
+private struct Lettering: ViewModifier {
+  let font: (Double) -> Font
+  @Environment(\.fit) private var fit
+
+  func body(content: Content) -> some View { content.font(font(fit.scale)) }
+}
+
+/// What words that stand over the world lie on, since it can be as dark or as light as they are.
+private struct Plate: ViewModifier {
+  @Environment(\.fit) private var fit
+
+  func body(content: Content) -> some View {
+    content
+      .foregroundStyle(Color.paleStone)
+      .padding(.horizontal, 9 * fit.scale)
+      .padding(.vertical, 4 * fit.scale)
+      .background(Color.deepWater, in: corners)
+      .overlay { corners.strokeBorder(Color.paleStone, lineWidth: 1.5) }
+  }
+}
+
+extension View {
+  func displayFont(_ size: Double, _ style: Font.TextStyle? = .body) -> some View {
+    modifier(Lettering { .display(size * $0, style) })
+  }
+
+  func textFont(_ size: Double = 17, _ style: Font.TextStyle? = .body, isStrong: Bool = false) -> some View {
+    modifier(Lettering { .text(size * $0, style, isStrong: isStrong) })
+  }
+
+  func plate() -> some View { modifier(Plate()) }
+}
+
 /// The corners of all cards, panels and buttons.
 let corners = RoundedRectangle(cornerRadius: 12)
