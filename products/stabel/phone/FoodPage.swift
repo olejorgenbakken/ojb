@@ -42,7 +42,9 @@ struct Food: View {
             NavigationLink(value: Place.weight) { Label("Weight", systemImage: "scalemass") }
           }
         } header: {
-          if diary.isBegun || Shown.weight.isOn { Head("flag.fill", "Plan") }
+          if diary.isBegun || Shown.weight.isOn {
+            Head("flag.fill", diary.isBegun ? "Food plan" : "Weight")
+          }
         } footer: {
           Link(
             "Matvaretabellen \(String(kitchen.year)), Norwegian Food Safety Authority, CC BY 4.0. Shortened.",
@@ -92,7 +94,7 @@ struct Food: View {
       }
     }.listRowSeparator(.hidden)
   }
-  /// The way to the week, which is the same one as on Today.
+  /// The way to the week, which is the same one as on Plan.
   @ViewBuilder private func week(_ diary: Diary) -> some View {
     if diary.isBegun {
       let average = diary.average(at: .now)
@@ -607,6 +609,8 @@ extension Shift.Reason {
       "\(was.signed) kg a week, not \(wanted.signed)"
     case .reached(let kg): "Reached \(kg.formatted()) kg"
     case .weaker: "Weaker in most exercises"
+    case .fast(let fall): "Lost \(fall.weight) kg a week, faster than planned"
+    case .underweight: "Losing weight ends at underweight"
     case .corrected: "Weight was corrected"
     case .goal(let goal): "Fits the goal \(goal.name.lowercased())"
     }

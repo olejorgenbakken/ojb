@@ -28,6 +28,19 @@ private func names(_ text: String, _ count: Int = 40) -> [String] {
   ]) func theNameSaysWhatItIs(_ name: String, _ kind: String) {
     #expect(kinds.kind(named: name) == kind)
   }
+  @Test func theSymbolIsEasyToSeeOnTheColourOfEveryFood() {
+    func light(_ color: SIMD3<Double>) -> Double {
+      let shown = color.clamped(lowerBound: .zero, upperBound: .one)
+      return (shown * [0.2126, 0.7152, 0.0722]).sum() + 0.05
+    }
+    for kind in kinds.all {
+      #expect(kind.icon.allSatisfy { $0.isASCII }, "\(kind.id)")
+      #expect((0..<360).contains(kind.hue) && (0...1).contains(kind.tint), "\(kind.id)")
+      let (day, night) = (kind.colors(isDark: false), kind.colors(isDark: true))
+      #expect(light(day.disc) / light(day.symbol) > 4.5, "\(kind.id)")
+      #expect(light(night.symbol) / light(night.disc) > 4.5, "\(kind.id)")
+    }
+  }
   @Test func aGroupIsUsedWhenTheNameSaysNothing() {
     #expect(kinds.kind(named: "Zzz") == nil)
     #expect(kinds.kind(inGroup: "4.1.2.9") == "lean-fish")
