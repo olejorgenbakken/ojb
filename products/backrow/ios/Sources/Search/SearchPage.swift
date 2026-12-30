@@ -170,10 +170,10 @@ struct SearchPage: View {
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
-      if let address = URL(string: name), ["http", "https"].contains(address.scheme?.lowercased()) {
-        // One from another service is not sent anywhere, since it can say something private.
+      if Shared.isAddress(name) {
+        // One from another service is not sent anywhere.
         var titles: [Trakt.Listed] = []
-        if let shared = Shared(address) {
+        if let shared = URL(string: name).flatMap(Shared.init) {
           titles = try await Web.ask(shared.request) { try shared.titles(in: $0) } ?? []
         }
         if Task.isCancelled { return }

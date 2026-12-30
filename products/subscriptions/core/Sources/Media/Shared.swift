@@ -14,6 +14,12 @@ public enum Shared: Equatable, Sendable {
   /// Words that can find several, so there is something to choose from.
   case words(String)
 
+  /// If a text is an address, also one that cannot be read. It can say something private, so it is not
+  /// searched for.
+  public static func isAddress(_ text: String) -> Bool {
+    text.prefixMatch(of: /https?:\/\//.ignoresCase()) != nil
+  }
+
   /// Only reads the address, which is never opened. Nothing when it is not about one title.
   public init?(_ address: URL) {
     guard ["http", "https"].contains(address.scheme?.lowercased() ?? ""),

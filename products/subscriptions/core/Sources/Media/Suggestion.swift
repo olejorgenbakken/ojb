@@ -183,7 +183,7 @@ extension Library {
 
   /// What Trakt has said that a title is made of.
   func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
-    var parts = ["people", "details", "studios"].flatMap {
+    var parts = ["people", "about", "studios"].flatMap {
       answers["\($0) \(title.id)"]?.leads ?? []
     }
     if let year = title.work.year { parts.append(Lead(decade: year)) }

@@ -135,7 +135,7 @@ struct SuggestionTests {
     let crime = Lead(.genre, "crime", "crime")
     let us = Lead(.country, "us", "us")
     let answers = [
-      "details f1": leads(crime, Lead(.genre, "war", "war"), us), "details f2": leads(crime, us),
+      "about f1": leads(crime, Lead(.genre, "war", "war"), us), "about f2": leads(crime, us),
     ]
     #expect(library.follow(answers, Following()) == [Followed(lead: crime, from: ["f1", "f2"])])
   }
@@ -169,10 +169,10 @@ struct SuggestionTests {
     let library = library(liked: [1, 2], disliked: [3, 4])
     let crime = Lead(.genre, "crime", "crime")
     var answers = [
-      "details f1": leads(crime), "details f2": leads(crime), "details f3": leads(crime),
+      "about f1": leads(crime), "about f2": leads(crime), "about f3": leads(crime),
     ]
     #expect(library.follow(answers, Following()).map(\.lead) == [crime])
-    answers["details f4"] = leads(crime)
+    answers["about f4"] = leads(crime)
     #expect(library.follow(answers, Following()).isEmpty)
   }
 
@@ -208,8 +208,8 @@ struct SuggestionTests {
     let (heist, epic) = (Lead(.subgenre, "heist", "heist"), Lead(.subgenre, "epic", "epic"))
     let love = Lead(.subgenre, "gay-romance", "gay-romance")
     let answers = [
-      "details f1": leads(heist, epic, love, Lead(.subgenre, "spy", "spy")),
-      "details f2": leads(heist, epic, love),
+      "about f1": leads(heist, epic, love, Lead(.subgenre, "spy", "spy")),
+      "about f2": leads(heist, epic, love),
     ]
     #expect(library(liked: [1, 2]).follow(answers, Following()).map(\.lead) == [heist])
     var following = Following()
@@ -237,7 +237,7 @@ struct SuggestionTests {
   @Test func `a private subgenre lifts a title only with a like`() {
     let love = Lead(.subgenre, "gay-romance", "gay-romance")
     var answers = [
-      "details f1": leads(love), "details f2": leads(love),
+      "about f1": leads(love), "about f2": leads(love),
       "people f1": leads(director), "list director 7 film 1": like(10, 11, 12, 13, 14, 15),
     ]
     answers["list director 7 film 1"]?.found[5].subgenres = ["gay-romance"]
@@ -292,7 +292,7 @@ struct SuggestionTests {
     let (hbo, large) = (Lead(.channel, "HBO", "HBO"), Lead(.channel, "Netflix", "Netflix"))
     let studio = leads(Lead(.studio, "hbo", "HBO"))
     var answers = [
-      "details f1": leads(hbo, large), "details f2": leads(hbo, large), "studios f1": studio,
+      "about f1": leads(hbo, large), "about f2": leads(hbo, large), "studios f1": studio,
       "studios f2": studio,
     ]
     let library = library(liked: [1, 2, 3])
@@ -314,8 +314,8 @@ struct SuggestionTests {
   @Test func `a language is followed from two titles, and English only with a like`() {
     let (no, en) = (Lead(.language, "no", "no"), Lead(.language, "en", "en"))
     let answers = [
-      "details f1": leads(no), "details f2": leads(no), "details f3": leads(en),
-      "details f4": leads(en),
+      "about f1": leads(no), "about f2": leads(no), "about f3": leads(en),
+      "about f4": leads(en),
     ]
     let library = library(liked: [1, 2, 3, 4])
     #expect(library.follow(answers, Following()).map(\.lead) == [no])
@@ -354,7 +354,7 @@ struct SuggestionTests {
         Answer.Found(work: film(9), votes: 1000, subgenres: ["heist"]),
       ])
     let answers = [
-      "details f1": leads(heist), "details f2": leads(heist), "details f3": leads(heist),
+      "about f1": leads(heist), "about f2": leads(heist), "about f3": leads(heist),
       "list subgenre heist film 1": list,
     ]
     #expect(suggest(library, answers).map(\.id) == ["f9", "f8"])
@@ -369,7 +369,7 @@ struct SuggestionTests {
     let horror = leads(Lead(.genre, "horror", "horror"))
     let list = Answer(asked: now, found: [entry(10, "horror"), entry(11)])
     #expect(
-      suggest(library, ["related f1": list, "details f2": horror, "details f3": horror]).map(\.id)
+      suggest(library, ["related f1": list, "about f2": horror, "about f3": horror]).map(\.id)
         == ["f11", "f10"])
   }
 

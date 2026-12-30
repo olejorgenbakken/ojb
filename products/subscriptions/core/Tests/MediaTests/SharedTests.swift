@@ -27,6 +27,20 @@ struct SharedTests {
     #expect(read(address) == title)
   }
 
+  /// Foundation makes no URL of the first five.
+  @Test(arguments: [
+    "https://a b/secret", "https://[bad/secret", "https://x:abc/secret", "https://%/secret",
+    "https://a^b.com/x", "HTTP://example.com",
+  ])
+  func `a text that begins as an address is one`(text: String) {
+    #expect(Shared.isAddress(text))
+  }
+
+  @Test(arguments: ["The Film", "http", "https and more", "see https://example.com"])
+  func `other texts are not`(text: String) {
+    #expect(!Shared.isAddress(text))
+  }
+
   @Test(arguments: [
     // Another host, or another kind of address.
     "https://imdb.com.example/title/tt0000007/", "https://notimdb.com/title/tt0000007/",

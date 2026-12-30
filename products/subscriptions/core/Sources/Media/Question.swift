@@ -33,8 +33,9 @@ public struct Question: Identifiable, Sendable {
     // The same with "makers", until there were writers.
     case .makers(let work): (id, request) = ("people \(work.id)", Trakt.people(of: work))
     case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
-    // It was "groups" until there were subgenres, so that what was kept before is asked for again.
-    case .groups(let work): (id, request) = ("details \(work.id)", Trakt.details(of: work))
+    // It was "groups" until there were subgenres, and "details" until there were channels and languages, so that
+    // what was kept before is asked for again.
+    case .groups(let work): (id, request) = ("about \(work.id)", Trakt.details(of: work))
     case .studios(let work): (id, request) = ("studios \(work.id)", Trakt.studios(of: work))
     case .list(let lead, let kind):
       let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
