@@ -76,6 +76,8 @@ public struct Hands: Equatable, Sendable {
   private var jumping: [Int: Place] = [:]
   /// Where each finger is, from the left. It is kept when the game stops.
   private var across: [Int: Double] = [:]
+  /// When the last one was lifted.
+  private var liftedAt = -Double.infinity
   private var isJump = false
   /// The last jump was a flick, and is held by the thumb that made it.
   private var isFlicked = false
@@ -86,9 +88,9 @@ public struct Hands: Equatable, Sendable {
 
   /// Forgets where the fingers are, but not which one steers.
   public mutating func wait() {
-    let (before, across) = (steering ?? steeredBefore, across)
+    let (before, across, liftedAt) = (steering ?? steeredBefore, across, liftedAt)
     self = Hands(controls: controls, isWaiting: true)
-    (steeredBefore, self.across) = (before, across)
+    (steeredBefore, self.across, self.liftedAt) = (before, across, liftedAt)
   }
 
   /// Which thumbs are on a screen that is so wide. One thumb is enough for both when it drives alone.
@@ -96,6 +98,27 @@ public struct Hands: Equatable, Sendable {
     guard controls == .twoThumbs, across.count < 2 else { return (!across.isEmpty, !across.isEmpty) }
     return (across.values.contains { $0 < width / 2 }, across.values.contains { $0 >= width / 2 })
   }
+
+  public struct Missing: Equatable, Sendable {
+    public var left = false
+    public var right = false
+    public init() {}
+  }
+
+  /// The thumbs it waits for on such a screen. One that drives alone can be anywhere, and is asked for at the right.
+  public func missing(in width: Double) -> Missing {
+    var missing = Missing()
+    guard isWaiting else { return missing }
+    let down = thumbs(in: width)
+    (missing.left, missing.right) = (controls == .twoThumbs && !down.left, !down.right)
+    return missing
+  }
+
+  /// Seconds without a finger until the button for pause is shown. The thumbs are often lifted for a moment.
+  static let resting = 0.5
+
+  /// No finger is on the screen, and has not been for a while.
+  public func areResting(at time: Double) -> Bool { across.isEmpty && time - liftedAt >= Self.resting }
 
   /// Without fingers, for one who drives with keys.
   public mutating func goOn() { (isWaiting, steeredBefore) = (false, nil) }
@@ -145,7 +168,7 @@ public struct Hands: Equatable, Sendable {
   }
 
   public mutating func lift(_ finger: Int, at time: Double) {
-    (jumping[finger], across[finger]) = (nil, nil)
+    (jumping[finger], across[finger], liftedAt) = (nil, nil, time)
     if finger == steeredBefore { steeredBefore = nil }
     guard finger == steering else { return }
     isFlicked = false

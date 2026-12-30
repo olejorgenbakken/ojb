@@ -23,7 +23,6 @@ private let shader = """
     float4 zenith;
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
-    float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
     float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z, w: `Frame.aurora`
     float4 water;     // What is seen below the edge of the sky
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
@@ -39,21 +38,6 @@ private let shader = """
     const float knee = 0.5;
     float3 pressed = 1 - (1 - knee) * exp((knee - colour) / (1 - knee));
     return float4(select(colour, pressed, colour > knee), 1);
-  }
-
-  // `at` is from 0 to 1 across and down the view.
-  static float3 edged(float3 colour, float2 at, constant Scene &scene) {
-    // In shares of the width, but no more on a wide screen than on a square one.
-    float side = min(at.x, 1 - at.x) * max(1.0f, scene.right.w / scene.up.w);
-    float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.z) + 0.15f * sin(at.y * 41 + scene.edges.z * 1.7f);
-    float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
-    float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));
-    return mix(colour, float3(1.0f, 0.55f, 0.08f), saturate(0.85f * shimmer + 0.75f * burst));
-  }
-
-  // The same place, from the middle of a pixel. What a pixel covers says how many there are.
-  static float2 onScreen(float4 position, constant Scene &scene) {
-    return position.xy * scene.eye.w / (2 * float2(scene.right.w, scene.up.w));
   }
 
   // Three numbers from 0 to 1 that are always the same for the same square metre.
@@ -158,7 +142,7 @@ private let shader = """
 
   fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
     float3 ray = normalize(in.ray);
-    return toned(edged(fogged(sky(ray, scene), ray, 900, scene), onScreen(in.position, scene), scene));
+    return toned(fogged(sky(ray, scene), ray, 900, scene));
   }
 
   // How steep soft, random waves are, across and along.
@@ -290,7 +274,7 @@ private let shader = """
     if (in.look.z < -1) {
       float3 seen = reflected(in.place, surface, ray, in.look, in.colour.rgb, scene, map);
       seen = mix(seen, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
-      return toned(edged(fogged(seen, ray, length(away), scene), onScreen(in.position, scene), scene));
+      return toned(fogged(seen, ray, length(away), scene));
     }
     float snow = max(0.0f, in.look.z);
     float wet = surface.y > 0.9f ? max(0.0f, -in.look.z) : 0;
@@ -332,7 +316,7 @@ private let shader = """
     }
     float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
     seen = fogged(seen, ray, length(away), scene);
-    return toned(edged(seen, onScreen(in.position, scene), scene));
+    return toned(seen);
   }
 
   vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -358,7 +342,6 @@ private struct Scene {
   var zenith: SIMD4<Float>
   var horizon: SIMD4<Float>
   var worldUp: SIMD4<Float>
-  var edges: SIMD4<Float>
   var fog: SIMD4<Float>
   var water: SIMD4<Float>
   var weather: SIMD4<Float>
@@ -378,7 +361,6 @@ private struct Scene {
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
-    edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
     fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
     water = SIMD4(frame.water, 0)
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]

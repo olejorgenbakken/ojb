@@ -175,7 +175,7 @@ struct TracksView: View {
   @ViewBuilder private func sock(_ index: Int, isPale: Bool) -> some View {
     if let wind = game(index)?.strongestWind {
       let size = isPale ? 34.0 : 56
-      WindsockView(size: size * fit.scale) { wind } around: { EmptyView() }
+      WindsockView(size: size * fit.scale) { wind }
         .padding(.trailing, wind > 0 ? size * fit.scale * (Windsock.reach - 0.5) : 0)
     }
   }

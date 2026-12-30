@@ -1,25 +1,20 @@
 import SwiftUI
 import World
 
-/// The windsock in its round window, moving in the wind. The sock is in front of all, also of what is around the window,
-/// and larger than the room it takes.
-struct WindsockView<Around: View>: View {
+/// The windsock in its round window, moving in the wind. The sock is in front of the window, and larger than the room it takes.
+struct WindsockView: View {
   let size: Double
   /// Asked for each time it is drawn, since the wind changes all the time.
   let wind: () -> Double
-  @ViewBuilder let around: Around
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     TimelineView(.animation(paused: isStill)) { time in
       let wind = wind()
       let clock = isStill ? 0 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000)
-      ZStack {
-        Canvas { context, area in
-          context.fill(SwiftUI.Path(ellipseIn: CGRect(origin: .zero, size: area)), with: .color(Color(red: 0.94, green: 0.76, blue: 0.68)))
-          context.fill(path(Windsock.pole(wind: wind), in: area), with: .color(Color(red: 0.44, green: 0.37, blue: 0.46)))
-        }
-        around
+      Canvas { context, area in
+        context.fill(SwiftUI.Path(ellipseIn: CGRect(origin: .zero, size: area)), with: .color(Color(red: 0.94, green: 0.76, blue: 0.68)))
+        context.fill(path(Windsock.pole(wind: wind), in: area), with: .color(Color(red: 0.44, green: 0.37, blue: 0.46)))
       }
       .overlay {
         Canvas { context, area in

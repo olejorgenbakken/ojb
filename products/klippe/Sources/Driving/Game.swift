@@ -253,17 +253,6 @@ public struct Tally: Equatable, Sendable {
   public var bounces = 0
 }
 
-/// Something that makes the car faster or slower.
-public enum SpeedEffect: Hashable, Sendable {
-  case change(Change)
-  /// It has more speed than its top speed, and loses it little by little.
-  case boost
-  case inside
-  case slope
-  /// The only one that makes it slower.
-  case outside
-}
-
 public enum Status: Sendable {
   case driving, finished, over
 }
@@ -499,7 +488,8 @@ public struct Game: Equatable, Sendable {
     return level == 0 ? without : values[min(level, values.count) - 1]
   }
 
-  /// Choices that are not made yet, for a car with lamps.
+  /// Choices that are not made yet, for a car with lamps. Nothing shows it while driving any more, and neither the metres
+  /// below, until lamps get something else to do.
   public var choicesLeft: Int? { level(.lamps) == 0 ? nil : track.allChoices - track.ways.count }
 
   /// Metres to the next choice, for one that is better.
@@ -547,29 +537,9 @@ public struct Game: Equatable, Sendable {
   }
   /// Where the speed settles. The best piston is a boost that never ends.
   private var steadySpeed: Double { topSpeed + (isBest(.piston) ? Feel.pistonBoost : 0) }
-  /// Everything that works on the speed right now.
-  public var speedEffects: [SpeedEffect] {
-    var all: [SpeedEffect] = []
-    switch sideInBend {
-    case .inside: all.append(.inside)
-    case .outside: all.append(.outside)
-    case .middle, nil: break
-    }
-    if isOnSlope { all.append(.slope) }
-    if speed > topSpeed + 0.5, sideInBend != .inside { all.append(.boost) }
-    let working: [(Change, Bool)] = [
-      (.turbo, true), (.sail, abs(wind) > 0.5), (.splash, !track.weather.isEmpty),
-    ]
-    return all + working.filter { $0.1 && level($0.0) > 0 }.map { .change($0.0) }
-  }
 
   /// How much of the biggest boost the car has now, from 0 to 1.
   public var boosted: Double { max(0, min(1, (speed - topSpeed) / Feel.mostBoost)) }
-  /// How much of what a bend must be driven on the inside for its boost is done, from 0 to 1.
-  public var bendShare: Double {
-    guard inside > 0, let bend = track.bends.last(where: { $0.start < car.z }) else { return 0 }
-    return min(1, inside / (bend.length / 2))
-  }
 
   private var acceleration: Double { Feel.acceleration * (model == .paper ? Feel.paperAcceleration : 1) }
   private var bendSpeed: Double { value(.spoiler, Feel.spoilerSpeed, without: Feel.bendSpeed) }
@@ -983,7 +953,6 @@ public struct Game: Equatable, Sendable {
 
   /// What one fall takes.
   private var cost: Int { burden == .fragile ? 2 : 1 }
-  private var isTowed: Bool { level(.towing) > 0 && tally.times > value(.towing, Feel.towingNeeds, without: 0) - 1e-9 }
 
   /// Whether nothing can save the last parts any more. It is under the road, and too low to get up on anything ahead with
   /// all the jumps and the wings it has.

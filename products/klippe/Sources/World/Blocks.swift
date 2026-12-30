@@ -10,7 +10,7 @@ struct Blocks: Part {
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ] + signs.meshes + [Nut.mesh, flatStone, rings, corner] + Self.more
-  private static let more: [Mesh] = Form.meshes + Scenery.meshes + Pole.meshes
+  private static let more: [Mesh] = Form.meshes + Scenery.meshes + Sock.meshes
   /// Where each of the last ones is.
   private static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
@@ -20,6 +20,7 @@ struct Blocks: Part {
   /// All that the car is made of, and nothing else is.
   static let ofCar = forms..<(forms + Form.allCases.count)
   static let scenery = forms + Form.allCases.count
+  static let sock = scenery + Scenery.meshes.count
   private static let leaves: Set = [Scenery.crown.mesh, Scenery.spruce.mesh]
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
@@ -170,8 +171,8 @@ struct Blocks: Part {
       // The jets light the road behind it.
       let burns = game.level(.rocket) > 0 ? moment.doing.fresh(.rocket, 0.5) : 0
       if burns > 0 {
-        let place = path.transform(at: [game.car.x, below + 0.03, game.car.z - 1.9], scale: [1.7, 0.02, 2.4])
-        light.append(Instance(place, grey: 1, glow: 0.5, colour: palette.road + (Car.jet - palette.road) * 0.6, castsShadow: false))
+        let place = path.transform(at: [game.car.x, below + 0.03, game.car.z - 2.8], scale: [2, 0.02, 3.6])
+        light.append(Instance(place, grey: 1, glow: 0.8, colour: Car.jet, castsShadow: false))
       }
       // The body and the two axles, so that it is the shadow of the car and not a hole.
       let axles = Dictionary(grouping: Mounts(game.model).wheels, by: \.z).sorted { $0.key < $1.key }.map { z, wheels -> (Double, SIMD3<Float>) in
@@ -208,14 +209,7 @@ struct Blocks: Part {
         }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
-    // Two bars across each other, as the sign for times.
-    for one in left where one.kind == .times {
-      for roll in [Float.pi / 4, -.pi / 4] {
-        boxes += Self.brass(isEdged: moment.isEdged) { wider, back in
-          path.transform(at: one.place + [0, 0.75, back], roll: roll, scale: SIMD3(1.7, 0.32, 0.3) + [wider, wider, 0])
-        }
-      }
-    }
+    for one in left where one.kind == .times { boxes += Self.times(path.transform(at: one.place + [0, 0.85, 0])) }
     // In the green of the car, on the road.
     for one in left where one.kind == .part {
       boxes.append(Instance(path.transform(at: one.place + [0, 0.45, 0], turn: 0.5, scale: [0.6, 0.6, 1.6]), grey: 1, glow: 0.3, colour: Palette.lichen))
@@ -231,11 +225,13 @@ struct Blocks: Part {
     }
     if moment.shot == .workshop {
       boxes += framed(moment, twist).flatMap(Self.frame)
-      let pole = Pole.drawn(at: path.place(game.car), moment)
+      let pole = Pole.drawn(at: path.transform(at: game.car, turn: .pi), moment)
       light += pole.rods
       plates += pole.cloth
     }
-    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders + light)] + plates + Self.batches(of: pieces)
+    let sock = moment.sock?.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark) ?? Sock.Drawn()
+    plates += [Batch(mesh: Self.sock, instances: sock.whole), Batch(mesh: Self.sock + 1, instances: sock.rags)]
+    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders + light + sock.rods)] + plates + Self.batches(of: pieces)
   }
 
   /// The rock where a track begins or ends. Its front can be some metres further out than its place.
@@ -382,6 +378,16 @@ struct Blocks: Part {
   private static func brass(isEdged: Bool, _ place: (_ wider: Float, _ back: Double) -> Transform) -> [Instance] {
     let one = Instance(place(0, 0), grey: 0.6, glow: 0.45, colour: Nut.brass)
     return isEdged ? [Instance(place(0.26, 0.3), grey: 1, colour: SIMD3(hex: Brand.deepWater), castsShadow: false), one] : [one]
+  }
+
+  /// The sign for times on a plate, pale on dark, so that it is told from a nut without its colour.
+  private static func times(_ place: Transform) -> [Instance] {
+    func one(_ own: Transform, _ colour: SIMD3<Float>, glow: Float) -> Instance { Instance(place * own, grey: 1, glow: glow, colour: colour) }
+    let bars = [Float.pi / 4, -.pi / 4].map { one(Transform(at: [0, 0, -0.06], roll: $0, scale: [1.05, 0.24, 0.08]), Palette.stone, glow: 0.6) }
+    return [
+      one(Transform(at: [0, 0, 0.05], scale: [1.72, 1.42, 0.08]), Palette.stone, glow: 0.45),
+      one(Transform(scale: [1.54, 1.24, 0.1]), SIMD3(hex: Brand.deepWater), glow: 0.12),
+    ] + bars
   }
 
   /// A block of the car, and the change it is there for.

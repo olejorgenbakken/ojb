@@ -117,6 +117,8 @@ public struct Moment: Sendable {
   var bench = Bench()
   var doing = Car.Doing()
   var splash: Splash?
+  /// Only while driving.
+  var sock: Sock?
   var air = Air()
   /// How the car is turned, when it is not only by its driving.
   var twist: Twist?
@@ -172,7 +174,6 @@ public struct Frame: Sendable {
   public var aurora: SIMD2<Float>
   /// The ground nearby, lit as it is now, as metal reflects it.
   public var earth: SIMD3<Float>
-  public var edges: Edges
   public var batches: [Batch]
 }
 
@@ -195,7 +196,6 @@ public struct World: Sendable {
   /// On the way to the road, what is seen is not yet what the camera behind the car sees.
   private var shownCamera: Camera?
   private var clock = 0.0
-  private var edges = Edges()
   private var motion = Motion()
   /// Seconds from when a part is bought until it is fast.
   public static let fastening = Motion.fast
@@ -209,6 +209,7 @@ public struct World: Sendable {
   private var fog: SIMD2<Float>?
   private var splash: Splash?
   private var doing = Car.Doing()
+  private var sock = Sock()
   private var last: (car: SIMD3<Double>, falls: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
@@ -262,7 +263,6 @@ public struct World: Sendable {
     clock += step
     let sun = moved(sun, in: game.track, step: step)
     let fog = sea(game, step: step)
-    edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
     let hold = shot == .preview ? nil : see(&game, as: shot, on: bench, step: step, shape: shape)
     if shot == .preview { camera.overlook(game.track, on: path, shape: shape) }
@@ -287,6 +287,10 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
+    if shot == .driving {
+      sock.follow(game, step: step, isStill: isStill)
+      moment.sock = sock
+    }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
@@ -337,7 +341,7 @@ public struct World: Sendable {
       haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.track.biome == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
-      edges: shot == .driving ? edges : Edges(), batches: batches)
+      batches: batches)
   }
 
   /// Where the signs of what is on the car stand around it, on the page that `bench` has.

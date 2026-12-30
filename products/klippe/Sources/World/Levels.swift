@@ -84,17 +84,18 @@ extension Pictures {
         pen.fill([at(-0.17, 0.38), at(0.17, 0.38), at(0.17, 0.48), at(-0.17, 0.48)])
       }
     case .hopper:
-      // A drum on a post that looks along the road, with a beam for each level.
-      box(-0.46...0.46, -0.46...(-0.37))
+      // A drum on a post that looks along the road to where it ends, with a beam for each level.
+      box(-0.46...0.1, -0.46...(-0.37))
+      box(0.32...0.46, -0.46...(-0.37))
       box(-0.35...(-0.27), -0.37...(-0.02))
       box(-0.46...(-0.16), -0.02...0.08)
       box(-0.42...(-0.2), 0.12...0.24)
       box(-0.46...(-0.16), 0.28...0.4)
-      let spread = [Float(0.34), 0.21, 0.13][level - 1]
+      let spread = [Float(0.42), 0.27, 0.17][level - 1]
       for one in 0..<level {
-        let down = -0.32 - (Float(one) - (count - 1) / 2) * spread * 1.62
-        func at(_ far: Float, _ turn: Float) -> SIMD2<Float> { [-0.24 + far * cos(down + turn), 0.18 + far * sin(down + turn)] }
-        pen.fill([at(0.16, -0.05), at(0.62, -spread / 2), at(0.62, spread / 2), at(0.16, 0.05)])
+        let down = -0.42 - (Float(one) - (count - 1) / 2) * spread * 1.5
+        func at(_ far: Float, _ turn: Float) -> SIMD2<Float> { [-0.24 + far * cos(down + turn), 0.2 + far * sin(down + turn)] }
+        pen.fill([at(0.16, -0.05), at(0.7, -spread / 2), at(0.7, spread / 2), at(0.16, 0.05)])
       }
     case .rocket:
       // Bells that burn.
