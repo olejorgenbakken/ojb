@@ -9,11 +9,22 @@ struct SettingsPage: View {
   @State private var isExporting = false
 
   var body: some View {
+    ScrollViewReader { rows in
+      form.onAppear {
+        guard let row = model.rowInSettings else { return }
+        model.rowInSettings = nil
+        rows.scrollTo(row)
+      }
+    }
+  }
+
+  @ViewBuilder private var form: some View {
     @Bindable var model = model
     Form {
       Section {
         // The tint of the app is white in dark mode, as the knob is.
         Toggle("Suggestions", systemImage: "movieclapper", isOn: $model.isSuggesting).tint(.green)
+          .id("backrow:suggestions")
         if model.isSuggesting {
           Picker("From", systemImage: "clock", selection: $model.following.reach) {
             ForEach(Following.Reach.allCases, id: \.self) { Text($0.name) }
@@ -22,8 +33,10 @@ struct SettingsPage: View {
             ForEach(Following.Fame.allCases, id: \.self) { Text($0.name) }
           }
         }
-        NavigationLink(value: Route.asked) {
-          Label("What Trakt is asked", systemImage: "questionmark.circle")
+        if let asked = PrivacyText.inApp.asked {
+          NavigationLink(value: Route.privacy(asked)) {
+            Label(asked.name, systemImage: asked.symbol)
+          }
         }
       } footer: {
         Text(about).foregroundStyle(Color.grey)
@@ -32,9 +45,18 @@ struct SettingsPage: View {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
           .tint(.green)
       }
+      if PrivacyText.inApp.isWhole {
+        Section {
+          NavigationLink(value: Route.privacy(.inApp)) {
+            Label("Privacy", systemImage: "hand.raised")
+          }
+        }
+      }
       Section {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
+          .id("backrow:export")
         Button("Delete everything", systemImage: "trash", role: .destructive) { isAsking = true }
+          .id("backrow:delete")
           .confirmationDialog(
             "Delete everything", isPresented: $isAsking, titleVisibility: .visible
           ) {
@@ -49,8 +71,13 @@ struct SettingsPage: View {
           }
       } footer: {
         // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
-        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
-          .foregroundStyle(Color.grey)
+        Text(
+          """
+          Backrow uses Trakt but is not endorsed or certified by Trakt. Places, subjects, \
+          sources, awards, times and the pages of studios are from Wikidata.
+          """
+        )
+        .foregroundStyle(Color.grey)
       }
     }
     .navigationTitle("Settings")
@@ -81,45 +108,6 @@ struct SettingsPage: View {
     } catch {
       model.problem = "Not exported. \(Model.reason(error))"
     }
-  }
-}
-
-struct AskedPage: View {
-  var body: some View {
-    Form {
-      Section {
-        Text(
-          """
-          Trakt is asked up to 60 questions at a time, about films and series that are liked, not \
-          liked, seen without an opinion, or marked "More like this", and about the people, \
-          studios, genres, subgenres, decades, countries, languages, channels and lists they lead \
-          to, also people, studios and series of films that are disliked. The pages of suggested \
-          titles are fetched before they are opened. The network asks up to 100 more each time it \
-          is opened or changed, about titles that are liked or disliked. In the posters to choose \
-          from, Trakt is sometimes asked for a genre or a decade that much is marked in.
-          """)
-      } header: {
-        Heading(name: "To find suggestions")
-      }
-      Section {
-        Text(
-          """
-          Trakt still gets searches, filters, the pages that are opened, and which \
-          posters and pictures of people are fetched. The filters for genre, subgenre, \
-          country, language and channel in History ask Trakt about seen titles, up to \
-          300 at a time.
-          """)
-      } header: {
-        Heading(name: "When suggestions are off")
-      }
-      Section {
-        Text("Trakt gets no name, but the internet address of this \(UIDevice.current.model).")
-      } header: {
-        Heading(name: "Who is asking")
-      }
-    }
-    .navigationTitle("What Trakt is asked")
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 

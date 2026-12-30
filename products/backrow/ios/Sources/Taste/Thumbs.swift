@@ -77,7 +77,7 @@ struct LeadRow: View {
   @Environment(\.dynamicTypeSize) private var size
   enum Place {
     case list
-    /// Under a heading that says what it is. Only a person has a picture there.
+    /// Under a heading that says what it is. Only a person and a genre have a picture there.
     case group(roles: String?)
     case ownPage
   }
@@ -111,7 +111,7 @@ struct LeadRow: View {
   private var hasPicture: Bool {
     switch place {
     case .list: true
-    case .group: lead.isPerson
+    case .group: lead.isPerson || lead.isGenre
     case .ownPage: false
     }
   }

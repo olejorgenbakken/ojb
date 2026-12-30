@@ -9,6 +9,9 @@ nonisolated enum Listing: Hashable {
   /// A series of films.
   case series(Lead)
   case studio(Lead)
+  /// A place, a subject and the rest that comes from Wikidata. The page has only numbers at IMDb, so
+  /// Trakt is asked about some at a time.
+  case open(Lead)
 
   /// All of them at once, so that the filters know what is there.
   func fetch() async throws -> [Trakt.Listed] {
@@ -45,7 +48,48 @@ nonisolated enum Listing: Hashable {
       return try await Web.ask(Int(lead.number).map(Trakt.titles(inList:)), isKept: true) {
         try Trakt.listed(.film, in: $0).compactMap(\.self)
       } ?? []
+    // Its page fetches some at a time.
+    case .open: return []
     }
+  }
+
+  /// Titles by their numbers at IMDb, five questions at a time.
+  ///
+  /// - Returns: those that came, in the same order, the numbers that were answered, also when Trakt does
+  ///   not have the title, and why the others were not.
+  static func fetch(
+    _ numbers: ArraySlice<String>
+  ) async -> (titles: [Trakt.Listed], answered: Set<String>, failure: (any Error)?) {
+    var (titles, answered) = ([Trakt.Listed](), Set<String>())
+    var rest = numbers
+    while !rest.isEmpty {
+      let next = rest.prefix(5)
+      rest = rest.dropFirst(5)
+      let found = await withTaskGroup { group in
+        for number in next {
+          group.addTask {
+            let shared = Shared.imdb(number)
+            return (number, await Web.page(shared.request) { try shared.titles(in: $0) })
+          }
+        }
+        var found: [String: Result<[Trakt.Listed]?, any Error>] = [:]
+        for await (number, answer) in group { found[number] = answer }
+        return found
+      }
+      var failure: (any Error)?
+      for number in next {
+        switch found[number] {
+        case .success(let some):
+          answered.insert(number)
+          // The number of an episode gives its series, which is another title.
+          titles += (some ?? []).filter { $0.work.numbers[.imdb] == number }
+        case .failure(let error): failure = error
+        case nil: break
+        }
+      }
+      if let failure { return (titles, answered, failure) }
+    }
+    return (titles, answered, nil)
   }
 
   /// What a thumb on the page is about. One title has its opinion on its own page.
@@ -54,7 +98,7 @@ nonisolated enum Listing: Hashable {
     case .person(let person): Lead(.person, String(person.id), person.name)
     case .group(let group): group.lead
     case .similar: nil
-    case .series(let lead), .studio(let lead): lead
+    case .series(let lead), .studio(let lead), .open(let lead): lead
     }
   }
 
@@ -62,7 +106,7 @@ nonisolated enum Listing: Hashable {
   var isMostWatched: Bool {
     switch self {
     case .group, .studio: true
-    case .person, .similar, .series: false
+    case .person, .similar, .series, .open: false
     }
   }
 
@@ -80,6 +124,7 @@ nonisolated enum Listing: Hashable {
     case .group(let group): group.name
     case .similar(let work): "Like \(work.title ?? "this")"
     case .series(let lead), .studio(let lead): lead.name
+    case .open(let lead): lead.shownName
     }
   }
 }

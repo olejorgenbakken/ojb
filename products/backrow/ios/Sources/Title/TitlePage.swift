@@ -189,7 +189,7 @@ struct TitlePage: View {
     if let language = more.details?.language { leads.append(Lead(.language, language, language)) }
     if let channel = more.details?.channel { leads.append(Lead(.channel, channel, channel)) }
     if let series = more.series { leads.append(series) }
-    return leads + more.studios
+    return leads + more.studios + model.openFacts.leads(of: known)
   }
 
   /// "Ida Falk, Crime, not Drama".
