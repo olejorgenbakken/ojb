@@ -204,10 +204,10 @@ struct LibraryTests {
     #expect(ids(.oldest) == ["f1", "f3", "f2"])
 
     let answers = [
-      "groups f1": Answer(
+      "details f1": Answer(
         asked: now, leads: [Lead(.genre, "crime", "crime"), Lead(.country, "no", "no")])
     ]
-    #expect(library.groupsToAsk(answers).map(\.id) == ["groups f2", "groups f3"])
+    #expect(library.groupsToAsk(answers).map(\.id) == ["details f2", "details f3"])
     let first = library.history(answers)[0]
     #expect(first.genres == ["crime"] && first.country == "no")
     var chosen = Narrowing()

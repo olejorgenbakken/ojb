@@ -135,7 +135,7 @@ struct SuggestionTests {
     let crime = Lead(.genre, "crime", "crime")
     let us = Lead(.country, "us", "us")
     let answers = [
-      "groups f1": leads(crime, Lead(.genre, "war", "war"), us), "groups f2": leads(crime, us),
+      "details f1": leads(crime, Lead(.genre, "war", "war"), us), "details f2": leads(crime, us),
     ]
     #expect(library.follow(answers, Following()) == [Followed(lead: crime, from: ["f1", "f2"])])
   }
@@ -168,9 +168,11 @@ struct SuggestionTests {
   @Test func `what is disliked as often as it is liked is not followed`() {
     let library = library(liked: [1, 2], disliked: [3, 4])
     let crime = Lead(.genre, "crime", "crime")
-    var answers = ["groups f1": leads(crime), "groups f2": leads(crime), "groups f3": leads(crime)]
+    var answers = [
+      "details f1": leads(crime), "details f2": leads(crime), "details f3": leads(crime),
+    ]
     #expect(library.follow(answers, Following()).map(\.lead) == [crime])
-    answers["groups f4"] = leads(crime)
+    answers["details f4"] = leads(crime)
     #expect(library.follow(answers, Following()).isEmpty)
   }
 
@@ -201,12 +203,44 @@ struct SuggestionTests {
     #expect(suggest(library, answers, following).map(\.id) == ["f10", "f11"])
   }
 
+  @Test func `two with the same subgenre are followed, and what almost all have is not`() {
+    let (heist, epic) = (Lead(.subgenre, "heist", "heist"), Lead(.subgenre, "epic", "epic"))
+    let answers = [
+      "details f1": leads(heist, epic, Lead(.subgenre, "spy", "spy")),
+      "details f2": leads(heist, epic),
+    ]
+    #expect(library(liked: [1, 2]).follow(answers, Following()).map(\.lead) == [heist])
+    var following = Following()
+    following[epic] = .up
+    #expect(library(liked: [1, 2]).follow(answers, following).map(\.lead) == [heist, epic])
+  }
+
+  @Test func `a title with many subgenres counts no more than one with few`() {
+    let library = library(liked: [1, 2, 3])
+    let heist = Lead(.subgenre, "heist", "heist")
+    let list = Answer(
+      asked: now,
+      found: [
+        Answer.Found(work: film(8), votes: 1000, subgenres: ["heist"] + (1...19).map { "s\($0)" }),
+        Answer.Found(work: film(9), votes: 1000, subgenres: ["heist"]),
+      ])
+    let answers = [
+      "details f1": leads(heist), "details f2": leads(heist), "details f3": leads(heist),
+      "list subgenre heist film 1": list,
+    ]
+    #expect(suggest(library, answers).map(\.id) == ["f9", "f8"])
+    // One that is disliked goes last, and is still there.
+    var following = Following()
+    following[Lead(.subgenre, "s1", "s1")] = .down
+    #expect(suggest(library, answers, following).map(\.id) == ["f9", "f8"])
+  }
+
   @Test func `what is disliked counts without a thumb`() {
     let library = library(liked: [1], disliked: [2, 3])
     let horror = leads(Lead(.genre, "horror", "horror"))
     let list = Answer(asked: now, found: [entry(10, "horror"), entry(11)])
     #expect(
-      suggest(library, ["related f1": list, "groups f2": horror, "groups f3": horror]).map(\.id)
+      suggest(library, ["related f1": list, "details f2": horror, "details f3": horror]).map(\.id)
         == ["f11", "f10"])
   }
 

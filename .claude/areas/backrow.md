@@ -125,6 +125,11 @@ second step. No upload is made without a yes.
   and Trakt numbers from Wikidata and never from Trakt's API. What is made from Wikipedia's plots is CC BY-SA 4.0, from
   the dumps, with the address of each article, open, fetched and not bundled, and credited in Settings. They are joined
   on the device only. No list or vote from Trakt chooses the films.
+- **Subgenres are the first of the four new parts** (the repo owner, 2026-12-30, issue 427). They come with the details of a
+  title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
+  watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a
+  like, since 130 of the 300 most watched films have it, and two of the ten names can be subgenres. The question for the
+  details is called `details` and not `groups`, so that what was kept without subgenres is asked for again.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.

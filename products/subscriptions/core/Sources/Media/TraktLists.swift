@@ -12,6 +12,7 @@ extension Trakt {
     public let work: Work
     /// As Trakt writes them in an address, such as `science-fiction`.
     public let genres: [String]
+    public let subgenres: [String]
     /// Two small letters.
     public let country: String?
     /// What a person did on it, such as `acting` or `directing`. Only in the list of a person.
@@ -23,11 +24,13 @@ extension Trakt {
     public let details: Details?
 
     init(
-      work: Work, genres: [String] = [], country: String? = nil, poster: URL? = nil,
+      work: Work, genres: [String] = [], subgenres: [String] = [], country: String? = nil,
+      poster: URL? = nil,
       votes: Int = 0, details: Details? = nil
     ) {
       self.work = work
       self.genres = genres
+      self.subgenres = subgenres
       self.country = country
       self.poster = poster
       self.votes = votes
@@ -50,6 +53,9 @@ extension Trakt {
       URLQueryItem(name: "limit", value: "100"),
     ]
     if let genre = group.genre { query.append(URLQueryItem(name: "genres", value: genre)) }
+    if let subgenre = group.subgenre {
+      query.append(URLQueryItem(name: "subgenres", value: subgenre))
+    }
     if let decade = group.decade {
       query.append(URLQueryItem(name: "years", value: "\(decade)-\(decade + 9)"))
     }
@@ -59,13 +65,21 @@ extension Trakt {
     return request("\(kind == .series ? "shows" : "movies")/watched/all", query)
   }
 
-  /// Asks for the genres of films, or of series.
+  /// Asks for the genres of films, or of series, and for the subgenres of each.
   public static func genres(of kind: Work.Kind) -> URLRequest {
-    request("genres/\(kind == .series ? "shows" : "movies")", [])
+    request(
+      "genres/\(kind == .series ? "shows" : "movies")",
+      [URLQueryItem(name: "extended", value: "subgenres")])
   }
 
   public static func genres(in answer: Data) throws -> [Genre] {
     try decoder.decode([Genre].self, from: answer)
+  }
+
+  /// All of them, from the same answer. One can be in several genres.
+  public static func subgenres(in answer: Data) throws -> [Genre] {
+    struct Parent: Decodable { let subgenres: [Genre]? }
+    return try decoder.decode([Parent].self, from: answer).flatMap { $0.subgenres ?? [] }
   }
 
   /// Asks for what is like a film or a series. Nothing when Trakt does not know it.
@@ -122,6 +136,7 @@ extension Trakt {
     struct Title: Decodable {
       let media: Media
       let genres: [String]?
+      let subgenres: [String]?
       let country: String?
       let votes: Int?
       let pictures: Pictures
@@ -131,6 +146,7 @@ extension Trakt {
         media = try Media(from: decoder)
         let parts = try? decoder.container(keyedBy: Key.self)
         genres = try? parts?.decode([String].self, forKey: .genres)
+        subgenres = try? parts?.decode([String].self, forKey: .subgenres)
         country = try? parts?.decode(String.self, forKey: .country)
         votes = try? parts?.decode(Int.self, forKey: .votes)
         pictures = try Pictures(from: decoder)
@@ -139,7 +155,7 @@ extension Trakt {
         self.details = details
       }
     }
-    enum Key: CodingKey { case movie, show, genres, country, votes }
+    enum Key: CodingKey { case movie, show, genres, subgenres, country, votes }
     let kind: Work.Kind?
     let title: Title?
 
@@ -160,7 +176,8 @@ extension Trakt {
 extension Trakt.Listed {
   init(_ title: Trakt.Entry.Title, _ kind: Work.Kind) {
     self.init(
-      work: Work(title.media, kind: kind), genres: title.genres ?? [], country: title.country,
+      work: Work(title.media, kind: kind), genres: title.genres ?? [],
+      subgenres: title.subgenres ?? [], country: title.country,
       poster: title.pictures.poster, votes: title.votes ?? 0, details: title.details)
   }
 }

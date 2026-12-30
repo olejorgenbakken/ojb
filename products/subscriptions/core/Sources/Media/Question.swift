@@ -31,7 +31,8 @@ public struct Question: Identifiable, Sendable {
     case .related(let work): (id, request) = ("related \(work.id)", Trakt.related(to: work))
     case .makers(let work): (id, request) = ("makers \(work.id)", Trakt.people(of: work))
     case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
-    case .groups(let work): (id, request) = ("groups \(work.id)", Trakt.details(of: work))
+    // It was "groups" until there were subgenres, so that what was kept before is asked for again.
+    case .groups(let work): (id, request) = ("details \(work.id)", Trakt.details(of: work))
     case .list(let lead, let kind):
       let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
       id = "list \(lead.id) \(kind.rawValue) \(page)"
@@ -43,6 +44,7 @@ public struct Question: Identifiable, Sendable {
           Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
         }
       case .genre: request = Trakt.list(kind, in: Trakt.Group(genre: lead.number), page: page)
+      case .subgenre: request = Trakt.list(kind, in: Trakt.Group(subgenre: lead.number), page: page)
       case .decade:
         request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
       case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
@@ -69,6 +71,7 @@ public struct Question: Identifiable, Sendable {
     case .groups:
       let details = try Trakt.details(in: data)
       leads = (details.genres ?? []).map { Lead(.genre, $0, $0) }
+      leads += (details.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       if let country = details.country { leads.append(Lead(.country, country, country)) }
     case .list(let lead, let kind):
       let role: String? =
@@ -90,7 +93,9 @@ public struct Question: Identifiable, Sendable {
       if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
     }
     let found = titles.map {
-      Answer.Found(work: $0.work, votes: $0.votes, genres: $0.genres, country: $0.country)
+      Answer.Found(
+        work: $0.work, votes: $0.votes, genres: $0.genres, subgenres: $0.subgenres,
+        country: $0.country)
     }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
@@ -103,6 +108,8 @@ public struct Answer: Codable, Equatable, Sendable {
     /// How many have rated it at Trakt, which follows how many have seen it.
     let votes: Int
     var genres: [String] = []
+    /// Nothing in an answer from before they were read.
+    var subgenres: [String]?
     var country: String?
   }
 

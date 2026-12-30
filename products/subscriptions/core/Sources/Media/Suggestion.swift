@@ -153,7 +153,7 @@ extension Library {
 
   /// What Trakt has said that a title is made of.
   func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
-    (answers["makers \(title.id)"]?.leads ?? []) + (answers["groups \(title.id)"]?.leads ?? [])
+    (answers["makers \(title.id)"]?.leads ?? []) + (answers["details \(title.id)"]?.leads ?? [])
       + (title.work.year.map { [Lead(decade: $0)] } ?? [])
   }
 
@@ -203,6 +203,8 @@ extension Library {
       // One title says little of a whole genre, and most of what everybody has seen is from there.
       case .genre, .decade, .actor: followed.from.count > 1
       case .country: followed.from.count > 1 && followed.lead.number != "us"
+      // Trakt has it on almost half of the most watched films, so it says as little.
+      case .subgenre: followed.from.count > 1 && followed.lead.number != "epic"
       default: true
       }
     }
@@ -212,11 +214,11 @@ extension Library {
       titles, all.filter { [.director, .creator].contains($0.lead.kind) },
       all.filter { $0.lead.kind == .composer }, all.filter { $0.lead.kind == .genre },
       all.filter { $0.lead.kind == .decade }, all.filter { $0.lead.kind == .country },
-      all.filter { $0.lead.kind == .actor },
+      all.filter { $0.lead.kind == .actor }, all.filter { $0.lead.kind == .subgenre },
     ]
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
-    for pool in [0, 1, 3, 0, 6, 2, 4, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
+    for pool in [0, 1, 3, 7, 0, 6, 2, 7, 4, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
       // The strongest, and of two as strong the one that says something new.
       let news = { (one: Followed) in one.from.contains { !used.contains($0) } ? 1 : 0 }
       let best = pools[pool].indices.max { one, other in
@@ -283,7 +285,7 @@ extension Library {
   // MARK: What to suggest
 
   /// Each title gets one score from all that is known about it: which names it belongs to, what it
-  /// is like, its genres, decade and country, and every thumb. So a thumb down on a genre moves its
+  /// is like, its genres, subgenres, decade and country, and every thumb. So a thumb down on a genre moves its
   /// titles down, and one that much else speaks for can still be there. Never one the person has
   /// said something about.
   ///
@@ -407,10 +409,15 @@ extension Library {
       }
     }
     return { found in
-      let genres = found.genres.map { Lead(.genre, $0, $0) }
-      let thumbs = genres.filter { following[$0] != nil }.map(value).reduce(0, +)
-      let mean =
-        genres.map { weights[$0.key, default: 0] }.reduce(0, +) / Double(max(1, genres.count))
+      let groups = [
+        found.genres.map { Lead(.genre, $0, $0) },
+        (found.subgenres ?? []).map { Lead(.subgenre, $0, $0) },
+      ]
+      let thumbs = groups.joined().filter { following[$0] != nil }.map(value).reduce(0, +)
+      // The mean, so that one with twenty subgenres counts no more than one with two.
+      let mean = groups.map { leads in
+        leads.map { weights[$0.key, default: 0] }.reduce(0, +) / Double(max(1, leads.count))
+      }.reduce(0, +)
       let decade = found.work.year.map { value(Lead(decade: $0)) } ?? 0
       let country = found.country.map { value(Lead(.country, $0, $0)) } ?? 0
       return (names[found.work.id] ?? [:]).values.reduce(0, +)

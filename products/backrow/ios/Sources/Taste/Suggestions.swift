@@ -257,8 +257,10 @@ extension Suggestion {
     case .person: (which, name, " worked on this one too.")
     case .genre where names.count == 1:
       (which + "This one is ", name.localizedLowercase, " too.")
+    case .subgenre where names.count == 1:
+      (which + "Trakt has this one under ", name, " too.")
     case .decade where names.count == 1: (which + "This one is from the ", name, " too.")
-    case .genre: ("\(count) ", name.localizedLowercase, " \(many). Try this one.")
+    case .genre, .subgenre: ("\(count) ", name.localizedLowercase, " \(many). Try this one.")
     case .decade: ("\(count) \(many) from the ", name, ". Try this one.")
     case .country: (which + "This one is from ", name, " too.")
     }
@@ -274,7 +276,7 @@ nonisolated extension Lead {
   /// What a page calls it. Trakt has only its own short names for some.
   var shownName: String {
     switch kind {
-    case .genre: Trakt.Group.name(ofSlug: number)
+    case .genre, .subgenre: Trakt.Group.name(ofSlug: number)
     case .country: Trakt.Group.name(ofCountry: number)
     default: name
     }
@@ -290,6 +292,7 @@ nonisolated extension Lead {
     case .actor: "Actor"
     case .person: "Person"
     case .genre: "Genre"
+    case .subgenre: "Subgenre"
     case .decade: "Decade"
     case .country: "Country"
     }
@@ -301,6 +304,7 @@ nonisolated extension Lead {
     case .director, .creator, .composer, .actor, .person:
       Int(number).map { .person(Trakt.Person(id: $0, name: name)) }
     case .genre: .group(Trakt.Group(genre: number))
+    case .subgenre: .group(Trakt.Group(subgenre: number))
     case .decade: Int(number).map { .group(Trakt.Group(decade: $0)) }
     case .country: .group(Trakt.Group(country: number))
     case .series: .series(self)

@@ -8,7 +8,7 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     case director, creator, composer, actor
     /// Somebody who is found by name, with all they worked on.
     case person
-    case genre, decade, country
+    case genre, subgenre, decade, country
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }

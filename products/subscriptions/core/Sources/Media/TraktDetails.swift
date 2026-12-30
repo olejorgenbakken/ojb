@@ -13,6 +13,8 @@ extension Trakt {
     public let country: String?
     public let language: String?
     public let genres: [String]?
+    /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
+    public let subgenres: [String]?
     /// The age limit where it was made, such as `PG-13`.
     public let certification: String?
     /// What everybody at Trakt has given it, of ten. Zero when nobody has.

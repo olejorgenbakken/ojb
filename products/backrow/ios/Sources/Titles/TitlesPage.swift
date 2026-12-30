@@ -129,6 +129,9 @@ struct TitlesPage: View {
       choice("Genre", Lead.Kind.genre.symbol, \.genre, options.genres.sorted()) {
         Trakt.Group.name(ofSlug: $0)
       }
+      choice("Subgenre", Lead.Kind.subgenre.symbol, \.subgenre, options.subgenres.sorted()) {
+        Trakt.Group.name(ofSlug: $0)
+      }
       choice("Decade", Lead.Kind.decade.symbol, \.decade, options.decades.sorted(by: >)) {
         "\($0)s"
       }

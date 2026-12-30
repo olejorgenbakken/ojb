@@ -196,6 +196,7 @@ extension Lead.Kind {
     case .actor: "theatermasks"
     case .person: "person"
     case .genre: "tag"
+    case .subgenre: "swatchpalette"
     case .decade: "calendar"
     case .country: "globe"
     }

@@ -238,6 +238,7 @@ struct NetworkPage: View {
         toggle("People", "person.2", [.director, .creator, .composer, .actor, .person])
         toggle("Series of films", Lead.Kind.series.symbol, [.series])
         toggle("Genres", Lead.Kind.genre.symbol, [.genre])
+        toggle("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre])
         toggle("Decades", Lead.Kind.decade.symbol, [.decade])
         toggle("Countries", Lead.Kind.country.symbol, [.country])
       }
