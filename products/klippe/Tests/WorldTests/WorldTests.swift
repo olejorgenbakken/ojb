@@ -95,7 +95,7 @@ func theNextPlacesStandBehindTheFinish(biome: Biome) throws {
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
   let frame = world.frame(game, step: 0, sun: sun, shape: 0.48)
-  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles } <= 100_000)
+  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } <= 100_000)
   let drawn = frame.batches.flatMap(\.instances).map(\.transform)
   // The hills do not lean in the wind either.
   let isDrawn = afar.allSatisfy { drawn.contains($0.block.transform) }
@@ -1105,15 +1105,15 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 
 /// With lamps the same is drawn, and only its light and the size of the signs far away are other. So the car has the same in both.
 @Test func lampsShowWhatIsHardToSee() throws {
-  /// How much light of its own the band ahead has.
-  func band(_ frame: Frame) -> Float {
-    frame.batches.filter { $0.mesh == Blocks.rag }.flatMap(\.instances).filter { $0.transform.w.z > 40 }.map(\.look.y).max() ?? -1
-  }
-  let track = Track(seed: 4, weather: .clear, difficulty: 0.5, hasOldCar: true)
+  let track = Track(seed: 21, weather: .clear, difficulty: 0.5, hasOldCar: true)
   let find = try #require(track.pickups.first { $0.kind == .oldCar })
+  /// How much light of its own the band on it has, and not the end of the windsock.
+  func band(_ frame: Frame) -> Float {
+    frame.batches.filter { $0.mesh == Blocks.rag }.flatMap(\.instances).filter { $0.transform.w.z > Float(find.place.z) - 10 }.map(\.look.y).max() ?? -1
+  }
   func before(_ levels: [Change: Int]) -> Game {
     var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: 2)
-    game.place(on: track.platforms.lastIndex { $0.start < find.place.z - 90 }!)
+    game.place(on: track.platforms.lastIndex { $0.start < find.place.z - 25 }!)
     return game
   }
   let (without, with) = (band(seen(before([:]))), band(seen(before([.lamps: 1]))))
