@@ -282,7 +282,7 @@ extension Library {
   public func bestTie(in network: Network) -> (lead: Lead, titles: Int)? {
     let ties = network.nodes.compactMap { node -> (lead: Lead, titles: Int)? in
       guard case .name(let lead) = node.thing,
-        [.director, .creator, .composer, .series].contains(lead.kind)
+        [.director, .creator, .writer, .cinematographer, .composer, .series].contains(lead.kind)
       else { return nil }
       let titles = node.near.count { id in
         self[id]?.opinion == .like
@@ -304,7 +304,7 @@ extension Library {
     tasted.map(\.work).flatMap { work in
       [
         kinds.contains(.actor) ? Question(.makers(work)) : nil,
-        kinds.contains(.genre) || kinds.contains(.country) ? Question(.groups(work)) : nil,
+        kinds.isDisjoint(with: [.genre, .subgenre, .country]) ? nil : Question(.groups(work)),
       ].compactMap(\.self)
     }.filter { answers[$0.id] == nil }
   }

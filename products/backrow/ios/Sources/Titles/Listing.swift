@@ -74,14 +74,17 @@ nonisolated enum Listing: Hashable {
 
 nonisolated extension Trakt.Group {
   var name: String {
-    [genre.map(Self.name(ofSlug:)), decade.map { "\($0)s" }, country.map(Self.name(ofCountry:))]
-      .compactMap(\.self).joined(separator: ", ")
+    [
+      genre.map(Self.name(ofSlug:)), subgenre.map(Self.name(ofSlug:)), decade.map { "\($0)s" },
+      country.map(Self.name(ofCountry:)),
+    ].compactMap(\.self).joined(separator: ", ")
   }
 
   /// Nothing when it is of more than one.
   var lead: Lead? {
     let all = [
-      genre.map { Lead(.genre, $0, $0) }, decade.map { Lead(decade: $0) },
+      genre.map { Lead(.genre, $0, $0) }, subgenre.map { Lead(.subgenre, $0, $0) },
+      decade.map { Lead(decade: $0) },
       country.map { Lead(.country, $0, $0) },
     ].compactMap(\.self)
     return all.count == 1 ? all[0] : nil
@@ -89,7 +92,9 @@ nonisolated extension Trakt.Group {
 
   /// Trakt has a name for each, but only in a list of its own.
   static func name(ofSlug slug: String) -> String {
-    slug.replacing("-", with: " ").localizedCapitalized
+    // The only one that is written twice.
+    slug == "artificial-intelligence-a-i"
+      ? "Artificial Intelligence" : slug.replacing("-", with: " ").localizedCapitalized
   }
 
   static func name(ofCountry code: String) -> String {

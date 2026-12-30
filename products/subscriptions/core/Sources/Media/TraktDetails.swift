@@ -13,6 +13,8 @@ extension Trakt {
     public let country: String?
     public let language: String?
     public let genres: [String]?
+    /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
+    public let subgenres: [String]?
     /// The age limit where it was made, such as `PG-13`.
     public let certification: String?
     /// What everybody at Trakt has given it, of ten. Zero when nobody has.
@@ -105,7 +107,7 @@ extension Trakt {
     return found
   }
 
-  /// Who directed a film and wrote its music, or who created a series, and the first in the
+  /// Who directed a film, wrote it, filmed it and made its music, or who created a series, and the first in the
   /// cast.
   public static func makers(
     of kind: Work.Kind, in answer: Data, cast count: Int = 3
@@ -115,15 +117,13 @@ extension Trakt {
     let cast = (workers.cast ?? []).compactMap(\.value).prefix(count).map {
       Lead(.actor, String($0.person.ids.trakt), $0.person.name)
     }
-    let jobs: [(String, String, Lead.Kind)] =
-      kind == .film
-      ? [
-        ("directing", "Director", .director), ("sound", "Original Music Composer", .composer),
-      ] : [("created by", "Creator", .creator)]
-    let makers = jobs.flatMap { group, job, kind in
-      (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
-        Lead(kind, String($0.person.ids.trakt), $0.person.name)
-      }
+    let kinds: [Lead.Kind] =
+      kind == .film ? [.director, .writer, .cinematographer, .composer] : [.creator]
+    let makers = kinds.flatMap { kind in
+      guard let (group, jobs) = kind.jobs else { return [Lead]() }
+      return (crew[group] ?? []).compactMap(\.value)
+        .filter { !jobs.isDisjoint(with: $0.jobs ?? []) }
+        .map { Lead(kind, String($0.person.ids.trakt), $0.person.name) }
     }
     return makers + cast
   }
@@ -136,13 +136,16 @@ extension Trakt {
     var found: [Listed] = []
     var places: [Work.ID: Int] = [:]
     for (role, entries) in groups {
-      for title in entries.compactMap(\.title) {
+      for entry in entries {
+        guard let title = entry.title else { continue }
         var listed = Listed(title, kind)
         if let place = places[listed.id] {
           if !found[place].roles.contains(role) { found[place].roles.append(role) }
+          found[place].jobs.formUnion(entry.jobs)
         } else {
           places[listed.id] = found.count
           listed.roles = [role]
+          listed.jobs = Set(entry.jobs)
           found.append(listed)
         }
       }
@@ -191,5 +194,20 @@ extension Trakt {
   private struct Career: Decodable {
     let cast: [Entry]?
     let crew: [String: [Entry]]?
+  }
+}
+
+extension Lead.Kind {
+  /// The jobs themselves and where Trakt has them. An assistant, or who made up the characters, is
+  /// in the same group.
+  var jobs: (group: String, names: Set<String>)? {
+    switch self {
+    case .director: ("directing", ["Director"])
+    case .creator: ("created by", ["Creator"])
+    case .writer: ("writing", ["Screenplay", "Writer"])
+    case .cinematographer: ("camera", ["Director of Photography"])
+    case .composer: ("sound", ["Original Music Composer"])
+    default: nil
+    }
   }
 }

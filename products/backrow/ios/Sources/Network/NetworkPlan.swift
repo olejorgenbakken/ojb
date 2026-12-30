@@ -57,7 +57,7 @@ nonisolated struct NetworkPlan: Equatable {
 
   /// A film, a series, a person or a series of films is in it from the start. All that share a
   /// genre or a decade would hang together.
-  static let kinds: Set<Lead.Kind> = [.director, .creator, .composer, .actor, .person, .series]
+  static let kinds: Set<Lead.Kind> = Lead.people.union([.series])
 
   /// What the panel in the network covers at the bottom.
   static let covered = 190.0

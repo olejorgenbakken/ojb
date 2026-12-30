@@ -29,20 +29,23 @@ public struct Question: Identifiable, Sendable {
     let request: URLRequest?
     switch part {
     case .related(let work): (id, request) = ("related \(work.id)", Trakt.related(to: work))
-    case .makers(let work): (id, request) = ("makers \(work.id)", Trakt.people(of: work))
+    // The same with "makers", until there were writers.
+    case .makers(let work): (id, request) = ("people \(work.id)", Trakt.people(of: work))
     case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
-    case .groups(let work): (id, request) = ("groups \(work.id)", Trakt.details(of: work))
+    // It was "groups" until there were subgenres, so that what was kept before is asked for again.
+    case .groups(let work): (id, request) = ("details \(work.id)", Trakt.details(of: work))
     case .list(let lead, let kind):
       let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
       id = "list \(lead.id) \(kind.rawValue) \(page)"
       switch lead.kind {
       case .title: request = nil
       case .series: request = Int(lead.number).map(Trakt.titles(inList:))
-      case .director, .creator, .composer, .actor, .person:
+      case .director, .creator, .writer, .cinematographer, .composer, .actor, .person:
         request = Int(lead.number).map {
           Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
         }
       case .genre: request = Trakt.list(kind, in: Trakt.Group(genre: lead.number), page: page)
+      case .subgenre: request = Trakt.list(kind, in: Trakt.Group(subgenre: lead.number), page: page)
       case .decade:
         request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
       case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
@@ -69,19 +72,15 @@ public struct Question: Identifiable, Sendable {
     case .groups:
       let details = try Trakt.details(in: data)
       leads = (details.genres ?? []).map { Lead(.genre, $0, $0) }
+      leads += (details.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       if let country = details.country { leads.append(Lead(.country, country, country)) }
     case .list(let lead, let kind):
-      let role: String? =
-        switch lead.kind {
-        case .director: "directing"
-        case .creator: "created by"
-        case .composer: "sound"
-        case .actor: "acting"
-        default: nil
-        }
       if lead.isPerson {
         titles = try Trakt.titles(kind, in: data)
-          .filter { title in role.map(title.roles.contains) ?? true }
+          .filter { title in
+            if lead.kind == .actor { return title.roles.contains("acting") }
+            return lead.kind.jobs.map { !$0.names.isDisjoint(with: title.jobs) } ?? true
+          }
           .sorted { $0.votes > $1.votes }
       } else {
         titles = try Trakt.listed(kind, in: data).compactMap(\.self)
@@ -90,7 +89,9 @@ public struct Question: Identifiable, Sendable {
       if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
     }
     let found = titles.map {
-      Answer.Found(work: $0.work, votes: $0.votes, genres: $0.genres, country: $0.country)
+      Answer.Found(
+        work: $0.work, votes: $0.votes, genres: $0.genres, subgenres: $0.subgenres,
+        country: $0.country)
     }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
@@ -103,12 +104,17 @@ public struct Answer: Codable, Equatable, Sendable {
     /// How many have rated it at Trakt, which follows how many have seen it.
     let votes: Int
     var genres: [String] = []
+    /// Nothing in an answer from before they were read.
+    var subgenres: [String]?
     var country: String?
   }
 
   public let asked: Date
   var leads: [Lead] = []
   var found: [Found] = []
+
+  /// One from before subgenres were read is used until there is a new one.
+  var isWhole: Bool { found.allSatisfy { $0.subgenres != nil } }
 
   /// - Returns: that Trakt has nothing.
   public static func nothing(now: Date) -> Answer { Answer(asked: now) }

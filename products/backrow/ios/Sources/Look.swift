@@ -154,6 +154,8 @@ struct LeadPicture: View {
 /// "Director", with its symbol when the picture before the name does not show it.
 struct RoleWords: View {
   let lead: Lead
+  /// All that a person did, when that is more than the lead says.
+  var roles: String?
   var liked = 0
 
   var body: some View {
@@ -161,7 +163,7 @@ struct RoleWords: View {
       if lead.isPerson || lead.kind == .title {
         Image(systemName: lead.kind.symbol).imageScale(.small).accessibilityHidden(true)
       }
-      Text(liked > 0 ? "\(lead.role), \(liked.formatted()) liked" : lead.role)
+      Text(liked > 0 ? "\(roles ?? lead.role), \(liked.formatted()) liked" : roles ?? lead.role)
     }
     .font(.subheadline)
     .foregroundStyle(Color.grey)
@@ -192,10 +194,13 @@ extension Lead.Kind {
     case .title: "rectangle.on.rectangle"
     case .director: "megaphone"
     case .creator: "lightbulb"
+    case .writer: "pencil.line"
+    case .cinematographer: "camera.aperture"
     case .composer: "music.quarternote.3"
     case .actor: "theatermasks"
     case .person: "person"
     case .genre: "tag"
+    case .subgenre: "swatchpalette"
     case .decade: "calendar"
     case .country: "globe"
     }
