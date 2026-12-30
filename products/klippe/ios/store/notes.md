@@ -56,15 +56,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
-- Write a code with the phone on its side. Is there room beside the keyboard?
-- Buy something for the wheels or the roof twice. Is it clear what came off?
-- Touch the large button many times fast in the workshop. Does it ever do more than you meant?
-- Turn the car in the workshop. Do the signs come back at places you understand?
-- Put a sign up at a track, move it and take it back. Is it clear when it is used up?
-- Drag a sign from the lower edge. Does the iPhone take the swipe?
-- Listen with and without headphones. Is the hum gone, and is any sound tiring?
-- Drive in rain and snow for a while. Is it smooth, and does the phone get warm?
+- Look around in the workshop, turn the car and touch the large button fast. Does it ever do more than you meant?
+- Put a sign up at a track, by touch and by dragging. Is it clear when it is used up?
+- With the phone in silent mode, change the volume while the game is open. Does the sound come?
+- Drive in rain and snow for a while. Is it smooth, and is any sound tiring?
+- Lose a run and share the picture. Is it right in light and dark?
 
 ## 202612300100
 
