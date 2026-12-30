@@ -7,9 +7,10 @@ const paths = ["/", "/privacy", "/support", "/library", "/404"];
 const notFound = (page: Page) =>
   page.getByRole("heading", { name: "404: Page not found" });
 
+/** Also those in a group that is closed. */
 const addresses = (page: Page) =>
   page
-    .getByRole("link")
+    .locator("a[href]")
     .evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? ""));
 
 /** Every part of a page that a link can lead to. */
@@ -36,6 +37,12 @@ for (const path of paths) {
             fontSizes: { standard: textSize },
           });
           await page.goto(path);
+          // What is closed is not looked at otherwise.
+          await page.locator("details").evaluateAll((all) => {
+            for (const group of all) {
+              group.setAttribute("open", "");
+            }
+          });
 
           const overflow = await page.evaluate(
             () =>
@@ -58,7 +65,7 @@ for (const path of paths) {
 
   test(`${path} from the keyboard`, async ({ page }) => {
     await page.goto(path);
-    const links = page.getByRole("link");
+    const links = page.locator("a[href]:visible, summary:visible");
     const count = await links.count();
     expect(count).toBeGreaterThan(0);
     for (let index = 0; index < count; index += 1) {

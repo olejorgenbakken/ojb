@@ -304,7 +304,9 @@ extension Library {
     tasted.map(\.work).flatMap { work in
       [
         kinds.contains(.actor) ? Question(.makers(work)) : nil,
-        kinds.isDisjoint(with: [.genre, .subgenre, .country]) ? nil : Question(.groups(work)),
+        kinds.isDisjoint(with: [.genre, .subgenre, .country, .channel, .language])
+          ? nil : Question(.groups(work)),
+        kinds.contains(.studio) ? Question(.studios(work)) : nil,
       ].compactMap(\.self)
     }.filter { answers[$0.id] == nil }
   }

@@ -101,6 +101,8 @@ private struct InFront: ViewModifier {
         case .like: .impact(flexibility: .rigid)
         case .dislike: .impact(flexibility: .soft)
         case .done: .success
+        case .choose: .selection
+        case .enter: .impact(weight: .medium)
         }
       }
   }

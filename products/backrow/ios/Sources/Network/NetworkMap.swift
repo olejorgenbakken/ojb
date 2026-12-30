@@ -36,10 +36,71 @@ nonisolated struct Camera: Equatable {
   }
 }
 
+/// The two colours that a picture gives light in.
+private final class Light {
+  let first: Color, second: Color
+
+  init(first: Color, second: Color) {
+    self.first = first
+    self.second = second
+  }
+
+  /// For what has no picture, such as a genre.
+  static let plain = Light(first: .grey, second: .grey)
+  private static let known = NSCache<UIImage, Light>()
+
+  /// It is asked for in every frame, and is worked out once.
+  static func of(_ image: UIImage?) -> Light {
+    guard let image else { return plain }
+    if let light = known.object(forKey: image) { return light }
+    let light = found(in: image) ?? plain
+    known.setObject(light, forKey: image)
+    return light
+  }
+
+  /// The strongest colour, and the strongest of those that are not like it.
+  private static func found(in image: UIImage) -> Light? {
+    let width = 4
+    let height = 6
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    let isDrawn = bytes.withUnsafeMutableBytes { bytes in
+      guard let picture = image.cgImage,
+        let context = CGContext(
+          data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+      else { return false }
+      context.interpolationQuality = .medium
+      context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+      return true
+    }
+    guard isDrawn else { return nil }
+    let colours = stride(from: 0, to: bytes.count, by: 4).map { place -> SIMD3<Double> in
+      let whole = SIMD3<UInt8>(bytes[place], bytes[place + 1], bytes[place + 2])
+      return SIMD3<Double>(whole) / 255
+    }
+    let strength = { (colour: SIMD3<Double>) in colour.max() - colour.min() }
+    guard let first = colours.max(by: { strength($0) < strength($1) }) else { return nil }
+    let apart = { (colour: SIMD3<Double>) in
+      let step = colour - first
+      return strength(colour) * (step * step).sum()
+    }
+    let second = colours.max { apart($0) < apart($1) } ?? first
+    return Light(first: bright(first), second: bright(second))
+  }
+
+  private static func bright(_ colour: SIMD3<Double>) -> Color {
+    let lit = colour * (0.92 / max(colour.max(), 0.01))
+    return Color(red: lit.x, green: lit.y, blue: lit.z)
+  }
+}
+
 /// The network as it is drawn. The chosen one and those it has a line to are in colour and in
-/// focus, and the rest is in black and white behind them.
+/// focus, and the rest is in black and white behind them. The chosen one gives a soft light in its
+/// own colours, which runs out along its lines.
 struct NetworkMap: View, Animatable {
   @Environment(\.accessibilityReduceTransparency) private var isOpaque
+  @Environment(\.colorScheme) private var scheme
   @Environment(\.colorSchemeContrast) private var contrast
   let plan: NetworkPlan
   let chosen: Network.Node.ID?
@@ -47,21 +108,37 @@ struct NetworkMap: View, Animatable {
   var camera: Camera
   /// From a little nearer each other to their places.
   var spread = 1.0
+  /// How many times the light has run out. It is one more for each.
+  var turns = 0.0
+  /// The same number, but on its way there.
+  var lit = 0.0
 
   nonisolated var animatableData:
-    AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>>
+    AnimatablePair<
+      AnimatablePair<Double, Double>, AnimatablePair<Double, AnimatablePair<Double, Double>>
+    >
   {
-    get { AnimatablePair(AnimatablePair(camera.x, camera.y), AnimatablePair(camera.zoom, spread)) }
+    get {
+      AnimatablePair(
+        AnimatablePair(camera.x, camera.y),
+        AnimatablePair(camera.zoom, AnimatablePair(spread, lit)))
+    }
     set {
       camera = Camera(
         x: newValue.first.first, y: newValue.first.second, zoom: newValue.second.first)
-      spread = newValue.second.second
+      spread = newValue.second.second.first
+      lit = newValue.second.second.second
     }
   }
+
+  /// How far out the light is, from 0 to 1.
+  private var reach: Double { min(1, max(0, lit - turns + 1)) }
 
   var body: some View {
     let network = plan.network
     let near = chosen.map { Set([$0] + (network[$0]?.near ?? [])) }
+    let isPlain = isOpaque || contrast == .increased
+    let light = isPlain || chosen == nil ? nil : Light.of(chosen.flatMap { images[$0] })
     Canvas { context, size in
       let isSharp = { (id: Network.Node.ID) in near?.contains(id) ?? true }
       let isMine = { (line: Network.Line) in
@@ -70,7 +147,7 @@ struct NetworkMap: View, Animatable {
       if near != nil {
         context.drawLayer { behind in
           behind.addFilter(.grayscale(1))
-          if isOpaque || contrast == .increased {
+          if isPlain {
             behind.opacity = 0.35
           } else {
             behind.addFilter(.blur(radius: 5))
@@ -80,9 +157,13 @@ struct NetworkMap: View, Animatable {
           for node in network.nodes where !isSharp(node.id) { draw(node, in: behind, size) }
         }
       }
-      draw(network.lines.filter(isMine), in: context, size, width: chosen == nil ? 1 : 2)
+      if let light { glow(light, in: context, size) }
+      draw(
+        network.lines.filter(isMine), in: context, size,
+        width: chosen == nil || light != nil ? 1 : 2)
+      if let light { shine(light, in: context, size) }
       let sharp = network.nodes.filter { isSharp($0.id) }
-      for node in sharp { draw(node, in: context, size) }
+      for node in sharp { draw(node, in: context, size, light: light) }
       names(sharp, in: context, size)
     }
   }
@@ -107,6 +188,41 @@ struct NetworkMap: View, Animatable {
     context.stroke(path, with: .color(width > 1 ? .primary : .grey), lineWidth: width)
   }
 
+  /// Behind the chosen one, each colour to its own side.
+  private func glow(_ light: Light, in context: GraphicsContext, _ size: CGSize) {
+    guard let middle = chosen.flatMap({ place($0, size) }) else { return }
+    let far = 135 * camera.zoom
+    let strength = (scheme == .dark ? 0.32 : 0.24) * reach
+    for (colour, side) in [(light.first, -0.3), (light.second, 0.3)] {
+      let centre = CGPoint(x: middle.x + far * side, y: middle.y + far * side * 1.15)
+      context.fill(
+        Path(
+          ellipseIn: CGRect(
+            x: centre.x - far, y: centre.y - far, width: far * 2, height: far * 2)),
+        with: .radialGradient(
+          Gradient(stops: [
+            .init(color: colour.opacity(strength), location: 0),
+            .init(color: colour.opacity(strength * 0.4), location: 0.45),
+            .init(color: colour.opacity(0), location: 1),
+          ]), center: centre, startRadius: 0, endRadius: far))
+    }
+  }
+
+  /// Along the lines from the chosen one.
+  private func shine(_ light: Light, in context: GraphicsContext, _ size: CGSize) {
+    guard let chosen, let start = place(chosen, size) else { return }
+    let colours = Gradient(colors: [light.first, light.second])
+    for end in (plan.network[chosen]?.near ?? []).compactMap({ place($0, size) }) {
+      var path = Path()
+      path.move(to: start)
+      path.addLine(
+        to: CGPoint(
+          x: start.x + (end.x - start.x) * reach, y: start.y + (end.y - start.y) * reach))
+      context.stroke(
+        path, with: .linearGradient(colours, startPoint: start, endPoint: end), lineWidth: 2)
+    }
+  }
+
   /// How wide the chosen one is before the camera.
   static func width(ofChosen node: Network.Node) -> Double {
     Network.radius(of: node) * 1.25 * (node.isTitle ? 4 / 3 : 2)
@@ -121,7 +237,9 @@ struct NetworkMap: View, Animatable {
       x: place.x - width, y: place.y - radius, width: width * 2, height: radius * 2)
   }
 
-  private func draw(_ node: Network.Node, in context: GraphicsContext, _ size: CGSize) {
+  private func draw(
+    _ node: Network.Node, in context: GraphicsContext, _ size: CGSize, light: Light? = nil
+  ) {
     guard let frame = frame(node, size),
       frame.intersects(CGRect(origin: .zero, size: size).insetBy(dx: -20, dy: -20))
     else { return }
@@ -132,6 +250,10 @@ struct NetworkMap: View, Animatable {
       // Two lines, so that it is seen on a dark poster and on a pale one.
       context.stroke(shape, with: .color(.primary), lineWidth: 10)
       context.stroke(shape, with: .color(Color(.systemBackground)), lineWidth: 5)
+    } else if let light {
+      // When the light has reached it.
+      context.stroke(
+        shape, with: .color(light.second.opacity(max(0, reach - 0.8) * 5)), lineWidth: 3)
     }
     // Nothing of the lines is seen through it.
     context.fill(shape, with: .color(Color(.systemBackground)))
@@ -139,14 +261,15 @@ struct NetworkMap: View, Animatable {
     if let image = images[node.id] {
       context.drawLayer { inside in
         inside.clip(to: shape)
-        // To fill it. The face is in the upper part.
+        // To fill it, with the face in the middle.
         let scale = max(frame.width / image.size.width, frame.height / image.size.height)
         let width = image.size.width * scale
+        let height = image.size.height * scale
         inside.draw(
           Image(uiImage: image),
           in: CGRect(
-            x: frame.midX - width / 2, y: frame.minY, width: width,
-            height: image.size.height * scale))
+            x: frame.midX - width / 2, y: frame.minY - (height - frame.height) * Portrait.above,
+            width: width, height: height))
       }
     } else {
       let height = frame.height * 0.4
@@ -185,13 +308,15 @@ struct NetworkMap: View, Animatable {
     }
   }
 
-  /// The one under a finger, and with some room around it.
-  func node(at place: CGPoint, _ size: CGSize) -> Network.Node.ID? {
+  /// The one under a finger.
+  ///
+  /// - Parameter room: how far from the middle of it a finger can be at least.
+  func node(at place: CGPoint, _ size: CGSize, room: Double = 24) -> Network.Node.ID? {
     let point = camera.point(place, size)
     return plan.network.nodes.compactMap { node -> (id: Network.Node.ID, away: Double)? in
       guard let other = plan.places[node.id] else { return nil }
       let away = hypot(other.x - point.x, other.y - point.y)
-      return away < max(Network.radius(of: node), 24 / camera.zoom) ? (node.id, away) : nil
+      return away < max(Network.radius(of: node), room / camera.zoom) ? (node.id, away) : nil
     }.min { $0.away < $1.away }?.id
   }
 }

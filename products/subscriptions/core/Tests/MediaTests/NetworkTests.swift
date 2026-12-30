@@ -56,7 +56,7 @@ struct NetworkTests {
 
   @Test func `only the kinds that are asked for are there`() {
     let library = library([film(1, year: 1994), film(2, year: 1996)])
-    let answers = ["details f1": leads(crime), "details f2": leads(crime)]
+    let answers = ["about f1": leads(crime), "about f2": leads(crime)]
     #expect(library.network(answers, Following(), of: [.actor]).nodes.isEmpty)
     #expect(ids(library.network(answers, Following(), of: [.genre])).contains("genre crime"))
     #expect(ids(library.network(answers, Following(), of: [.decade])).contains("decade 1990"))
@@ -80,7 +80,8 @@ struct NetworkTests {
     let library = library([film(1)], unanswered: [film(2)])
     let ask = { (kinds: Set<Lead.Kind>) in library.networkToAsk([:], of: kinds) }
     #expect(ask([.actor, .series]).map(\.id) == ["people f1"])
-    #expect(ask([.genre]).map(\.id) == ["details f1"])
+    #expect(ask([.genre]).map(\.id) == ["about f1"])
+    #expect(ask([.studio]).map(\.id) == ["studios f1"])
     #expect(ask([.decade]).isEmpty)
   }
 
