@@ -168,10 +168,10 @@ struct Blocks: Part {
     var light: [Instance] = []
     if let below, game.car.y >= below, !game.isOnPlatform {
       let palette = Palette(game.track.biome)
-      // The jets light the road behind it.
+      // The jets light the road, all around the shadow, since that is what is seen from above.
       let burns = game.level(.rocket) > 0 ? moment.doing.fresh(.rocket, 0.5) : 0
       if burns > 0 {
-        let place = path.transform(at: [game.car.x, below + 0.03, game.car.z - 2.8], scale: [2, 0.02, 3.6])
+        let place = path.transform(at: [game.car.x, below + 0.03, game.car.z], scale: [3.4, 0.02, 4.6])
         light.append(Instance(place, grey: 1, glow: 0.8, colour: Car.jet, castsShadow: false))
       }
       // The body and the two axles, so that it is the shadow of the car and not a hole.
