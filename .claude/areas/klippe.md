@@ -80,4 +80,5 @@ the pictures for the App Store (#491).
 - **A closure in a view must not look for a place in `menu.run`.** SwiftUI calls that of a `ForEach`, or of a view on its way out, again when
   the run changes, before the page is made again, so `hand[sign]` and `run.plans[index]` stopped the app when a sign was used or its
   track chosen, in 202612302056. `TracksView` has the run it was made with. An upgrade that has just come off the car has level 0, and
-  `Pictures` draws that as level 1. Both crashes were seen in a simulator (`d6cc44d`).
+  `Pictures` draws that as level 1. Both crashes were seen in a simulator (`d6cc44d`), and are gone in `a1aa606`,
+  which puts up and uses signs and leaves each page for another run. `Trial.swift` there can be used again.

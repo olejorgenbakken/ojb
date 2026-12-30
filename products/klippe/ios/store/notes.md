@@ -22,6 +22,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+- Use Forecast or Detour at a track. Then put up another sign there, and drive to that track. Does the game go on?
 
 ## 202612302056
 
