@@ -46,7 +46,7 @@ struct SettingsView: View {
 
   @ViewBuilder private var controls: some View {
     let cards = Group {
-      card(.twoThumbs, "Two thumbs", "The first one steers. Tap with the other to jump, and hold to glide")
+      card(.twoThumbs, "Two thumbs", "The first one down steers. Tap anywhere with the other to jump, and hold to glide")
       card(.oneThumb, "One thumb", "Drag to steer, flick up to jump, and hold to glide")
     }
     if fit.isWide { HStack(spacing: 12) { cards }.fixedSize(horizontal: false, vertical: true) } else { VStack(spacing: 12) { cards } }
