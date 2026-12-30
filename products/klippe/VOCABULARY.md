@@ -381,6 +381,8 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose. | `FrontView`      |
 | end page       | The car in the air when all tracks are done, and the same car falling when the last part is lost.                              | `EndView`        |
 | shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.        | `Shot`, `Pose`   |
+| cloud          | What the car falls through to another track, when a run begins or a code shows its own.                                        | `Cloud`          |
+| away           | What is on a page and has not come to its place, or has left it. It moves over the edge, and fades only with Reduce Motion.    | `isAway`, `Away` |
 | record         | The best of a run: the longest jump, the highest `×` and all nuts that were earned.                                            | `Run.Record`     |
 | shared picture | The car, how far it came, the record, the signs, the logo and the code. Made on the device.                                    | `SharedPicture`  |
 | veil           | What makes the sky lighter or darker under the words on the front page and the end page.                                       | `Veil`           |

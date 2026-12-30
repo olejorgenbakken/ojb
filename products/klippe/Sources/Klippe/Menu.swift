@@ -173,6 +173,16 @@ final class Menu {
     takesFrom = .now + .milliseconds(250)
   }
 
+  /// Where the picture of the last page is parted, so that what came from above goes up again and the rest goes down, or to the
+  /// side in the workshop on a wide screen.
+  func parted(_ page: CGRect) -> (slice: CGRect, remainder: CGRect) {
+    let isWide = page.width > page.height
+    if run.stage == .workshop, !isAtFront, room.width > 0 {
+      return isWide ? page.divided(atDistance: room.maxX, from: .minXEdge) : page.divided(atDistance: room.maxY, from: .minYEdge)
+    }
+    return page.divided(atDistance: page.height / 2, from: .minYEdge)
+  }
+
   func show(_ run: Run) {
     let hasMoved = run.stage != self.run.stage
     let isFromRoad = self.run.stage == .driving
@@ -458,6 +468,7 @@ final class Menu {
 
 struct MenuView: View {
   @Bindable var menu: Menu
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     GeometryReader { space in
@@ -476,12 +487,13 @@ struct MenuView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      // Only out of sight, since the car goes to the place that is left for it.
-      .opacity(menu.isOpen ? 1 : 0)
-      .animation(menu.isOpen ? .easeOut(duration: 0.22) : nil, value: menu.isOpen)
+      // Only outside the screen, since the car goes to the place that is left for it.
+      .environment(\.isAway, !menu.isOpen)
+      .animation(menu.isOpen ? (isStill ? .easeOut(duration: 0.22) : .snappy(duration: 0.32, extraBounce: 0.08)) : nil, value: menu.isOpen)
       .accessibilityHidden(!menu.isOpen)
       .overlay { if !menu.isOpen { Color.clear.contentShape(.rect).onTapGesture(perform: menu.hasten).accessibilityHidden(true) } }
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
+      .environment(\.page, space.frame(in: .global).outset(by: space.safeAreaInsets))
     }
     .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
       Button("Give up", role: .destructive) { menu.restart() }
@@ -491,6 +503,13 @@ struct MenuView: View {
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
     .modifier(Lit(shine: menu.shine))
+  }
+}
+
+extension CGRect {
+  fileprivate func outset(by edges: EdgeInsets) -> CGRect {
+    CGRect(
+      x: minX - edges.leading, y: minY - edges.top, width: width + edges.leading + edges.trailing, height: height + edges.top + edges.bottom)
   }
 }
 

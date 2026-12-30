@@ -62,6 +62,8 @@ extension Font {
 extension EnvironmentValues {
   /// How the menus and the numbers lie. `MenuView` and `TopView` measure it.
   @Entry var fit = Fit(width: 1, height: 1)
+  /// All of the screen, also under the clock and the line at the bottom.
+  @Entry var page = CGRect.zero
   /// What the signs of metal reflect.
   @Entry var shine = Alloy.Shine(light: Light(altitude: 30), sun: [-0.4, 0.5, -0.77], earth: [0.3, 0.12, 0.08])
 }
@@ -98,6 +100,62 @@ extension View {
   }
 
   func plate() -> some View { modifier(Plate()) }
+}
+
+// MARK: Coming and going
+
+extension EnvironmentValues {
+  /// What is on the page has not come to its place yet, or has left it. Each thing moves in its own way: over an edge, drawn out,
+  /// or turned about where it hangs. Nothing fades, except with Reduce Motion.
+  @Entry var isAway = false
+}
+
+/// What is put on a page or taken off it is away until then.
+struct Away: Transition {
+  func body(content: Content, phase: TransitionPhase) -> some View {
+    content.transformEnvironment(\.isAway) { if !phase.isIdentity { $0 = true } }
+  }
+}
+
+/// Over the edge of the page that it is nearest to.
+private struct Coming: ViewModifier {
+  let edge: Edge
+  @Environment(\.isAway) private var isAway
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @Environment(\.page) private var page
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(isStill && isAway ? 0 : 1)
+      .visualEffect { [edge = self.edge, page = self.page, isOut = isAway && !isStill] content, place in
+        let frame = place.frame(in: .global)
+        let way: CGSize = switch edge {
+        case .top: CGSize(width: 0, height: page.minY - frame.maxY)
+        case .bottom: CGSize(width: 0, height: page.maxY - frame.minY)
+        case .leading: CGSize(width: page.minX - frame.maxX, height: 0)
+        case .trailing: CGSize(width: page.maxX - frame.minX, height: 0)
+        }
+        return content.offset(isOut ? way : .zero)
+      }
+  }
+}
+
+/// Turned about where it hangs or stands.
+private struct Hung: ViewModifier {
+  let edge: UnitPoint
+  @Environment(\.isAway) private var isAway
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(isStill && isAway ? 0 : 1)
+      .rotation3DEffect(.degrees(isAway && !isStill ? 90 : 0), axis: (x: 1, y: 0, z: 0), anchor: edge, perspective: 0.4)
+  }
+}
+
+extension View {
+  func comes(from edge: Edge) -> some View { modifier(Coming(edge: edge)) }
+  func hung(from edge: UnitPoint) -> some View { modifier(Hung(edge: edge)) }
 }
 
 /// The corners of all cards, panels and buttons.

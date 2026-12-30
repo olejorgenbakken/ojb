@@ -23,6 +23,7 @@ struct FrontView: View {
         LogoView().frame(maxWidth: (fit.isWide ? 220 : 330) * fit.scale, alignment: .leading)
       }
     }
+    .comes(from: .top)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .overlay(alignment: fit.isWide ? .bottomTrailing : .bottom) {
       VStack(spacing: 8) {
@@ -35,6 +36,7 @@ struct FrontView: View {
       }
       // Beside the car on a wide screen.
       .frame(maxWidth: (fit.isWide ? 360 : 420) * fit.scale)
+      .comes(from: .bottom)
     }
     .padding(16)
     .background { Veil(biome: (menu.coded ?? run).plan.biome, isFront: true) }
@@ -94,20 +96,25 @@ struct EndView: View {
         Spacer()
         SettingsButton(menu: menu)
       }
+      .comes(from: .top)
       Text(run.reached)
         .displayFont(56, .largeTitle)
         .foregroundStyle(isFalling ? AnyShapeStyle(Color.paleStone) : AnyShapeStyle(.words))
         .accessibilityLabel(run.ending)
         .accessibilityAddTraits(.isHeader)
-      best
+        .comes(from: .top)
+      best.comes(from: .top)
       Spacer(minLength: 0)
       if fit.isWide {
-        signs.padding(.trailing, (Self.side + 24) * fit.scale)
+        signs.padding(.trailing, (Self.side + 24) * fit.scale).comes(from: .bottom)
       } else {
-        achieved
-        signs
-        words
-        buttons
+        VStack(alignment: .leading, spacing: 12) {
+          achieved
+          signs
+          words
+          buttons
+        }
+        .comes(from: .bottom)
       }
     }
     .overlay(alignment: .bottomTrailing) {
@@ -118,6 +125,7 @@ struct EndView: View {
           buttons
         }
         .frame(width: Self.side * fit.scale)
+        .comes(from: .trailing)
       }
     }
     .padding(16)
@@ -457,6 +465,7 @@ private struct Veil: View {
       }
     }
     .opacity(share)
+    .comes(from: .top)
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityHidden(true)
