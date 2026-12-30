@@ -5,6 +5,15 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- 42 more exercises are shown on the body, such as the Turkish get-up, the muscle-up and the Zercher squat
+
+### Try first
+
+1. Open the Turkish get-up in the exercises, and see that the body gets up without a jump
+2. Open the muscle-up and the Zercher squat, and see that the bar is where it should be
+
 ## 202612300618
 
 ### Better
