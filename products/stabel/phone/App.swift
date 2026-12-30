@@ -18,6 +18,8 @@ enum Page: String {
   @Environment(\.timeZone) private var timeZone
   @State private var model = Model.shared
   @State private var tab = Page.first
+  /// Counts the taps on Search while it is open, since each of them opens the field.
+  @State private var searchTaps = 0
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
@@ -75,8 +77,15 @@ enum Page: String {
     case .food: tab = Shown.food.isOn ? .food : .plan
     }
   }
-  private var tabs: some View {
-    TabView(selection: $tab) {
+  @ViewBuilder private var tabs: some View {
+    // A tap on the tab that is open sets it once more.
+    let choice = Binding {
+      tab
+    } set: { new in
+      if new == .search, tab == .search { searchTaps += 1 }
+      tab = new
+    }
+    TabView(selection: choice) {
       Tab("Plan", systemImage: "target", value: .plan) { PlanPage() }
       Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
       if Shown.food.isOn {
@@ -84,7 +93,7 @@ enum Page: String {
           NavigationStack { Food().opensPlaces() }
         }
       }
-      Tab(value: .search, role: .search) { SearchPage() }
+      Tab(value: .search, role: .search) { SearchPage(taps: searchTaps) }
     }
   }
   var body: some Scene {

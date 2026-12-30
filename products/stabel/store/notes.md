@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The field in Search is always at the top, with Scan beside it. Tap Search once more to write in it
+
 ## 202612301950
 
 ### New

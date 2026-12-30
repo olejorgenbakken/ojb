@@ -75,9 +75,15 @@ A new decision goes into the file it is about, and not here.
 | Search        | One tab for exercises, and for food when it is on. Never for anything else            |
 
 **Search has suggestions before anything is typed**: food that is often eaten at this time, exercises of the
-next session, and the muscles. The keyboard comes on a tap in the field. Decided on 2026-12-29. Provisional:
+next session, and the muscles. Decided on 2026-12-29. Provisional:
 two foods and three exercises, four exercises before "All 23 exercises", exercises before food, and that a
 barcode is looked up when it is typed there.
+
+**The field and Scan are always at the top of Search**, as "Log food" and Scan are on Food. The first tap on the tab
+opens the page, and a tap on it while Search is open opens the field with the keyboard. The × and the search key close
+the keyboard, and Search stays. Decided on 2026-12-30, for Backrow too, which has no Scan. Provisional: the row stays
+while the page is scrolled, the × takes the place of Scan, the title is gone while somebody writes, and a tap on the
+tab from a page inside Search goes back and opens the field at once.
 
 | Area     | Colour |
 | -------- | ------ |
