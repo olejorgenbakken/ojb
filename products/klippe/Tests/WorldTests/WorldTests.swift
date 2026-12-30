@@ -1132,7 +1132,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
     var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
     var pilot = Pilot(takingLeft: true)
     let sign = track.platforms[choice.leftPlatform].start + 3
-    while game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    while !game.isStopped, game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
   }
   #expect(size(3, from: 100) > size(2, from: 100) * 1.3)
