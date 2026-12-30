@@ -54,6 +54,7 @@ When, about what, and what it can see.
 ### Also when suggestions are off {power}
 
 - {magnifyingglass} Searches: The text, while it is typed.
+- {square.and.arrow.up} What is shared to Backrow: The number or the name in a link to a film or series at IMDb, TMDB, Trakt or Letterboxd. The words found in a picture or a short text, and the name of a Wikipedia article, at once after it is allowed. Never the picture.
 - {sparkle.magnifyingglass} "Describe a film or series": The ten titles that fit best, and not what is written.
 - {photo} Posters and pictures of people: Which title or person it is.
 - {doc.text.image} Pages that are opened: The title, person or group. For a place, a subject, a source, an award or a time it is the titles, 24 at a time as the page is scrolled.
@@ -100,19 +101,20 @@ Trakt is a service for films and series. Posters, pictures of people, search, su
 
 These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a list, and Trakt is not told why it is asked. But the filters in History can ask about every seen title, one by one, and when few titles are marked as seen, suggestions can do the same. The titles and groups asked about can show what is seen, liked and not liked. They can also suggest an interest in a subject, a place or a time.
 
-This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, pictures of people, searches, suggestions and pages the app is for. Trakt can handle it outside the EEA.
+This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, pictures of people, searches, suggestions and pages the app is for. Words found in what is shared to Backrow are sent on the same basis. "Allow" is an extra choice, and can be taken back. Trakt can handle it outside the EEA.
 
 What Trakt does with this, and for how long it is kept, is in its own privacy policy, app.trakt.tv/privacy.
 
 ## Read on the device {eye}
 
-Limits in Screen Time, facts from Wikidata, and the search by description.
+Limits in Screen Time, facts from Wikidata, what is shared, and the search by description.
 
 ### In short {eye}
 
 - {hourglass} Limits for films and series in Screen Time: Read so that suggestions stay within them. Not kept and not sent.
 - {globe} Facts from Wikidata: They are in a file in the app, the same for everybody. Nothing is sent to Wikidata.
 - {sparkle.magnifyingglass} "Describe a film or series": What is written is read on the device, and is not kept and not sent. Trakt is then asked about the ten titles that fit best, and can guess the description from them.
+- {square.and.arrow.up} What is shared to Backrow from another app: Links, texts and pictures are read on the device and not kept. The name of a Wikipedia article and the words found in a short text or a picture are sent to Trakt at once, after it is allowed. The picture is not.
 - {arrow.down.circle} The files for it come from GitHub: Once, when "Download" is tapped. GitHub gets the internet address of the device. The files are the same for everybody.
 
 ### The full text {doc.text}
@@ -124,6 +126,10 @@ Where a title is set, what it is about, what it is based on, its awards and when
 "Describe a film or series" in Search finds titles from what is remembered of them. It uses a language model and a file made from Wikipedia, which are fetched from GitHub when "Download" is tapped, and only then. GitHub is a service in the US, and gets the internet address of the device, the version of the app and the system, and the language. It handles them under its own privacy policy, docs.github.com/site-policy/privacy-policies, and can handle them outside the EEA. The developer can see how many times the files were fetched, but not by whom. Fetching the files rests on a legitimate interest, article 6 (1) f of the GDPR: to give the search that was asked for. The files stay on the device, outside the backup, until "Delete everything" is chosen or the app is deleted.
 
 What is written there never leaves the device, and is gone when the page is closed. Trakt gets the numbers at IMDb of the ten titles that fit best, to show their names and posters. It is not told what was written, but can guess it from the titles. The ordinary search is another field, and what is written in that one is sent to Trakt.
+
+When a link, a text or a picture is shared to Backrow from another app, it is read on the device to find a title. A link is not opened. If it leads to a film or a series at IMDb, TMDB, Trakt or Letterboxd, Trakt gets the number or the name in it at once. The name of an article at Wikipedia, a text of at most 80 characters or the largest words in a picture is also sent at once, and can be private. The first time, this is explained, and none of it is sent before "Allow" is tapped or the switch in Settings is turned on. "Search at once for what is shared" under Settings takes it back, and then it is asked again. The words stand in a field, where they can be changed and searched for again. From a longer text without such a link, nothing is sent. The picture itself is not sent. Posters of what is found are fetched from Trakt.
+
+What is shared is not kept. The title that is chosen, its year and numbers, when it was chosen, and if it is saved for later or marked as seen wait on the device until Backrow is opened. If searching at once is allowed is kept on the device until it is turned off or everything is deleted. A backup of the device can include all of it, and "Delete everything" deletes it.
 
 ## Links and trailers {arrow.up.forward}
 
@@ -182,6 +188,7 @@ What goes, and what stays.
 ## Change a choice {slider.horizontal.3}
 
 - {movieclapper} [Suggestions](backrow:suggestions): Under Settings in Backrow. When it is off, Trakt is asked nothing to find suggestions.
+- {magnifyingglass} [Search at once for what is shared](backrow:shared): Under Settings in Backrow. When it is off, the words in a picture, a text or a Wikipedia article are not sent to Trakt before "Allow" is tapped again.
 - {square.and.arrow.up} [Export](backrow:export): Under Settings in Backrow. Makes a file with everything in the library.
 - {trash} [Delete everything](backrow:delete): Under Settings in Backrow.
 - {gearshape} [Backrow in the Settings app](backrow:system): What the device lets the app use.

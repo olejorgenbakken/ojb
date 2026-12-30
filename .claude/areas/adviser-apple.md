@@ -11,6 +11,9 @@ and what is judgement, and say what was not checked. Nothing here has been seen 
 
 - **By the repo owner:** Backrow's buttons are the system's own with Liquid Glass, "as native as
   possible, always". Coral is their brand colour.
+- **Words from what is shared to Backrow** are sent to Trakt at once only after "Allow" is tapped once in the share
+  sheet, which names Trakt, and a switch in Settings takes it back (5.1.2 (i), 5.1.1 (ii), 2026-12-30). Choosing the
+  app in the share sheet, and a privacy page, are not a permission.
 - **By `coordination`:** trying VoiceOver on a device is not demanded.
 - **Suggested here, not the owner's words:** glass is only for controls and navigation, never under
   cards, rows or text (`platforms.md` in `taste`).
