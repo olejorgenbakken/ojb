@@ -369,7 +369,7 @@ private struct WorkshopView: View {
         NutsView(nuts: run.nuts).font(.display(22, .title2))
       }
       Text(run.earned).font(.text(16, .callout))
-      if run.isEscaped { Text("Better offers, for the escape").font(.text(16, .callout)) }
+      if run.isEscaped { Text("Better offers and another car, for the escape").font(.text(16, .callout)) }
       if run.isLuckier { Text("Legendary offers come more often, for the burden").font(.text(16, .callout)) }
     }
     .padding(16)
@@ -465,6 +465,19 @@ private struct WorkshopView: View {
         SmallButton(menu: menu, option: .newOffers) {
           Text("New offers")
           NutsView(nuts: run.price(.newOffers))
+        }
+      }
+      if let model = run.otherModel {
+        SmallButton(menu: menu, option: .rebuild(model)) {
+          let price = run.price(.rebuild(model))
+          VStack(alignment: .leading, spacing: 0) {
+            Text("Rebuild to \(model.title)")
+            ForEach([model.effect] + run.lost(in: model).map { "\($0.title) \(run.level($0)) comes off" }, id: \.self) {
+              Text($0).font(.text(12, .caption))
+            }
+          }
+          Spacer(minLength: 0)
+          if price > 0 { NutsView(nuts: price) } else { Text("Free") }
         }
       }
       // On the smallest screens they scroll, so that the way on is always seen.
@@ -971,12 +984,12 @@ private struct SmallButton<Label: View>: View {
 extension Run {
   /// The car as it stands in the workshop, and with what is selected there.
   func shown(with wanted: Change? = nil, on track: Track) -> Game {
-    guard let wanted else { return Game(track: track, changes: changes, levels: levels, parts: parts) }
+    guard let wanted else { return Game(track: track, changes: changes, levels: levels, parts: parts, model: model) }
     var levels = levels
     levels[wanted] = nextLevel(wanted)
     let lost = replaced(by: wanted)
     if let lost { levels[lost] = nil }
-    return Game(track: track, changes: changes.filter { $0 != lost }.union([wanted]), levels: levels, parts: parts)
+    return Game(track: track, changes: changes.filter { $0 != lost }.union([wanted]), levels: levels, parts: parts, model: model)
   }
 
   var title: String {
@@ -1061,9 +1074,9 @@ extension Change {
     case (.rumble, _): "The edge is felt 0.6 s before it comes"
     case (.towing, 1): "At ×2 a fall takes × and not a part"
     case (.towing, 2): "At ×1.5 a fall takes × and not a part"
-    case (.radar, 1): "A nut for each 5th boost at high speed"
-    case (.radar, 2): "A nut for each 4th boost at high speed"
-    case (.radar, _): "A nut for each 3rd boost at high speed"
+    case (.radar, 1): "A nut for each 12th boost at high speed"
+    case (.radar, 2): "A nut for each 10th boost at high speed"
+    case (.radar, _): "A nut for each 8th boost at high speed"
     default: effect
     }
   }
