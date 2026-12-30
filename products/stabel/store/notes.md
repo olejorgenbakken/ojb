@@ -5,6 +5,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
+
+### Try first
+
+1. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+
 ## 202612300932
 
 ### New
