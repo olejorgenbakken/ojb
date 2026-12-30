@@ -78,6 +78,7 @@ struct ResetPage: View {
     done = nil
     if part != .food {
       guard store.reset() else { return }
+      UserDefaults.standard.removeObject(forKey: "keepsSessions")
       done = .training
     }
     if part != .training {
