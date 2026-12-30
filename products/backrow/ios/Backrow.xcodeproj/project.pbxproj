@@ -10,7 +10,6 @@
 		0B0000000000000000000001 /* OJBTokens in Frameworks */ = {isa = PBXBuildFile; productRef = 0B0000000000000000000011 /* OJBTokens */; };
 		0B0000000000000000000002 /* Media in Frameworks */ = {isa = PBXBuildFile; productRef = 0B0000000000000000000012 /* Media */; };
 		0B00000000000000000000B1 /* Share.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0B00000000000000000000B4 /* Share.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		0B00000000000000000000B2 /* OJBTokens in Frameworks */ = {isa = PBXBuildFile; productRef = 0B00000000000000000000C1 /* OJBTokens */; };
 		0B00000000000000000000B3 /* Media in Frameworks */ = {isa = PBXBuildFile; productRef = 0B00000000000000000000C2 /* Media */; };
 /* End PBXBuildFile section */
 
@@ -52,14 +51,6 @@
 			);
 			target = 0B0000000000000000000061 /* Backrow */;
 		};
-		0B00000000000000000000B9 /* Sources in Share */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Basics.swift,
-				Web.swift,
-			);
-			target = 0B00000000000000000000B6 /* Share */;
-		};
 		0B00000000000000000000BA /* Share in Share */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -71,7 +62,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		0B0000000000000000000031 /* Sources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0B00000000000000000000B9 /* Sources in Share */, ); path = Sources; sourceTree = "<group>"; };
+		0B0000000000000000000031 /* Sources */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources; sourceTree = "<group>"; };
 		0B00000000000000000000BB /* Share */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0B00000000000000000000BA /* Share in Share */, ); path = Share; sourceTree = "<group>"; };
 		0B0000000000000000000032 /* store */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0B0000000000000000000033 /* store in Backrow */, ); path = store; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -90,7 +81,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0B00000000000000000000B2 /* OJBTokens in Frameworks */,
 				0B00000000000000000000B3 /* Media in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -164,7 +154,6 @@
 			);
 			name = Share;
 			packageProductDependencies = (
-				0B00000000000000000000C1 /* OJBTokens */,
 				0B00000000000000000000C2 /* Media */,
 			);
 			productName = Share;
@@ -281,6 +270,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Backrow.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Backrow;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
@@ -308,6 +298,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Backrow.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Backrow;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
@@ -428,10 +419,6 @@
 		0B0000000000000000000012 /* Media */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Media;
-		};
-		0B00000000000000000000C1 /* OJBTokens */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = OJBTokens;
 		};
 		0B00000000000000000000C2 /* Media */ = {
 			isa = XCSwiftPackageProductDependency;

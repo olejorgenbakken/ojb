@@ -15,13 +15,18 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- The game no longer stops when you go from the workshop to the choice of track
 - The windsock in the workshop rises out of the ground, and does not jump up
 
 ### Try first
 
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+
+## 202612302056
+
+### Fixed
+
+- The game no longer stops when you go from the workshop to the choice of track
 
 ## 202612301942
 
