@@ -20,7 +20,7 @@ var targets: [Target] = [
   targets.append(
     .executableTarget(
       name: "KlippeMac", dependencies: ["Tones", "World"], path: "Sources/Klippe",
-      resources: [.process("Fonts")]))
+      resources: [.process("Fonts"), .process("plates.json")]))
 #endif
 
 let package = Package(

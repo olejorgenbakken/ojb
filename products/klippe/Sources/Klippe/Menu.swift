@@ -32,6 +32,16 @@ final class Menu {
   /// When a key was last pressed, and whether it is held. What the keys choose is gone to, and what a finger chooses is there.
   @ObservationIgnored private(set) var keyed = (at: Date.distantPast, isHeld: false)
   private(set) var isSettingUp = false
+  /// The wall of number plates is over the settings.
+  private(set) var isAtWall = false
+  /// The plate that is in front of everything.
+  private(set) var plate: Plate?
+  /// The one the keys are at, how many there are beside each other, and where they hang.
+  private(set) var focused: Achievement?
+  @ObservationIgnored var columns = 2
+  @ObservationIgnored var places: [Achievement: CGRect] = [:]
+  /// It asks whether the run is to end for the one on the back of a plate.
+  var isAskingToStart = false
   /// It asks whether the run is to end.
   var isGivingUp = false
   /// It is driven with fingers on the screen, and not with keys.
@@ -92,6 +102,15 @@ final class Menu {
   var fall: CGPoint?
   /// The last time the sum in the workshop became another, while the nut turned as far.
   private(set) var turn: Turn?
+
+  struct Plate: Equatable {
+    let achievement: Achievement
+    /// Where it hangs.
+    let from: CGRect
+    /// How many times it was turned around.
+    var turns = 0
+    var isLeaving = false
+  }
 
   struct Turn {
     let from: Int, to: Int
@@ -262,7 +281,45 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
+    if plate != nil { putBack() } else if isAtWall { leaveWall() } else if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
+  }
+
+  // MARK: The number plates
+
+  func showWall() { isAtWall = true }
+
+  func leaveWall() { (isAtWall, focused, places) = (false, nil, [:]) }
+
+  func bring(_ achievement: Achievement, from place: CGRect) {
+    if plate == nil { plate = Plate(achievement: achievement, from: place) }
+  }
+
+  /// Only one that is found has a back.
+  func turnPlate() { if let plate, !plate.isLeaving, wall[plate.achievement] != nil { self.plate?.turns += 1 } }
+
+  /// It goes back to where it hangs, and is there a moment later.
+  func putBack() { plate?.isLeaving = true }
+  func dropPlate() { plate = nil }
+
+  /// The run on the back of the plate, once more. It asks first, when there is something to lose.
+  func askToStart(_ code: String) { if hasMuchToLose { isAskingToStart = true } else { startAgain() } }
+
+  func startAgain() {
+    guard let code = plate.flatMap({ wall[$0.achievement]?.code }), let run = Run(code: code) else { return }
+    leaveWall()
+    (plate, isSettingUp) = (nil, false)
+    restartWith(run)
+  }
+
+  private func pressAtWall(_ key: Key) {
+    let all = Achievement.allCases
+    let ways: [Key: Int] = [.left: -1, .right: 1, .up: -columns, .down: columns]
+    if let way = ways[key] {
+      let now = focused.flatMap(all.firstIndex) ?? -max(1, way)
+      focused = all[max(0, min(all.count - 1, now + way))]
+    } else if key == .space || key == .enter {
+      if let focused, let place = places[focused] { bring(focused, from: place) } else { leaveWall() }
+    }
   }
 
   // MARK: The front page
@@ -325,7 +382,11 @@ final class Menu {
       if doesIt { hasten() }
       return
     }
-    if isSettingUp {
+    if plate != nil {
+      if doesIt { turnPlate() }
+    } else if isAtWall {
+      pressAtWall(key)
+    } else if isSettingUp {
       if doesIt { hideSettings() }
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
     } else if isPaused {
@@ -510,7 +571,9 @@ struct MenuView: View {
   var body: some View {
     GeometryReader { space in
       Group {
-        if menu.isSettingUp {
+        if menu.isAtWall {
+          WallView(menu: menu)
+        } else if menu.isSettingUp {
           SettingsView(menu: menu)
         } else if menu.isAtFront {
           FrontView(menu: menu)
@@ -527,8 +590,10 @@ struct MenuView: View {
       // Only outside the screen, since the car goes to the place that is left for it.
       .environment(\.isAway, !menu.isOpen)
       .animation(menu.isOpen ? (isStill ? .easeOut(duration: 0.22) : .snappy(duration: 0.32, extraBounce: 0.08)) : nil, value: menu.isOpen)
-      .accessibilityHidden(!menu.isOpen)
+      .accessibilityHidden(!menu.isOpen || menu.plate != nil)
       .overlay { if !menu.isOpen { Color.clear.contentShape(.rect).onTapGesture(perform: menu.hasten).accessibilityHidden(true) } }
+      .overlay { if let plate = menu.plate { OpenPlate(menu: menu, plate: plate).id(plate.achievement) } }
+      .animation(isStill ? .easeOut(duration: 0.2) : nil, value: menu.plate?.achievement)
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
       .environment(\.page, space.frame(in: .global).outset(by: space.safeAreaInsets))
     }
