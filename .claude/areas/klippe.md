@@ -59,7 +59,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
-  bottom, back and go to the track. A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
+  bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
@@ -77,9 +77,14 @@ the pictures for the App Store (#491).
 - `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
   commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
-- **All that is built is drawn, and in one shape**, so nothing changes while it is seen (#513). `nothingChangesWhileItIsSeen` drives and
-  fails when something as large as a letter comes, goes or becomes another shape. It took the forest from 96,000 to 343,000 triangles at the most, and a frame is worked out in a third of a millisecond on Linux. What
-  is behind the next choice still comes when a way is chosen, over 420 metres away in the haze, since the world is built again then.
+- **The view ends in haze, and nothing changes while it is seen** (#513). Each place has its thickness and its `sight`, the metres to
+  where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
+  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
+  On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
+- **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
+  gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
+  Only nuts and × come when their way is chosen. A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
+  by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
 - **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
 - **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
 - **A sign that hangs swings up over the car**, since the eye would go through its plate. This is provisional.

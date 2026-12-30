@@ -42,7 +42,11 @@ struct Painter {
     shadowView = ShadowView(frame)
   }
 
+  /// Also what the camera of the frame does not see.
+  var isWhole = false
+
   mutating func look(from eye: SIMD3<Float>, at target: SIMD3<Float>) {
+    isWhole = true
     self.eye = eye
     forward = (target - eye).normalized
     right = SIMD3(0, 1, 0).cross(forward).normalized
@@ -71,10 +75,9 @@ struct Painter {
   private func placed() -> ([Vertex], [Triangle]) {
     var all = Mesh()
     var triangles: [Triangle] = []
-    for batch in frame.batches {
-      let bounds = meshes[batch.mesh].bounds
-      for var instance in batch.instances {
-        if !shadowView.reaches(bounds, at: instance.transform) { instance.look.w = 0 }
+    for batch in frame.drawn(shadowView, isWhole: isWhole) {
+      for (index, var instance) in batch.instances.enumerated() {
+        if index >= batch.casting { instance.look.w = 0 }
         let first = all.indices.count
         all.add(meshes[batch.mesh], at: instance.transform)
         for index in stride(from: first, to: all.indices.count, by: 3) {
@@ -215,7 +218,7 @@ struct Painter {
     if look.z < -1 {
       let open = frame.hasSun ? openness(place, flat, max(0.05, flat.dot(frame.sun)), 1) : 0
       let seen = Alloy.reflected(flat, ray, rough: -look.z - 1, colour: tint.xyz, glow: look.y, open: open, in: frame.shine)
-      return fogged(mix(seen, air(ray), haze(place, away.length, tint.w)), ray, away.length)
+      return hazed(seen, place, ray, away.length, tint.w)
     }
     let snow = max(0, look.z)
     let wet = flat.y > 0.9 ? max(0, -look.z) : 0
@@ -255,7 +258,7 @@ struct Painter {
       let sky = air([ray.x, abs(ray.y), ray.z]) * 1.15
       own = mix(own, pointwiseMax(own * 0.85, sky), share) * (1 + 0.25 * ripples(on, footprint))
     }
-    return fogged(mix(own, air(ray), haze(place, away.length, tint.w)), ray, away.length)
+    return hazed(own, place, ray, away.length, tint.w)
   }
 
   /// The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
@@ -285,6 +288,16 @@ struct Painter {
     let bright = frame.light.horizon * (0.8 + 0.03 * wave) + frame.light.sun * 0.1
     let seen = mix(bright, air(ray), saturate(first / 500) * 0.6)
     return mix(colour, seen, frame.fog.y * (1 - exp(-into * 0.16)))
+  }
+
+  /// Where the haze is full there is only the sky, as if nothing was there.
+  private func hazed(_ own: SIMD3<Float>, _ place: SIMD3<Float>, _ ray: SIMD3<Float>, _ far: Float, _ there: Float) -> SIMD3<Float> {
+    let gone = smoothstep(0.65 * frame.sight, frame.sight, far)
+    let thick = haze(place, far, there)
+    // The sun and the clouds only at the very end, or they would be seen through a hill.
+    let share = gone * gone * gone * gone
+    let behind = gone > 0 ? mix(air(ray), sky(ray), share) : air(ray)
+    return fogged(mix(own, behind, thick + (1 - thick) * gone), ray, far + (900 - far) * share)
   }
 
   private func haze(_ place: SIMD3<Float>, _ far: Float, _ there: Float) -> Float {

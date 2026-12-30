@@ -13,6 +13,8 @@ private struct Seen {
   /// How many pixels it is across.
   let size: Float
   let away: Float
+  /// How much of it is left in the haze where it is nearest, from 0 to 1.
+  let left: Float
 
   fileprivate static let high: Float = 2868
   /// Half of each mesh, on every side.
@@ -34,6 +36,9 @@ private struct Seen {
     }
     size = (across(camera.right) * across(camera.up)).squareRoot() / ahead / camera.half.y * Self.high / 2
     away = from.length
+    let nearest = World.meshes[mesh].vertices.reduce(Float.infinity) { min($0, ((one.transform * SIMD4($1.position, 1)).xyz - camera.eye).length) }
+    let share = max(0, min(1, (nearest / frame.sight - 0.65) / 0.35))
+    left = 1 - share * share * (3 - 2 * share)
     (self.mesh, at) = (mesh, one.transform.w.xyz)
   }
 }
@@ -76,8 +81,8 @@ private struct Places {
 
 /// Trees became other trees 65 metres ahead, and signs and hills came from nowhere. Nothing that is as large as a letter on the phone may
 /// come, go or become another shape in the middle of the picture, on the way or when a way is chosen. What is behind the next choice is first
-/// built when this one is made, and comes more than 420 metres away, where the haze hides over half of it.
-@Test(arguments: Biome.allCases, [1, 2] as [UInt64])
+/// built when this one is made, and comes behind the haze. The first two are driven all the way, and the others looked at where a way is chosen.
+@Test(arguments: Biome.allCases, 1...12 as ClosedRange<UInt64>)
 func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   let track = Track(seed: seed, biome: biome)
   var game = Game(track: track)
@@ -85,23 +90,26 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   var world = World(track: track)
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
-  var last: (frame: Frame, places: Places, ways: Int)?
+  var last: (frame: Frame, places: Places)?
   var found: [String: Int] = [:]
-  // A tree or two find another place when the ways beside them are others. Issue 513 has it.
-  var moved = 0
   while game.status == .driving {
+    let isNear = game.track.nextChoice.map { game.car.z > $0.z - 2 } ?? false
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    guard seed <= 2 || isNear else {
+      last = nil
+      continue
+    }
     let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46)
-    let now = (frame: frame, places: Places(standing(frame)), ways: game.track.ways.count)
+    let now = (frame: frame, places: Places(standing(frame)))
     if let last {
       func look(_ from: Frame, _ others: Places, _ how: String) {
         for (mesh, one) in standing(from) where isLarge(one, mesh) {
-          guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, !others.has(mesh, at: seen.at) else { continue }
+          guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, seen.left > 0.02, !others.has(mesh, at: seen.at) else { continue }
           // The post of a part is gone when the car takes it.
           if mesh == Blocks.cylinder, seen.away < 12 { continue }
-          let isAtChoice = now.ways != last.ways
-          if isAtChoice, seen.away > 420 { continue }
-          if isAtChoice { moved += 1 } else { found["\(how) \(mesh), \(Int(seen.size)) px, \(Int(seen.away)) m", default: 0] += 1 }
+          // What can be taken is only shown on the way that is driven.
+          if game.track.pickups.contains(where: { (world.path.place($0.place) - seen.at).length < 2 }) { continue }
+          found["\(how) \(mesh), \(Int(seen.size)) px, \(Int(seen.away)) m", default: 0] += 1
         }
       }
       look(now.frame, last.places, "comes")
@@ -109,7 +117,6 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
     }
     last = now
   }
-  #expect(moved <= 4)
   #expect(found.isEmpty, "\(found.sorted { $0.key < $1.key }.prefix(12).map { "\($0.key): \($0.value)" })")
 }
 
@@ -125,4 +132,45 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   }
   #expect(abs(depth(Camera.near) - 1) < 0.01 && abs(depth(Camera.far)) < 0.0001)
   for away in stride(from: Float(10), to: 450, by: 0.37) { #expect(depth(away) > depth(away + 0.06), "\(away) m") }
+}
+
+/// What is not drawn has no corner in the picture that is nearer than the full haze, and no shadow there.
+@Test(arguments: Biome.allCases) func onlyWhatIsNotSeenIsLeftOut(biome: Biome) {
+  let track = Track(seed: 4, biome: biome)
+  var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = 20
+  var out = 0
+  while game.status == .driving {
+    for _ in 0..<60 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    let frame = world.frame(game, step: 1, sun: sun, shape: 0.46)
+    let shadow = ShadowView(frame)
+    let whole = frame.drawn(shadow, isWhole: true), drawn = frame.drawn(shadow)
+    #expect(whole.reduce(0) { $0 + $1.casting } == drawn.reduce(0) { $0 + $1.casting })
+    for batch in whole {
+      let seen = drawn.filter { $0.mesh == batch.mesh }.flatMap { $0.instances.dropFirst($0.seen) }
+      let kept = Set(seen.map(\.transform.w))
+      for one in batch.instances where !kept.contains(one.transform.w) {
+        out += 1
+        let isSeen = World.meshes[batch.mesh].vertices.contains { corner in
+          let at = one.transform * SIMD4(corner.position, 1)
+          let on = frame.camera.matrix * at
+          return on.w > 0 && abs(on.x) < on.w && abs(on.y) < on.w && (at.xyz - frame.camera.eye).length < frame.sight
+        }
+        #expect(!isSeen, "\(batch.mesh)")
+      }
+    }
+  }
+  #expect(out > 1000)
+}
+
+/// The places behind the finish come out of the haze before the car is there, and until then nothing further away than the haze is seen.
+@Test(arguments: Biome.allCases) func theHazeOpensBeforeTheFinish(biome: Biome) {
+  var track = Track(seed: 3, biome: biome)
+  var game = Game(track: track)
+  #expect(Blocks.air(game).z == biome.setting.sight && Double(biome.setting.sight) < Blocks.beyond - 60)
+  while track.nextChoice != nil { track = track.taking(.left) }
+  game = Game(track: track)
+  game.drop(at: [0, 0, track.length - 100])
+  #expect(Blocks.air(game).z == Camera.far && Blocks.air(game).x < 0.13 || !track.weather.isEmpty)
 }

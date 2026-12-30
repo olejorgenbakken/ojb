@@ -53,7 +53,7 @@ extension Layer {
 }
 
 private func triangles(_ layers: [Layer]) -> Int {
-  layers.reduce(0) { $0 + $1.frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } }
+  layers.reduce(0) { $0 + $1.frame.heaviness.triangles }
 }
 
 @Test(arguments: Biome.allCases, [0.46, 0.75, 1.6, 2.17] as [Float])
@@ -70,7 +70,7 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
       #expect(abs(car.x) < 0.3 && abs(car.y) < 0.8, "out of the picture at \(car)")
       if let last { #expect(abs(car.x - last.x) < 0.02 && abs(car.y - last.y) < 0.09, "it jumped from \(last) to \(car)") }
       last = car
-      #expect(triangles(layers) < 360_000)
+      #expect(triangles(layers) < 100_000)
       #expect(layers.count <= 4 && layers.filter { $0.frame.light.sun.x > 0 }.count <= 3)
     }
     #expect(outlook.isThere == (wanted == 1 && seconds == 1))

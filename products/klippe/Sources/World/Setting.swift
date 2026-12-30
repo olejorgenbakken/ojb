@@ -11,6 +11,11 @@ protocol Setting {
   var isWater: Bool { get }
   /// It stands so close on both sides that it ends behind the finish, where the next places are seen.
   var isClose: Bool { get }
+  /// How thick the haze is in clear weather, from 0 to 1.
+  var haze: Float { get }
+  /// Metres from the eye to where the haze is full, so that nothing is seen to come or end. What is built when a way is chosen comes
+  /// behind it.
+  var sight: Float { get }
   /// What a strong wind takes with it here.
   var carried: Carried { get }
   /// All that holds one platform up, from `under` and down into the ground.
@@ -21,6 +26,8 @@ protocol Setting {
 
 extension Setting {
   var isClose: Bool { false }
+  var haze: Float { 0.12 }
+  var sight: Float { 340 }
 }
 
 /// Something light that blows past: how large, how high up it reaches in metres, and whether it turns over as it goes.

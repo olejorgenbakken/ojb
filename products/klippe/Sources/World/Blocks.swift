@@ -98,7 +98,7 @@ struct Blocks: Part {
   private let others: [(track: Track, path: Path, from: Double)]
   private let markers: [Signs.Marker]
   /// Metres of them that are built. What comes when one is chosen is behind it, in the haze.
-  static let beyond = 400.0
+  static let beyond = 440.0
 
   init(track: Track, path: Path) {
     self.path = path
@@ -821,12 +821,22 @@ struct Blocks: Part {
 
   private static func haze(dust: Float) -> Float { 0.12 + 1.03 * dust }
 
-  /// How thick the haze is, and how much of the sun is left.
-  static func air(_ game: Game) -> SIMD2<Float> {
+  /// How thick the haze is, how much of the sun is left, and how many metres one can see.
+  static func air(_ game: Game) -> SIMD3<Float> {
     let (dust, rain) = (Float(game.dust), Float(game.strength(of: .rain)))
     // Among sunlit drops there is a rainbow.
     let cloud: Float = game.track.phenomena.contains(.rainbow) ? 0.25 : 0.6
-    return [haze(dust: dust), 1 - cloud * rain - 0.3 * dust * (1 - rain)]
+    let (setting, opened) = (game.place.setting, opened(game))
+    let clear = setting.haze + (haze(dust: 0) - setting.haze) * opened
+    return [max(clear, haze(dust: dust)), 1 - cloud * rain - 0.3 * dust * (1 - rain), setting.sight + (Camera.far - setting.sight) * opened]
+  }
+
+  /// From 0 to 1 on the last metres before the finish, when all of the track is built. The places behind it come out of the haze there.
+  private static func opened(_ game: Game) -> Float {
+    guard game.track.nextChoice == nil else { return 0 }
+    let from = max(game.track.choices.last?.end ?? 0, game.track.length - 420)
+    let share = max(0, min(1, (game.car.z - from) / max(60, game.track.length - 120 - from)))
+    return Float(share * share * (3 - 2 * share))
   }
 }
 

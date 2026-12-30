@@ -514,6 +514,7 @@ private struct Opening {
     one.sun = mix((across * SIMD4(from.sun, 0)).xyz, to.sun).normalized
     (one.water, one.earth) = (mix(from.water, to.water), mix(from.earth, to.earth))
     (one.haze, one.rain, one.dark) = (mix(from.haze, to.haze), mix(from.rain, to.rain), mix(from.dark, to.dark))
+    one.sight = from.sight + (to.sight - from.sight) * share
     one.clouds = from.clouds + (to.clouds - from.clouds) * share
     one.fog = from.fog + (to.fog - from.fog) * share
     return one

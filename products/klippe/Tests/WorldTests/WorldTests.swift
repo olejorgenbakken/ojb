@@ -29,6 +29,13 @@ struct Scene {
   }
 }
 
+extension Frame {
+  /// How much is sent to the graphics processor, and how many triangles of it are in the picture.
+  var heaviness: (instances: Int, triangles: Int) {
+    drawn(ShadowView(self)).reduce((0, 0)) { ($0.0 + $1.instances.count, $0.1 + ($1.instances.count - $1.seen) * World.meshes[$1.mesh].triangles) }
+  }
+}
+
 /// Drives a whole track and looks at every tenth frame.
 @Test(arguments: Biome.allCases)
 func everyFrameCanBeDrawn(biome: Biome) {
@@ -47,16 +54,10 @@ func everyFrameCanBeDrawn(biome: Biome) {
   while game.status == .driving {
     for _ in 0..<10 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     let frame = world.frame(game, step: 1.0 / 6, sun: sun, shape: 0.48)
-    var instances = 0
-    var triangles = 0
-    for batch in frame.batches {
-      instances += batch.instances.count
-      triangles += batch.instances.count * World.meshes[batch.mesh].triangles
-      #expect(batch.instances.allSatisfy { ($0.transform.w + $0.look).sum().isFinite })
-    }
-    // The buffer has room for 34,000, for three tracks to choose from. All that is built is drawn, in full, so that nothing changes in view, and most of it in the forest.
-    #expect(instances <= 8500)
-    #expect(triangles <= 360_000)
+    for batch in frame.batches { #expect(batch.instances.allSatisfy { ($0.transform.w + $0.look).sum().isFinite }) }
+    // Of what is in the picture or has its shadow there. The buffer has room for four of these. The forest has most, by its finish.
+    #expect(frame.heaviness.instances <= 4000)
+    #expect(frame.heaviness.triangles <= (biome == .forest ? 115_000 : 75_000))
   }
 }
 
@@ -95,7 +96,7 @@ func theNextPlacesStandBehindTheFinish(biome: Biome) throws {
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
   let frame = world.frame(game, step: 0, sun: sun, shape: 0.48)
-  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } <= 360_000)
+  #expect(frame.heaviness.triangles <= 100_000)
   let drawn = frame.batches.flatMap(\.instances).map(\.transform)
   // The hills do not lean in the wind either.
   let isDrawn = afar.allSatisfy { drawn.contains($0.block.transform) }
@@ -991,7 +992,7 @@ func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) {
     let middle = body.reduce(SIMD3<Float>(), +) / Float(body.count)
     let seen = frame.camera.matrix * SIMD4(middle, 1)
     #expect(seen.w > 0 && abs(seen.x / seen.w - wanted.x) < 0.3 && abs(-seen.y / seen.w - wanted.y) < 0.3, "\(biome)")
-    #expect(frame.batches.reduce(0) { $0 + $1.instances.count } <= 8500)
+    #expect(frame.heaviness.instances <= 4000)
 
     // With Reduce Motion it stands still, and without it moves.
     #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) == car(frame))
@@ -1141,7 +1142,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
-    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
+    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "sight", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
     "beamWay", "batches",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)

@@ -15,6 +15,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
 
+- The view ends in haze, most of all in the forest. Hills and trees come out of it, and near the finish it opens so that you see the next places
+
 ### Fixed
 
 - The windsock in the workshop rises out of the ground, and does not jump up
@@ -25,7 +27,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Drive in the forest. Does anything still jump or flicker, and where?
+- Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
 
