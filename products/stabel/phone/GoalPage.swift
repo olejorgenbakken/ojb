@@ -193,7 +193,7 @@ private struct SetsChart: View {
 }
 
 extension Outlook {
-  fileprivate var sets: Int {
+  var sets: Int {
     entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.sets }
   }
 }

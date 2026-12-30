@@ -12,7 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The pace, protein, fat and fibre can be chosen
 - Today on the iPhone is now Plan. The goal is on top, and what comes next follows the day
 - A shorter session is ready after a long pause
-- Plan says when weight falls too fast, and suggests fewer sessions when four weeks had fewer
+- Plan says when weight falls too fast, and suggests fewer sessions when four weeks had fewer. A tap opens why
 
 ### Better
 
@@ -20,6 +20,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
 - 56 more exercises are shown on the body, such as the towel pull-up, the shrimp squat and the kettlebell hip thrust
 - Runner's stretch lifts the hips and straightens the front leg, as the instructions say
+
+### Fixed
+
+- Reaching the weight in a plan to gain could take away too much food when little was written down
 
 ### Try first
 

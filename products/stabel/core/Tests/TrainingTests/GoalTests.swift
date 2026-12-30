@@ -340,6 +340,10 @@ private let areas: [Set<String>] = [
   @Test func whatIsDoneIsSuggestedWhenThePlanHasMore() {
     #expect(log([3, 2, 3, 2]).fewer(at: now) == 3)
     #expect(log([1, 1, 1, 1]).fewer(at: now) == 2)
+    // They are shown as time went.
+    let weeks = log([3, 2, 1, 4]).lastWeeks(at: now)
+    #expect(weeks.map(\.count) == [4, 1, 2, 3])
+    #expect(weeks.map(\.from) == [28, 21, 14, 7].map { now - $0 * day })
   }
   @Test func aLongPauseIsCountedInDays() {
     var log = log([3, 2])

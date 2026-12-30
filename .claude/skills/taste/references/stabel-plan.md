@@ -16,8 +16,14 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - When it is done, the food comes first, as the protein that is left with two meals, then what was done and tomorrow.
   - After a long pause the session is a shorter one, and the card says how many days it has been.
   - Four weeks with fewer sessions than planned gives a suggestion to plan for fewer. Nothing changes without a yes.
-  - What has to be looked at first stands above the goal: weight that falls too fast, weight that falls without a plan,
-    underweight, and little food. It says what was seen, what was done and when to see a doctor. It names no illness.
+  - **The goal is one card with few words**: the goal as a large title, the weight now and the goal weight with an icon
+    each, and no bar for the progress. Decided on 2026-12-30 from a drawing, after the first one had too much text.
+    Without a goal weight it has the sessions a week and the longest one.
+  - What has to be looked at is in the same card, under the weight it is about: weight that falls too fast, weight that
+    falls without a plan, underweight, and little food. It has a title, one line, and always when to see a doctor. A tap
+    opens what was seen and what was done. It names no illness.
+  - **A suggestion has no buttons on the page.** It has a title and one reason, and the answers are in the sheet that says
+    why, what changes and what stays. Decided on 2026-12-30.
   - Provisional: a long pause is twice the usual number of days between sessions and at least five, the shorter
     session is the one nearest 30 minutes and on iPhone only, a no is asked again after four weeks, 15 g of protein or more has to
     be left, and Pain and one thing to answer come under the session and the food.

@@ -297,7 +297,7 @@ nonisolated extension Diary {
   }
   /// What a body or a diary says that has to be looked at before anything else. The app sees a
   /// weight and never why it moved, so it names no illness.
-  enum Sign: Hashable, Sendable {
+  enum Sign: Hashable, Identifiable, Sendable {
     /// Under where underweight begins.
     case underweight
     /// Kilos a week, over three weeks. It is long when it has gone on for four more.
@@ -306,6 +306,7 @@ nonisolated extension Diary {
     case unplanned(Double)
     /// Less is written down than the plan gives, on most days in two weeks.
     case little
+    var id: Self { self }
   }
   /// The most important first. The limits are our own judgement, but for underweight.
   func signs(at now: Date) -> [Sign] {

@@ -175,13 +175,18 @@ nonisolated extension Log {
   func fewer(at now: Date) -> Int? {
     let days = aim.days ?? Program.usual
     guard chosen != nil, aim.since <= now - 28 * Self.day else { return nil }
-    let done = (0..<4).map { week in
-      let end = now - Double(week) * 7 * Self.day
-      return workouts.count { $0.began <= end && $0.began > end - 7 * Self.day }
-    }
+    let done = lastWeeks(at: now).map(\.count)
     guard let most = done.max(), let least = done.min(), least > 0, most < days else { return nil }
     let fewer = max(most, Program.counts.lowerBound)
     return fewer < days ? fewer : nil
+  }
+
+  /// The last four weeks that are over by now, the first one first, with how many sessions each had.
+  func lastWeeks(at now: Date) -> [(from: Date, count: Int)] {
+    (1...4).reversed().map { week in
+      let from = now - Double(week) * 7 * Self.day
+      return (from, workouts.count { $0.began > from && $0.began <= from + 7 * Self.day })
+    }
   }
 
   /// What a week would be with another goal, with the weights it would start at.
