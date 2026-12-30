@@ -54,6 +54,8 @@ public struct Pickup: Equatable, Sendable {
     case nut
     /// Half a time more for all that the track pays.
     case times
+    /// A part for the car. It is only there for one with more than one lost.
+    case part
   }
   public let kind: Kind
   public let place: SIMD3<Double>
@@ -380,6 +382,13 @@ public struct Track: Equatable, Sendable {
               ? [here.centre.x, here.top, here.end - 0.5]
               : [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.1],
             toll: max(0, Int(((share - Feel.timesShare) / Feel.tollShare).rounded(.up)))))
+      }
+      // With a random of its own, so that the rest is the same without it.
+      var other = SeededRandom(state: seed ^ 0xFA57 ^ (UInt64(index) &* 0x9E37_79B9))
+      if here.size.x >= 4, here.size.z > 16, other.happens(Feel.partShare) {
+        // Out at one side, so that it has to be driven to.
+        let aside = (other.happens(0.5) ? -1 : 1) * (here.size.x / 2 - 0.9)
+        all.append(Pickup(kind: .part, place: [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.2]))
       }
       if random.happens(0.25) {
         all.append(

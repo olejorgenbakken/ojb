@@ -289,7 +289,7 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
   at once by a button of their own.
 - **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
-- **A repair cannot be bought.** What mends must be something the car has or finds.
+- **A repair cannot be bought, and the workshop gives no part back.** Parts come only through upgrades and finds.
 - **A third notice stays on the road**, and none that is held is lost.
 - **There are never more than three things for sale.** A tool or a car takes the place of an upgrade.
 - **Taking an upgrade off is one press** on "Remove" and its name.
@@ -297,9 +297,9 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
 
 Proposed, with numbers that come from simulated drivers and not from people:
 
-- **A car that has lost more than one part gets one back in the workshop.** `GARAGE` puts back more after a track, and
-  `DYNAMO` does it on the way. With nothing that mends, new drivers came 0.2 tracks shorter. With one part back after each
-  track, cars were nearly always whole and lost parts meant little.
+- **A part lies on the road for a car with more than one lost**, beside the line on a fifth of the platforms, and one is found
+  on a track at most. It stands in for the car's own lost part and the old car, and goes away when they are built. In simulated
+  runs, middling drivers win 49 % with it and 27 % with nothing, and new ones come 1.8 tracks and not 1.5.
 - **Upgrades that go together make what another uses.** `PISTON` and `ECHO` make boosts for `DYNAMO` and `RADAR`, and `TURBO`
   makes them fast enough. `MONSOON` brings the rain and wind that `SPLASH` and `SAIL` use. `BRINK` and `SCRAP` use lost parts.
   `TOLL` and `MAGNET` find the nuts that `CAMPER`, `HOARDER` and `STREAK` multiply.

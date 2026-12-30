@@ -225,3 +225,17 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
   #expect((0...3).map { after($0, taking: 6) } == [1, 2, 2.5, 3])
   #expect((0...3).map { after($0, taking: 1) } == [1, 1.25, 1.25, 1.25])
 }
+
+@Test func aPartIsFoundByACarThatHasLostMoreThanOne() {
+  func after(_ parts: Int, x: Double = 2.5, changes: Set<Change> = []) -> Game {
+    var track = Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 150)
+    track.pickups = [60, 90].map { Pickup(kind: .part, place: [2.5, 0, $0]) }
+    var game = Game(track: track, changes: changes, parts: parts)
+    while !game.isStopped { game.advance(by: 1.0 / 60, input: Input(steer: max(-1, min(1, x - game.car.x)))) }
+    return game
+  }
+  // One on a track at most.
+  #expect((1...4).map { after($0).parts } == [2, 3, 3, 4])
+  // It has to be driven to, also with a magnet.
+  #expect(after(1, x: 0, changes: [.magnet]).parts == 1)
+}
