@@ -123,7 +123,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings.
 >
-> Tips: choose Today, Settings, then Tip the developer at the bottom. The three in-app purchases
+> Tips: choose Today, Settings, then Tip the developer. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training: tap a muscle, then Chest

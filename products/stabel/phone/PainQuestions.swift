@@ -20,9 +20,6 @@
             VStack(alignment: .leading, spacing: 4) {
               if let title = note.title { Text(title).font(.sans(20, .title3, bold: true)) }
               Text(note.text).fixedSize(horizontal: false, vertical: true)
-              Button("Undo", systemImage: "arrow.uturn.backward") {
-                withAnimation { store.undoPain() }
-              }.buttonStyle(.bordered).tint(.primary).padding(.top, 6)
             }.listRowSeparator(.hidden)
           } else if let worse {
             Text("Exercises that use \(worse.place) are left out.").listRowSeparator(.hidden)

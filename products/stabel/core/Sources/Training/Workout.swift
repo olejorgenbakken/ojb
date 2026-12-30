@@ -451,3 +451,16 @@ nonisolated enum Gain: Equatable, Sendable {
     self = new.count > old.count ? .sets(new.count - old.count) : .reps(reps)
   }
 }
+nonisolated extension Workout {
+  /// What was done in it after a date, or nothing when it had been left by then.
+  func after(_ date: Date) -> Workout? {
+    if began > date { return self }
+    guard changed > date, ended.map({ $0 > date }) ?? true else { return nil }
+    var rest = self
+    for index in rest.entries.indices {
+      rest.entries[index].done.removeAll { $0.at <= date }
+      rest.entries[index].removed?.removeAll { $0.at <= date }
+    }
+    return ended == nil || rest.hasSets ? rest : nil
+  }
+}

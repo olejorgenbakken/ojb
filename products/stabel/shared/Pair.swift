@@ -24,6 +24,8 @@ import os
   private var opened: Date?
   private var onTraining: (() -> Void)?
   private var trainingInFlight: URL?
+  /// Stopped by a reset. The system can list them for a while after.
+  private var stopped: Set<URL> = []
   /// The latest session, until the other app has answered that it came.
   private var untold: Data?
   private var isRetelling = false
@@ -111,6 +113,7 @@ import os
     guard trainingInFlight == nil else { return }
     if let transfer = session.outstandingFileTransfers.first(where: {
       $0.file.metadata?[trainingKey] as? String == trainingKind
+        && !stopped.contains($0.file.fileURL)
     }) {
       trainingInFlight = transfer.file.fileURL
       return
@@ -149,6 +152,17 @@ import os
     onTrainingError?(message)
   }
 
+  /// What waits to be sent is not sent, and the file is deleted. Called before the next one is saved,
+  /// so that it goes at once in place of these.
+  func cancelTraining() {
+    guard !Self.isPretending, WCSession.isSupported() else { return }
+    for transfer in WCSession.default.outstandingFileTransfers
+    where transfer.file.metadata?[trainingKey] as? String == trainingKind {
+      stopped.insert(transfer.file.fileURL)
+      transfer.cancel()
+    }
+    trainingInFlight = nil
+  }
   private func finishTraining(_ file: URL, error: String?) {
     if trainingInFlight == file { trainingInFlight = nil }
     do {

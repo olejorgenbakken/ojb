@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 struct Food: View {
@@ -6,7 +5,6 @@ struct Food: View {
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
-  @State private var changed: WaterChange?
   var body: some View {
     let diary = kitchen.diary
     List {
@@ -32,7 +30,7 @@ struct Food: View {
         }
         Plates(day: .now, title: "Eaten today", isHiddenEmpty: true)
         AgainSection(limit: 5)
-        FoodWeek()
+        week(diary)
         Section {
           if let shift = kitchen.recentShift { ShiftRow(shift: shift, isAlone: true) }
           if diary.isBegun {
@@ -68,7 +66,7 @@ struct Food: View {
         NutrientPage(nutrient: .iron, bites: week.bites, days: week.days)
       }
       .shows("days") { DaysPage() }
-      .shows("day") { DayPage(day: .now - Diary.day) }
+      .shows("day") { DayPage(day: Calendar.current.startOfDay(for: .now - Diary.day)) }
       .shows("plate") {
         if let plate = Serving.all(kitchen.diary.eaten(on: .now - Diary.day)).first {
           PlatePage(plate)
@@ -93,6 +91,25 @@ struct Food: View {
         }.buttonStyle(.bordered).tint(.primary).accessibilityLabel("Scan")
       }
     }.listRowSeparator(.hidden)
+  }
+  /// The way to the week, which is the same one as on Today.
+  @ViewBuilder private func week(_ diary: Diary) -> some View {
+    if diary.isBegun {
+      let average = diary.average(at: .now)
+      NavigationLink(value: Place.week) {
+        LabeledContent {
+          if let average {
+            if Shown.calories.isOn {
+              Text("\(Int(average.kcal.rounded()).formatted()) kcal a day")
+            } else if Shown.nutrients.isOn {
+              Text("\(Int(average.protein.rounded())) g protein a day")
+            }
+          }
+        } label: {
+          Label("The week", systemImage: "calendar")
+        }.monospacedDigit().labeledContentStyle(GreyValue())
+      }
+    }
   }
   /// The food plan, or the way to the first one.
   private var plan: some View {
@@ -144,15 +161,10 @@ struct Food: View {
           }
         }.frame(maxWidth: .infinity, alignment: .leading)
         Button("Log \(amount.formatted()) mL water", systemImage: "plus") {
-          withAnimation {
-            if let water = kitchen.logWater(amount) {
-              changed = WaterChange(water: water, isGone: false)
-            }
-          }
+          withAnimation { _ = kitchen.logWater(amount) }
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
       }
     }
-    if changed != nil { WaterUndo(last: $changed) }
   }
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {
@@ -239,7 +251,7 @@ struct NextMeals: View {
   }
   var next: [Serving]
   @Binding var selected: Serving?
-  /// The last is taken back first, so a second tap by mistake can be too.
+  /// The last is told on top, and moves the next one from under the finger.
   @Binding var logged: [Eaten]
   private let kitchen = Kitchen.shared
   static func last(_ logged: [Eaten]) -> Eaten? {
@@ -248,10 +260,7 @@ struct NextMeals: View {
   }
   var body: some View {
     if let last = Self.last(logged) {
-      Undoable(what: "Logged \(last.name)") {
-        kitchen.remove(last.bites)
-        logged.removeAll { $0.bites == last.bites }
-      }
+      Told("Logged \(last.name)")
     }
     ForEach(next, id: \.foods) { plate in
       let name = kitchen.name(plate)
@@ -337,35 +346,28 @@ struct AgainSection: View {
   /// A swipe opens it too.
   var confirms = false
   var limit: Int?
-  /// Shows how to undo it, in place of this list.
+  /// Tells it, in place of this list.
   var done: ((Logged) -> Void)?
   private let kitchen = Kitchen.shared
   @State private var opened: Picked?
   @State private var showsAll = false
   @State private var logged: Logged?
   /// The row it was logged from. What is usual is not suggested right after it was eaten, but the
-  /// row stays with its Undo, so that another one does not come under the finger.
+  /// row stays, so that another one does not come under the finger.
   @State private var source: Picked?
-  @State private var unpinned: Edible?
   var body: some View {
-    let canUndo = logged?.isThere == true
-    let all = list(with: canUndo ? source : nil)
+    let isLogged = logged?.isThere == true
+    let all = list(with: isLogged ? source : nil)
     let isLong = !showsAll && all.count > limit ?? .max
     let rows = (isLong ? Array(all.prefix(limit ?? 0)) : all).enumerated().map {
       Picked(again: $1, index: $0)
     }
-    if !all.isEmpty || canUndo || unpinned != nil {
+    if !all.isEmpty || isLogged {
       Section {
-        if canUndo, !rows.contains(where: { $0.id == source?.id }) { taken }
-        if let unpinned {
-          Undoable(what: "Favourite removed") {
-            kitchen.favourite(unpinned)
-            if kitchen.diary.favourites.contains(unpinned.id) { self.unpinned = nil }
-          }
-        }
+        if isLogged, !rows.contains(where: { $0.id == source?.id }) { Told("Logged") }
         ForEach(rows) { one in
           row(one)
-          if canUndo, one.id == source?.id { taken }
+          if isLogged, one.id == source?.id { Told("Logged") }
         }
         if isLong {
           Button("Show all \(all.count)", systemImage: "chevron.down") {
@@ -399,14 +401,6 @@ struct AgainSection: View {
     }
     return all
   }
-  @ViewBuilder private var taken: some View {
-    if let logged {
-      Undoable(what: "Logged") {
-        logged.undo()
-        self.logged = nil
-      }
-    }
-  }
   private func tell(_ new: Logged, from one: Picked) {
     if let done { return done(new) }
     withAnimation { (logged, source) = (new, one) }
@@ -416,7 +410,7 @@ struct AgainSection: View {
     let again = one.again
     var dish = again.dish
     (dish.bites, dish.makes) = (again.bites, nil)
-    tell(Logged(bites: kitchen.log(dish), dish: again.dish), from: one)
+    tell(Logged(bites: kitchen.log(dish)), from: one)
   }
   private func row(_ one: Picked) -> some View {
     let again = one.again
@@ -443,10 +437,8 @@ struct AgainSection: View {
     .swipeActions {
       if again.kind == .favourite {
         Button("Remove favourite", systemImage: "star.slash") {
-          let food = again.bites[0].food
-          withAnimation { kitchen.unfavourite(food) }
-          if !kitchen.diary.favourites.contains(food.id) { unpinned = food }
-        }
+          withAnimation { kitchen.unfavourite(again.bites[0].food) }
+        }.tint(.red)
       }
     }
   }
@@ -475,136 +467,6 @@ private struct AgainRow: View {
         }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
       }.monospacedDigit()
     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-  }
-}
-
-/// The last seven days. A day that is not written down whole has no bar, as it is not known.
-private struct FoodWeek: View {
-  @Environment(\.dynamicTypeSize) private var size
-  private let kitchen = Kitchen.shared
-  var body: some View {
-    let diary = kitchen.diary
-    let days = diary.wholeDays(7, before: .now)
-    let calendar = Calendar.current
-    let today = calendar.startOfDay(for: .now)
-    let first = calendar.date(byAdding: .day, value: -7, to: today)!
-    let known = Set(days.map(\.date))
-    let missing = (0..<7).map { calendar.date(byAdding: .day, value: $0, to: first)! }
-      .filter { !known.contains($0) }
-    if !diary.bites.isEmpty {
-      Section {
-        if Shown.calories.isOn, !days.isEmpty { chart(days, first) }
-        if Shown.calories.isOn || Shown.nutrients.isOn, let average = diary.average(at: .now) {
-          Facts {
-            if Shown.calories.isOn {
-              Fact(.topic(.food), Int(average.kcal.rounded()).formatted(), "kcal a day")
-            }
-            if Shown.nutrients.isOn {
-              Fact(.symbol("fish.fill", .food), "\(Int(average.protein.rounded())) g", "Protein")
-              if let fibre = average.fibre {
-                let isLeast = Intake.fibre(in: diary.week(at: .now).bites).isLeast
-                Fact(
-                  .symbol("leaf.fill", .food),
-                  "\(isLeast ? "At least " : "")\(Int(fibre.rounded())) g", "Fibre")
-              }
-            }
-          }
-          if Shown.nutrients.isOn {
-            let lowest = diary.lowest(at: .now).map {
-              $0.name.prefix(1).lowercased() + $0.name.dropFirst()
-            }
-            let week = diary.week(at: .now)
-            NavigationLink {
-              NutrientsPage(name: "A day this week", bites: week.bites, days: week.days)
-            } label: {
-              Label {
-                VStack(alignment: .leading, spacing: 1) {
-                  Text("All nutrients")
-                  if !lowest.isEmpty {
-                    Text("Lowest: \(lowest.formatted(.list(type: .and)))")
-                      .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-                  }
-                }
-              } icon: {
-                Image(systemName: "list.bullet")
-              }
-            }
-          }
-        }
-        NavigationLink {
-          DaysPage()
-        } label: {
-          Label("All days", systemImage: "calendar")
-        }
-      } header: {
-        let note = missing.isEmpty ? nil : "\(known.count) of 7 days known"
-        let label =
-          if let note, missing.count == 1 {
-            "Week, \(note), no complete data for \(missing[0].formatted(.dateTime.weekday(.wide)))"
-          } else if let note { "Week, \(note)" } else { "Week" }
-        Head("calendar", "Week", note)
-          .accessibilityElement(children: .ignore).accessibilityLabel(label)
-      }.listRowSeparator(.hidden)
-    }
-  }
-  private func chart(_ days: [(date: Date, eaten: Nutrients)], _ first: Date) -> some View {
-    let diary = kitchen.diary
-    let calendar = Calendar.current
-    let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now))!
-    let hasToday = !diary.eaten(on: .now).isEmpty
-    let today = diary.total(on: .now).kcal
-    return VStack(alignment: .leading) {
-      if let kcal = kitchen.targets?.kcal {
-        Text("Target today: \(kcal.formatted()) kcal")
-          .font(.sans(13, .caption)).foregroundStyle(.secondary)
-      }
-      if !hasToday {
-        Text("Nothing logged today").font(.sans(13, .caption)).foregroundStyle(.secondary)
-      } else if today.rounded() < 1 {
-        Text("No calories logged today").font(.sans(13, .caption)).foregroundStyle(.secondary)
-      }
-      Chart {
-        ForEach(days, id: \.date) { day in
-          BarMark(
-            x: .value("Day", day.date, unit: .day), y: .value("Eaten", day.eaten.kcal), width: 22
-          ).foregroundStyle(Color.secondary.opacity(0.6)).cornerRadius(5)
-        }
-        if hasToday, today.rounded() >= 1 {
-          BarMark(
-            x: .value("Day", Date.now, unit: .day),
-            y: .value("Eaten", today), width: 22
-          ).foregroundStyle(Color.food).cornerRadius(5)
-            .accessibilityLabel("Today so far")
-            .accessibilityValue("\(Int(today.rounded())) kcal")
-        }
-        if let kcal = kitchen.targets?.kcal {
-          RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
-            .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
-        }
-      }
-      .accessibilityLabel("Energy, kcal a day")
-      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-      .chartXScale(domain: first...tomorrow)
-      .chartYAxis {
-        if !size.isAccessibilitySize {
-          AxisMarks(values: .automatic(desiredCount: 3)) {
-            AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
-          }
-        }
-      }
-      .chartXAxis {
-        AxisMarks(values: .stride(by: .day)) { tick in
-          if let date = tick.as(Date.self) {
-            AxisValueLabel(centered: true) {
-              Text(date, format: .dateTime.weekday(.narrow))
-                .font(.sans(12, .caption))
-                .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
-                .foregroundStyle(Color.grey)
-            }
-          }
-        }
-      }.frame(height: 150)
-    }
   }
 }
 
@@ -644,32 +506,9 @@ struct FoodRow: View {
   }
 }
 
-/// The last water that was logged or removed.
-struct WaterChange {
-  var water: Diary.Water, isGone: Bool
-}
-struct WaterUndo: View {
-  @Binding var last: WaterChange?
-  private let kitchen = Kitchen.shared
-  var body: some View {
-    if let last {
-      Undoable(what: "\(last.water.ml.formatted()) mL \(last.isGone ? "removed" : "logged")") {
-        if last.isGone {
-          kitchen.restoreWater(last.water)
-        } else {
-          kitchen.removeWater(last.water.id)
-        }
-        // It stays when the change was not saved.
-        let isThere = kitchen.diary.water.contains { $0.id == last.water.id }
-        if isThere == last.isGone { self.last = nil }
-      }
-    }
-  }
-}
 /// The water of today, and how much a tap logs.
 struct WaterPage: View {
   private let kitchen = Kitchen.shared
-  @State private var last: WaterChange?
   @State private var choosing = false
   @State private var amount = ""
   var body: some View {
@@ -689,20 +528,12 @@ struct WaterPage: View {
         }.buttonStyle(.plain).accessibilityHint("Change")
       }
       Section {
-        if last != nil { WaterUndo(last: $last) }
         if entries.isEmpty { Text("No water logged today").foregroundStyle(.secondary) }
         ForEach(entries) { entry in
           LabeledContent(entry.at.formatted(date: .omitted, time: .shortened)) {
             Text("\(entry.ml.formatted()) mL").monospacedDigit()
           }.swipeActions {
-            Button("Remove", systemImage: "trash", role: .destructive) {
-              withAnimation {
-                kitchen.removeWater(entry.id)
-                if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
-                  last = WaterChange(water: entry, isGone: true)
-                }
-              }
-            }
+            RemoveButton { kitchen.removeWater(entry.id) }
           }
         }
       } header: {
@@ -728,6 +559,7 @@ struct ShiftRow: View {
   var shift: Shift
   /// Nothing around it says that it is a change, and why.
   var isAlone = false
+  var isInChanges = false
   private let kitchen = Kitchen.shared
   var body: some View {
     HStack(spacing: 12) {
@@ -746,7 +578,7 @@ struct ShiftRow: View {
         }
       }.opacity(shift.isOff ? 0.6 : 1)
       Spacer(minLength: 4)
-      if kitchen.diary.canUndo(shift) {
+      if isInChanges, kitchen.diary.canUndo(shift) {
         Button(
           shift.isOff ? "Redo" : "Undo",
           systemImage: shift.isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"

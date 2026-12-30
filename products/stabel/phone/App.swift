@@ -98,6 +98,12 @@ enum Page: String {
           waitsForFood = false
         }
       }
+      .onChange(of: model.welcomes) {
+        guard model.welcomes else { return }
+        model.welcomes = false
+        model.trainingPath = NavigationPath()
+        welcoming = true
+      }
       .onChange(of: model.page) {
         guard let page = model.page else { return }
         tab = page

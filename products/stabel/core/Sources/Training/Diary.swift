@@ -34,6 +34,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   var needsCare: Bool?
   /// The version of each bite that was logged on this device. The others may have come from Health.
   private(set) var own: [UUID: Date] = [:]
+  /// When everything was deleted. Health still has it, and it is not taken from there again.
+  private(set) var cleared: Date?
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
@@ -43,6 +45,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     return isKept == true ? plan.kept : plan
   }
 
+  /// Deletes everything.
+  mutating func clear(at now: Date) {
+    self = Self()
+    cleared = now
+  }
   /// Whether food is in use: there is a plan, or something was logged.
   var isBegun: Bool { chosen != nil || bites.contains { !$0.isGone } }
   var targets: Nutrients? { plan?.targets }
@@ -252,7 +259,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   mutating func read(_ others: [Weighing], from: Date) {
     let own = weighings.filter { !$0.isFromHealth || $0.at < from }
     let known = Set(own.map(\.id) + (removedWeighings ?? []))
-    weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
+    weighings = (own + others.filter { !known.contains($0.id) && isNew($0.at) }).sorted {
+      $0.at < $1.at
+    }
   }
 
   /// What goes in the files. What was read from Health is left out and read again.
@@ -285,8 +294,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// Only what is newer, as the same version comes back without all that is known of the food.
   mutating func merge(_ other: [Bite]) {
     let had = Dictionary(bites.map { ($0.id, $0.changed) }) { max($0, $1) }
-    for bite in other where bite.changed > had[bite.id] ?? .distantPast { log(bite) }
+    for bite in other where bite.changed > had[bite.id] ?? .distantPast && isNew(bite.changed) {
+      log(bite)
+    }
   }
+  private func isNew(_ date: Date) -> Bool { cleared.map { date > $0 } ?? true }
 }
 
 nonisolated extension Diary {
@@ -307,6 +319,7 @@ nonisolated extension Diary {
       favourites: try read(.favourites, []),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
       shifts: try read(.shifts, []), aim: try all.decodeIfPresent(Goal.self, forKey: .aim),
-      own: try read(.own, [:]))
+      own: try read(.own, [:]),
+      cleared: try all.decodeIfPresent(Date.self, forKey: .cleared))
   }
 }

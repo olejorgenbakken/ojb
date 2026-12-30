@@ -23,22 +23,22 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
   used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
   "Equal portions. Choose raw food for raw weight, and cooked for cooked."
-- **Several foods are logged in a row**: Log goes back to the search, with "Logged" and Undo on top. Decided on
-  2026-12-29. Provisional: the search is empty then, Undo is for the last one, and it is the same for a saved meal and
+- **Several foods are logged in a row**: Log goes back to the search, with "Logged" on top. Decided on
+  2026-12-29. Provisional: the search is empty then, and it is the same for a saved meal and
   for a day that has been.
 - **Food is grouped by what explains what**: the numbers of today with water in the same card, then what was
-  eaten today in the order it came, Again, the week and the plan. What the app changed is the first row of the
+  eaten today in the order it came, Again, a row to the week, and the plan. What the app changed is the first row of the
   plan. Before the first food, "Set up food" is on top and there are no zeros. Decided on 2026-12-30 from a
   drawing he said yes to. Again has a plus on each row there, and the swipe is kept. Provisional: the plus is
-  on Again in Add food and Search too when nothing is reviewed first, Undo stands under the row that was
+  on Again in Add food and Search too when nothing is reviewed first, "Logged" stands under the row that was
   logged, and the meals of an earlier day come in the same order.
 - **Log food is the main button of the Food page**, right under the numbers, and not in the bar. Decided on
   2026-12-30. Provisional: Scan stands beside it, and an earlier day has Log food as a row.
-- **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
+- **Water is two rows**: how much of the target, with a plus. The row opens
   the history, where the amount per tap is chosen. Decided on 2026-12-29.
-- **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a
+- **A whole meal is moved by a tap on its time**. Decided on 2026-12-29. Provisional: the time is a
   row on the page of the meal, and what was eaten a little later stays that much later.
-- **An earlier weighing can be corrected or removed**, in a list under the chart, with Undo. The food plan
+- **An earlier weighing can be corrected or removed**, in a list under the chart. The food plan
   is worked out again, and weight from other apps is corrected there. Decided on 2026-12-29. Provisional: the
   list has the days the chart shows, only the figure can be corrected, a figure that is over 5 % from
   the nearest one says so, and the limits for the plan are in the README.
@@ -63,7 +63,7 @@ He was asked about these and approved them:
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
-  the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
+  the swipe, and the log can be undone in Changes. Provisional, chosen by `coordination` on 2026-12-29: this
   holds for usual meals too, in Again. Eat next has a plus in place of it. The row names the foods and grams, so
   the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
