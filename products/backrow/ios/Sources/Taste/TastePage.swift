@@ -1,7 +1,7 @@
 import Media
 import SwiftUI
 
-/// What to see next, and everything that decides it.
+/// Suggestions, and everything that decides it.
 struct TastePage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
@@ -65,14 +65,14 @@ struct TastePage: View {
     }
   }
 
-  // MARK: What to see next
+  // MARK: Suggestions
 
   @ViewBuilder private var next: some View {
     let suggestions = model.taste.next
     Section {
       ForEach(suggestions) { suggestion in
         NavigationLink(value: Route.title(suggestion.work)) {
-          TitleRow(work: suggestion.work, detail: Text(suggestion))
+          TitleRow(work: suggestion.work, detail: suggestion.brief, lead: suggestion.lead)
         }
         .contextMenu { TitleMenu(work: suggestion.work) }
         // To the same sides as an opinion. The next one takes its place.
@@ -91,7 +91,7 @@ struct TastePage: View {
       }
       if suggestions.isEmpty { nothing }
     } header: {
-      Heading(name: "What to see next")
+      Heading(name: "Suggestions")
     }
   }
 

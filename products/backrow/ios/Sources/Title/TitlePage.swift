@@ -52,7 +52,7 @@ struct TitlePage: View {
           if let failure { missing(failure) }
           if isWaiting { waiting }
           if !isWaiting {
-            groups(more?.details)
+            alike
             facts(more ?? More())
             // Last, since it is found after the rest, and is not to move anything.
             if let network { NetworkCard(start: network) }
@@ -356,31 +356,14 @@ struct TitlePage: View {
     }
   }
 
-  @ViewBuilder private func groups(_ details: Trakt.Details?) -> some View {
-    let groups =
-      (details?.genres ?? []).map { Trakt.Group(genre: $0) }
-      + (details?.subgenres ?? []).map { Trakt.Group(subgenre: $0) }
-      + (known.year.map { [Trakt.Group(decade: $0 / 10 * 10)] } ?? [])
-      + (details?.country.map { [Trakt.Group(country: $0)] } ?? [])
-    if !groups.isEmpty {
-      part("More like this") {
-        if isLarge {
-          VStack(alignment: .leading) { ForEach(groups, id: \.self, content: button) }
-        } else {
-          ScrollView(.horizontal, showsIndicators: false) {
-            HStack { ForEach(groups, id: \.self, content: button) }
-          }
-          .contentMargins(.horizontal, 16)
-          .padding(.horizontal, -16)
-        }
+  @ViewBuilder private var alike: some View {
+    let leads = leads.filter { !$0.isPerson }
+    if !leads.isEmpty {
+      NavigationLink(value: Route.alike(known, leads)) {
+        Text("More like this").frame(maxWidth: .infinity)
       }
-    }
-  }
-
-  private func button(_ group: Trakt.Group) -> some View {
-    NavigationLink(group.name, value: Route.titles(.group(group)))
       .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
-      .contextMenu { if let lead = group.lead { LeadMenu(lead: lead) } }
+    }
   }
 
   /// These lead nowhere, since Trakt has no list of the titles of a studio or in a language.

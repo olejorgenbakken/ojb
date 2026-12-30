@@ -41,31 +41,6 @@ struct LikesPage: View {
   }
 }
 
-/// What one title is made of, to say what was good and what was not.
-struct StoodOutPage: View {
-  let work: Work
-  let leads: [Lead]
-
-  var body: some View {
-    List {
-      Section {
-        // One who did two things has one row, since the thumb is the same.
-        ForEach(leads.filter { lead in leads.first { $0.key == lead.key } == lead }) { lead in
-          LeadRow(
-            lead: lead,
-            roles: leads.filter { $0.key == lead.key }.map(\.role).joined(separator: ", "))
-        }
-      } footer: {
-        Text("A like suggests more of it, a dislike less. It counts for every title.")
-          .foregroundStyle(Color.grey)
-      }
-    }
-    .navigationTitle("What stood out")
-    .navigationSubtitle(work.name)
-    .navigationBarTitleDisplayMode(.inline)
-  }
-}
-
 extension Text {
   /// The reason, with the name that it follows in bold.
   init(_ suggestion: Suggestion) {
