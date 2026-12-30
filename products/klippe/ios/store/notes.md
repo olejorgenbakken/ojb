@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- 79 number plates to find. They hang on a garage door in the settings, and what you have from before is there
+- 79 number plates to find. They hang on a garage door, from the front page and the settings, and what you have from before is there
 - Some say what to do, some give a hint, and some tell only how rare they are
 - Touch a plate and it comes forward. Lean the phone and the light follows. Touch it again to see the back, with the place, the track, the day and the run it is from
 - The code on the back starts the same run again
@@ -30,7 +30,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Open the number plates in the settings. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
+- Open the number plates on the front page. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
 - Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
 
 ## 202612302254

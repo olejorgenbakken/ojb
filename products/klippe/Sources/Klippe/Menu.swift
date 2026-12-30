@@ -290,7 +290,11 @@ final class Menu {
 
   // MARK: The number plates
 
-  func showWall() { isAtWall = true }
+  func showWall() {
+    // The keys go to the wall, and not to a code.
+    if question != nil { ask(nil) }
+    isAtWall = true
+  }
 
   func leaveWall() { (isAtWall, focused, places) = (false, nil, [:]) }
 
