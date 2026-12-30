@@ -473,7 +473,7 @@ nonisolated extension Log {
         return nil
       }
       let found = Swap.others(
-        for: old, entry.lift.way, in: Array(library.values), without: used,
+        for: old, entry.lift.way, in: library.values.filter { aim.allows($0) }, without: used,
         onlyOtherEquipment: false, at: spot
       )
       let best = found.map(\.score).max() ?? 0

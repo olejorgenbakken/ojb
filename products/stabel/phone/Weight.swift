@@ -41,11 +41,12 @@ struct GoalChart: View {
     let diary = kitchen.diary
     let trend = diary.trend.filter { $0.date > .now - 90 * Diary.day }
     let goal = kitchen.plan?.goal
-    let end = kitchen.arrival(at: .now)
+    let arrival = kitchen.arrival(at: .now)
+    let end = arrival?.span?.upperBound
     let all = trend.map(\.value) + (end == nil ? [] : [goal].compactMap(\.self))
     let summary: String =
       if let last = trend.last, let goal, let end {
-        "Weight \(last.value.weight) kg, goal \(goal.weight) kg by \(end.formatted(.dateTime.day().month(.wide)))"
+        "Weight \(last.value.weight) kg, goal \(goal.weight) kg \(arrival?.text ?? "")"
       } else if let last = trend.last {
         "Weight \(last.value.weight) kg"
       } else { "Weight" }
@@ -100,6 +101,17 @@ struct GoalChart: View {
       }
     }
     .frame(height: 130)
+  }
+}
+extension Diary.Arrival {
+  var span: ClosedRange<Date>? {
+    if case .between(let soon, let late) = self { soon...late } else { nil }
+  }
+  /// Said as a span, since one day would say more than is known.
+  var text: String {
+    guard let span else { return "Too early to say when" }
+    let days = Date.FormatStyle.dateTime.day().month(.wide)
+    return "between \(span.lowerBound.formatted(days)) and \(span.upperBound.formatted(days))"
   }
 }
 extension Double {

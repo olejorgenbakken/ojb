@@ -496,3 +496,53 @@ extension Array {
     #expect(isSeen)
   }
 }
+
+@Suite struct WhatIsLeftOut {
+  private func made(_ aim: Aim) -> (aim: Aim, week: Outlook) {
+    let made = log.fitted(aim, in: byID, now: now)
+    return (made, log.outlook(made, in: byID, now: now))
+  }
+  @Test(arguments: Without.allCases, Goal.allCases)
+  func nothingOfItIsInThePlan(without: Without, goal: Goal) {
+    for days in [2, 3, 5] {
+      let (aim, week) = made(Aim(goal: goal, days: days, without: [without]))
+      #expect(week.sessions.count == days)
+      for part in aim.plans.flatMap(\.parts) {
+        #expect(byID[part.id].map(without.covers) == false, "\(part.id)")
+      }
+      #expect(week.minutes <= 60, "\(goal) \(days) \(week.minutes)")
+      // Others take their place, so every muscle is still trained.
+      for area in Area.allCases {
+        #expect(week.sets(of: [area.rawValue]) > 0, "\(area) \(goal) \(days)")
+      }
+    }
+  }
+  @Test func allOfItLeavesAPlan() {
+    let (aim, week) = made(Aim(without: Set(Without.allCases)))
+    #expect(!aim.plans.isEmpty && week.sessions.allSatisfy { !$0.entries.isEmpty })
+    #expect(aim.plans.flatMap(\.parts).allSatisfy { byID[$0.id].map(aim.allows) == true })
+  }
+  @Test func namedOnesAreAlwaysOrNeverThere() throws {
+    let first = made(Aim()).aim.plans[0].parts[0].id
+    let (aim, _) = made(Aim(never: [first]))
+    #expect(!aim.plans.flatMap(\.parts).contains { $0.id == first })
+    let extra = try #require(
+      byID.values.filter {
+        $0.main.first == "biceps" && $0.kind == .strength && $0.isHeld != true
+          && !Program.known.contains($0.id)
+      }.map(\.id).min())
+    for minutes in [30, 60] {
+      let with = made(Aim(minutes: minutes, always: [extra])).aim
+      #expect(with.plans.flatMap(\.parts).contains { $0.id == extra })
+    }
+    // Asked for by name, it is there although its kind is left out.
+    let squat = made(Aim(without: [.squats], always: ["barbell-squat"])).aim
+    #expect(squat.plans.flatMap(\.parts).contains { $0.id == "barbell-squat" })
+  }
+  @Test func anotherAnswerIsAnotherPlanAndNoAnswerIsTheOldOne() throws {
+    #expect(!Aim().asks(Aim(without: [.jumping])))
+    #expect(Aim(without: []).asks(Aim()))
+    let old = String(decoding: try JSONEncoder().encode(Aim()), as: UTF8.self)
+    #expect(!old.contains("without") && !old.contains("never"))
+  }
+}

@@ -32,7 +32,7 @@ import SwiftUI
     guard plan != nil else { return nil }
     return diary.left(at: date)
   }
-  func arrival(at date: Date) -> Date? {
+  func arrival(at date: Date) -> Diary.Arrival? {
     guard plan != nil else { return nil }
     return diary.arrival(at: date)
   }
