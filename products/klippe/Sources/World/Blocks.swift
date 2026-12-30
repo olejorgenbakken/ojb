@@ -153,7 +153,11 @@ struct Blocks: Part {
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
-    boxes += moment.ledges.filter { moment.isNear($0.ledge.edge.z, behind: 60, ahead: 400) }.flatMap(ledge).map(beside)
+    for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: 400) {
+      let laid = laid(on: ledge, to: out)
+      boxes += (self.ledge(ledge, out: out) + laid.boxes).map(beside)
+      still[Scenery.bush.mesh, default: []] += laid.patches.map(beside)
+    }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
     let below = game.track.platforms.filter {
@@ -231,6 +235,49 @@ struct Blocks: Part {
         at: ledge.edge + [0, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(Ledge.wide, band.high, long)))
       top -= band.high
       return Instance(place, grey: 1, colour: band.colour)
+    }
+  }
+
+  /// What the ground is like there: boards by the sea, tiles on the roofs, ripples in the sand, and else patches of what grows or
+  /// lies there. All of it is lower than what the wheels stand on.
+  private func laid(on ledge: Ledge, to front: Double) -> (boxes: [Instance], patches: [Instance]) {
+    let palette = Palette(path.biome)
+    var random = SeededRandom(state: UInt64(abs(ledge.edge.z) * 10) + 7)
+    let (from, half, base) = (0.15 - Ledge.deep, Ledge.wide / 2, palette.strata[0])
+    func flat(_ x: Double, _ z: Double, _ size: SIMD2<Float>, _ colour: SIMD3<Float>, turn: Float = 0, high: Float = 0.03, above: Double = 0) -> Instance {
+      Instance(
+        path.transform(at: ledge.edge + [x, 0.02 + above, z], turn: turn, scale: [size.x, high, size.y]), grey: 1, colour: colour, castsShadow: false)
+    }
+    /// How deep a row is, how much of it is seen, how long a piece can be and how much they differ.
+    func rows(_ deep: Double, _ share: Double, _ long: ClosedRange<Double>, _ shade: ClosedRange<Float>) -> [Instance] {
+      stride(from: from + deep / 2, through: front - deep / 2, by: deep).flatMap { z -> [Instance] in
+        var (x, row) = (-half - Double.random(in: 0...long.lowerBound, using: &random), [Instance]())
+        while x < half {
+          let (start, end) = (max(x, -half), min(half, x + .random(in: long, using: &random)))
+          if end - start > 0.1 {
+            row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * Float.random(in: shade, using: &random)))
+          }
+          x = end
+        }
+        return row
+      }
+    }
+    func patches(_ count: Int, _ high: Float, _ colours: [SIMD3<Float>]) -> [Instance] {
+      (0..<count).map { index in
+        let size = SIMD2<Float>(.random(in: 0.9...3.4, using: &random), .random(in: 0.5...1.6, using: &random))
+        let reach = Double(hypot(size.x, size.y)) / 2
+        return flat(
+          .random(in: reach - half...half - reach, using: &random), .random(in: from + reach...front - reach, using: &random), size,
+          colours[index % colours.count], turn: .random(in: -0.35...0.35, using: &random), high: high, above: Double(index) * 0.0006)
+      }
+    }
+    switch path.biome {
+    case .sea: return (rows(0.55, 0.9, 5...9, 0.86...1.08), [])
+    case .roofs: return (rows(0.62, 0.92, 0.7...0.9, 0.84...1.1), [])
+    case .desert: return (rows(0.8, 0.45, 4...11, 0.9...0.97), [])
+    case .canyon: return (patches(34, 0.03, [base * 0.9, palette.cap, base * 1.08]), [])
+    case .forest: return ([], patches(46, 0.05, [palette.cap, palette.cap * 0.8, base * 0.88]))
+    case .peaks: return ([], patches(40, 0.05, [palette.cap, palette.cap * 1.25, base * 0.88]))
     }
   }
 
