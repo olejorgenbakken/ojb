@@ -96,8 +96,8 @@ changed.** What RO decided is changed only by RO.
   for 111, on the same descriptions the weights were chosen with. What is written there never goes to Trakt (RO). English only.
 - **The share sheet has two buttons**, "Save for later" and "Mark as seen" (RO, 30, issue 447). `Share` is a program of its own,
   `ojb.backrow.share`, and puts a `Handover` in the group `group.ojb.backrow`. Only the app writes to the store, and takes
-  over when it comes to the front, since Apple names no way for it to open the app. A link to a title is looked up at once. Words from a text or a
-  picture stand in a field and are not sent before a tap (`adviser-legal`). **RO has not seen that step.** Provisional: a text
+  over when it comes to the front, since Apple names no way for it to open the app. A link to a title is looked up at once. The name of an article
+  at Wikipedia, which can be about anything, and words from a text or a picture stand in a field and are not sent before a tap (`adviser-legal`). **RO has not seen that step.** Provisional: a text
   over 80 characters leaves the field empty. The search by description is not in it: the memory of a share extension is not looked up.
 - **Apple's Private Cloud Compute** can be the reserve when nothing on the device fits (RO asked, 30, and has applied to Apple).
   Before it is built, `adviser-legal` and `adviser-security` read what is sent, and RO sees a drawing.

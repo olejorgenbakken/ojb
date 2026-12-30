@@ -13,6 +13,9 @@ public enum Shared: Equatable, Sendable {
   case trakt(String, Work.Kind)
   /// Words that can find several, so there is something to choose from.
   case words(String)
+  /// The name of an article at Wikipedia, which can be about anything. It can be private, so the share sheet
+  /// does not send it by itself.
+  case article(String)
 
   /// If a text is an address, also one that cannot be read. It can say something private, so it is not
   /// searched for.
@@ -53,7 +56,7 @@ public enum Shared: Equatable, Sendable {
           Trakt.isSlug($0) ? .words($0.replacing("-", with: " ")) : nil
         }
     } else if isAt("wikipedia.org"), path.first == "wiki" {
-      found = Self.words(inArticle: path.dropFirst().joined(separator: "/")).map { .words($0) }
+      found = Self.words(inArticle: path.dropFirst().joined(separator: "/")).map { .article($0) }
     } else {
       found = nil
     }
@@ -72,11 +75,11 @@ public enum Shared: Equatable, Sendable {
       return Trakt.request("search/tmdb/\(number)", [type, full])
     case .trakt(let slug, let kind):
       return Trakt.request("\(kind == .series ? "shows" : "movies")/\(slug)", [full])
-    case .words(let words): return Trakt.search(for: words)
+    case .words(let words), .article(let words): return Trakt.search(for: words)
     }
   }
 
-  /// One title, or several to choose from after ``words(_:)``. An episode gives its series.
+  /// One title, or several to choose from after ``words(_:)`` and ``article(_:)``. An episode gives its series.
   public func titles(in answer: Data) throws -> [Trakt.Listed] {
     guard case .trakt(_, let kind) = self else {
       return try Trakt.listed(in: answer).compactMap(\.self)

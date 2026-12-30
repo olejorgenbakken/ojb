@@ -10,8 +10,8 @@ struct Given: Sendable {
 
 /// Finds the title, and asks what to do with it. The app saves it the next time it is open.
 ///
-/// An address of a title is looked up at once. A text and a picture can hold something private, so the words
-/// from them stand in a field, and are not sent before "Search Trakt" is tapped.
+/// An address of a title is looked up at once. An article, a text and a picture can be about something private,
+/// so the words from them stand in a field, and are not sent before "Search Trakt" is tapped.
 struct SharePage: View {
   private enum Step: Equatable {
     case reading, asking, searching
@@ -80,7 +80,8 @@ struct SharePage: View {
   @ViewBuilder private var results: some View {
     switch step {
     case .asking: EmptyView()
-    case .reading, .searching: Text("Searching").foregroundStyle(Color.grey)
+    case .reading: Text("Reading").foregroundStyle(Color.grey)
+    case .searching: Text("Searching").foregroundStyle(Color.grey)
     case .nothing(let why): Text(why).foregroundStyle(Color.grey)
     case .found(let titles):
       Section {
@@ -115,15 +116,19 @@ struct SharePage: View {
 
   private func look() async {
     let given = await read()
-    if let address = given.texts.lazy.compactMap({ Shared(text: $0) }).first {
+    switch given.texts.lazy.compactMap({ Shared(text: $0) }).first {
+    case .article(let name)?: words = name
+    case let address?:
+      step = .searching
       await find(address)
       return
-    }
-    words = given.texts.lazy.compactMap { Shared.name(in: $0) }.first ?? ""
-    if words.isEmpty, let picture = given.picture,
-      let name = try? await Self.name(in: picture)
-    {
-      (words, isFromPicture) = (name, true)
+    case nil:
+      words = given.texts.lazy.compactMap { Shared.name(in: $0) }.first ?? ""
+      if words.isEmpty, let picture = given.picture,
+        let name = try? await Self.name(in: picture)
+      {
+        (words, isFromPicture) = (name, true)
+      }
     }
     (hasField, step) = (true, .asking)
   }

@@ -54,7 +54,7 @@ When, about what, and what it can see.
 ### Also when suggestions are off {power}
 
 - {magnifyingglass} Searches: The text, while it is typed.
-- {square.and.arrow.up} What is shared to Backrow: The number or the name in a link to a film or series. Other words only when "Search Trakt" is tapped, and never a picture.
+- {square.and.arrow.up} What is shared to Backrow: The number or the name in a link to a film or series at IMDb, TMDB, Trakt or Letterboxd. Other words only when "Search Trakt" or the search key on the keyboard is tapped, and never a picture.
 - {sparkle.magnifyingglass} "Describe a film or series": The ten titles that fit best, and not what is written.
 - {photo} Posters and pictures of people: Which title or person it is.
 - {doc.text.image} Pages that are opened: The title, person or group. For a place, a subject, a source, an award or a time it is the titles, 24 at a time as the page is scrolled.
@@ -114,7 +114,7 @@ Limits in Screen Time, facts from Wikidata, what is shared, and the search by de
 - {hourglass} Limits for films and series in Screen Time: Read so that suggestions stay within them. Not kept and not sent.
 - {globe} Facts from Wikidata: They are in a file in the app, the same for everybody. Nothing is sent to Wikidata.
 - {sparkle.magnifyingglass} "Describe a film or series": What is written is read on the device, and is not kept and not sent. Trakt is then asked about the ten titles that fit best, and can guess the description from them.
-- {square.and.arrow.up} What is shared to Backrow from another app: Links, texts and pictures are read on the device and not kept. Words from a text or a picture stand in a field first, and are not sent before "Search Trakt" is tapped.
+- {square.and.arrow.up} What is shared to Backrow from another app: Links, texts and pictures are read on the device and not kept. The name of a Wikipedia article and words from a text or a picture stand in a field first, and are not sent before "Search Trakt" or the search key on the keyboard is tapped.
 - {arrow.down.circle} The files for it come from GitHub: Once, when "Download" is tapped. GitHub gets the internet address of the device. The files are the same for everybody.
 
 ### The full text {doc.text}
@@ -127,7 +127,7 @@ Where a title is set, what it is about, what it is based on, its awards and when
 
 What is written there never leaves the device, and is gone when the page is closed. Trakt gets the numbers at IMDb of the ten titles that fit best, to show their names and posters. It is not told what was written, but can guess it from the titles. The ordinary search is another field, and what is written in that one is sent to Trakt.
 
-When a link, a text or a picture is shared to Backrow from another app, it is read on the device to find a title. A link is not opened. If it leads to a film or a series at IMDb, TMDB, Trakt, Letterboxd or Wikipedia, Trakt gets the number or the name in it at once. From anything else, a short text or the largest words in a picture are put in a field, where they can be read, changed or removed. Trakt gets what is in the field when "Search Trakt" or the search key on the keyboard is tapped, and nothing in it before. The picture itself is not sent. Posters of what is found are fetched from Trakt.
+When a link, a text or a picture is shared to Backrow from another app, it is read on the device to find a title. A link is not opened. If it leads to a film or a series at IMDb, TMDB, Trakt or Letterboxd, Trakt gets the number or the name in it at once. The name of an article at Wikipedia, a short text or the largest words in a picture is put in a field, where it can be read, changed or removed. Trakt gets what is in the field when "Search Trakt" or the search key on the keyboard is tapped, and nothing in it before. The picture itself is not sent. Posters of what is found are fetched from Trakt.
 
 What is shared is not kept. The title that is chosen, its year and numbers, when it was chosen, and if it is saved for later or marked as seen wait on the device until Backrow is opened. A backup of the device can include them, and "Delete everything" deletes them.
 
