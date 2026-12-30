@@ -72,7 +72,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// How many things are for sale, and never more.
   static let places = 3
   public private(set) var pay: [Pay] = []
-  private var timesRenewed = 0
+  private(set) var timesRenewed = 0
   /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
   private var hasBetterOffer = false
   /// Legendary offers come more often in this workshop, for a track with a burden that was finished.
@@ -199,6 +199,8 @@ public struct Run: Codable, Equatable, Sendable {
   public func rarity(of change: Change) -> Change.Rarity {
     nextLevel(change) > Change.highestLevel ? .legendary : change.rarity
   }
+
+  public var hasLegendaryOffer: Bool { offers.contains { rarity(of: $0) == .legendary } }
 
   public var options: [Option] {
     switch stage {

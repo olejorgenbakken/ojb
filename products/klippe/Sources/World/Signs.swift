@@ -179,6 +179,8 @@ public struct Signs: Sendable {
     let platform = game.track.platforms[choice.leftPlatform]
     let hasBeam = choice.isHard
     let z = hasBeam ? game.track.platforms[choice.approach].end - Self.beam.back - 0.12 : platform.start + 3
+    // On a wide screen the one of the other way would fill a third of the view as the car goes by.
+    guard game.car.z < z else { return drawn }
     let base = platform.top - Self.rock.down
     let places: [(way: Way, x: Double)] =
       hasBeam

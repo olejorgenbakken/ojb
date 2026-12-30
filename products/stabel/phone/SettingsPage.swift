@@ -20,7 +20,8 @@ struct ShownList: View {
   var body: some View {
     List {
       Section {
-        Shown.Switches(isWelcome ? [.food, .weight, .recovery, .body] : Shown.allCases)
+        Shown.Switches(
+          isWelcome ? [.food, .weight, .recovery, .body] : Shown.allCases.filter { $0 != .haptics })
       } header: {
         if !isWelcome { Head("eye", "Shown") }
       } footer: {
@@ -30,6 +31,7 @@ struct ShownList: View {
             : "What is off is gone from every page and not read from Apple Health. Nothing is deleted. Sets without reps left use completed reps for weight suggestions."
         ).foregroundStyle(.secondary)
       }
+      if !isWelcome { Section { Shown.Switches([.haptics]) } }
       Section {
         NavigationLink("Privacy") { PrivacyPage() }
         if !isWelcome {

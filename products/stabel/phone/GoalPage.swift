@@ -141,8 +141,8 @@ struct GoalPage: View {
         if page == "targets" { targets } else { plan }
       }
       .safeAreaBar(edge: .bottom) { button(isDone: isDone) }
-      .sensoryFeedback(.selection, trigger: choice)
-      .sensoryFeedback(.success, trigger: isDone) { !$0 && $1 }
+      .haptic(.selection, trigger: choice)
+      .haptic(.success, trigger: isDone) { !$0 && $1 }
       .onAppear(perform: pretend)
       .task(id: [choice, store.log.aim]) {
         // Several taps in a row are one choice.

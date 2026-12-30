@@ -7,6 +7,26 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- Haptics when a poster lets go, for like and dislike, and when ten are answered, with a switch in Settings
+
+### Better
+
+- One title at a time has a large poster that goes to a pile on its side, and any of the ten answers can be changed at the end
+
+### Fixed
+
+- A poster that was swiped jumped back to the middle before the next one came
+
+### Try first
+
+- Answer ten titles under "One at a time" on Taste, by swiping and by tapping the piles. Does the poster land in the right pile?
+- Swipe right from the middle of the screen. Is the page still there?
+- Like and dislike with haptics on. Do they feel different?
+
+## 202612292325
+
+### New
+
 - Home is now Taste: what to see next, a row of posters for each name that suggestions follow, and titles from the history to like or dislike
 - Library is now History: one long list, with search, sorting and filters
 - "What stood out" on the page of a title: like or dislike the director, the cast, the genre and more

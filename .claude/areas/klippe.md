@@ -9,9 +9,11 @@ Session: `session_01Y4CEwYYKYt4xX9wQeza9QZ`
 ## Where it is
 
 - **It is played to find out what is fun.** All is grey blocks until the look below is built.
-- **Only iPhone in TestFlight for now**, chosen by the repo owner on 2026-12-29. On a Mac it is run as `README.md` says.
-  The identifier is `ojb.klippe`, and cannot be changed after the first upload.
-- **On a phone, a drag steers and a lift jumps**, also chosen then. It is easy to change after it is tried.
+- **One build for iPhone, iPad and Mac in TestFlight**, chosen by the repo owner on 2026-12-29, since it makes no upload
+  longer. `ios/store/testflight.md` says what is turned on for a Mac. From the code it is run as `README.md` says. The identifier is `ojb.klippe`, and cannot be changed after the first upload.
+- **The game is for two thumbs, upright and on its side**, also chosen then: the first steers, and the other jumps with a tap
+  and glides while held. A flick jumps too. One thumb is a setting, with the volume and colour blindness.
+- **When the phone is turned on a track the picture turns**, and the car waits until the thumbs are on the screen.
 
 ## What it is called and looks like
 

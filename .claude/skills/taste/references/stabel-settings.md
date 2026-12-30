@@ -29,7 +29,8 @@ off what is hard for someone who is sensitive about their body. He has approved 
 
 - Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to begin with.
   They are separate, because someone may want protein without calories. Reps left came later as the seventh,
-  and is described in `stabel-session.md`.
+  and is described in `stabel-session.md`. Haptics is the eighth, decided on 2026-12-29. Provisional: it stands
+  by itself under Shown, since it is felt and not seen, and the welcome does not have it.
 - The page is called Settings, and has the privacy note and the note about seeing a doctor. Shown is the
   heading over what is turned on and off. There was one for poses and clothes, which went away
   with them. Decided on 2026-12-29.

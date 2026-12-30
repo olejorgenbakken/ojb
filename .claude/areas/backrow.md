@@ -78,6 +78,18 @@ second step. No upload is made without a yes.
     file of their own that stays when suggestions are off.
   - Provisional: a title that is not seen has "More like this" and "Not interested" when it is held, all weights in
     `scores`, eight titles from the history, and 12 posters in a row.
+- **One title at a time is two piles** (the repo owner, 2026-12-29, from https://claude.ai/artifact/EFmTrxz8P2gBL9Upjshx5a,
+  only the repo owner can open it. `adviser-ui` suggested A, without piles). The poster goes to a pile on its side, and the
+  piles are the buttons. After the ten there is one list where any answer can be changed. It lies over the tabs, so that a
+  swipe to the right does not go back.
+  - The name, small, stands over the poster (the repo owner, 2026-12-29), so that it changes unnoticed while the eye
+    follows the poster down.
+  - An answer is shown at once and taken back if it is not saved. "No opinion" has no swipe.
+  - Provisional: name in `headline` and the rest in `subheadline`, three posters seen in a pile, no posters in the piles
+    at the largest text, and 0.4 seconds before the list.
+- **Haptics** (the repo owner, 2026-12-29): a poster that lets go, like and dislike, and ten that are done. The switch is in
+  Settings, on from the start. `InFront` plays them. Provisional: a light tap, a rigid and a soft one, and the system's
+  success. The switch stays after "Delete everything". A thumb on a name is felt as one on a title is.
 - **The page of a title, [issue 361](https://github.com/olejorgenbakken/ojb/issues/361):** layout 1, in `TitlePage`. The wide
   picture is `images.fanart` at Trakt, kept in the cache as the posters are. Twenty of them were looked at on
   2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order
