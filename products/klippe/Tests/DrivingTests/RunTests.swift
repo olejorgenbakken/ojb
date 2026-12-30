@@ -151,8 +151,8 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   }
 }
 
-@Test func aCarThatHasLostMoreThanOnePartGetsOneBack() throws {
-  #expect(try (1...4).map { try workshop(3, parts: $0).parts } == [2, 3, 3, 4])
+@Test func nothingInTheWorkshopPutsAPartBackByItself() throws {
+  #expect(try (1...4).map { try workshop(3, parts: $0).parts } == [1, 2, 3, 4])
 }
 
 @Test func newOffersCostMoreEachTime() throws {
@@ -357,7 +357,7 @@ private func pushed(_ level: Int, parts: Int) -> Double {
       return run.parts
     }
   }
-  #expect(try (1...3).map(parts) == [[3, 3], [3, 4], [4, 4]])
+  #expect(try (1...3).map(parts) == [[2, 2], [2, 3], [3, 4]])
 }
 
 @Test func savedNutsRaiseTheMultiplier() {
