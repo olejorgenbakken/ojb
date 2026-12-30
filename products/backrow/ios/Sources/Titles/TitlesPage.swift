@@ -31,7 +31,7 @@ struct TitlesPage: View {
         }
         Card {
           LeadRow(lead: lead, isOnOwnPage: true)
-          if let network { NetworkRow(start: network) }
+          if listing.lead != nil, model.isSuggesting { NetworkRow(start: network) }
         }
         .padding([.horizontal, .top])
       }

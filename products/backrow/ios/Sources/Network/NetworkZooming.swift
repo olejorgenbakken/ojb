@@ -124,12 +124,14 @@ private struct NetworkPinching: ViewModifier {
       .scrollDisabled(isMine)
       .gesture(Pinch { follow($0) })
       .background {
-        Color.clear.ignoresSafeArea()
+        // Measured before it goes past the safe area, as in `NetworkZooming`, to get all of the screen.
+        Color.clear
           .onGeometryChange(for: CGSize.self) {
             $0.size
           } action: {
             size = $0
           }
+          .ignoresSafeArea()
       }
   }
 

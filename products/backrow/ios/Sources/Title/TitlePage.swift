@@ -53,8 +53,9 @@ struct TitlePage: View {
           if isWaiting { waiting }
           if !isWaiting {
             groups(more?.details)
-            if let network { NetworkCard(start: network) }
             facts(more ?? More())
+            // Last, since it is found after the rest, and is not to move anything.
+            if let network { NetworkCard(start: network) }
           }
         }
         .padding(.horizontal)

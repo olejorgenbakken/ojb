@@ -45,15 +45,19 @@ struct NetworkCard: View {
 /// The way into the network from the page of a name, where the posters are what matters.
 struct NetworkRow: View {
   @Environment(Model.self) private var model
-  let start: NetworkStart
+  /// Nothing until it is found, or when no title with an opinion has the name. The row has its place
+  /// all the same, so that the posters under it stay where they are.
+  let start: NetworkStart?
 
   var body: some View {
     Button {
-      model.openNetwork(start)
+      if let start { model.openNetwork(start) }
     } label: {
-      NetworkWords(name: "The network", detail: start.sentence).contentShape(.rect)
+      NetworkWords(name: "The network", detail: start?.sentence ?? "Shows titles with an opinion")
+        .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .disabled(start == nil)
   }
 }
 
