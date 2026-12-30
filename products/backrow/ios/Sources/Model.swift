@@ -58,6 +58,7 @@ final class Model {
       if !searched.isEmpty { sharedWithoutTitle = nil }
     }
   }
+  var isSearching = false
   /// While what is searched for came from another app and is not changed.
   var isFromSharing = false
   /// If words from another app are sent to Trakt at once. Nothing until it is answered.
@@ -161,7 +162,7 @@ final class Model {
       if given.bool(forKey: "forget") { maySearchShared = nil }
       if given.bool(forKey: "cover") { isAnswering = true }
       Task {
-        try? await Task.sleep(for: .seconds(3))
+        try? await Task.sleep(for: .seconds(5))
         show(fake == "none" ? .noTitle(in: "link") : .field(fake))
       }
       return
@@ -173,7 +174,7 @@ final class Model {
   private func show(_ shared: Handover) {
     (isAnswering, isFiltering, networkStart, networkZoom) = (false, false, nil, nil)
     searchPath = []
-    tab = .search
+    (tab, isSearching) = (.search, true)
     switch shared {
     case .field(let text):
       searched = text
