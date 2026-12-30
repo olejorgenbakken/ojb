@@ -49,7 +49,6 @@ final class Model {
   var historyText = ""
 
   @ObservationIgnored let posters = Posters()
-  @ObservationIgnored let finder = Finder()
   /// The pages that have been open since the start, so that they are whole the next time.
   @ObservationIgnored var pages: [Work.ID: More] = [:]
   @ObservationIgnored var listings: [Listing: [Trakt.Listed]] = [:]
@@ -316,7 +315,6 @@ final class Model {
       self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
-      try self.finder.delete()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
@@ -336,7 +334,7 @@ final class Model {
 
   static func reason(_ error: any Error) -> String {
     switch error {
-    case let error as Web.Refused: "\(error.service) answered \(error.status)."
+    case let error as Web.Refused: "Trakt answered \(error.status)."
     case let error as URLError where error.isOffline: "Offline."
     default: error.localizedDescription
     }

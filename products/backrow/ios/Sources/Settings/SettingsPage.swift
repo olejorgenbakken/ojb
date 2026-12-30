@@ -74,9 +74,7 @@ struct SettingsPage: View {
         Text(
           """
           Backrow uses Trakt but is not endorsed or certified by Trakt. Places, subjects, \
-          sources, awards, times and the pages of studios are from Wikidata. "Describe a film or series" \
-          is made from Wikipedia articles by their contributors, CC BY-SA 4.0. The text was changed into \
-          numbers and word counts. Its language model is bge-small-en-v1.5 by BAAI, MIT.
+          sources, awards, times and the pages of studios are from Wikidata.
           """
         )
         .foregroundStyle(Color.grey)
