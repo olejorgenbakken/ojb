@@ -68,7 +68,8 @@ def main():
     a.add_argument("--out", type=pathlib.Path, required=True, help="the file to write, a title on each line")
     a.add_argument("--least", type=int, required=True, help="least number of languages with an article")
     options = a.parse_args()
-    options.parts.mkdir(parents=True, exist_ok=True)
+    for place in (options.wikidata, options.parts):
+        place.mkdir(parents=True, exist_ok=True)
     known = titles.titles(options.least, options.wikidata)
     years = {}
     ask = "SELECT ?i (MIN(YEAR(?d)) AS ?y) WHERE { VALUES ?i { %s } VALUES ?p { wdt:P577 wdt:P580 } ?i ?p ?d } GROUP BY ?i"
