@@ -11,6 +11,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
 - Share a run as a picture
 - Write a code on the front page. A wrong letter is told at once
+- Radar gives nuts for boosts at high speed
+- Rumble paints three strips before each edge, and they shine when the car reaches them
+- There is one place on the wheels and one on the roof, and the workshop says what comes off for a new one
+- In the workshop the car stands in the place you came to, with the signs of what is on it around it
+- Uncommon, rare and legendary upgrades are of bronze, silver and gold, on the sign and on the car
+- The picture on a sign shows the level as how many there are, also on the road, so the plate below has only the name
+- The luggage has a gap for each part that is lost
+- The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
+- The workshop now and then has a tool that is used at once: Weld, Swap or Copy
+- The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
 - Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
 - Three new things to discover, in three of the places
 - Each place has its own weather and its own sound
@@ -18,6 +28,19 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Most buttons have an icon
+- The tracks to choose from fill the screen. Touch one to see its name and its signs, and then go
+- Put a sign up at a track by touching both in any order, or by dragging it there
+- × starts at 1 and multiplies all that the track pays
+- Some of what keeps the car safe takes ×, and it is never under 0.5
+- There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
+- Bends count as boosts for Dynamo and Radar
+- Repairs are no longer sold. A part lies on the road now and then when more than one is lost
+- Garage puts parts back after a track
+- Steering stops × at 2, and Hopper ends the row of landings
+- Monsoon brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
+- Things in the workshop cost more
+- Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
+- Names have a capital only first
 - With the phone in silent mode, change the volume to hear the game until you leave it
 - Rain, dust and wind are softer to listen to, and thunder is far away
 - A track with wind pays 2 nuts more, since it is the hardest weather
@@ -31,10 +54,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
-- Write a code with the phone on its side. Is there room beside the keyboard?
-- Listen with and without headphones. Is the hum gone, and is any sound tiring?
-- Drive in rain and snow for a while. Is it smooth, and does the phone get warm?
+- Look around in the workshop, turn the car and touch the large button fast. Does it ever do more than you meant?
+- Put a sign up at a track, by touch and by dragging. Is it clear when it is used up?
+- With the phone in silent mode, change the volume while the game is open. Does the sound come?
+- Drive in rain and snow for a while. Is it smooth, and is any sound tiring?
+- Lose a run and share the picture. Is it right in light and dark?
 
 ## 202612300100
 
@@ -62,16 +86,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - A button for pause, under the windsock
 - The game is made for iPad too, also with a keyboard
 - Share a run with a code of six signs. Whoever enters it gets the same tracks and the same things for sale
-- MAGNET pulls nuts to the car, CAMPER is faster for each new place, WATERSKI skips over platforms, PRIORITY keeps some × after a fall, and JUNCTION always gives three tracks
+- Magnet pulls nuts to the car, Camper is faster for each new place, Waterski skips over platforms, Priority keeps some × after a fall, and Junction always gives three tracks
 
 ### Better
 
 - The numbers over the road are on dark plates, so that they are read on all rock
 - The car lands more safely near the side of a platform, and a jump may come a little later
-- STEERING also makes the wind push less
+- Steering also makes the wind push less
 - The next track is never in the place you just left
 - After workshops with only common things, better ones become more likely
-- A way with HARD only comes when the car can reach its end
+- A way with Hard only comes when the car can reach its end
 
 ### Fixed
 

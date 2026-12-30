@@ -182,6 +182,7 @@ struct TitlePage: View {
   private var leads: [Lead] {
     guard let more else { return [] }
     return more.names + (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
+      + (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       + (known.year.map { [Lead(decade: $0)] } ?? [])
       + (more.details?.country.map { [Lead(.country, $0, $0)] } ?? [])
       + (more.series.map { [$0] } ?? [])
@@ -358,6 +359,7 @@ struct TitlePage: View {
   @ViewBuilder private func groups(_ details: Trakt.Details?) -> some View {
     let groups =
       (details?.genres ?? []).map { Trakt.Group(genre: $0) }
+      + (details?.subgenres ?? []).map { Trakt.Group(subgenre: $0) }
       + (known.year.map { [Trakt.Group(decade: $0 / 10 * 10)] } ?? [])
       + (details?.country.map { [Trakt.Group(country: $0)] } ?? [])
     if !groups.isEmpty {

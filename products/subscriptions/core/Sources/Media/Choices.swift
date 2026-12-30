@@ -3,13 +3,17 @@ extension Trakt {
   public struct Group: Hashable, Sendable {
     /// As Trakt writes it in an address.
     public var genre: String?
+    public var subgenre: String?
     /// The first year, such as 1990.
     public var decade: Int?
     /// Two small letters.
     public var country: String?
 
-    public init(genre: String? = nil, decade: Int? = nil, country: String? = nil) {
+    public init(
+      genre: String? = nil, subgenre: String? = nil, decade: Int? = nil, country: String? = nil
+    ) {
       self.genre = genre
+      self.subgenre = subgenre
       self.decade = decade
       self.country = country
     }

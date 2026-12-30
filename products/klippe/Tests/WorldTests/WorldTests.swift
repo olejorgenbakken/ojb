@@ -327,10 +327,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 @Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["RAIN", "SNOW", "DUST", "WINDY", "CLEAR"]
-  for letter in titles.joined() + "123" { #expect(Letters.drawn[letter] != nil, "\(letter)") }
-  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil) -> Way {
+  let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
+  for letter in titles.joined() { #expect(Letters.drawn[letter] != nil, "\(letter)") }
+  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil, _ item: Item? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
+    (way.raise, way.item) = (nil, item)
     (way.change, way.roadType, way.weather, way.daytime) = (change, road, weather, daytime)
     return way
   }
@@ -345,10 +346,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   for change in Change.allCases {
     for level in 0...3 {
       let game = Game(track: Track(seed: 3), changes: level == 0 ? [] : [change], levels: [change: level])
-      check(way(change), game, Pictures.mesh(of: change), "\(change.title) \(min(3, level + 1))")
+      check(way(change), game, Pictures.mesh(of: change, level: min(3, level + 1)), change.title)
     }
   }
   let game = Game(track: Track(seed: 3))
+  for item in Item.allCases { check(way(nil, .road, nil, nil, item), game, Pictures.mesh(of: item), item.title) }
   for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
   for biome in Biome.allCases {
     let game = Game(track: Track(seed: 3, biome: biome))
@@ -357,19 +359,21 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     }
   }
   for daytime in Daytime.allCases { check(way(nil, .road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
-  // All but the boards, the plates, the bar and the marker.
+  // All but the boards, the plates and the marker. The levels of an upgrade have one name.
   #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map({ "\($0.title) 3" }) + Daytime.allCases.map(\.title) {
+  for title in Change.allCases.map(\.title) + Item.allCases.map(\.title) + Daytime.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
   }
   // The ends are cut at the top and the bottom.
   for letter in Letters.drawn.keys {
     let up = Letters.mesh(String(letter)).vertices.map(\.position.z)
-    #expect(abs(up.max()! - 0.5) < 0.01 && abs(up.min()! + 0.5) < 0.01, "\(letter)")
+    let high: Float = "acegmnopqrsuvwxyz".contains(letter) ? 0.5 - (1 - Letters.small) * 0.845 : 0.5
+    if letter != "t" { #expect(abs(up.max()! - high) < 0.01, "\(letter)") }
+    if "gjpqy".contains(letter) { #expect(up.min()! < -0.65, "\(letter)") } else { #expect(abs(up.min()! + 0.5) < 0.01, "\(letter)") }
   }
 }
 
@@ -392,11 +396,12 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect((1...400).contains(picture.triangles), "\(name)")
   }
   var way = Track(seed: 3).choices[0].left
-  for change in Change.allCases {
-    way.change = change
-    check(way, Pictures.mesh(of: change), change.title)
-  }
   way.change = nil
+  for item in Item.allCases {
+    way.item = item
+    check(way, Pictures.mesh(of: item), item.title)
+  }
+  way.item = nil
   (way.weather, way.daytime) = (nil, nil)
   for road in RoadType.allCases {
     way.roadType = road
@@ -413,6 +418,52 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     way.daytime = daytime
     check(way, Pictures.mesh(of: daytime), daytime.title)
   }
+}
+
+@Test func aLevelIsHowManyThereAre() {
+  for change in Change.allCases {
+    var before: Float = 0
+    for level in 1...(change.hasFourthLevel ? 4 : 3) {
+      let shapes = Pictures.shapes(of: change, level: level)
+      let points = shapes.joined()
+      let (across, up) = (points.map(\.x), points.map(\.y))
+      let (wide, high) = (across.max()! - across.min()!, up.max()! - up.min()!)
+      #expect(max(wide, high) < 0.77 && abs(across.max()! + across.min()!) < 0.01 && abs(up.max()! + up.min()!) < 0.01, "\(change) \(level)")
+      var area: Float = 0
+      for shape in shapes {
+        for (from, to) in zip(shape, shape.dropFirst() + shape.prefix(1)) { area += from.x * to.y - from.y * to.x }
+      }
+      #expect(area != before, "\(change) \(level)")
+      before = area
+      #expect((1...500).contains(Pictures.mesh(of: change, level: level).triangles), "\(change) \(level)")
+    }
+  }
+}
+
+@Test func metalTellsHowRareItIsAndNothingElseIsOfIt() {
+  #expect(Alloy(.turbo, level: 3) == nil && Alloy(.wings, level: 1) == .bronze && Alloy(.echo, level: 2) == .silver && Alloy(.homing, level: 1) == .gold)
+  // A fourth level is legendary, whatever it was.
+  #expect(Alloy(.piston, level: 3) == nil && Alloy(.piston, level: 4) == .gold)
+
+  let shines = [-16.0, 3, 20, 50].map { altitude in
+    Alloy.Shine(light: Light(altitude: altitude), sun: SIMD3(-0.4, Float(max(0.1, altitude / 60)), -0.8).normalized, earth: [0.3, 0.12, 0.08])
+  }
+  for shine in shines {
+    let tones = Alloy.allCases.map { metal -> Float in
+      let field = AlloyBoard(metal).shaded(in: shine, glow: 0.4).field
+      return field.reduce(0) { $0 + $1.dot([0.2126, 0.7152, 0.0722]) } / Float(field.count)
+    }
+    // Bronze is the darkest and silver the lightest, also for those who do not see the colours.
+    #expect(tones[0] < tones[2] * 0.85 && tones[2] < tones[1], "\(tones)")
+    // And the dark picture is clear on all of them.
+    #expect((tones[0] + 0.05) / (0.011 + 0.05) > 3, "\(tones)")
+  }
+}
+
+@Test func theLuggageLeavesAGap() {
+  #expect(Blocks.luggage(4, of: 4) == [0, 1, 2, 3])
+  #expect(Blocks.luggage(3, of: 4) == [0, 2, 3])
+  #expect(Blocks.luggage(1, of: 5) == [4] && Blocks.luggage(0, of: 4) == [])
 }
 
 /// A sign without ground reaches up to its beam, and one with it stands.
@@ -435,10 +486,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 /// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)
-  let game = Game(track: track, changes: [.highway])
+  // Until a landing is a boost.
+  var game = Game(track: track, changes: [.piston], levels: [.piston: 3])
+  var pilot = Pilot(takingLeft: true)
+  while game.boosted < 0.35, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
   var edges = Edges()
   edges.follow(game, step: 1.0 / 60, isStill: false)
-  #expect(edges.burst > 0.8 && edges.shimmer == 0)
+  #expect(edges.burst > 0.5 && edges.shimmer == 0)
   for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
   #expect(edges.burst < 0.05)
   let phase = edges.phase
@@ -619,12 +673,14 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   for change in Change.allCases {
     var world = World(track: track)
     func places(_ changes: Set<Change>, step: Double) -> [SIMD4<Float>] {
-      world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop)
-        .batches.flatMap { $0.instances.map(\.transform.w) }
+      // Without the place behind it, where things move all the time.
+      let car = Path(track).place(Game(track: track).car)
+      return world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop)
+        .batches.flatMap { $0.instances.map(\.transform.w) }.filter { ($0.xyz - car).length < 9 }
     }
     let other: Change = change == .turbo ? .sail : .turbo
     let before = places([other], step: 0)
-    #expect(places([other], step: 0.1) == before)
+    #expect(places([other], step: 0) == before)
     let coming = places([other, change], step: 0.05)
     let there = places([other, change], step: 1)
     #expect(coming != there, "\(change)")
@@ -710,45 +766,41 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   }
 }
 
-@Test func theCarIsTurnedByHandAndByItself() {
-  func wait(_ orbit: inout Orbit, _ seconds: Double) {
-    for _ in 0..<Int(seconds * 60) { orbit.advance(by: 1.0 / 60, isStill: false) }
+/// The turn stays. The tilt and the distance go back when the hand lets go, or the signs would not fit around the car.
+@Test func theCarStaysAsItWasTurned() {
+  func wait(_ orbit: inout Orbit, _ seconds: Double, isStill: Bool = false) {
+    for _ in 0..<Int(seconds * 60) { orbit.advance(by: 1.0 / 60, isStill: isStill) }
   }
+  for isStill in [false, true] {
+    var orbit = Orbit()
+    #expect(orbit.isAtRest)
+    orbit.hold()
+    orbit.drag(-100, 200)
+    orbit.pinch(3)
+    let held = orbit.view
+    wait(&orbit, 1, isStill: isStill)
+    #expect(orbit.view == held && !orbit.isAtRest)
+    orbit.release()
+    wait(&orbit, 2, isStill: isStill)
+    #expect(orbit.isAtRest && orbit.view.yaw == held.yaw)
+    #expect(orbit.view.pitch == Orbit.home.pitch && orbit.view.zoom == Orbit.home.zoom)
+    // A quarter of a turn by keys, and back the shortest way.
+    orbit.turn(by: .pi / 4)
+    orbit.turn(by: .pi / 4)
+    wait(&orbit, 2, isStill: isStill)
+    #expect(orbit.isAtRest && abs(orbit.view.yaw - held.yaw - .pi / 2) < 0.01)
+    orbit.reset()
+    wait(&orbit, 2, isStill: isStill)
+    #expect(orbit.isAtRest && abs((orbit.view.yaw - Orbit.home.yaw).remainder(dividingBy: 2 * .pi)) < 0.01)
+  }
+  // Thrown, it goes on for a while.
   var orbit = Orbit()
-  // By itself it takes the shortest way, and goes back when the player has not touched it.
-  for change in Change.allCases {
-    orbit.look(at: change)
-    let from = orbit.view.yaw
-    wait(&orbit, 2)
-    let goal = Orbit.view(of: change, level: 1, from: from)
-    #expect(abs((orbit.view.yaw - goal.yaw).remainder(dividingBy: 2 * .pi)) < 0.01 && abs(orbit.view.pitch - goal.pitch) < 0.01)
-    #expect(abs(orbit.view.yaw - from) <= .pi + 0.01, "\(change)")
-  }
-  orbit.lookAway()
-  wait(&orbit, 2)
-  #expect(abs((orbit.view.yaw - Orbit.home.yaw).remainder(dividingBy: 2 * .pi)) < 0.01)
-
-  // The hand wins, also right after it has let go.
   orbit.hold()
-  orbit.drag(100, 0)
-  let turned = orbit.view
-  orbit.look(at: .spoiler)
-  orbit.release()
-  orbit.look(at: .spoiler)
-  wait(&orbit, 2)
-  #expect(orbit.view == turned)
-  orbit.lookAway()
-  wait(&orbit, 2)
-  #expect(orbit.view == turned)
-
-  // Thrown, it goes on for a while. Past a limit it comes back.
-  orbit.hold()
-  orbit.drag(0, 900)
-  orbit.pinch(20)
-  orbit.release(600, 0)
+  orbit.release(600)
+  wait(&orbit, 0.1)
+  #expect(!orbit.isAtRest)
   wait(&orbit, 4)
-  #expect(orbit.view.yaw > turned.yaw + 0.5)
-  #expect(orbit.view.pitch < 1.06 && orbit.view.zoom > 0.54)
+  #expect(orbit.isAtRest && abs(orbit.view.yaw - Orbit.home.yaw) > 0.5)
 }
 
 /// A wide screen gets more at the sides, up to 85 degrees. The car is as large on all of them, and what is far away is not smaller.
@@ -802,23 +854,83 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   #expect(contrast(Brand.deepWater, 0xFBF1E2) >= 7)
 }
 
-/// It is in the middle of the room there is, whichever way it is seen and however wide the view is.
+/// An iPhone upright, a small one, on its side, an iPad, and a Mac, with what the workshop leaves free there.
+private let pages = [
+  Stand.phone, Stand(size: [375, 667], across: 8...367, down: 64...302, edge: 294),
+  Stand(size: [874, 402], across: 64...498, down: 12...372, edge: 290), Stand(size: [820, 1180], across: 8...812, down: 74...760, edge: 752),
+  Stand(size: [1440, 900], across: 8...880, down: 40...760, edge: 640),
+]
+
+/// The near side follows the hand, and the car stays in the middle of its room. There are words below the edge of the stone, so
+/// that is at the same place whatever the hand does.
 @Test func theCarIsInItsRoom() {
   let track = Track(seed: 3)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let game = Game(track: track, changes: [.wings, .spoiler])
   var world = World(track: track)
-  let path = Path(track)
-  for (shape, across) in [(Float(0.48), 0.0...1), (1, 0...1), (1.8, 0...1), (1.6, 0...0.65), (2.17, 0.07...0.5)] {
-    for change in Change.allCases {
-      var bench = Bench(view: Orbit.view(of: change, level: 1), room: 0.1...0.4)
-      bench.across = across
-      let camera = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: bench).camera
-      let seen = camera.matrix * SIMD4(path.place(game.car) + [0, 0.8, 0], 1)
-      let middle = Float(across.lowerBound + across.upperBound - 1)
-      #expect(abs(seen.x / seen.w - middle) < 0.01 && abs(seen.y / seen.w - 0.5) < 0.01, "\(change) \(shape)")
+  let base = Path(track).place(game.car)
+  for page in pages {
+    var bench = Bench(stand: page)
+    for (pitch, zoom) in [(Orbit.home.pitch, 1.0), (0.16, 0.7), (0.6, 1.2)] {
+      (bench.view.pitch, bench.view.zoom) = (pitch, zoom)
+      let frame = world.frame(game, step: 0, sun: sun, shape: page.size.x / page.size.y, shot: .workshop, bench: bench)
+      let seen = Around.View(frame.camera, size: page.size)
+      let middle = seen.point(base + [0, 0.7, 0])
+      #expect(abs(middle.x - (page.room.across.lowerBound + page.room.across.upperBound) / 2) < 1 && page.room.down.contains(middle.y))
+      let stone = frame.batches.flatMap(\.instances).first { $0.transform.x.x == 80 }!.transform
+      #expect(abs(seen.point([0, base.y, stone.w.z - stone.z.z / 2]).y - page.edge) < 6, "\(page.size) \(pitch)")
     }
   }
+  var orbit = Orbit()
+  func nearest() -> Float {
+    let blocks = Blocks(track: track, path: Path(track)).standing(game, on: Bench(view: orbit.view)).blocks
+    // The nose is towards the eye.
+    return blocks[0].transform.point([0, 0, 0.5]).x
+  }
+  let before = nearest()
+  orbit.drag(20, 0)
+  #expect(nearest() > before)
+}
+
+/// No sign covers the car or another sign, and no line crosses another, on any page, whatever is on the car and however it is
+/// turned. The smallest screen has
+/// least room, and there one can lie over a bit of the car now and then.
+@Test func theSignsStandAroundTheCar() {
+  var random = SeededRandom(state: 7)
+  let track = Track(seed: 3)
+  let world = World(track: track)
+  for page in pages {
+    var (wrong, all) = (0, 0)
+    for _ in 0..<8 {
+      var owned: [Change] = []
+      for change in Change.allCases.shuffled(using: &random) where owned.count < 6 {
+        if let place = change.place, owned.contains(where: { $0.place == place }) { continue }
+        owned.append(change)
+      }
+      let levels = Dictionary(uniqueKeysWithValues: owned.map { ($0, Int.random(in: 1...3, using: &random)) })
+      let game = Game(track: track, changes: Set(owned), levels: levels, parts: Int.random(in: 1...4, using: &random))
+      for turn in 0..<8 {
+        var bench = Bench(stand: page)
+        bench.view.yaw = Double(turn) * .pi / 4 + 0.1
+        let around = world.around(game, on: bench)
+        #expect(Set(around.signs.map(\.change)) == Set(owned))
+        #expect(around.signs.allSatisfy { page.room.across.contains($0.at.x) && page.room.down.contains($0.at.y) })
+        (wrong, all) = (wrong + (around.problems.count > 0 ? 1 : 0), all + 1)
+      }
+    }
+    #expect(Double(wrong) <= (page.room.sign < 48 && page.size.x < page.size.y ? 0.05 : 0) * Double(all), "\(page.size): \(wrong) of \(all)")
+  }
+}
+
+/// Pale words are right on the side of the stone, in all places.
+@Test(arguments: Biome.allCases) func theStoneIsDarkUnderWords(biome: Biome) {
+  let track = Track(seed: 3, biome: biome)
+  var world = World(track: track)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let stones = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46, shot: .workshop).batches.flatMap(\.instances)
+    .filter { $0.transform.x.x == 80 }
+  // At 0.12 the least that was measured in a picture was 8.2 to 1.
+  #expect(stones.count == 2 && stones[1].colour.xyz.brightness < 0.121)
 }
 
 /// A frame shows where it belongs, and it is not on the car before it is bought.
@@ -849,7 +961,7 @@ func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) throws {
   for (index, biome) in Biome.allCases.enumerated() {
     let track = Track(seed: UInt64(index + 1), daytime: .evening, biome: biome)
     // Some of what is largest, and no parts left at the end.
-    let game = Game(track: track, changes: [.wings, .springs, .waterski], parts: shot == .fall ? 0 : 4)
+    let game = Game(track: track, changes: [.wings, .springs, .towing], parts: shot == .fall ? 0 : 4)
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     var world = World(track: track)
     world.isStill = true

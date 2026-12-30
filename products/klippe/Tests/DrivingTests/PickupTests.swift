@@ -57,17 +57,17 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
 
 @Test func onlyALateJumpTakesTheTimesAtAnEdge() {
   let (late, early) = (road(jumpingAt: 199.6), road(jumpingAt: 195))
-  #expect(late.tally.times == 1 && late.tally.nuts == 1 && late.tally.falls == 0)
-  #expect(early.tally.times == 0.5 && early.tally.nuts == 1 && early.tally.falls == 0)
+  #expect(late.tally.times == 1.5 && late.tally.nuts == 1 && late.tally.falls == 0)
+  #expect(early.tally.times == 1 && early.tally.nuts == 1 && early.tally.falls == 0)
 }
 
 @Test func aFallTakesTheMultiplierAndNotTheNuts() {
   let game = road(jumpingAt: 0, falls: true)
-  #expect(game.tally.falls == 1 && game.tally.times == 0.5 && game.taken.contains(0))
-  #expect(game.tally.mostTimes == 1)
+  #expect(game.tally.falls == 1 && game.tally.times == 1 && game.taken.contains(0))
+  #expect(game.tally.mostTimes == 1.5)
 }
 
-@Test func nutsAreMultipliedAtTheFinish() {
+@Test func allThatATrackPaysIsMultiplied() {
   var run = Run(seed: 2)
   run.choose(.go)
   var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 400)
@@ -75,7 +75,9 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   var game = Game(track: track)
   while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
   run.end(game)
-  #expect(run.pay.first { $0.reason == .nuts }?.nuts == 3 && run.pay.first { $0.reason == .times }?.nuts == 2)
+  // ×2, so what is added is as much as all the rest.
+  let times = run.pay.first { $0.reason == .times }?.nuts
+  #expect(run.pay.first { $0.reason == .nuts }?.nuts == 3 && times == run.pay.filter { $0.reason != .times }.reduce(0) { $0 + $1.nuts })
   #expect(run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
 }
 
@@ -88,12 +90,18 @@ private func road(_ count: Int, _ levels: [Change: Int] = [:]) -> Game {
   return game
 }
 
-@Test func theMultiplierGoesFromAHalfToFive() {
-  #expect([0, 1, 2, 9, 12].map { road($0).tally.times } == [0.5, 1, 1.5, 5, 5])
-  #expect([0, 1, 2, 5].map { road($0, [.toll: 4]).tally.times } == [0.5, 1.5, 2.5, 5])
-  let run = Run(seed: 2)
+@Test func theMultiplierGoesFromOneToFive() {
+  #expect([0, 1, 2, 8, 12].map { road($0).tally.times } == [1, 1.5, 2, 5, 5])
+  #expect([0, 1, 2, 5].map { road($0, [.toll: 4]).tally.times } == [1, 2, 3, 5])
   // Half a nut is a whole one.
-  #expect(run.multiplied(in: road(0)) == 1 && run.multiplied(in: road(2)) == 2)
+  #expect(Run.multiplied(5, by: 0.5) == 3 && Run.multiplied(5, by: 1) == 5 && Run.multiplied(9, by: 0.75) == 7)
+}
+
+/// What keeps the car safe takes from it, and all of it together never takes it below a half.
+@Test func safetyTakesTheMultiplierDown() {
+  #expect(road(0, [.steering: 1]).tally.times == 0.75 && road(0, [.homing: 3]).tally.times == 0.75)
+  #expect(road(1, [.steering: 1, .homing: 1]).tally.times == 1)
+  #expect(road(0, Dictionary(uniqueKeysWithValues: Change.allCases.map { ($0, 3) })).tally.times >= Feel.leastTimes)
 }
 
 @Test func tollPutsMoreOfThemOnTheWay() {
@@ -104,7 +112,7 @@ private func road(_ count: Int, _ levels: [Change: Int] = [:]) -> Game {
     }
   }
   #expect(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] < counts[3] && counts[3] == counts[4], "\(counts)")
-  #expect(counts[3] > 2 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
+  #expect(2 * counts[3] > 3 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
 }
 
 private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isEscape == true }
@@ -188,6 +196,24 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
   #expect((0...3).map { taken($0, aside: 3.8) } == [0, 0, 0, 2])
 }
 
+/// Also when the car comes into reach right beside it, or jumps away from it.
+@Test(arguments: 1...3) func aPickupNeverLeapsToTheCar(level: Int) {
+  for seed in 1...20 as ClosedRange<UInt64> {
+    var game = Game(track: Track(seed: seed), changes: [.magnet], levels: [.magnet: level])
+    var pilot = Pilot(takingLeft: true)
+    var last: [Int: SIMD3<Double>] = [:]
+    while !game.isStopped {
+      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+      let now = Dictionary(uniqueKeysWithValues: game.track.pickups.indices.filter(game.isThere).map { ($0, game.place(of: $0)) })
+      for (index, place) in now {
+        guard let before = last[index] else { continue }
+        #expect(max(abs(place.x - before.x), abs(place.y - before.y)) < 0.8, "seed \(seed)")
+      }
+      last = now
+    }
+  }
+}
+
 @Test func priorityKeepsSomeOfTheMultiplier() {
   func after(_ level: Int, taking count: Int) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 200]), Box(centre: [0, -0.5, 700], size: [8, 1, 100])], length: 720)
@@ -196,7 +222,20 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
     while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
     return game.tally.times
   }
-  #expect((0...3).map { after($0, taking: 6) } == [0.5, 1, 1.5, 2])
-  // It never gives more than there was.
-  #expect((0...3).map { after($0, taking: 1) } == [0.5, 1, 1, 1])
+  #expect((0...3).map { after($0, taking: 6) } == [1, 2, 2.5, 3])
+  #expect((0...3).map { after($0, taking: 1) } == [1, 1.25, 1.25, 1.25])
+}
+
+@Test func aPartIsFoundByACarThatHasLostMoreThanOne() {
+  func after(_ parts: Int, x: Double = 2.5, changes: Set<Change> = []) -> Game {
+    var track = Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 150)
+    track.pickups = [60, 90].map { Pickup(kind: .part, place: [2.5, 0, $0]) }
+    var game = Game(track: track, changes: changes, parts: parts)
+    while !game.isStopped { game.advance(by: 1.0 / 60, input: Input(steer: max(-1, min(1, x - game.car.x)))) }
+    return game
+  }
+  // One on a track at most.
+  #expect((1...4).map { after($0).parts } == [2, 3, 3, 4])
+  // It has to be driven to, also with a magnet.
+  #expect(after(1, x: 0, changes: [.magnet]).parts == 1)
 }

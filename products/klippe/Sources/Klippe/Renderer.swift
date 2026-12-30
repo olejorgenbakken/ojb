@@ -27,9 +27,11 @@ private let shader = """
     float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z, w: `Frame.aurora`
     float4 water;     // What is seen below the edge of the sky
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
+    float4 earth;     // The ground nearby, as metal reflects it
   };
   struct Vertex { float3 position; float3 normal; };
-  // look: grey, light of its own, how much it is snow, or below 0 how wet it is, and 1 when it casts a shadow
+  // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow. The third is also how wet it is, from
+  // 0 to -1, and how rough a metal is, below -1
   struct Instance { float4x4 transform; float4 look; float4 colour; };
 
   // Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
@@ -253,11 +255,43 @@ private let shader = """
     return out;
   }
 
+  static float3 quiet(float3 colour) { return mix(colour, float3(dot(colour, float3(0.2126f, 0.7152f, 0.0722f))), 0.78f); }
+
+  // The same as `Alloy.reflected`, which says why.
+  static float3 reflected(float3 place, float3 normal, float3 ray, float4 look, float3 tint, constant Scene &scene, depth2d<float> map) {
+    float rough = -look.z - 1;
+    float3 back = reflect(ray, normal);
+    float soft = 0.08f + 0.7f * rough;
+    float3 above = mix(scene.horizon.rgb * 1.5f, scene.zenith.rgb * 0.9f, sqrt(saturate(back.y * 1.3f)));
+    float3 seen = mix(quiet(scene.earth.rgb) * 0.7f, quiet(above), smoothstep(-soft, soft, back.y + 0.06f));
+    float edge = back.y / (0.1f + 0.4f * rough);
+    float line = exp(-edge * edge);
+    seen += quiet(scene.horizon.rgb) * (1 - rough) * 0.9f * line;
+    float facing = dot(normal, scene.sun.xyz);
+    float open = scene.sun.w > 0 ? openness(place, normal, max(0.05f, facing), 1, scene, map) : 0;
+    float sharp = 4 + 40 * (1 - rough) * (1 - rough);
+    seen += scene.light.rgb * pow(saturate(dot(back, scene.sun.xyz)), sharp) * (3.4f - 2.6f * rough) * open;
+    float3 paint = scene.ambient.rgb * (0.7f + 0.3f * normal.y) + scene.light.rgb * sqrt(saturate(facing)) * open;
+    seen = mix(seen, paint, rough * 0.5f);
+    float3 lamp = float3(-0.36f, 0.72f, -0.6f);
+    float near = 0.25f + 0.6f * saturate(0.4f + 0.6f * dot(normal, lamp));
+    float spot = pow(saturate(dot(back, lamp)), sharp * 0.5f) * (4 - 3 * rough);
+    seen += float3(1, 0.9f, 0.76f) * look.y * (near + spot + 0.8f * line);
+    float side = pow(saturate(1 - abs(dot(normal, ray))), 4.0f) * 0.5f;
+    return mix(tint, float3(1), side) * seen;
+  }
+
   fragment float4 fill(Corner in [[stage_in]], constant Scene &scene [[buffer(0)]],
                        depth2d<float> map [[texture(0)]]) {
     float3 away = in.place - scene.eye.xyz;
     float3 ray = normalize(away);
     float3 surface = normalize(in.normal);
+    // Below -1 it is metal, and tells how rough.
+    if (in.look.z < -1) {
+      float3 seen = reflected(in.place, surface, ray, in.look, in.colour.rgb, scene, map);
+      seen = mix(seen, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
+      return toned(edged(fogged(seen, ray, length(away), scene), onScreen(in.position, scene), scene));
+    }
     float snow = max(0.0f, in.look.z);
     float wet = surface.y > 0.9f ? max(0.0f, -in.look.z) : 0;
     // Sides have neither waves nor glitter, since the light only brushes them.
@@ -328,6 +362,7 @@ private struct Scene {
   var fog: SIMD4<Float>
   var water: SIMD4<Float>
   var weather: SIMD4<Float>
+  var earth: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -347,6 +382,7 @@ private struct Scene {
     fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
     water = SIMD4(frame.water, 0)
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
+    earth = SIMD4(frame.earth, 0)
   }
 }
 
