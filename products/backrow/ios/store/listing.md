@@ -68,7 +68,7 @@ PRIVACY
 - No Backrow account, no ads and no tracking
 - The library is kept on the device, and is not sent to the developer
 - Everything can be exported to a file, or deleted
-- Trakt gets the text of a search, the number or the name in a link to a title that is shared to Backrow, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that suggestions follow, and titles with the same places, subjects, sources, awards and times
+- Trakt gets the text of a search, the number or the name in a link to a title or a person that is shared to Backrow, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that suggestions follow, and titles with the same places, subjects, sources, awards and times
 
 There is no sync between devices. The library is deleted with the app, so export it first to keep it.
 
