@@ -5,13 +5,23 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- One plan for training and food, with a goal weight and a date. It says when a date is too soon
+- Kinds of exercises can be left out of the training, and exercises can always or never be in it
+- The pace, protein, fat and fibre can be chosen
+
 ### Better
 
 - Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
+- 56 more exercises are shown on the body, such as the towel pull-up, the shrimp squat and the kettlebell hip thrust
+- Runner's stretch lifts the hips and straightens the front leg, as the instructions say
 
 ### Try first
 
-1. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+1. Open the goal under Training, change something in Training and in Food, and follow the plan
+2. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+3. Open Push-up rotations and Towel pull-up in the exercises, and see that the hands stay where they should
 
 ## 202612300932
 

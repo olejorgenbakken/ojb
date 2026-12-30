@@ -896,8 +896,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         $0.at > since - 7 * Self.day && $0.effect(on: Lift(old)) != .none
       }
       guard !isAnswered, !isPain,
-        Swap.others(for: old, in: library, onlyOtherEquipment: false, at: usual)
-          .contains(where: { $0.id == to })
+        Swap.others(
+          for: old, in: library.filter { aim.allows($0) }, onlyOtherEquipment: false, at: usual
+        )
+        .contains(where: { $0.id == to })
       else { continue }
       let settled = settled(aim)
       let week = plans.indices.map { settled.session($0, in: byID, now: now) }
@@ -948,7 +950,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         })
     for part in parts(of: workout.plan)
     // The heavy and the fast ones stay: strength is best at what was trained.
-    where part.way == nil && Coach.standsStill(free(of: part.id))
+    where part.way == nil && aim.always?.contains(part.id) != true
+      && Coach.standsStill(free(of: part.id))
       // A gym that somebody has left says nothing about now.
       && free(of: part.id).last.map({ now.timeIntervalSince($0.date) <= 21 * Self.day }) == true
     {
@@ -961,7 +964,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       guard !kept, let old = library.first(where: { $0.id == part.id }),
         // The same movement on the same equipment is no change.
         let new = Swap.others(
-          for: old, in: library, without: used, onlyOtherEquipment: false, at: usual
+          for: old, in: library.filter { aim.allows($0) }, without: used, onlyOtherEquipment: false,
+          at: usual
         )
         .map(\.exercise).first(where: { $0.family != old.family || $0.load != old.load })
       else { continue }

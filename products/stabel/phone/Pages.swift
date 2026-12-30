@@ -620,7 +620,7 @@ struct UpNext: View {
         Button(store.log.aim.name, systemImage: store.log.aim.goal.symbol) { choosing = true }
           .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
           .accessibilityLabel("Goal, \(store.log.aim.name)")
-          .sheet(isPresented: $choosing) { GoalPage() }
+          .sheet(isPresented: $choosing) { YourPlan() }
       }
     }
   }

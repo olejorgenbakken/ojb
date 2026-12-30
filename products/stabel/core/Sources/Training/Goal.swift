@@ -36,6 +36,11 @@ nonisolated struct Aim: Codable, Hashable, Sendable {
   var minutes: Int?
   /// How many sessions there are in a week, once that has been chosen.
   var days: Int?
+  /// What the exercises should be without, and why is nobody's business.
+  var without: Set<Without>?
+  /// Exercises by their ID that are always in the plan, and that never are.
+  var always: Set<String>?
+  var never: Set<String>?
   /// The plans as they were when they were accepted. Nothing means the usual ones from before they
   /// were always stored, which are in `Program.before`.
   var fitted: [Plan]?
@@ -51,6 +56,39 @@ nonisolated struct Aim: Codable, Hashable, Sendable {
       && (minutes ?? Fit.usual) == (other.minutes ?? Fit.usual)
       && (balance ?? false) == (other.balance ?? false)
       && (days ?? Program.usual) == (other.days ?? Program.usual)
+      && (without ?? []) == (other.without ?? []) && (always ?? []) == (other.always ?? [])
+      && (never ?? []) == (other.never ?? [])
+  }
+  /// Whether anything was said about which exercises there are.
+  var isPicky: Bool {
+    !(without ?? []).isEmpty || !(always ?? []).isEmpty || !(never ?? []).isEmpty
+  }
+  /// Whether an exercise may be in the plan. One that is asked for by name always may.
+  func allows(_ exercise: Exercise) -> Bool {
+    if always?.contains(exercise.id) == true { return true }
+    return never?.contains(exercise.id) != true
+      && !(without ?? []).contains { $0.covers(exercise) }
+  }
+}
+
+/// A kind of exercise to leave out. It says what the exercise is, and never what a body can do.
+nonisolated enum Without: String, Codable, CaseIterable, Sendable {
+  case overhead, squats, back, hanging, oneLeg, jumping
+
+  func covers(_ exercise: Exercise) -> Bool {
+    let movement = exercise.movement ?? ""
+    // Stretches are chosen by themselves.
+    guard exercise.kind == .strength || exercise.kind == .power else { return false }
+    return switch self {
+    case .overhead: ["overhead-press", "olympic"].contains(movement)
+    // The front squat with a clean grip is among the olympic lifts.
+    case .squats: ["squat", "lunge", "olympic"].contains(movement)
+    case .back:
+      exercise.back == 2 || exercise.load == "barbell" && ["squat", "lunge"].contains(movement)
+    case .hanging: exercise.needs.contains("pull-up-bar")
+    case .oneLeg: exercise.oneSided == true && ["squat", "lunge", "hinge"].contains(movement)
+    case .jumping: movement == "jump"
+    }
   }
 }
 
@@ -94,6 +132,8 @@ nonisolated struct Proposal: Sendable {
   var new: Outlook, now: Outlook, changes: [Fitting]
   /// What was chosen and gets no more for it.
   var unmoved: [Area]
+  /// What gets no set at all, since every exercise for it is left out.
+  var untrained: [Area] = []
 }
 
 nonisolated extension Log {
