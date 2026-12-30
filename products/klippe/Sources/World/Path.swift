@@ -10,8 +10,7 @@ public struct Path: Sendable {
   private var points: [SIMD2<Float>] = []
   private var headings: [Float] = []
   private var heights: [Float] = []
-  private let track: Track
-  var biome: Biome { track.biome }
+  let track: Track
 
   public init(_ track: Track) {
     var point = SIMD2<Float>(0, Float(Self.start))

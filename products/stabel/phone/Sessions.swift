@@ -45,41 +45,32 @@ struct SessionPage: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .primaryAction) { ShareButton(workout: workout) }
-        ToolbarItem(placement: .secondaryAction) {
+        ToolbarItem(placement: .primaryAction) {
           Button("Remove session", systemImage: "trash", role: .destructive) {
             withAnimation { store.remove(from: workout) }
           }
         }
       }
     } else {
-      List { RemovedSession(id: id) }
+      List { RemovedSession() }
     }
   }
 }
 
-/// A session that was just removed, with a way back.
+/// In place of a session that was just removed.
 private struct RemovedSession: View {
-  /// Only this one, when it is given.
-  var id: UUID?
-  private let store = Store.shared
   var body: some View {
-    if let gone = store.removed, id == nil || id == gone.id,
-      !store.log.workouts.contains(where: { $0.id == gone.id }), store.active?.id != gone.id
-    {
-      Section {
-        Undoable(what: "Removed \(gone.name), \(gone.sets == 1 ? "1 set" : "\(gone.sets) sets")") {
-          store.bringBack()
-        }
-      } footer: {
-        Text(
-          "Its sets no longer count in strength, recovery or the plan. A workout in Apple Health stays there."
-        )
-      }
+    Section {
+      Told("This session is removed.")
+    } footer: {
+      Text(
+        "Its sets no longer count in strength, recovery or the plan. It can be brought back under Changes. A workout in Apple Health stays there."
+      )
     }
   }
 }
 
-/// Sets that were just removed from a session that is still there.
+/// Sets that were just removed from the session that is on. It is not in Changes before it is over.
 struct RemovedSets: View {
   var workout: Workout
   private let store = Store.shared
@@ -132,9 +123,7 @@ struct LoggedSets: View {
               }
             }
             .swipeActions {
-              Button("Remove", systemImage: "trash", role: .destructive) {
-                withAnimation { store.remove([set.key], from: session) }
-              }
+              RemoveButton { store.remove([set.key], from: session) }
             }
           }
         }
@@ -142,10 +131,10 @@ struct LoggedSets: View {
         .onAppear { shown = lift.id }
     } else {
       List {
-        if let session = store.log.workouts.first(where: { $0.id == workout }) {
-          RemovedSets(workout: session)
+        if store.log.workouts.contains(where: { $0.id == workout }) {
+          Told("This exercise is removed.")
         } else {
-          RemovedSession(id: workout)
+          RemovedSession()
         }
       }
     }
@@ -226,7 +215,6 @@ struct SessionsPage: View {
           Text("Other running sessions").foregroundStyle(.secondary)
         }
       }
-      RemovedSession()
       ForEach(store.log.workouts.reversed(), id: \.id) { workout in
         NavigationLink {
           SessionPage(id: workout.id)
@@ -239,9 +227,7 @@ struct SessionsPage: View {
           }.monospacedDigit().labeledContentStyle(GreyValue())
         }
         .swipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) {
-            withAnimation { store.remove(from: workout) }
-          }
+          RemoveButton { store.remove(from: workout) }
         }
       }
     }

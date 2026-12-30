@@ -160,10 +160,8 @@ struct TracksView: View {
 
   /// What else is on the page when it is chosen.
   private func told(_ index: Int) -> String {
-    (facts(index).map(\.name) + [choices(index)].compactMap { $0 }).joined(separator: ", ")
+    facts(index).map(\.name).joined(separator: ", ")
   }
-
-  private func choices(_ index: Int) -> String? { run.choices(on: run.plans[index]).map { "Choices: \($0)" } }
 
   // MARK: What lies on a picture
 
@@ -190,9 +188,6 @@ struct TracksView: View {
         Text(run.plans[index].biome.title).displayFont(24, .title2).card().hung(from: .top).transition(shown(0.24, after: 0.1))
       }
       NutPill(words: "+\(run.pay(for: run.plans[index]))")
-      if isOpen, let choices = choices(index) {
-        Text(choices).textFont(16, .callout, isStrong: true).card().comes(from: .leading).transition(shown(0.24, after: 0.13))
-      }
       if isOpen { conditions(index).comes(from: .leading).transition(shown(0.24, after: 0.16)) }
     }
   }
@@ -201,7 +196,7 @@ struct TracksView: View {
   @ViewBuilder private func sock(_ index: Int, isOpen: Bool) -> some View {
     if let wind = game(index)?.strongestWind {
       let size = 56 * fit.scale
-      WindsockView(size: size) { wind } around: { EmptyView() }
+      WindsockView(size: size) { wind }
         .padding(.trailing, wind > 0 ? size * (Windsock.reach - 0.5) : 0)
         .scaleEffect(isOpen ? 1.25 : 1, anchor: .topTrailing)
     }

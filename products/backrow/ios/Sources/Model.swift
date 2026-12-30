@@ -9,6 +9,8 @@ final class Model {
   nonisolated enum Tab { case taste, history, search }
 
   private(set) var library: Library
+  /// What Wikidata says, from the file in the app.
+  private(set) var openFacts = OpenFacts.none
   /// Nothing is said to be missing before the store has been read.
   private(set) var isOpen = false
   /// Why what is saved could not be opened.
@@ -20,15 +22,20 @@ final class Model {
   var tastePath: [Route] = []
   var historyPath: [Route] = []
   var searchPath: [Route] = []
+  /// The row in Settings that the privacy page goes back to.
+  @ObservationIgnored var rowInSettings: String?
   /// When it comes back, what failed is asked for again.
   private(set) var isOnline = true
   /// What went wrong last, for the person to read.
   var problem: String?
   /// While one title at a time lies over the tabs.
   var isAnswering = false
+  /// Where the network starts, while it lies over the tabs.
+  var networkStart: NetworkStart?
+  var networkZoom: NetworkZoom?
 
   /// What can be felt. The repo owner chooses each one.
-  nonisolated enum Haptic { case letsGo, like, dislike, done }
+  nonisolated enum Haptic { case letsGo, like, dislike, done, choose, enter }
   nonisolated struct Felt: Equatable { let haptic: Haptic, turn: Int }
   var hasHaptics = UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true {
     didSet { UserDefaults.standard.set(hasHaptics, forKey: "haptics") }
@@ -42,6 +49,11 @@ final class Model {
   var historyText = ""
 
   @ObservationIgnored let posters = Posters()
+  /// The pages that have been open since the start, so that they are whole the next time.
+  @ObservationIgnored var pages: [Work.ID: More] = [:]
+  @ObservationIgnored var listings: [Listing: [Trakt.Listed]] = [:]
+  /// What the lists have said of titles, for the pages that have not been open.
+  @ObservationIgnored private(set) var details: [Work.ID: Trakt.Details] = [:]
 
   // Suggestions.swift
   /// If Trakt may be asked about what follows from what is marked and liked.
@@ -63,6 +75,8 @@ final class Model {
       suggest()
     }
   }
+  /// What Screen Time lets through. It is read again each time the app comes to the front.
+  var limit = AgeLimit() { didSet { suggest() } }
   /// What Trakt has said, under the id of each question.
   @ObservationIgnored var answers: [Question.ID: Answer] = [:]
   /// Changes when the answers are deleted, so that one on its way is not kept.
@@ -91,9 +105,12 @@ final class Model {
 
   /// Called each time the app comes to the front.
   func open() async {
+    readLimit()
     guard !isOpen, !isOpening else { return }
     isOpening = true
     defer { isOpening = false }
+    // Beside the store, since it takes a moment to read.
+    async let openFacts = Self.openFacts()
     do {
       if isExample {
         let store = try await Store.open(nil)
@@ -102,6 +119,7 @@ final class Model {
       } else if store == nil {
         try await openFile()
       }
+      self.openFacts = await openFacts
       try await load()
       readAnswers()
       // A new person begins with the posters.
@@ -122,14 +140,6 @@ final class Model {
   func showChoices() {
     tastePath = [.choose]
     tab = .taste
-  }
-
-  func showHistory(_ state: Narrowing.State) {
-    chosen = Narrowing()
-    historyText = ""
-    chosen.state = state
-    historyPath = []
-    tab = .history
   }
 
   /// A page on top of where the person is.
@@ -191,12 +201,20 @@ final class Model {
   }
 
   private func count() async {
-    library = await Self.library(Array(facts.values), Array(works.values))
+    library = await Self.library(Array(facts.values), Array(works.values), openFacts)
     suggest()
   }
 
-  @concurrent private static func library(_ facts: [Fact], _ works: [Work]) async -> Library {
-    Library(facts: facts, works: works)
+  @concurrent private static func library(
+    _ facts: [Fact], _ works: [Work], _ openFacts: OpenFacts
+  ) async -> Library {
+    Library(facts: facts, works: works, openFacts: openFacts)
+  }
+
+  /// The tests read the same file, and without it the rest of the app is as it was.
+  @concurrent private static func openFacts() async -> OpenFacts {
+    let file = Bundle.main.url(forResource: "wikidata", withExtension: "json")
+    return file.flatMap { try? OpenFacts(Data(contentsOf: $0)) } ?? OpenFacts.none
   }
 
   @discardableResult
@@ -212,6 +230,19 @@ final class Model {
   @discardableResult
   func refuse(_ work: Work, _ isRefused: Bool) async -> Bool {
     await change { $0.refusing(work, isRefused, now: .now) }
+  }
+
+  /// What a list says about its titles, so that nobody has to wait for it again.
+  func remember(_ titles: [Trakt.Listed]) {
+    posters.remember(titles)
+    for title in titles where title.details != nil { details[title.id] = title.details }
+  }
+
+  private func forgetPages() {
+    pages = [:]
+    listings = [:]
+    details = [:]
+    Web.forgetAnswers()
   }
 
   func feel(_ haptic: Haptic) {
@@ -281,11 +312,13 @@ final class Model {
       guard let store = self.store, self.isOpen else { throw NotOpen() }
       // First, since they can be fetched again if the rest is not deleted.
       try self.posters.deleteAll()
+      self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
+      self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
       self.following = Following()

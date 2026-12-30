@@ -41,11 +41,12 @@ struct GoalChart: View {
     let diary = kitchen.diary
     let trend = diary.trend.filter { $0.date > .now - 90 * Diary.day }
     let goal = kitchen.plan?.goal
-    let end = kitchen.arrival(at: .now)
+    let arrival = kitchen.arrival(at: .now)
+    let end = arrival?.span?.upperBound
     let all = trend.map(\.value) + (end == nil ? [] : [goal].compactMap(\.self))
     let summary: String =
-      if let last = trend.last, let goal, let end {
-        "Weight \(last.value.weight) kg, goal \(goal.weight) kg by \(end.formatted(.dateTime.day().month(.wide)))"
+      if let last = trend.last, let goal, end != nil {
+        "Weight \(last.value.weight) kg, goal \(goal.weight) kg \(arrival?.text ?? "")"
       } else if let last = trend.last {
         "Weight \(last.value.weight) kg"
       } else { "Weight" }
@@ -100,6 +101,17 @@ struct GoalChart: View {
       }
     }
     .frame(height: 130)
+  }
+}
+extension Diary.Arrival {
+  var span: ClosedRange<Date>? {
+    if case .between(let soon, let late) = self { soon...late } else { nil }
+  }
+  /// Said as a span, since one day would say more than is known.
+  var text: String {
+    guard let span else { return "Too early to say when" }
+    let days = Date.FormatStyle.dateTime.day().month(.wide)
+    return "between \(span.lowerBound.formatted(days)) and \(span.upperBound.formatted(days))"
   }
 }
 extension Double {
@@ -183,6 +195,7 @@ struct WeightPage: View {
   @State private var at: Date?
   @State private var weighing = false
   @State private var correcting: Weighing?
+  @State private var removing: Weighing?
   @State private var reweighed: Kitchen.Reweighed?
   var body: some View {
     List {
@@ -194,7 +207,7 @@ struct WeightPage: View {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
       weight.listRowSeparator(.hidden)
-      if let reweighed { undo(reweighed) }
+      if let reweighed { told(reweighed) }
       if kitchen.isWeightRead { weighings }
     }
     .listSectionSpacing(22)
@@ -205,13 +218,23 @@ struct WeightPage: View {
     }
     .sheet(isPresented: $weighing) { WeighSheet() }
     .sheet(item: $correcting) { WeighSheet($0) { reweighed = $0 ?? reweighed } }
+    .alert(
+      "Remove this weight?",
+      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+      presenting: removing
+    ) { one in
+      Button("Remove", role: .destructive) { withAnimation { remove(one) } }
+      Button("Cancel", role: .cancel) {}
+    } message: { _ in
+      Text("It is removed in Apple Health too. This cannot be undone.")
+    }
   }
-  private func undo(_ was: Kitchen.Reweighed) -> some View {
+  private func remove(_ one: Weighing) {
+    reweighed = kitchen.reweigh(one, nil) ?? reweighed
+  }
+  private func told(_ was: Kitchen.Reweighed) -> some View {
     Section {
-      Undoable(what: was.isGone ? "Removed" : "Changed") {
-        kitchen.bringBack(was)
-        reweighed = nil
-      }
+      Told(was.isGone ? "Removed" : "Changed")
     } footer: {
       if Shown.food.isOn, let old = was.plan, let plan = kitchen.plan {
         if kitchen.diary.weighings.isEmpty {
@@ -240,8 +263,9 @@ struct WeightPage: View {
               row(one).contentShape(.rect)
             }.buttonStyle(.plain).accessibilityHint("Change")
               .swipeActions {
-                Button("Remove", systemImage: "trash", role: .destructive) {
-                  withAnimation { reweighed = kitchen.reweigh(one, nil) ?? reweighed }
+                RemoveButton {
+                  // The figure is in no file here, so Changes cannot bring it back.
+                  if one.isFromHealth { removing = one } else { remove(one) }
                 }
               }
           } else {

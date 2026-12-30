@@ -66,8 +66,8 @@ struct AskSection: View {
       case .food:
         food("Set up food", "How much to eat for what you train for", "Set up")
       case .swap(let change): Question(change: change)
-      case .changed(let change): ChangeRow(change: change)
-      case .ate(let shift): ShiftRow(shift: shift)
+      case .changed(let change): opening { ChangeRow(change: change) }
+      case .ate(let shift): opening { ShiftRow(shift: shift) }
       }
       if more > 0 {
         Button(action: open) {
@@ -80,7 +80,16 @@ struct AskSection: View {
       }
     } header: {
       header
-    }.sheet(isPresented: $planning) { FoodPlanPage() }
+    }.sheet(isPresented: $planning) { YourPlan() }
+  }
+  /// What was changed is taken back in Changes.
+  private func opening(_ row: () -> some View) -> some View {
+    Button(action: open) {
+      HStack {
+        row()
+        Sign("chevron.right")
+      }.contentShape(.rect)
+    }.buttonStyle(.plain).accessibilityHint("Opens Changes")
   }
   @ViewBuilder private var header: some View {
     switch ask {

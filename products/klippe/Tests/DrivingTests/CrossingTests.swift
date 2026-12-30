@@ -4,7 +4,7 @@ import Testing
 @testable import Driving
 
 /// Where the second track is chosen, with these in the hand.
-private func tracks(_ items: [Item]) throws -> Run {
+private func tracks(_ items: [Item], with changes: [Change] = []) throws -> Run {
   var run = Run(seed: 5)
   run.choose(.go)
   var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 60))
@@ -12,6 +12,7 @@ private func tracks(_ items: [Item]) throws -> Run {
   run.end(game)
   var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["items"] = items.map(\.rawValue)
+  saved["changes"] = changes.map(\.rawValue)
   run = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
   run.choose(.tracks)
   return run
@@ -82,6 +83,18 @@ extension Crossing {
   crossing.play(&run) { $0.act(in: $1) }
   #expect(run.items == [.market] && run.plans[1] != start.plans[1] && run.plans[0] == start.plans[0])
   #expect(crossing.act(in: run) == .track(1) && crossing.told == nil && crossing.signs(at: 1, in: run).isEmpty)
+}
+
+/// A car with Monsoon has the same weather on all tracks, and Forecast would be used up for nothing.
+@Test func forecastIsKeptWhenMonsoonDecidesTheWeather() throws {
+  var (run, crossing) = (try tracks([.forecast, .detour], with: [.monsoon]), Crossing())
+  #expect(!crossing.canPut(0, at: 0, in: run) && crossing.canPut(1, at: 0, in: run))
+  #expect(!run.options.contains(.use(.forecast, at: 0)) && run.options.contains(.use(.detour, at: 0)))
+  let before = run
+  run.choose(.use(.forecast, at: 0))
+  crossing.play(&run) { $0.put(0, at: 0, in: $1) }
+  #expect(run == before && crossing.signs(at: 0, in: run).isEmpty)
+  #expect(Crossing().canPut(0, at: 0, in: try tracks([.forecast])))
 }
 
 @Test func twoOfTheSameStandAtTwoTracks() throws {

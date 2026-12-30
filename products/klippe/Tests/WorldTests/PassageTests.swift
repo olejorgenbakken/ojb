@@ -34,7 +34,7 @@ private struct Watch {
     (self.track, self.game, self.shape) = (track, game, shape)
     world = World(track: track)
     path = Path(track)
-    solids = Blocks(track: track, path: path).rocks[0].solids.filter { !$0.isGround }
+    solids = Blocks(track: track, path: path).sides[track.biome]!.rocks[0].solids.filter { !$0.isGround }
       + [track.before, track.after].compactMap { $0 }.map { ledge in
         let (edge, half) = (ledge.edge, Ledge.wide / 2)
         return Rock.Solid(low: [edge.x - half, edge.y - 20, edge.z - Ledge.deep], high: [edge.x + half, edge.y, edge.z])
@@ -60,7 +60,7 @@ private struct Watch {
   mutating func see(_ shot: Shot, _ what: String, isFree: Bool = true) {
     let bench = Bench(stand: Stand(size: shape < 1 ? [400, 400 / shape] : [400 * shape, 400]))
     let frame = world.frame(game, step: step, sun: sun, shape: shape, shot: shot, bench: bench)
-    let body = frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances).map { $0.transform.w.xyz }
+    let body = frame.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances).map { $0.transform.w.xyz }
     let middle = body.reduce(SIMD3<Float>(), +) / Float(body.count)
     let seen = frame.camera.matrix * SIMD4(middle, 1)
     let on = SIMD2(seen.x, seen.y) / seen.w
@@ -178,7 +178,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   while !game.isStopped { game.advance(by: step, input: Input()) }
   func place(_ world: inout World, _ game: Game, _ shot: Shot, _ step: Double) -> SIMD2<Float> {
     let frame = world.frame(game, step: step, sun: sun, shape: 0.46, shot: shot)
-    let body = frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances).map { $0.transform.w.xyz }
+    let body = frame.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances).map { $0.transform.w.xyz }
     let seen = frame.camera.matrix * SIMD4(body.reduce(SIMD3<Float>(), +) / Float(body.count), 1)
     return SIMD2(seen.x, seen.y) / seen.w
   }
@@ -209,7 +209,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
     for frame in 0..<140 {
       let seen = world.frame(game, step: step, sun: sun, shape: shape, shot: isPassed ? .driving : page)
       let camera = seen.camera
-      let body = seen.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances).map { $0.transform.w.xyz }
+      let body = seen.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances).map { $0.transform.w.xyz }
       let place = camera.matrix * SIMD4(body.reduce(SIMD3<Float>(), +) / Float(body.count), 1)
       let on = SIMD2(place.x, place.y) / place.w
       #expect(place.w > 0 && abs(on.x) < 0.85 && abs(on.y) < 0.85, "\(page), \(frame): out of the picture at \(on)")

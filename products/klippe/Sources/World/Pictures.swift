@@ -207,6 +207,19 @@ public enum Pictures {
     case .slope: draw { $0.trace(Outlines.slope) }
     case .narrow: draw { $0.trace(Outlines.narrow) }
     case .hard: draw { $0.trace(Outlines.hard) }
+    // A road in under an arch.
+    case .tunnel:
+      centred { pen in
+        pen.trace([
+          """
+          -210 -300 -210 60 -203 108 -182 152 -148 191 -105 220 -54 239 0 245 54 239 105 220 148 191 182 152 203 108 210 60 \
+          210 -300 330 -300 330 60 319 138 286 210 233 272 165 320 85 350 0 360 -85 350 -165 320 -233 272 -286 210 -319 138 -330 60 -330 -300
+          """,
+          "-28 -300 28 -300 22 -180 -22 -180",
+          "-19 -120 19 -120 14 -30 -14 -30",
+          "-12 20 12 20 9 80 -9 80",
+        ])
+      }
     // A road with a lane straight ahead to a bed of gravel, as on the Swiss and French signs for it.
     case .escape:
       centred { pen in

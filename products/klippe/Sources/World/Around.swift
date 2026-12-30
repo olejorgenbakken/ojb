@@ -46,8 +46,7 @@ public struct Around: Equatable, Sendable {
   static let top: Set<Change> = [.wings, .sail, .camper, .lamps]
   static let under: Set<Change> = [.steering, .springs, .splash, .tripod]
 
-  /// `spots` is for what has no block of its own: under the body for springs, and where the wheel was for a tripod.
-  init(_ owned: [Change], on blocks: [Block], spots: [Change: [SIMD3<Float>]], seen by: View, in room: Room) {
+  init(_ owned: [Change], on blocks: [Block], seen by: View, in room: Room) {
     let columns = 0...Int(room.across.upperBound) + 4
     var over = [Float](repeating: .infinity, count: columns.count), below = [Float](repeating: -.infinity, count: columns.count)
     for block in blocks {
@@ -73,7 +72,7 @@ public struct Around: Equatable, Sendable {
 
     let ends = owned.map { change -> End in
       let own = blocks.filter { $0.change == change }
-      let places = change == .springs || own.isEmpty ? spots[change] ?? [] : own.flatMap { block in Self.grid.map { block.transform.point($0) } }
+      let places = own.flatMap { block in Self.grid.map { block.transform.point($0) } }
       let others = blocks.filter { $0.change != change }
       let inside = places.map { ($0, by.point($0)) }.filter { room.across.contains($0.1.x) && room.down.contains($0.1.y) }
       let open = inside.filter { place in !others.contains { $0.transform.blocks(from: by.eye, to: place.0) } }.map(\.1)

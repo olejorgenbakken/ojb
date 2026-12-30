@@ -9,7 +9,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   is saved before a yes, and a no is not asked again. Decided on 2026-12-29. Provisional: leaving the page
   without an answer counts as asked, and nothing is asked when location is turned off for the app.
 - **Faults of places, fixed on 2026-12-29.** The gym one begins with is a place like the others. Provisional:
-  a removed place has Undo until the page is closed, and Start asks "3 exercises have no equipment at Hotel"
+  Start asks "3 exercises have no equipment at Hotel"
   with "Swap and start" and "Start without swapping".
 - **A swap is for "This time" or "Not at Gym"**, and this time is the default. With more than one place, the
   question after the same swap twice is about the place and not the plan. Both can be undone. Decided on
@@ -24,14 +24,13 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   question says "More sets of" with the exercise that gets them.
 - **A new place is one page, opened by "New place".** Home, Hotel and Gym are on top, the figure shows what goes
   and what comes in, with "24 of 31 exercises change", and one yes holds for every session. When nothing changes it
-  says so. The pictures of equipment show it alone, without the figure. Decided on 2026-12-29. Provisional: it opens on Gym, nothing moves with reduced motion, and Undo is on Today
+  says so. The pictures of equipment show it alone, without the figure. Decided on 2026-12-29. Provisional: it opens on Gym, nothing moves with reduced motion, and Today says what changed
   until a session starts or another place is chosen.
 - **With the largest text the answer is a line of its own over the button.** There is no figure, and the
   equipment is in rows. Chosen on 2026-12-29 from two.
 - **The page of a place has its name, what is changed there, weights and machines, and all equipment behind one
   row.** Its button, such as "Change 12 exercises", is there only when something becomes different. The gym one
-  starts with is always first in the list. Decided on 2026-12-29. Provisional: a removed machine has Undo until the
-  page is closed, and its sets stay in the history.
+  starts with is always first in the list. Decided on 2026-12-29. Provisional: the sets of a removed machine stay in the history.
 - **A place chooses from 53 kinds of equipment**, by common names and with cardio machines in a group of their own.
   Decided on 2026-12-29. Provisional: a place saved before keeps the exercises it had, so it can have equipment
   ticked that is not there, such as an ab wheel at home. One tap takes it away. What needs a machine by its own text

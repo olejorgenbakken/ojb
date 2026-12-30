@@ -5,6 +5,7 @@ struct Roofs: Setting {
   let depth = 20.0
   let reach = 120.0
   let isWater = false
+  let isClose = true
   /// Leaves.
   let carried = Carried(size: [0.22, 0.05, 0.16], colour: SIMD3(hex: 0xE0A050), high: 9, tumbles: true)
 
@@ -70,11 +71,13 @@ struct Roofs: Setting {
       let up = top - 2 - Double(floor) * 3.2
       for along in [-0.28, 0.28] {
         let isLit = Double.random(in: 0...1, using: &random) < 0.4
-        let (colour, glow) = isLit ? (Palette.light, Float(0.8)) : (SIMD3(hex: 0x4A3E5C), 0)
-        site.put(Scenery.window.mesh, [x + along * wide, up, z - long / 2], [wide * 0.17, 1.5, 0.12], colour, glow: glow, casts: false)
+        let (colour, glow) = isLit ? (Palette.light, Blocks.windowLight) : (Blocks.darkWindow, 0)
+        // The same room on both sides of a corner.
+        let key = [x + along * wide, up, z].reduce(7) { $0 &* 31 &+ Int(($1 * 8).rounded()) }
+        site.put(Scenery.window.mesh, [x + along * wide, up, z - long / 2], [wide * 0.17, 1.5, 0.12], colour, glow: glow, casts: false, life: .window(key))
         guard abs(x) > 10 else { continue }
         let side = x < 0 ? 1.0 : -1
-        site.put(Scenery.window.mesh, [x + side * wide / 2, up, z + along * long], [0.12, 1.5, long * 0.14], colour, glow: glow, casts: false)
+        site.put(Scenery.window.mesh, [x + side * wide / 2, up, z + along * long], [0.12, 1.5, long * 0.14], colour, glow: glow, casts: false, life: .window(key))
       }
     }
   }
@@ -84,10 +87,10 @@ struct Roofs: Setting {
     site.put(0, [x, low + 21, z], [8, 44, 8], SIMD3(hex: 0x9A646E))
     site.put(0, [x, low + 43.4, z], [9.2, 1.2, 9.2], Self.brick)
     site.put(Scenery.mountain.mesh, [x, low + 51.5, z], [11, 15, 11], site.palette.strata[1])
-    // A clock, lit as the windows are.
+    // A clock, lit as the windows are. Its hands show the hour.
     site.put(0, [x, low + 37, z - 4.05], [4.4, 4.4, 0.2], Self.brick)
     site.put(0, [x, low + 37, z - 4.15], [3.8, 3.8, 0.2], SIMD3(hex: 0xC4B09C), glow: 0.35)
-    site.put(0, [x, low + 37.7, z - 4.3], [0.35, 1.7, 0.1], Palette.tyre)
-    site.put(0, [x + 0.5, low + 37, z - 4.3], [1.3, 0.35, 0.1], Palette.tyre)
+    site.put(0, [x, low + 37, z - 4.3], [0.24, 1.7, 0.1], Palette.tyre, life: .hand(hours: 1))
+    site.put(0, [x, low + 37, z - 4.3], [0.38, 1.2, 0.1], Palette.tyre, life: .hand(hours: 12))
   }
 }

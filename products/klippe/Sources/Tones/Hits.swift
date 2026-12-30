@@ -80,6 +80,11 @@ extension Mixer {
     guard !cue.isHelped else { return hit(kit.jump.muffled, 210, 0.4) }
     hit(kit.jump, 260, 0.6, octaves: 5)
     hit(.scrape, 0, 0.16)
+    // Lower the more there are.
+    if cue.loosened > 0 {
+      hit(kit.scrap, 620 - 220 * cue.loosened, 0.12 + 0.08 * cue.loosened, side: -0.2, wait: 0.07)
+      hit(kit.scrap, 500 - 180 * cue.loosened, 0.08 + 0.08 * cue.loosened, side: 0.25, wait: 0.15)
+    }
   }
 
   private mutating func land(_ cue: Cue) {
@@ -241,6 +246,9 @@ extension Mixer {
     case .refuse:
       hit(kit.deep.muffled, 330, 0.5)
       hit(kit.deep.muffled, 247, 0.5, wait: 0.11)
+    case .wings:
+      // Quiet, and each one a little after the last.
+      for beat in 0..<7 { hit(.rush, 0, 0.07 - 0.006 * Float(beat), side: 0.1 * Float(beat - 3), wait: 0.05 * Float(beat)) }
     case .win:
       for step in 0..<10 { ring(step, 0.3, side: 0.08 * Float(step) - 0.4, wait: 0.11 * Float(step)) }
       for step in stride(from: 10, through: 14, by: 2) { ring(step, 0.3, wait: 1.3) }

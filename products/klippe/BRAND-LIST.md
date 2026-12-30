@@ -12,7 +12,6 @@ The six places are built, with their rules, and are approved for TestFlight by t
 | Sound of roofs | The same, tuned higher                             | A town far below, and a clock that strikes       | `Tones`         |
 | Canyon         | Layers and deep water                              | Perhaps an arch over the road. Not chosen        | `Canyon.swift`  |
 | Forest, night  | Greyer than the other places                       | More of its own green, without a darker road     | `Palette.swift` |
-| Machines       | Two colours on the bonnet, hard to tell apart      | A shape for each                                 | `Blocks.swift`  |
 | The edge       | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures      | `Blocks.swift`  |
 | On an iPhone   | Drawn on Linux by a copy of the shader             | Seen on a screen, with the time each frame takes |                 |
 
@@ -29,27 +28,24 @@ The six places are built, with their rules, and are approved for TestFlight by t
 `Sources/Klippe` cannot be compiled on Linux. The colours, the type, the cards, the ring, the panels and the logo are
 written, and drawn in a browser with the same sizes. A Mac has to build them and take the pictures.
 
-| What              | Look for                                                                       | Files                      |
-| ----------------- | ------------------------------------------------------------------------------ | -------------------------- |
-| Type              | Both fonts are used, and not San Francisco                                     | `Look.swift`, `main.swift` |
-| Workshop          | Room for the car on the smallest iPhone, and the ring is not cut               | `Menu.swift`               |
-| Long names        | `Viewpoint` and `Priority 3` on a small card, and all at the largest text size | `Menu.swift`               |
-| Day and night     | The page changes with the hour of the game, and the logo with it               | `Look.swift`, `Menu.swift` |
-| Cards of tracks   | Title and nuts can be read on each sky                                         | `Menu.swift`, `Ink.swift`  |
-| Top while driving | Text can be read over rock and in fog. It has no help there now                | `Top.swift`                |
-| Speed ring        | Its five colours are not from here. Keep calm to hot, in fewer                 | `Top.swift`                |
-| Windsock window   | Evening behind it, from the branch                                             | `WindsockView.swift`       |
+| What              | Look for                                                                        | Files                      |
+| ----------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| Type              | Both fonts are used, and not San Francisco                                      | `Look.swift`, `main.swift` |
+| Workshop          | Room for the car on the smallest iPhone, and the ring is not cut                | `Menu.swift`               |
+| Long names        | `Viewpoint` and `Autopilot 3` on a small card, and all at the largest text size | `Menu.swift`               |
+| Day and night     | The page changes with the hour of the game, and the logo with it                | `Look.swift`, `Menu.swift` |
+| Cards of tracks   | Title and nuts can be read on each sky                                          | `Menu.swift`, `Ink.swift`  |
+| Top while driving | Text can be read over rock and in fog. It has no help there now                 | `Top.swift`                |
 
 ## 4. The rest of the game
 
-| What           | Now                                       | Should be                                                    | Files                          |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
-| Signs          | Real signs, that look like guests in rock | The same signs. Footings of stone, and the light of the hour | `Signs.swift`                  |
-| Nut            | One model, with a rim of its own brown    | Brass `#E3A733` in the light of the workshop                 | `Nut.swift`                    |
-| Finish         | Black and white squares                   | Deep water and pale stone                                    | `Blocks.swift`                 |
-| Fall           | A part is counted down                    | The part is seen to come off, fall and make a ring           | `Blocks.swift`, `Frame.swift`  |
-| Shimmer, burst | White at the edges of the screen          | Lichen or pale stone                                         | `Edges.swift`, `Effects.swift` |
-| Sound          | `toybox`                                  | The same. One new sound for what hits the water              | `Cue.swift`, `Hits.swift`      |
+| What   | Now                                       | Should be                                                    | Files                         |
+| ------ | ----------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| Signs  | Real signs, that look like guests in rock | The same signs. Footings of stone, and the light of the hour | `Signs.swift`                 |
+| Nut    | One model, with a rim of its own brown    | Brass `#E3A733` in the light of the workshop                 | `Nut.swift`                   |
+| Finish | Black and white squares                   | Deep water and pale stone                                    | `Blocks.swift`                |
+| Fall   | A part is counted down                    | The part is seen to come off, fall and make a ring           | `Blocks.swift`, `Frame.swift` |
+| Sound  | `toybox`                                  | The same. One new sound for what hits the water              | `Cue.swift`, `Hits.swift`     |
 
 ## 5. Icon and store
 

@@ -135,7 +135,7 @@ struct Fall: Sendable {
     wall = max(car.z, front - Self.long)
     let end = min(wall, car.z + 12) + Self.long
     let ground = under.filter { !isHigh($0) && $0.low.z < end && $0.high.z > car.z - Self.long }.map(\.high.y).max() ?? -.infinity
-    lowest = max(game.track.lowest(near: car.z) - 0.6 * game.track.biome.setting.depth, ground + 1.2)
+    lowest = max(game.track.lowest(near: car.z) - 0.6 * game.place.setting.depth, ground + 1.2)
 
     var there = self
     there.advance(by: Self.settled)
@@ -175,13 +175,6 @@ struct Fall: Sendable {
     Twist(
       turn: 20 * out(0, 1.3) + Float(1.6 * sin(since * 0.5)), tip: tip + (-16 - tip) * out(0.08, 1.2),
       lean: 12 * out(0, 1.3) + Float(2 * sin(since * 0.7)))
-  }
-
-  /// The last part leaves the roof, from where the car is.
-  var part: Transform {
-    let away = out(0.05, 1.3) + Float(since) * 0.02
-    return Transform(
-      at: [1.5 * away, 1.3 + 1.2 * away, -1.35 * away], turn: 1.1 * away, pitch: 0.8 * away, roll: 0.6 * away, scale: [0.24, 0.24, 0.9])
   }
 
   func aim(_ shape: Float) -> Aim {

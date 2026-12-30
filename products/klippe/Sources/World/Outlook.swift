@@ -82,10 +82,10 @@ public struct Outlook: Sendable {
   /// Where the car is.
   public var seen: Place { open.map { places[$0] } ?? home }
 
-  /// What the player has asked the system for.
-  public mutating func set(isStill: Bool, isEdged: Bool) {
-    (home.world.isStill, home.world.isEdged) = (isStill, isEdged)
-    for index in places.indices { (places[index].world.isStill, places[index].world.isEdged) = (isStill, isEdged) }
+  /// What the player has asked the system for, and what the clocks show.
+  public mutating func follow(_ world: World) {
+    home.world.follow(world)
+    for index in places.indices { places[index].world.follow(world) }
   }
 
   // MARK: What is touched
@@ -244,13 +244,13 @@ extension Outlook.Place {
 
   fileprivate mutating func frame(step: Double, sun real: Sun, shape: Float) -> Frame {
     let down = night.share
-    world.hour = nil
+    world.lowered = nil
     // Also while the sign stands still, or the world would go to the night by itself.
     if hasNight || down > 0, real.altitude > -16 {
       // Slowly while there is much colour in the sky.
       let low = min(real.altitude, 4)
       let altitude = down < 0.3 ? real.altitude + (low - real.altitude) * pow(down / 0.3, 0.8) : low - (low + 16) * pow((down - 0.3) / 0.7, 1.15)
-      world.hour = (altitude, real.azimuth + (330 - real.azimuth) * Double(Move.ease(down, 0...0.9)))
+      world.lowered = (altitude, real.azimuth + (330 - real.azimuth) * Double(Move.ease(down, 0...0.9)))
     }
     var frame = world.frame(game, step: step, sun: real, shape: shape, shot: .ledge)
     guard down > 0, down < 1, real.altitude > 15 else { return frame }
@@ -524,4 +524,8 @@ private struct Hung {
       return Instance(box(middle, camera.right * size.x, camera.up * size.y, camera.forward * 0.01), grey: 1, colour: band.colour, castsShadow: false)
     }
   }
+}
+
+extension World {
+  fileprivate mutating func follow(_ other: World) { (isStill, isEdged, hour) = (other.isStill, other.isEdged, other.hour) }
 }

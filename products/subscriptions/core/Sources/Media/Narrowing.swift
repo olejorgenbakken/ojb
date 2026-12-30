@@ -4,9 +4,12 @@ public struct Narrowing: Hashable, Sendable {
 
   public var kind: Work.Kind?
   public var genre: String?
+  public var subgenre: String?
   /// The first year, such as 1990.
   public var decade: Int?
   public var country: String?
+  public var channel: String?
+  public var language: String?
   public var role: String?
   public var state: State?
 
@@ -16,8 +19,11 @@ public struct Narrowing: Hashable, Sendable {
   public struct Options: Equatable, Sendable {
     public let kinds: Set<Work.Kind>
     public let genres: Set<String>
+    public let subgenres: Set<String>
     public let decades: Set<Int>
     public let countries: Set<String>
+    public let channels: Set<String>
+    public let languages: Set<String>
     public let roles: Set<String>
     public let states: Set<State>
   }
@@ -32,8 +38,11 @@ public struct Narrowing: Hashable, Sendable {
     return Options(
       kinds: Set(left(without: \.kind).map(\.work.kind)),
       genres: Set(left(without: \.genre).flatMap(\.genres)),
+      subgenres: Set(left(without: \.subgenre).flatMap(\.subgenres)),
       decades: Set(left(without: \.decade).compactMap(\.decade)),
       countries: Set(left(without: \.country).compactMap(\.country)),
+      channels: Set(left(without: \.channel).compactMap(\.channel)),
+      languages: Set(left(without: \.language).compactMap(\.language)),
       roles: Set(left(without: \.role).flatMap(\.roles)),
       states: Set(
         State.allCases.filter { state in states.contains { state.holds($0.work, library) } }))
@@ -43,8 +52,11 @@ public struct Narrowing: Hashable, Sendable {
     titles.filter { title in
       (kind == nil || title.work.kind == kind)
         && (genre.map { title.genres.contains($0) } ?? true)
+        && (subgenre.map { title.subgenres.contains($0) } ?? true)
         && (decade == nil || title.decade == decade)
         && (country == nil || title.country == country)
+        && (channel == nil || title.channel == channel)
+        && (language == nil || title.language == language)
         && (role.map { title.roles.contains($0) } ?? true)
         && (state?.holds(title.work, library) ?? true)
     }
@@ -73,10 +85,13 @@ extension Library {
     _ answers: [Question.ID: Answer], _ order: Order = .lastChanged
   ) -> [Trakt.Listed] {
     let listed = titles.filter(\.isSeen).map { title in
-      let leads = answers["groups \(title.id)"]?.leads ?? []
+      let leads = answers["about \(title.id)"]?.leads ?? []
       return Trakt.Listed(
         work: title.work, genres: leads.filter { $0.kind == .genre }.map(\.number),
-        country: leads.first { $0.kind == .country }?.number)
+        subgenres: leads.filter { $0.kind == .subgenre }.map(\.number),
+        country: leads.first { $0.kind == .country }?.number,
+        channel: leads.first { $0.kind == .channel }?.number,
+        language: leads.first { $0.kind == .language }?.number)
     }
     // What has no year is last both ways.
     return switch order {

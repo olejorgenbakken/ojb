@@ -38,8 +38,8 @@ public struct Camera: Equatable, Sendable {
 
     // The platforms and not the jump, so that a jump looks high and the landing stays still. It is
     // already on its way up or down to the next platform before the car is.
-    let above = car.y - ground(at: car.z, on: game.track)
-    let aim = ground(at: car.z + 3, on: game.track) + (above > 0 ? 0.45 * above : above)
+    let above = car.y - ground(at: car.z, on: game.road)
+    let aim = ground(at: car.z + 3, on: game.road) + (above > 0 ? 0.45 * above : above)
     // Faster in a fall, to keep the car in view.
     onTrack.y += (aim + 5 - onTrack.y) * share(above < -0.5 ? 20 : 8)
     // Outwards in a bend, where the view turns away from the car.
@@ -59,9 +59,16 @@ public struct Camera: Equatable, Sendable {
     let slope = game.track.steepness(at: car.z) * 10
     // As much further back as the view is narrower, so that the car is as large on every screen.
     let away = Double(Self.narrowing(shape) - 1)
-    look(
-      from: path.place([onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away]),
-      at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
+    var eye = SIMD3(onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away)
+    if let tunnel = game.track.tunnel {
+      // Between the walls and under the roof, and on its way there a little before.
+      let platform = game.track.platforms[tunnel.platform]
+      let outside = max(0, tunnel.range.lowerBound - 1 - eye.z, eye.z - tunnel.range.upperBound - 1) * 0.4
+      let room = platform.size.x / 2 - 0.6 + outside
+      eye.x = max(platform.centre.x - room, min(platform.centre.x + room, eye.x))
+      eye.y = min(eye.y, platform.top + Mountain.high - 0.6 + outside)
+    }
+    look(from: path.place(eye), at: path.place([eye.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
   /// In the workshop the car is where the page has room for it, and is seen from ahead. It turns, and the eye only tilts and
@@ -170,8 +177,7 @@ public struct Camera: Equatable, Sendable {
   }
 
   /// The top of the platform there, and an even slope across a gap.
-  private func ground(at z: Double, on track: Track) -> Double {
-    let platforms = track.platforms
+  private func ground(at z: Double, on platforms: [Box]) -> Double {
     let before = platforms.last { $0.start <= z } ?? platforms[0]
     guard z > before.end, let after = platforms.first(where: { $0.start > z }) else { return before.top }
     let share = (z - before.end) / (after.start - before.end)

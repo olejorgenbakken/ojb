@@ -202,7 +202,9 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
 
 @Test func withReduceMotionItIsThereAtOnce() {
   var outlook = outlook(from: .canyon, to: [.roofs, .sea])
-  outlook.set(isStill: true, isEdged: false)
+  var still = World(track: outlook.home.game.track)
+  still.isStill = true
+  outlook.follow(still)
   /// If it is changed at once.
   func isCut(to wanted: Int?) -> Bool { outlook.advance(by: step, to: wanted) }
   let cuts = [isCut(to: nil), isCut(to: 1), isCut(to: 1)]

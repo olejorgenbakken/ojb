@@ -11,7 +11,7 @@ struct SleepRow: View {
         Icon(.topic(.sleep), size: 44)
         VStack(alignment: .leading, spacing: 1) {
           if let slept {
-            Text("\(slept.hours) on average").fontWeight(.medium)
+            Text("\(slept.hours) of sleep a night").fontWeight(.medium)
             Text("Sleep and pulse").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           } else {
             Text("Sleep and pulse").fontWeight(.medium)
@@ -40,15 +40,15 @@ struct Hurting: View {
   var body: some View {
     #if OWN
       PainFollowUp()
-      // It is told above, with the same Undo.
+      // It is told above.
       let pained = store.active == nil && store.pained?.note == nil ? store.pained : nil
     #else
-      // Pain can end the session, and what was told is then taken back here.
+      // Pain can end the session, and what it did is then said here.
       let pained = store.active == nil ? store.pained : nil
     #endif
     if pained != nil || !store.log.hurting.isEmpty {
       Section {
-        if let pained { Undoable(what: pained.what) { store.undoPain() } }
+        if let pained { Told(pained.what) }
         ForEach(store.log.hurting, id: \.key) { PainRow(pain: $0) }
       } header: {
         Head("bandage.fill", "Take care")

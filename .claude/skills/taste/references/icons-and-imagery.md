@@ -27,8 +27,10 @@ why each is tightly fenced.
 - **SF Symbols on iPhone and Mac.** Stated. The system draws them to
   match its own buttons, and people know them. Lucide stays on the web, and in the
   app icon of a product without a logo. A symbol in a toolbar always has a label, which is its name to
-  VoiceOver and its help text on a Mac. Stabel uses Apple's food emoji for
-  food items, as stated in `stabel-food.md`.
+  VoiceOver and its help text on a Mac.
+- **Icons and not emoji, in every app, and only Apple's own SF Symbols** (the repo owner, 2026-12-30). Foods in Stabel,
+  and genres and subgenres in Backrow, get one. SF Giant was looked at and dropped the same day. Where Apple has none,
+  the nearest that is not wrong is used. Until Stabel has changed, it keeps Apple's food emoji.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
   symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an

@@ -109,6 +109,10 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   around a muscle and the stripes are found for each point of the screen and not painted in a picture.
 - **On Training two fingers zoom.** One finger then moves along the body as well as turning it, and the
   icons are away until the whole body is seen again. He said yes to the film of it on 2026-12-29.
+- **Under the plan on Training stands Movement and sleep**, one group with cardio, steps and sleep for seven
+  days, with a bar towards the goal for the first two. What cardio is made of, cardio fitness and what is
+  advised are on a page behind its row. What goes with strength is last. Decided on 2026-12-30 from a drawing
+  he said yes to. Provisional: with Sleep and pulse off it is called Movement.
 - **By day it breathes, moves its weight from one leg to the other, looks to the side now and then and
   stretches its back.** He said yes to it as calm as it is. The hands stay down, so it is never cut by its
   frame.

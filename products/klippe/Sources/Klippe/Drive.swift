@@ -29,8 +29,15 @@ final class Drive: NSObject, MTKViewDelegate {
   private var run: Run
   private var game: Game
   private var world: World
+  /// Plays one knock in the hand, and gets ready for one that is on its way.
+  var knock: (Knock) -> Void = { _ in }
+  var prepareKnock: (Knock.Weight) -> Void = { _ in }
+  private var prepared: Knock.Weight?
+  private var palm = Palm()
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
+  /// What was selected in the last frame, and seconds since that changed.
+  private var (touched, untouched) = (Counter(), 0.0)
   /// Where the next track is chosen, and what its places were made for. A sign at one changes only that one.
   private var outlook: Outlook?
   private var made: [Plan] = []
@@ -103,6 +110,14 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.moved = { [weak self] in self?.sound.act(.move) }
     menu.coding = { [weak self] in self?.showRun(of: $0) }
     menu.hurry = { [weak self] in self?.hurry() }
+    menu.felt = { [weak self] haptic in
+      guard let self else { return }
+      #if os(macOS)
+        // The finger is there only when it has pressed something.
+        guard [.fastened, .bought, .welded, .signPutUp, .trackChosen, .switchedOn].contains(haptic) else { return }
+      #endif
+      palm.feel(haptic, isStill: world.isStill)
+    }
     menu.resumed = { [weak self] in self?.hands?.wait() }
   }
 
@@ -159,6 +174,12 @@ final class Drive: NSObject, MTKViewDelegate {
     return hands.controls == .twoThumbs ? "Hold both thumbs on the screen to drive on" : "Hold a thumb on the screen to drive on"
   }
 
+  /// The thumbs to draw while it waits, until the player has started it a few times.
+  func missing(in width: Double) -> Hands.Missing {
+    guard menu.isDriving, let hands, menu.settings.starts < PlayerSettings.learned else { return Hands.Missing() }
+    return hands.missing(in: width)
+  }
+
   /// Gives up the run it is on.
   func restart() { restart(with: Run(seed: .random(in: Run.seeds))) }
 
@@ -196,11 +217,14 @@ final class Drive: NSObject, MTKViewDelegate {
 
   private func prepare(_ run: Run) {
     game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
-    forgetHands()
+    begin()
   }
 
-  /// A flick from before is not a jump on this track.
-  private func forgetHands() { if hands != nil { hands = Hands(controls: menu.settings.controls) } }
+  /// A flick from before is not a jump on this track, and nothing that was felt before it goes on.
+  private func begin() {
+    if hands != nil { hands = Hands(controls: menu.settings.controls) }
+    palm.begin()
+  }
 
   private func enter(after last: World?) {
     world = World(track: game.track, after: last)
@@ -218,8 +242,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private func stand(in there: Outlook.Place) {
     ((game, world), outlook) = ((there.game, there.world), nil)
     // The track has its own hour.
-    world.hour = nil
-    forgetHands()
+    world.lowered = nil
+    begin()
   }
 
   private func overlook(in view: MTKView, step: Double, sun: Sun) -> [Layer] {
@@ -237,7 +261,7 @@ final class Drive: NSObject, MTKViewDelegate {
     // Not held twice, or all of it would be copied each time.
     outlook = nil
     now.home.game = shown()
-    now.set(isStill: world.isStill, isEdged: world.isEdged)
+    now.follow(world)
     let changed = isNew ? [] : run.plans.indices.filter { run.plans[$0] != made[$0] }
     for index in changed { now.renew(index, place(index)) }
     // Something else was touched while it waited.
@@ -350,6 +374,8 @@ final class Drive: NSObject, MTKViewDelegate {
         UserDefaults.standard.set(menu.seen.map(\.name), forKey: Self.seenKey)
         announce(achievement)
       }
+      // With keys nothing is held that can be felt.
+      if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
       // The car rolls on while the picture turns to the page after it.
       if game.isDone {
         run.end(game)
@@ -359,9 +385,18 @@ final class Drive: NSObject, MTKViewDelegate {
         (menu.shared, isToBeShared) = (nil, true)
       }
     } else if menu.isDriving {
-      if passing == nil { game.wait(by: time) }
+      if passing == nil {
+        if let thumbs = world.thumbs { palm.wait(thumbs: (thumbs.left ? 1 : 0) + (thumbs.right ? 1 : 0)) }
+        game.wait(by: time)
+      }
     } else if [.workshop, .tracks].contains(run.stage) {
       if world.isStill { game.stop() } else if !game.isStopped { game.advance(by: time, input: Input()) }
+    }
+    let knocks = palm.knocks(after: time)
+    if menu.settings.hasHaptics {
+      knocks.forEach(knock)
+      if let next = palm.next, next != prepared { prepareKnock(next) }
+      prepared = palm.next
     }
     sound.volume = menu.settings.volume
     // It fades out while the car stands still on a track, except where it is made louder.
@@ -379,6 +414,11 @@ final class Drive: NSObject, MTKViewDelegate {
     #endif
     menu.isStill = world.isStill
     world.isEdged = isEdged || menu.settings.isEdged
+    let clock = Calendar.current.dateComponents([.hour, .minute], from: date)
+    world.hour = Double(clock.hour ?? 0) + Double(clock.minute ?? 0) / 60
+    untouched = touched == menu.counter ? untouched + time : 0
+    touched = menu.counter
+    (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
     seen = (drawn, shot)
     veil = max(0, veil - time / 0.2)
@@ -394,6 +434,7 @@ final class Drive: NSObject, MTKViewDelegate {
             bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench()))
       ]
     }
+    if (outlook?.seen.world ?? world).isFlockUp { sound.act(.wings) }
     menu.isStill = world.isStill
     menu.show(isNight: (outlook?.seen.world ?? world).isNight)
     if let front = layers.last { menu.show(front.frame.shine) }

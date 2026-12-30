@@ -51,8 +51,50 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(abs(try #require(converted.kcal) - 1000 / 3) < 0.0001)
     #expect(converted.protein == 10)
     #expect(FoodLabel.read([["", "per serving"], ["Protein", "3 g"]]) == nil)
-    #expect(FoodLabel.read([["", "per 100 ml"], ["Protein", "3 g"]]) == nil)
     #expect(FoodLabel.read([["Protein", "100 g"], ["Fat", "3 g"]]) == nil)
+  }
+  @Test func aMillilitreIsCountedAsAGram() throws {
+    let label = try #require(
+      FoodLabel.read([["", "per 100 ml", "per 330 ml"], ["Protein", "3 g", "9.9 g"]]))
+    #expect(label.isVolume && label.protein == 3 && !label.isWhole)
+    let title = try #require(
+      FoodLabel.read([["Næringsinnhold per 100 ml", ""], ["Energi", "42 kcal"]]))
+    #expect(title.isVolume && title.kcal == 42)
+    // What is per weight goes first.
+    let both = try #require(
+      FoodLabel.read([["", "per 100 ml", "per 100 g"], ["Protein", "3 g", "2.9 g"]]))
+    #expect(!both.isVolume && both.protein == 2.9)
+    #expect(FoodLabel.read([["", "per serving (330 ml)"], ["Protein", "3 g"]]) == nil)
+  }
+  @Test func theTableSaysWhatAKindWeighsAndHowItIsEaten() {
+    func food(_ id: Int, _ kind: String, _ portions: [Edible.Portion]) -> Edible {
+      Edible(id: "\(id)", name: "", per100: Nutrients(), portions: portions, kind: kind)
+    }
+    let oil = (0..<4).map {
+      food($0, "oil", [.init(name: "decilitre", grams: 90), .init(name: "tablespoon", grams: 10)])
+    }
+    // They differ too much for one to stand for the others.
+    let sauce = [20, 60, 150, 300].map {
+      food(Int($0) + 9, "sauce", [.init(name: "portion", grams: $0)])
+    }
+    let berries = (20..<24).map { food($0, "berry", [.init(name: "decilitre", grams: 55)]) }
+    var own = food(8, "honey", [.init(name: "decilitre", grams: 140)])
+    own.id = "own:1"
+    let all = oil + sauce + berries + [own, own]
+    #expect(all.weight(ofVolume: "oil") == 90)
+    #expect(all.helpings(of: "oil", kcal: nil) == [.init(name: "tablespoon", grams: 10)])
+    // A syrup is not drunk by the glass.
+    #expect(all.helpings(of: "oil", kcal: 200).isEmpty)
+    #expect(all.helpings(of: "sauce", kcal: nil).isEmpty)
+    // A drink with the name of a berry is not berries, and what is typed in is not the table.
+    #expect(all.weight(ofVolume: "berry") == nil && all.weight(ofVolume: "honey") == nil)
+  }
+  @Test func aLabelIsKnownByItsRows() {
+    #expect(
+      FoodLabel.isSeen(in: ["Næringsinnhold per 100 g", "Energi 1046 kJ", "Fett 3 g", "Salt 1 g"]))
+    #expect(FoodLabel.isSeen(in: ["per 100 ml", "Energi", "Karbohydrater", "Protein"]))
+    #expect(!FoodLabel.isSeen(in: ["High protein", "Low fat", "Yoghurt 100 g"]))
+    #expect(!FoodLabel.isSeen(in: []))
   }
   @Test func labelLeavesUncertainValuesEmpty() throws {
     let label = try #require(
@@ -907,5 +949,128 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     keeping.aim = .strength
     decide(&keeping, .size)
     #expect(keeping.shifts.isEmpty)
+  }
+}
+
+@Suite struct WishesForThePlan {
+  private func draft(
+    _ diary: Diary, _ course: FoodPlan.Course = .lose, _ wishes: FoodPlan.Wishes? = nil,
+    goal: Double? = 85
+  ) -> FoodPlan? {
+    diary.draft(course, goal: goal, .low, wishes: wishes, at: now)
+  }
+  @Test func thePaceIsChosenWithinTheLimits() throws {
+    let diary = diary(person(), kg: 95)
+    let usual = try #require(draft(diary))
+    let slower = try #require(draft(diary, .lose, .init(tempo: .slower)))
+    let faster = try #require(draft(diary, .lose, .init(tempo: .faster)))
+    #expect(faster.kcal <= usual.kcal && usual.kcal < slower.kcal && slower.kcal < slower.burned)
+    #expect(faster.burned - faster.kcal <= 510)
+    let old = older(kg: 95)
+    #expect(draft(old, .lose, .init(tempo: .faster))?.kcal == draft(old)?.kcal)
+  }
+  private func older(kg: Double) -> Diary { diary(person(age: 70), kg: kg) }
+  @Test func ownFiguresStayInsideTheRoomAndTheEnergyStays() throws {
+    for kg in stride(from: 60.0, through: 150, by: 10) {
+      let diary = diary(person(), kg: kg)
+      for course in FoodPlan.Course.allCases {
+        guard let usual = draft(diary, course, .init()) else { continue }
+        for protein in [0.1, 1, 2, 9] {
+          for fat in [0.01, 0.2, 0.4, 0.95] {
+            let plan = try #require(draft(diary, course, .init(protein: protein, fat: fat)))
+            #expect(plan.kcal == usual.kcal)
+            #expect(abs(plan.protein * 4 + plan.carbs * 4 + plan.fat * 9 - plan.kcal) <= 15)
+            #expect(plan.carbs >= 49)
+            let counted = FoodPlan.counted(kg, diary.person)
+            #expect(Double(plan.protein) >= counted * 0.8 - 1)
+            #expect(Double(plan.protein) <= counted * 3 + 1)
+            #expect(Double(plan.fat) >= counted * 0.6 - 1)
+          }
+        }
+      }
+    }
+  }
+  @Test func ownFiguresStayWhenThePlanFollowsTheWeight() throws {
+    var diary = diary(person(), kg: 95)
+    diary.chosen = draft(diary, .lose, .init(tempo: .slower, protein: 2.4, by: now + 90 * day))
+    let again = try #require(diary.draft(.lose, goal: 85, .low, at: now))
+    #expect(again.wishes == diary.chosen?.wishes)
+    // The date was for that goal.
+    let keep = try #require(diary.draft(.keep, goal: nil, .low, at: now))
+    #expect(keep.wishes?.by == nil && keep.wishes?.protein == 2.4)
+  }
+  @Test func oneWhoCanBeHarmedGetsNoneOfIt() throws {
+    var diary = diary(person(), kg: 95)
+    diary.needsCare = true
+    let plan = try #require(
+      draft(diary, .gain, .init(protein: 2.4, by: now + 90 * day), goal: 100))
+    #expect(plan.wishes == nil)
+    #expect(diary.weeks(plan) == nil && diary.likely(plan, at: now) == nil)
+    diary.chosen = plan
+    #expect(diary.arrival(at: now) == nil)
+  }
+  @Test func aDateThatIsTooSoonSaysWhatIsLikelyAndLeavesTheFood() throws {
+    let diary = diary(person(), kg: 95)
+    let usual = try #require(draft(diary, .lose, .init(by: now + 400 * day)))
+    let soon = try #require(draft(diary, .lose, .init(by: now + 30 * day)))
+    #expect(soon.kcal == usual.kcal)
+    #expect(diary.likely(usual, at: now) == nil)
+    let likely = try #require(diary.likely(soon, at: now))
+    #expect(likely > 85 && likely < 95)
+    #expect(try #require(diary.weeks(soon)) * 7 > 30)
+  }
+  @Test func theDayIsASpanAndOnlyOnceItIsKnown() throws {
+    var diary = diary(person(), kg: 95)
+    diary.weighings = []
+    for ago in stride(from: 28.0, through: 0, by: -2) {
+      diary.weigh(Weighing(at: now - ago * day, kg: 90 + ago * 0.07))
+    }
+    diary.chosen = diary.draft(.lose, goal: 87, .low, at: now - 10 * day)
+    #expect(diary.arrival(at: now) == .early)
+    diary.chosen?.since = now - 30 * day
+    guard case .between(let soon, let late) = diary.arrival(at: now) else {
+      Issue.record("no span")
+      return
+    }
+    #expect(soon < late && soon > now + 14 * day && late < now + 182 * day)
+    // The weight goes the other way.
+    diary.chosen = diary.draft(.gain, goal: 95, .low, at: now - 30 * day)
+    #expect(diary.arrival(at: now) == .early)
+  }
+  @Test func aYesTakesOwnFiguresAwayAtOnce() throws {
+    for course in FoodPlan.Course.allCases {
+      var diary = diary(person(), kg: 95)
+      let goal = course == .keep ? nil : course == .lose ? 85.0 : 100
+      diary.chosen = draft(
+        diary, course, .init(tempo: .slower, protein: 2.8, by: now + 90 * day), goal: goal)
+      diary.answer(needsCare: true, .low, at: now)
+      let plan = try #require(diary.plan)
+      #expect(plan.wishes == nil && plan.course == (course == .lose ? .keep : course))
+      #expect(plan.protein == draft(diary, plan.course, goal: plan.goal)?.protein)
+    }
+  }
+  @Test func aYesWithoutTheHeightLeavesNoPlan() throws {
+    var diary = diary(person(), kg: 95)
+    diary.chosen = draft(diary, .gain, .init(protein: 2.8), goal: 100)
+    diary.person.height = nil
+    diary.answer(needsCare: true, .low, at: now)
+    #expect(diary.plan == nil)
+  }
+  @Test func ownProteinAloneLeavesCarbohydrate() throws {
+    for kg in stride(from: 60.0, through: 150, by: 10) {
+      var diary = diary(person(), kg: kg)
+      for course in FoodPlan.Course.allCases {
+        guard let plan = draft(diary, course, .init(protein: 3), goal: course == .gain ? 160 : 58)
+        else { continue }
+        #expect(plan.carbs >= 49 && plan.kept.carbs >= 49, "\(kg) \(course)")
+        diary.chosen = plan
+      }
+    }
+  }
+  @Test func aPlanFromBeforeHasNoWishes() throws {
+    let plan = try #require(draft(diary(person(), kg: 95)))
+    let text = String(decoding: try JSONEncoder().encode(plan), as: UTF8.self)
+    #expect(!text.contains("wishes"))
+    #expect(try JSONDecoder().decode(FoodPlan.self, from: Data(text.utf8)) == plan)
   }
 }

@@ -104,6 +104,8 @@ public struct Run: Codable, Equatable, Sendable {
   public var offers: [Change] { shelf.compactMap { $0 } }
   /// How many things are for sale, and never more. A car or a tool takes one of the places.
   static let places = 3
+  /// How many of the tracks from the third on have an old car.
+  private static let oldCarShare = 0.25
   public private(set) var pay: [Pay] = []
   private(set) var timesRenewed = 0
   /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
@@ -179,17 +181,34 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// The track, with the car as it is now.
   public func game(at daytime: Daytime = .midday) -> Game {
+    let horizon = horizon
     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
-      Game(
-        track: Track(
-          seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, room: room,
-          reach: reach, difficulty: difficulty, notices: plan.notices),
+      var track = Track(
+        seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room,
+        reach: reach, difficulty: difficulty, notices: plan.notices, hasOldCar: hasOldCar)
+      track.horizon = horizon
+      return Game(
+        track: track,
         changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden,
         places: Set(places ?? [plan.biome]).count, model: model, room: Self.held - items.count)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
     return game(room: car.extraReach, reach: car.reach)
+  }
+
+  /// Where a tunnel on this track comes out. One run in three has one, on the same track whatever is chosen, and it goes to
+  /// a place that is not among the next ones either, so nobody has seen it.
+  private var tunnel: Biome? {
+    guard let seed else { return nil }
+    var random = SeededRandom(state: seed ^ 0x7C4A)
+    guard random.happens(1 / 3), number == Int.random(in: 3...7, using: &random) else { return nil }
+    return Biome.allCases.filter { $0 != plan.biome && !horizon.contains($0) }.randomElement(using: &random)
+  }
+
+  private var hasOldCar: Bool {
+    var random = SeededRandom(state: plan.seed ^ 0x01DC)
+    return number > 2 && random.happens(Self.oldCarShare)
   }
 
   /// One of the tracks to choose from, as it will be when it is chosen.
@@ -243,14 +262,9 @@ public struct Run: Codable, Equatable, Sendable {
       + 2 * max(0, level(.junction) - 1) + level(.splash) * weather(of: plan).rawValue.nonzeroBitCount
   }
 
-  /// How many choices there are on a track, for lamps at the highest level.
-  public func choices(on plan: Plan) -> Int? {
-    level(.lamps) < Change.highestLevel ? nil : Track(seed: plan.seed, trait: plan.trait, biome: plan.biome, notices: plan.notices).allChoices
-  }
-
   /// The level it gets when it is bought.
   public func nextLevel(_ change: Change) -> Int {
-    min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), (levels[change] ?? 0) + 1)
+    min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), level(change) + 1)
   }
 
   /// How seldom it is at the level it gets. A fourth level is legendary, whatever the change is.
@@ -268,7 +282,8 @@ public struct Run: Codable, Equatable, Sendable {
       sale + owned.map { .remove($0) } + (tool.map(uses) ?? []) + [.tracks]
     case .tracks:
       plans.indices.map { .track($0) }
-        + Item.notices.filter(items.contains).flatMap { item in
+        // Monsoon decides the weather, so another would be for nothing.
+        + Item.notices.filter { items.contains($0) && !($0 == .forecast && changes.contains(.monsoon)) }.flatMap { item in
           plans.indices.map { index in
             item.isUsedAtOnce ? .use(item, at: index) : plans[index].notices.contains(item) ? .takeBack(item, at: index) : .putUp(item, at: index)
           }
@@ -445,6 +460,8 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     items += game.items
+    // It has been there too.
+    if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
     let all = [Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)
     let sum = all.reduce(0) { $0 + $1.nuts }
     pay = (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }
@@ -501,8 +518,22 @@ public struct Run: Codable, Equatable, Sendable {
   /// Rounded once, to the nearest whole nut, and half a nut is a whole one.
   static func multiplied(_ nuts: Int, by times: Double) -> Int { Int((Double(nuts) * times + 1e-9).rounded()) }
 
-  /// All other places than the one it is in, those it has not been to for long mostly first.
+  /// The places of the next tracks, before they are drawn. The last track has nothing behind it.
+  var horizon: [Biome] {
+    guard number < Self.tracks || isEndless else { return [] }
+    var random = random(for: .tracks)
+    return nextPlaces(using: &random)
+  }
+
+  /// Two places, and three about every third time.
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
+    let all = allPlaces(using: &random)
+    let hasThree = Int.random(in: 0..<3, using: &random) == 0
+    return Array(all.prefix(hasThree || changes.contains(.junction) ? 3 : 2))
+  }
+
+  /// All other places than the one it is in, those it has not been to for long mostly first.
+  private func allPlaces(using random: inout SeededRandom) -> [Biome] {
     let places = places ?? [plan.biome]
     var tickets = Biome.allCases.filter { $0 != plan.biome }.flatMap { biome in
       [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome) ?? Biome.allCases.count)
@@ -515,18 +546,16 @@ public struct Run: Codable, Equatable, Sendable {
     return next
   }
 
-  /// Two tracks, and three about every third time. No two have the same trait, or go through the same biome.
+  /// No two have the same trait, or go through the same biome.
   private mutating func drawPlans() {
     // A track without a trait is there as often as one of the common ones.
     var tickets: [Trait?] = [nil, nil, nil] + Trait.allCases.flatMap { [Trait?](repeating: $0, count: $0.tickets) }
     var random = random(for: .tracks)
-    var biomes = nextPlaces(using: &random)
+    let biomes = nextPlaces(using: &random)
     plans = []
-    let hasThree = Int.random(in: 0..<3, using: &random) == 0
-    for _ in 0..<(hasThree || changes.contains(.junction) ? 3 : 2) {
+    for biome in biomes {
       let trait = tickets.randomElement(using: &random)!
       tickets.removeAll { $0 == trait }
-      let biome = biomes.removeFirst()
       let weather = biome.weathers.randomElement(using: &random)!
       let seed = random.next()
       // What the car has decides which there are, so they do not take part in what comes after.
@@ -622,5 +651,9 @@ extension Run {
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
     // There is only room for one in each place now.
     lost(in: model).forEach { remove($0) }
+    // Two that were for sale can be the same now, or one the car has at its highest level.
+    for (index, change) in shelf.enumerated() {
+      if let change, nextLevel(change) <= level(change) || shelf[..<index].contains(change) { shelf[index] = nil }
+    }
   }
 }

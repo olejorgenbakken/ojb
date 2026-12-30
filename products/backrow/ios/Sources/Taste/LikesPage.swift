@@ -35,29 +35,9 @@ struct LikesPage: View {
     let rows = (rows ?? []).filter { $0.thumb == thumb }
     if !rows.isEmpty {
       Section(title) {
-        ForEach(rows) { LeadRow(lead: $0.lead, detail: $0.lead.role) }
+        ForEach(rows) { LeadRow(lead: $0.lead) }
       }
     }
-  }
-}
-
-/// What one title is made of, to say what was good and what was not.
-struct StoodOutPage: View {
-  let work: Work
-  let leads: [Lead]
-
-  var body: some View {
-    List {
-      Section {
-        ForEach(leads) { LeadRow(lead: $0, detail: $0.role) }
-      } footer: {
-        Text("A like suggests more of it, a dislike less. It counts for every title.")
-          .foregroundStyle(Color.grey)
-      }
-    }
-    .navigationTitle("What stood out")
-    .navigationSubtitle(work.name)
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
