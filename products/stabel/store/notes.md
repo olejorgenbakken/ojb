@@ -5,6 +5,18 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- Log food is a large button on Food, with Scan beside it
+- The week on Today opens each of the last seven days, with training, sleep, steps and food
+- Another session is in the card for the session on Today
+- The buttons at the top of Today, a finished session and Exercises are out in the open, without a menu
+
+### Try first
+
+1. On Food, press Log food, and log something
+2. On Today, tap a day under The week, and go to another day from there
+
 ## 202612300618
 
 ### Better
