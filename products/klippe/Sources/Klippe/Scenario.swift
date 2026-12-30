@@ -113,8 +113,9 @@ struct Scenario {
 
   /// What a picture is of, and how much there is in it.
   var summary: String {
-    let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
-    let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles }
+    let drawn = frame.drawn(ShadowView(frame))
+    let instances = drawn.reduce(0) { $0 + $1.instances.count }
+    let triangles = drawn.reduce(0) { $0 + ($1.instances.count - $1.seen) * World.meshes[$1.mesh].triangles }
     let below = (game.track.below.first.map { "below \(Int($0.start)), " } ?? "") + (game.track.tunnel.map { "tunnel \(Int($0.range.lowerBound)), " } ?? "")
     let spot = game.track.spot.map { "spot \(Int(game.track.platforms[$0.platform].start)), " } ?? ""
     return below + spot + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "

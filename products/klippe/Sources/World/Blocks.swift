@@ -24,8 +24,6 @@ struct Blocks: Part {
   static let rag = sock + 1
   static let engraved = sock + Sock.meshes.count
   static let cylinder = 1
-  private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
-
   /// Half a square of the ground, one metre along two of its sides.
   private static let corner: Mesh = {
     var mesh = Mesh()
@@ -96,6 +94,11 @@ struct Blocks: Part {
   /// The painted stones of the way that is driven, and those of the others.
   let kerbs: (own: [Kerb], other: [Kerb])
   private let drops: [SIMD3<Double>]
+  /// The ways that are not driven, or not yet. The signs at their next choice stand there already.
+  private let others: [(track: Track, path: Path, from: Double)]
+  private let markers: [Signs.Marker]
+  /// Metres of them that are built. What comes when one is chosen is behind it, in the haze.
+  static let beyond = 440.0
 
   init(track: Track, path: Path) {
     self.path = path
@@ -109,7 +112,11 @@ struct Blocks: Part {
     }
     add(track, path, from: -.infinity, to: .infinity)
     let own = stretches.count
-    func addWay(_ track: Track, from end: Double) { add(track, Path(track), from: end, to: end + Track.seen) }
+    var others: [(track: Track, path: Path, from: Double)] = []
+    func addWay(_ track: Track, from end: Double) {
+      others.append((track, Path(track), end))
+      add(track, others.last!.path, from: end, to: end + Self.beyond)
+    }
     for (index, side) in track.ways.enumerated() {
       let before = Track.before(track, choice: index)
       for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
@@ -128,6 +135,8 @@ struct Blocks: Part {
         }
       }
     }
+    self.others = others
+    markers = stretches.flatMap(Signs.markers)
     sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
     kerbs = (stretches.prefix(own).flatMap(Self.kerbs), stretches.dropFirst(own).flatMap(Self.kerbs))
     var random = SeededRandom(state: 1)
@@ -164,10 +173,9 @@ struct Blocks: Part {
     for (index, rock) in here.rocks.enumerated() {
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
-      // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
+      // All that is built, so that nothing comes from nowhere. Only thin rings are not there further away, where they would flicker.
       for one in rock.still {
-        let isAfar = one.z > game.track.length + Horizon.from
-        guard moment.isNear(one.z, behind: 40, ahead: isAfar ? 900 : Self.small.contains(one.mesh) ? 180 : 400) else { continue }
+        guard moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : .infinity) else { continue }
         var living = one.block
         if let life = one.life { live(&living, life, one.z, moment) }
         var block = beside(living)
@@ -181,18 +189,17 @@ struct Blocks: Part {
           block.colour = SIMD4(block.colour.xyz + (Palette.light - block.colour.xyz) * glint, block.colour.w)
         }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
-        let isFar = one.z > game.car.z + Scenery.far
-        still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)
+        still[one.mesh, default: []].append(block)
       }
     }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
-    let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
+    let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: .infinity) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
     var ledges: (boxes: [Instance], patches: [Instance]) = ([], [])
-    for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: 400) {
+    for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: .infinity) {
       let laid = laid(on: ledge, to: out)
       ledges.boxes += (self.ledge(ledge, out: out) + laid.boxes).map(beside)
       ledges.patches += laid.patches.map(beside)
@@ -252,20 +259,33 @@ struct Blocks: Part {
     boxes += life.boxes
     rings += life.rings
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark, secret: { moment.glint(at: $0, from: 2) })
+    var more = [Signs.drawn(markers.filter { moment.isNear($0.z, ahead: .infinity) }, dark: moment.dark)]
+    for way in others {
+      guard let next = way.track.nextChoice, next.end > game.car.z, next.z < way.from + Self.beyond else { continue }
+      more.append(Self.signs.drawn(game.on(way.track), path: way.path, dark: moment.dark, isAfar: true))
+    }
+    light += more.flatMap(\.cylinders)
     // Their meshes come after the box and the wheel.
-    var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
-      .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0)) }
+    var plates = (signs.signs + more.flatMap(\.signs)).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
+    // On all the ways, so that nothing comes when one is chosen, and as far away as the haze lets them be seen.
+    var left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z, ahead: .infinity) }
+      .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0), path: path) }
+    for way in others {
+      left += way.track.pickups.filter { one in
+        [.nut, .times].contains(one.kind) && one.toll <= game.level(.toll) && one.place.z >= way.from && one.place.z < way.from + Self.beyond
+          && moment.isNear(one.place.z, ahead: .infinity)
+      }.map { ($0.kind, $0.place, way.path) }
+    }
     let nuts = left.filter { $0.kind == .nut }
       .flatMap { nut in
         let swing = 0.3 * Float(sin(moment.idle * 2.2 + nut.place.z))
         return Self.brass(isEdged: moment.isEdged) { wider, back in
-          path.transform(
+          nut.path.transform(
             at: nut.place + [0, 0, back], turn: Nut.turned + swing, scale: SIMD3(repeating: 1.1) + [1.6, 1.6, 0] * wider)
         }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
-    for one in left where one.kind == .times { boxes += Self.times(path.transform(at: one.place + [0, 0.85, 0])) }
+    for one in left where one.kind == .times { boxes += Self.times(one.path.transform(at: one.place + [0, 0.85, 0])) }
     var (cloth, rags, old) = ([Instance](), [Instance](), [Piece]())
     for (index, pickup) in game.track.pickups.enumerated() where ![.nut, .times].contains(pickup.kind) && moment.isNear(pickup.place.z) {
       // What the car lacks is the next band of its windsock.
@@ -808,12 +828,22 @@ struct Blocks: Part {
 
   private static func haze(dust: Float) -> Float { 0.12 + 1.03 * dust }
 
-  /// How thick the haze is, and how much of the sun is left.
-  static func air(_ game: Game) -> SIMD2<Float> {
+  /// How thick the haze is, how much of the sun is left, and how many metres one can see.
+  static func air(_ game: Game) -> SIMD3<Float> {
     let (dust, rain) = (Float(game.dust), Float(game.strength(of: .rain)))
     // Among sunlit drops there is a rainbow.
     let cloud: Float = game.track.phenomena.contains(.rainbow) ? 0.25 : 0.6
-    return [haze(dust: dust), 1 - cloud * rain - 0.3 * dust * (1 - rain)]
+    let (setting, opened) = (game.place.setting, opened(game))
+    let clear = setting.haze + (haze(dust: 0) - setting.haze) * opened
+    return [max(clear, haze(dust: dust)), 1 - cloud * rain - 0.3 * dust * (1 - rain), setting.sight + (Camera.far - setting.sight) * opened]
+  }
+
+  /// From 0 to 1 on the last metres before the finish, when all of the track is built. The places behind it come out of the haze there.
+  private static func opened(_ game: Game) -> Float {
+    guard game.track.nextChoice == nil else { return 0 }
+    let from = max(game.track.choices.last?.end ?? 0, game.track.length - 420)
+    let share = max(0, min(1, (game.car.z - from) / max(60, game.track.length - 120 - from)))
+    return Float(share * share * (3 - 2 * share))
   }
 }
 

@@ -16,7 +16,7 @@ private let shader = """
     float4 eye;       // w: how much of the world a pixel covers, one metre away
     float4 right;     // w: half the width of the view, one metre away
     float4 up;        // w: half the height
-    float4 forward;
+    float4 forward;   // w: how many metres away the haze is full
     float4 sun;       // Towards the sun. w: 1 when it shines
     float4 light;
     float4 ambient;   // w: from 0 in daylight to 1 at night
@@ -136,7 +136,7 @@ private let shader = """
   vertex SkyCorner skyCorner(uint vertexID [[vertex_id]], constant Scene &scene [[buffer(0)]]) {
     float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
     SkyCorner out;
-    out.position = float4(at, 1, 1);
+    out.position = float4(at, 0, 1);
     out.ray = scene.forward.xyz + scene.right.xyz * at.x * scene.right.w
       + scene.up.xyz * at.y * scene.up.w;
     return out;
@@ -209,6 +209,16 @@ private let shader = """
     float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
     // The mountains far away are never quite gone in clear weather.
     return saturate(0.75f + 0.25f * thick) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
+  }
+
+  // Where the haze is full there is only the sky, as if nothing was there.
+  static float3 hazed(float3 own, float3 place, float3 ray, float distance, float there, constant Scene &scene) {
+    float gone = smoothstep(0.65f * scene.forward.w, scene.forward.w, distance);
+    float thick = haze(place, distance, there, scene);
+    // The sun and the clouds only at the very end, or they would be seen through a hill.
+    float share = gone * gone * gone * gone;
+    float3 behind = gone > 0 ? mix(air(ray, scene), sky(ray, scene), share) : air(ray, scene);
+    return fogged(mix(own, behind, thick + (1 - thick) * gone), ray, mix(distance, 900.0f, share), scene);
   }
 
   // The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
@@ -289,8 +299,7 @@ private let shader = """
     // Below -1 it is metal, and tells how rough.
     if (in.look.z < -1) {
       float3 seen = reflected(in.place, surface, ray, in.look, in.colour.rgb, scene, map);
-      seen = mix(seen, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
-      return toned(fogged(seen, ray, length(away), scene));
+      return toned(hazed(seen, in.place, ray, length(away), in.colour.w, scene));
     }
     float snow = max(0.0f, in.look.z);
     float wet = surface.y > 0.9f ? max(0.0f, -in.look.z) : 0;
@@ -331,9 +340,7 @@ private let shader = """
       float share = wet * (0.25f + 0.6f * pow(1 + min(0.0f, ray.y), 4.0f));
       own = mix(own, max(own * 0.85f, air(float3(ray.x, abs(ray.y), ray.z), scene) * 1.15f), share) * (1 + 0.25f * ripples(on, footprint, scene));
     }
-    float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
-    seen = fogged(seen, ray, length(away), scene);
-    return toned(seen);
+    return toned(hazed(own, in.place, ray, length(away), in.colour.w, scene));
   }
 
   vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -368,7 +375,7 @@ private let shader = """
   vertex BoardCorner veilCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]], const device Board *boards [[buffer(2)]]) {
     float2 at = float2(vertexID == 1 ? 2 : 0, vertexID == 2 ? 2 : 0);
     BoardCorner out;
-    out.position = float4(at.x * 2 - 1, 1 - at.y * 2, 0, 1);
+    out.position = float4(at.x * 2 - 1, 1 - at.y * 2, 1, 1);
     out.at = at;
     out.shade = boards[instanceID].shade.x;
     return out;
@@ -409,7 +416,7 @@ private struct Scene {
     right = SIMD4(camera.right, camera.half.x)
     up = SIMD4(camera.up, camera.half.y)
     // Only the sky needs it, and there it is what is in the middle of the screen.
-    forward = SIMD4(camera.forward - camera.right * camera.shift.x * camera.half.x - camera.up * camera.shift.y * camera.half.y, 0)
+    forward = SIMD4(camera.forward - camera.right * camera.shift.x * camera.half.x - camera.up * camera.shift.y * camera.half.y, frame.sight)
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
     light = SIMD4(frame.light.sun, 0)
     ambient = SIMD4(frame.light.ambient, frame.dark)
@@ -447,7 +454,7 @@ final class Renderer {
   static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
   private static let samples = 4
   private static let framesAtOnce = 3
-  /// Twice what the tests of `World` allow for one place. More than this is left out.
+  /// What the tests of `World` allow for one place, for three tracks to choose from and the place the car is in. More is left out.
   private static let mostInstances = 16000
   /// The scene of each layer is first in the buffer of a frame, then the boards, and the instances after them.
   private static let (sceneSize, mostLayers, mostBoards) = (512, 4, 8)
@@ -461,15 +468,15 @@ final class Renderer {
     var firstIndex: Int
     var indices: Int
     var firstVertex: Int
-    var bounds: (middle: SIMD3<Float>, radius: Float)
   }
 
   private struct Draw {
     var mesh: Place
     var firstInstance: Int
     var instances: Int
-    /// How many of the first ones have a shadow in the map.
+    /// How many of the first ones have a shadow in the map, and where those that are in the picture begin.
     var casting: Int
+    var seen: Int
   }
 
   /// What is drawn of a layer, and where.
@@ -494,7 +501,9 @@ final class Renderer {
   private let shadowPipeline: any MTLRenderPipelineState
   private let boardPipeline: any MTLRenderPipelineState
   private let veilPipeline: any MTLRenderPipelineState
+  /// The largest is nearest in the picture, and the smallest in a shadow map.
   private let depth: any MTLDepthStencilState
+  private let shadowDepth: any MTLDepthStencilState
   private let shadowMaps: [any MTLTexture]
   private let done: any MTLSharedEvent
   private var frame: UInt64 = 0
@@ -546,8 +555,11 @@ final class Renderer {
     veilPipeline = try pipeline("veilCorner", "veilFill", isVeil: true)
 
     let nearest = MTLDepthStencilDescriptor()
-    nearest.depthCompareFunction = .lessEqual
+    nearest.depthCompareFunction = .greaterEqual
     nearest.isDepthWriteEnabled = true
+    let toTheSun = MTLDepthStencilDescriptor()
+    toTheSun.depthCompareFunction = .lessEqual
+    toTheSun.isDepthWriteEnabled = true
     let bindings = MTL4ArgumentTableDescriptor()
     bindings.maxBufferBindCount = 3
     bindings.maxTextureBindCount = 2
@@ -562,7 +574,7 @@ final class Renderer {
     let frames = (0..<Self.framesAtOnce).compactMap { _ in device.makeBuffer(length: size) }
     let allocators = (0..<Self.framesAtOnce).compactMap { _ in device.makeCommandAllocator() }
     let shadowMaps = (0..<Self.shadowMaps).compactMap { _ in device.makeTexture(descriptor: map) }
-    guard let depth = device.makeDepthStencilState(descriptor: nearest), shadowMaps.count == Self.shadowMaps,
+    guard let depth = device.makeDepthStencilState(descriptor: nearest), let shadowDepth = device.makeDepthStencilState(descriptor: toTheSun), shadowMaps.count == Self.shadowMaps,
       frames.count == Self.framesAtOnce, allocators.count == Self.framesAtOnce
     else { throw DrawingError.outOfMemory }
 
@@ -570,7 +582,7 @@ final class Renderer {
     self.queue = queue
     self.commands = commands
     self.done = done
-    self.depth = depth
+    (self.depth, self.shadowDepth) = (depth, shadowDepth)
     self.shadowMaps = shadowMaps
     self.frames = frames
     self.allocators = allocators
@@ -587,9 +599,7 @@ final class Renderer {
     var places: [Place] = []
     for mesh in meshes {
       places.append(
-        Place(
-          firstIndex: all.indices.count, indices: mesh.indices.count, firstVertex: all.vertices.count,
-          bounds: mesh.bounds))
+        Place(firstIndex: all.indices.count, indices: mesh.indices.count, firstVertex: all.vertices.count))
       all.vertices += mesh.vertices
       all.indices += mesh.indices
     }
@@ -625,8 +635,9 @@ final class Renderer {
       bind(one, in: buffer)
       // What is closer to the sun than the map reaches still casts its shadow.
       encoder.setDepthClipMode(.clamp)
+      encoder.setDepthStencilState(shadowDepth)
       encoder.setRenderPipelineState(shadowPipeline)
-      for mesh in one.draws where mesh.casting > 0 { draw(mesh, mesh.casting, in: encoder, from: indices) }
+      for mesh in one.draws where mesh.casting > 0 { draw(mesh, 0..<mesh.casting, in: encoder, from: indices) }
       encoder.endEncoding()
     }
     let pass = pass(into: target, colours: samples.colours, depths: samples.depths)
@@ -635,8 +646,8 @@ final class Renderer {
       let (wide, high) = (Double(target.width), Double(target.height))
       for (index, one) in drawings.enumerated() {
         // Each has its own part of the depth, so that nothing of one is in front of the next.
-        let (near, far) = (1 - Double(index + 1) / Double(drawings.count), 1 - Double(index) / Double(drawings.count))
-        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: wide, height: high, znear: near, zfar: far))
+        let (far, near) = (Double(index) / Double(drawings.count), Double(index + 1) / Double(drawings.count))
+        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: wide, height: high, znear: far, zfar: near))
         let window = one.layer.window
         func edge(_ share: Float, of all: Int) -> Int { max(0, min(all, Int((share * Float(all)).rounded()))) }
         let (left, top) = (edge(window.low.x, of: target.width), edge(window.low.y, of: target.height))
@@ -645,7 +656,7 @@ final class Renderer {
         encoder.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
         bind(one, in: buffer)
         encoder.setRenderPipelineState(meshPipeline)
-        for mesh in one.draws { draw(mesh, mesh.instances, in: encoder, from: indices) }
+        for mesh in one.draws where mesh.seen < mesh.instances { draw(mesh, mesh.seen..<mesh.instances, in: encoder, from: indices) }
         if !one.boards.isEmpty, let pictures {
           bindPage(pictures, in: buffer)
           encoder.setRenderPipelineState(boardPipeline)
@@ -738,14 +749,14 @@ final class Renderer {
   }
 
   private func draw(
-    _ one: Draw, _ instances: Int, in encoder: any MTL4RenderCommandEncoder,
+    _ one: Draw, _ instances: Range<Int>, in encoder: any MTL4RenderCommandEncoder,
     from indices: any MTLBuffer
   ) {
     let start = one.mesh.firstIndex * MemoryLayout<UInt32>.stride
     encoder.drawIndexedPrimitives(
       primitiveType: .triangle, indexCount: one.mesh.indices, indexType: .uint32,
       indexBuffer: indices.gpuAddress + UInt64(start), indexBufferLength: indices.length - start,
-      instanceCount: instances, baseVertex: one.mesh.firstVertex, baseInstance: one.firstInstance)
+      instanceCount: instances.count, baseVertex: one.mesh.firstVertex, baseInstance: one.firstInstance + instances.lowerBound)
   }
 
   /// Writes the scenes, the boards and the instances, and returns what to draw.
@@ -760,22 +771,12 @@ final class Renderer {
       var scene = Scene(frame, shadow: shadow, height: height)
       (buffer.contents() + index * Self.sceneSize).copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
       var draws: [Draw] = []
-      for batch in frame.batches {
+      for batch in frame.drawn(shadow) {
         let shown = batch.instances.prefix(Self.mostInstances - count)
         let mesh = places[batch.mesh]
         guard !shown.isEmpty, mesh.indices > 0 else { continue }
-        // The ones with a shadow first and the others from the back, so that the shadow map leaves them out.
-        var (casting, last) = (0, shown.count)
-        for instance in shown {
-          if instance.look.w > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
-            instances[count + casting] = instance
-            casting += 1
-          } else {
-            last -= 1
-            instances[count + last] = instance
-          }
-        }
-        draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: casting))
+        for (index, instance) in shown.enumerated() { instances[count + index] = instance }
+        draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: min(batch.casting, shown.count), seen: batch.seen))
         count += shown.count
       }
       let first = hung
@@ -811,7 +812,7 @@ final class Renderer {
     pass.colorAttachments[0].storeAction = .multisampleResolve
     pass.depthAttachment.texture = depths
     pass.depthAttachment.loadAction = .clear
-    pass.depthAttachment.clearDepth = 1
+    pass.depthAttachment.clearDepth = 0
     pass.depthAttachment.storeAction = .dontCare
     return pass
   }

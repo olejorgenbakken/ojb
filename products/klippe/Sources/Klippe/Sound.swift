@@ -38,7 +38,7 @@ final class Sound {
   }
 
   /// Once for each frame. When it is not called, the sound fades out by itself.
-  func update(game: Game, step: Double) {
+  func update(game: Game, isBetween: Bool, step: Double) {
     // The engine stops when headphones come or go.
     untilStart -= step
     if !engine.isRunning, untilStart <= 0 {
@@ -49,7 +49,7 @@ final class Sound {
         try? engine.start()
       }
     }
-    cue.follow(game)
+    cue.follow(game, isBetween: isBetween)
     band.send(cue)
   }
 

@@ -430,6 +430,7 @@ final class Menu {
 
   func touch(track: Int) { cross { $0.touch(track: track, in: run) } }
   func touch(sign: Int) { cross { $0.touch(sign: sign, in: run) } }
+  func leaveTrack() { atTracks { $0.goBack(in: run) } }
   /// A sign was let go over a track.
   func put(_ sign: Int, at track: Int) { cross { $0.put(sign, at: track, in: run) } }
 

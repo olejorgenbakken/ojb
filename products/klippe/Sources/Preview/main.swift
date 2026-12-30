@@ -10,7 +10,7 @@ import World
 //     [frames=24] [fine=2]
 //
 // `Scenario` says what most of them do. `orbit` puts the camera at a place from the car, looking at it.
-// `fine=1` is quicker, with rough edges.
+// `fine=1` is quicker, with rough edges. `whole=1` leaves nothing out, and must give the same picture.
 
 let scenario = Scenario(CommandLine.arguments.dropFirst(2))
 let began = Date.now
@@ -25,6 +25,7 @@ if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Flo
     from: path.place(scenario.game.car) + SIMD3(orbit[0], orbit[1], orbit[2]),
     at: path.place(scenario.game.car + [0, 0.8, 0]))
 }
+if scenario.options["whole"] != nil { painter.isWhole = true }
 painter.paint()
 try painter.png().write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))
 print(scenario.summary + ", painted in \(Date.now.timeIntervalSince(began)) s")

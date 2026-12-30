@@ -24,13 +24,13 @@ private func place(_ biome: Biome, seed: UInt64 = 11, weather: Weather = [], not
 }
 
 /// At the end of a track in one place, with others to choose from.
-private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], changes: Set<Change> = [.wings, .springs]) -> Outlook {
+private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], changes: Set<Change> = [.wings, .springs], isRolling: Bool = false) -> Outlook {
   var track = Track(seed: 5, biome: home)
   while track.nextChoice != nil { track = track.taking(.left) }
   var game = Game(track: track, changes: changes, parts: 2)
   var pilot = Pilot(takingLeft: true)
   while !game.isDone { game.advance(by: step, input: pilot.input(for: game)) }
-  game.stop()
+  if !isRolling { game.stop() }
   return Outlook(home: Outlook.Place(game, in: World(track: track)), places: biomes.map { place($0, weather: weather, changes: changes) })
 }
 
@@ -53,7 +53,7 @@ extension Layer {
 }
 
 private func triangles(_ layers: [Layer]) -> Int {
-  layers.reduce(0) { $0 + $1.frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } }
+  layers.reduce(0) { $0 + $1.frame.heaviness.triangles }
 }
 
 @Test(arguments: Biome.allCases, [0.46, 0.75, 1.6, 2.17] as [Float])
@@ -76,6 +76,13 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
     #expect(outlook.isThere == (wanted == 1 && seconds == 1))
   }
   #expect(outlook.open == nil && outlook.time == 0)
+}
+
+/// Far from the edge the car has no ledge under it yet, and the app stopped when a track was opened there.
+@Test(arguments: Biome.allCases) func aTrackIsOpenedWhileTheCarRolls(_ biome: Biome) {
+  var outlook = outlook(from: biome, to: [.sea, .forest, .peaks], isRolling: true)
+  #expect(!outlook.home.game.isStopped)
+  while !outlook.isThere { #expect(!outlook.see(1).isEmpty) }
 }
 
 /// Nothing jumps in the frames where the two places become one.
