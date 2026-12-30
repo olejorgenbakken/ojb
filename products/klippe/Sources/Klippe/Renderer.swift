@@ -46,8 +46,8 @@ private let shader = """
     // In shares of the width, but no more on a wide screen than on a square one.
     float side = min(at.x, 1 - at.x) * max(1.0f, scene.right.w / scene.up.w);
     float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.z) + 0.15f * sin(at.y * 41 + scene.edges.z * 1.7f);
-    float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
-    float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));
+    float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, \(Edges.shimmerReach)f, side));
+    float burst = scene.edges.y * (1 - smoothstep(0.0f, \(Edges.burstReach)f, side));
     return mix(colour, float3(1.0f, 0.55f, 0.08f), saturate(0.85f * shimmer + 0.75f * burst));
   }
 

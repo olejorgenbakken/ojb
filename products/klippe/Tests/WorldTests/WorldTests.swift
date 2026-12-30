@@ -483,6 +483,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
+/// The platforms ahead stand clear of the light at the sides.
+@Test func theEdgesLeaveTheRoadClear() {
+  #expect(Edges.shimmerReach < Edges.burstReach && Edges.burstReach <= 0.135)
+}
+
 /// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)

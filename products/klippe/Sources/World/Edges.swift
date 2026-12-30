@@ -10,6 +10,10 @@ public struct Edges: Equatable, Sendable {
   /// Moves the shimmer upwards.
   public var phase: Float = 0
 
+  /// How far in from each side the light goes, in shares of the width. The road ahead is never under it.
+  public static let shimmerReach: Float = 0.065
+  public static let burstReach: Float = 0.135
+
   private var boosts = 0
 
   public init() {}

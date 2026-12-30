@@ -128,8 +128,8 @@ struct Painter {
     let slow: Float = 0.3 * sin(at.y * 18 + edges.phase)
     let quick: Float = 0.15 * sin(at.y * 41 + edges.phase * 1.7)
     let wave: Float = 0.55 + slow + quick
-    let shimmer: Float = edges.shimmer * wave * (1 - smoothstep(0, 0.13, side))
-    let burst: Float = edges.burst * (1 - smoothstep(0, 0.27, side))
+    let shimmer: Float = edges.shimmer * wave * (1 - smoothstep(0, Edges.shimmerReach, side))
+    let burst: Float = edges.burst * (1 - smoothstep(0, Edges.burstReach, side))
     return mix(colour, [1, 0.55, 0.08], saturate(0.85 * shimmer + 0.75 * burst))
   }
 
