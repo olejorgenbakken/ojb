@@ -54,12 +54,8 @@ struct Training: View {
     List {
       Section { top }.listRowBackground(Color.clear)
       PlanSection { open(.goal) }
-      if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {
-        Section { SleepRow() }
-      }
+      MovementSection()
       if kitchen.isOpen { PatternSection() }
-      Walk()
-      CardioSection()
     }.contentMargins(.top, 0, for: .scrollContent)
   }
   /// Nothing here moves when a muscle is chosen, so the row is over the body, where the sheet never is.

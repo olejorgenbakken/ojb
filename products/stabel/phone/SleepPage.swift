@@ -11,7 +11,7 @@ struct SleepRow: View {
         Icon(.topic(.sleep), size: 44)
         VStack(alignment: .leading, spacing: 1) {
           if let slept {
-            Text("\(slept.hours) on average").fontWeight(.medium)
+            Text("\(slept.hours) of sleep a night").fontWeight(.medium)
             Text("Sleep and pulse").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           } else {
             Text("Sleep and pulse").fontWeight(.medium)

@@ -249,14 +249,12 @@ struct Today: View {
         Hurting()
         if kitchen.isOpen {
           DaySoFar { path.append(Place.weight) }
-          if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
         }
         let asks = Ask.all(missing, isFoodLater: isFoodLater)
         if let first = asks.first {
           AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
         }
-        AdviceSection()
-        if kitchen.isOpen { WeekGrid() }
+        WeekSection()
       }
       .task(
         id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
@@ -301,7 +299,8 @@ struct Today: View {
     }
   }
 }
-/// The night, the food and the training of this day together, in the order they came.
+/// The night, the food and the training of this day together, in the order they came, and then what
+/// to eat next.
 struct DaySoFar: View {
   private enum Event: Identifiable {
     case ate(Serving)
@@ -319,9 +318,12 @@ struct DaySoFar: View {
       }
     }
   }
-  var openWeight: () -> Void
+  private let openWeight: () -> Void
   private let store = Store.shared
   private let kitchen = Kitchen.shared
+  @State private var selected: Serving?
+  @State private var logged: [NextMeals.Eaten] = []
+  init(openWeight: @escaping () -> Void) { self.openWeight = openWeight }
   var body: some View {
     let diary = kitchen.diary
     let calendar = Calendar.current
@@ -337,7 +339,8 @@ struct DaySoFar: View {
       (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
       .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
-    if left != nil || night != nil || weighs || !events.isEmpty {
+    let next = Shown.food.isOn && diary.isBegun ? kitchen.next() : []
+    if left != nil || night != nil || weighs || !events.isEmpty || !next.isEmpty {
       Section {
         if left != nil || night != nil || weighs {
           Facts {
@@ -392,9 +395,15 @@ struct DaySoFar: View {
             }
           }
         }
+        if !next.isEmpty || NextMeals.last(logged) != nil {
+          Text("Eat next").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+            .listRowSeparator(.visible, edges: .top).listRowSeparator(.hidden, edges: .bottom)
+          NextMeals(next: next, selected: $selected, logged: $logged)
+        }
       } header: {
         Head("clock", "The day")
-      }
+      }.opensMeal($selected)
     }
   }
   private func openFood() { Model.shared.page = .food }

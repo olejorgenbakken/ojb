@@ -269,13 +269,19 @@ struct Undoable: View {
   }
 }
 
-/// The meals of one day, the last first, and those without a time at the end.
+/// The meals of one day in the order they came, and those without a time at the end.
 struct Plates: View {
-  var day: Date, title: String
+  private let day: Date, title: String, isHiddenEmpty: Bool
   private let kitchen = Kitchen.shared
   @State private var removed: [Bite] = []
+  init(day: Date, title: String, isHiddenEmpty: Bool = false) {
+    (self.day, self.title, self.isHiddenEmpty) = (day, title, isHiddenEmpty)
+  }
   var body: some View {
-    let plates = Array(Serving.all(kitchen.diary.eaten(on: day)).reversed())
+    let plates = Serving.all(kitchen.diary.eaten(on: day))
+    if !plates.isEmpty || !removed.isEmpty || !isHiddenEmpty { section(plates) }
+  }
+  private func section(_ plates: [Serving]) -> some View {
     Section {
       if !removed.isEmpty {
         Undoable(what: "Removed") {
