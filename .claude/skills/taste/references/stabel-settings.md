@@ -20,7 +20,12 @@ Provisional, how it was done and not confirmed by him:
 - Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
 - Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
 - What is on takes no room before it is set up, other than the one place that offers it.
-- One line for each switch says what goes when it is off, before it is turned off.
+- A few words for each switch say what it is, and one line under them says what happens when they are off. The welcome
+  says the same.
+- Rest has three steps, Shorter, As planned and Longer, and the plan does not change with it. When longer
+  rests make a session longer than was chosen, Goal shows its usual Optimize button.
+- Haptics stands by Features at the top. Calories and Protein, carbs and fat stand under Food, without icons.
+- The icons go away with the largest text. "Everything in the app is free" stands on the page for tips.
 
 ## What a person can leave out
 
@@ -29,11 +34,14 @@ off what is hard for someone who is sensitive about their body. He has approved 
 
 - Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to begin with.
   They are separate, because someone may want protein without calories. Reps left came later as the seventh,
-  and is described in `stabel-session.md`. Haptics is the eighth, decided on 2026-12-29. Provisional: it stands
-  by itself under Shown, since it is felt and not seen, and the welcome does not have it.
-- The page is called Settings, and has the privacy note and the note about seeing a doctor. Shown is the
-  heading over what is turned on and off. There was one for poses and clothes, which went away
-  with them. Decided on 2026-12-29.
+  and is described in `stabel-session.md`. Haptics is the eighth, decided on 2026-12-29. Count reps is the ninth,
+  decided on 2026-12-30.
+- **Settings is short, and what the app has in it is a page of its own.** He chose the version with one short line for
+  each switch on 2026-12-30, and asked for another name than Shown, about being part of the app. "Features" was
+  one of his own examples.
+- **Workout is a group of its own**, with Reps left and other choices for how training goes. He chose Rest, Warm-up
+  sets and Count reps on 2026-12-30. Offered and not chosen: turning weight suggestions off.
+- Settings has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app

@@ -222,6 +222,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// The place the device last said it was at.
   var seen: UUID?
   var picked: Picked?
+  /// How sessions are done, once it was chosen.
+  var options: Options?
 
   private static let day: TimeInterval = 86_400
 
@@ -633,7 +635,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     return Workout(
       name: plans[plan].name, plan: plan, began: now, changed: now, isEasy: easy,
-      entries: entries)
+      options: options, entries: entries)
   }
   /// Done before, but neither it nor anything else for the same muscles for so long that a whole
   /// session would leave them sore.
@@ -768,7 +770,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if case .up(let kg) = target.reason { gain = kg }
     return .init(
       kg: target.kg, reps: target.reps, isFirst: target.reason == .first,
-      warmups: Coach.warmup(lift, to: target.kg).count, gain: gain,
+      warmups: options?.warmsUp == false ? 0 : Coach.warmup(lift, to: target.kg).count, gain: gain,
       isNewWay: target.reason == .newWay ? true : nil, tooHeavy: tooHeavy ? true : nil,
       most: care.holds && lift.isHard ? target.kg : nil,
       isAway: target.reason == .away ? true : nil,
@@ -1128,6 +1130,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       (here, chose) = (other.here, theirs)
     }
     if let theirs = other.picked, theirs.at > picked?.at ?? .distantPast { picked = theirs }
+    if let theirs = other.options, theirs.since > options?.since ?? .distantPast {
+      options = theirs
+    }
     forgetPositions()
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }

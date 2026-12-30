@@ -378,7 +378,7 @@ nonisolated struct Fit {
 
 nonisolated extension Workout {
   /// Warmed up as it has to be when something before it was left out.
-  fileprivate var rewarmed: Self { warmed { Coach.warmup($0.lift, to: $0.start.kg).count } }
+  var rewarmed: Self { warmed { Coach.warmup($0.lift, to: $0.start.kg).count } }
   /// Warmed up as it will be when the weights have grown, so the session still fits then.
   var grown: Self {
     warmed { entry in
@@ -390,7 +390,7 @@ nonisolated extension Workout {
     var warm: Set<String> = []
     for index in new.entries.indices where new.entries[index].sets > 0 {
       let entry = new.entries[index]
-      let warmups = count(entry)
+      let warmups = options?.warmsUp == false ? 0 : count(entry)
       new.entries[index].start.warmups =
         warm.isDisjoint(with: entry.lift.main) ? warmups : min(1, warmups)
       if entry.lift.way != .fast { warm.formUnion(entry.lift.main) }
