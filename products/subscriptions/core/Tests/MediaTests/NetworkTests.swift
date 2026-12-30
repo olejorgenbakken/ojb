@@ -28,7 +28,7 @@ struct NetworkTests {
 
   @Test func `a name is there when it ties two titles together`() {
     let network = library([film(1), film(2), film(3)]).network(
-      ["makers f1": leads(ada, bo), "makers f2": leads(ada), "makers f3": leads()],
+      ["people f1": leads(ada, bo), "people f2": leads(ada), "people f3": leads()],
       Following(), of: [.director, .actor])
     #expect(ids(network) == ["f1", "f2", "person 1"])
     #expect(network["person 1"]?.near.count == 2)
@@ -38,7 +38,7 @@ struct NetworkTests {
   @Test func `one who did two things is one, and the line says both`() {
     let same = Lead(.actor, "1", "Ada")
     let network = library([film(1), film(2)]).network(
-      ["makers f1": leads(ada, same), "makers f2": leads(same)], Following(),
+      ["people f1": leads(ada, same), "people f2": leads(same)], Following(),
       of: [.director, .actor])
     #expect(network.nodes.count == 3)
     #expect(network.line(between: "person 1", and: "f1")?.kinds == [.director, .actor])
@@ -50,7 +50,7 @@ struct NetworkTests {
     var following = Following()
     following[bo] = .down
     let network = library([film(1)]).network(
-      ["makers f1": leads(ada, bo)], following, of: [.director, .actor])
+      ["people f1": leads(ada, bo)], following, of: [.director, .actor])
     #expect(ids(network) == ["f1", "person 2"])
   }
 
@@ -64,13 +64,13 @@ struct NetworkTests {
 
   @Test func `a title without an opinion is not a part of taste`() {
     let network = library([film(1)], unanswered: [film(2)]).network(
-      ["makers f1": leads(ada), "makers f2": leads(ada)], Following(), of: [.director])
+      ["people f1": leads(ada), "people f2": leads(ada)], Following(), of: [.director])
     #expect(network.nodes.isEmpty)
   }
 
   @Test func `the title of a page has all its names, and ties to the library`() {
     let network = library([film(1)]).network(
-      ["makers f1": leads(ada)], Following(), of: [.director, .actor],
+      ["people f1": leads(ada)], Following(), of: [.director, .actor],
       around: (film(9), [ada, bo]))
     #expect(ids(network) == ["f9", "f1", "person 1", "person 2"])
     #expect(network.nodes.first?.id == "f9")
@@ -79,7 +79,7 @@ struct NetworkTests {
   @Test func `it asks for what is not known, and only for the kinds that are shown`() {
     let library = library([film(1)], unanswered: [film(2)])
     let ask = { (kinds: Set<Lead.Kind>) in library.networkToAsk([:], of: kinds) }
-    #expect(ask([.actor, .series]).map(\.id) == ["makers f1"])
+    #expect(ask([.actor, .series]).map(\.id) == ["people f1"])
     #expect(ask([.genre]).map(\.id) == ["details f1"])
     #expect(ask([.decade]).isEmpty)
   }
@@ -88,7 +88,7 @@ struct NetworkTests {
     let library = library([film(1), film(2), film(3)])
     let network = library.network(
       [
-        "makers f1": leads(bo, ada), "makers f2": leads(bo, ada), "makers f3": leads(bo),
+        "people f1": leads(bo, ada), "people f2": leads(bo, ada), "people f3": leads(bo),
       ], Following(), of: [.director, .actor])
     let best = try #require(library.bestTie(in: network))
     #expect(best.lead == ada)

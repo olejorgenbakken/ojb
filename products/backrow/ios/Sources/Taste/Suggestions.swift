@@ -251,6 +251,8 @@ extension Suggestion {
     case .series: (which + "Here is one more from ", name, ".")
     case .director: (which, name, " directed this one too.")
     case .creator: (which, name, " created this one too.")
+    case .writer: (which, name, " wrote this one too.")
+    case .cinematographer: (which, name, " filmed this one too.")
     case .composer: (which, name, " wrote the music here too.")
     // One with a thumb up can have a single title.
     case .actor: (which, name, " is in this one too.")
@@ -288,6 +290,8 @@ nonisolated extension Lead {
     case .title: "Similar titles"
     case .director: "Director"
     case .creator: "Creator"
+    case .writer: "Writer"
+    case .cinematographer: "Cinematographer"
     case .composer: "Composer"
     case .actor: "Actor"
     case .person: "Person"
@@ -301,7 +305,7 @@ nonisolated extension Lead {
   /// The page with its titles.
   func listing(in library: Library) -> Listing? {
     switch kind {
-    case .director, .creator, .composer, .actor, .person:
+    case .director, .creator, .writer, .cinematographer, .composer, .actor, .person:
       Int(number).map { .person(Trakt.Person(id: $0, name: name)) }
     case .genre: .group(Trakt.Group(genre: number))
     case .subgenre: .group(Trakt.Group(subgenre: number))

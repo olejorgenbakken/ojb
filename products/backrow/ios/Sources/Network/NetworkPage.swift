@@ -235,7 +235,7 @@ struct NetworkPage: View {
         ) { isList.toggle() }
       }
       Menu("What to show", systemImage: "line.3.horizontal.decrease") {
-        toggle("People", "person.2", [.director, .creator, .composer, .actor, .person])
+        toggle("People", "person.2", Lead.people)
         toggle("Series of films", Lead.Kind.series.symbol, [.series])
         toggle("Genres", Lead.Kind.genre.symbol, [.genre])
         toggle("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre])

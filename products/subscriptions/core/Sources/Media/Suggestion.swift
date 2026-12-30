@@ -153,7 +153,7 @@ extension Library {
 
   /// What Trakt has said that a title is made of.
   func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
-    (answers["makers \(title.id)"]?.leads ?? []) + (answers["details \(title.id)"]?.leads ?? [])
+    (answers["people \(title.id)"]?.leads ?? []) + (answers["details \(title.id)"]?.leads ?? [])
       + (title.work.year.map { [Lead(decade: $0)] } ?? [])
   }
 
@@ -200,8 +200,8 @@ extension Library {
         return false
       }
       return switch followed.lead.kind {
-      // One title says little of a whole genre, and most of what everybody has seen is from there.
-      case .genre, .decade, .actor: followed.from.count > 1
+      // One title says little of a whole genre or of who wrote it, and most of what everybody has seen is from there.
+      case .genre, .decade, .actor, .writer, .cinematographer: followed.from.count > 1
       case .country: followed.from.count > 1 && followed.lead.number != "us"
       // Trakt has it on almost half of the most watched films, so it says as little.
       case .subgenre: followed.from.count > 1 && followed.lead.number != "epic"
@@ -215,10 +215,11 @@ extension Library {
       all.filter { $0.lead.kind == .composer }, all.filter { $0.lead.kind == .genre },
       all.filter { $0.lead.kind == .decade }, all.filter { $0.lead.kind == .country },
       all.filter { $0.lead.kind == .actor }, all.filter { $0.lead.kind == .subgenre },
+      all.filter { $0.lead.kind == .writer }, all.filter { $0.lead.kind == .cinematographer },
     ]
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
-    for pool in [0, 1, 3, 7, 0, 6, 2, 7, 4, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
+    for pool in [0, 1, 3, 7, 0, 6, 2, 8, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
       // The strongest, and of two as strong the one that says something new.
       let news = { (one: Followed) in one.from.contains { !used.contains($0) } ? 1 : 0 }
       let best = pools[pool].indices.max { one, other in

@@ -29,7 +29,8 @@ public struct Question: Identifiable, Sendable {
     let request: URLRequest?
     switch part {
     case .related(let work): (id, request) = ("related \(work.id)", Trakt.related(to: work))
-    case .makers(let work): (id, request) = ("makers \(work.id)", Trakt.people(of: work))
+    // The same with "makers", until there were writers.
+    case .makers(let work): (id, request) = ("people \(work.id)", Trakt.people(of: work))
     case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
     // It was "groups" until there were subgenres, so that what was kept before is asked for again.
     case .groups(let work): (id, request) = ("details \(work.id)", Trakt.details(of: work))
@@ -39,7 +40,7 @@ public struct Question: Identifiable, Sendable {
       switch lead.kind {
       case .title: request = nil
       case .series: request = Int(lead.number).map(Trakt.titles(inList:))
-      case .director, .creator, .composer, .actor, .person:
+      case .director, .creator, .writer, .cinematographer, .composer, .actor, .person:
         request = Int(lead.number).map {
           Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
         }
@@ -78,6 +79,8 @@ public struct Question: Identifiable, Sendable {
         switch lead.kind {
         case .director: "directing"
         case .creator: "created by"
+        case .writer: "writing"
+        case .cinematographer: "camera"
         case .composer: "sound"
         case .actor: "acting"
         default: nil

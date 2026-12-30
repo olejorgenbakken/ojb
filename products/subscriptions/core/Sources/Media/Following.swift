@@ -5,7 +5,7 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     case series
     /// One film or series, and what is like it.
     case title
-    case director, creator, composer, actor
+    case director, creator, writer, cinematographer, composer, actor
     /// Somebody who is found by name, with all they worked on.
     case person
     case genre, subgenre, decade, country
@@ -27,7 +27,11 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     self.init(.decade, String(year / 10 * 10), "\(year / 10 * 10)s")
   }
 
-  public var isPerson: Bool { [.director, .creator, .composer, .actor, .person].contains(kind) }
+  public static let people: Set<Kind> = [
+    .director, .creator, .writer, .cinematographer, .composer, .actor, .person,
+  ]
+
+  public var isPerson: Bool { Self.people.contains(kind) }
 
   /// The same for all that one person does, so that a thumb is about the person.
   public var key: String { isPerson ? "person \(number)" : id }

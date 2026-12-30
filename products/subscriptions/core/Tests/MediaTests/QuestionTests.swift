@@ -32,6 +32,12 @@ struct QuestionTests {
         "directing": [
           {"jobs": ["Director"], "person": {"name": "One", "ids": {"trakt": 1}}},
           {"jobs": ["First Assistant Director"], "person": {"name": "No", "ids": {"trakt": 2}}}],
+        "writing": [
+          {"jobs": ["Characters"], "person": {"name": "No", "ids": {"trakt": 6}}},
+          {"jobs": ["Screenplay", "Writer"], "person": {"name": "One", "ids": {"trakt": 1}}}],
+        "camera": [
+          {"jobs": ["Camera Operator"], "person": {"name": "No", "ids": {"trakt": 7}}},
+          {"jobs": ["Director of Photography"], "person": {"name": "Four", "ids": {"trakt": 8}}}],
         "sound": [
           {"jobs": ["Music Supervisor"], "person": {"name": "No", "ids": {"trakt": 3}}},
           {"jobs": ["Original Music Composer"], "person": {"name": "Two", "ids": {"trakt": 4}}}],
@@ -39,7 +45,10 @@ struct QuestionTests {
       """
     #expect(
       try read(.makers(film), crew).leads
-        == [Lead(.director, "1", "One"), Lead(.composer, "4", "Two")])
+        == [
+          Lead(.director, "1", "One"), Lead(.writer, "1", "One"),
+          Lead(.cinematographer, "8", "Four"), Lead(.composer, "4", "Two"),
+        ])
     #expect(try read(.makers(show), crew).leads == [Lead(.creator, "5", "Three")])
     let cast = (1...4).map {
       #"{"characters": ["A"], "person": {"name": "P\#($0)", "ids": {"trakt": \#($0)}}}"#

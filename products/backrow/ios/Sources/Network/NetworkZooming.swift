@@ -249,6 +249,8 @@ private struct NetworkFinding: ViewModifier {
         switch best.lead.kind {
         case .director: "\(name) directed \(many)."
         case .creator: "\(name) created \(many)."
+        case .writer: "\(name) wrote \(many)."
+        case .cinematographer: "\(name) filmed \(many)."
         case .composer: "\(name) wrote the music for \(many)."
         default: "\(many) are in \(name)."
         }

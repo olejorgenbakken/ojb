@@ -107,7 +107,7 @@ extension Trakt {
     return found
   }
 
-  /// Who directed a film and wrote its music, or who created a series, and the first in the
+  /// Who directed a film, wrote it, filmed it and made its music, or who created a series, and the first in the
   /// cast.
   public static func makers(
     of kind: Work.Kind, in answer: Data, cast count: Int = 3
@@ -120,14 +120,18 @@ extension Trakt {
     let jobs: [(String, String, Lead.Kind)] =
       kind == .film
       ? [
-        ("directing", "Director", .director), ("sound", "Original Music Composer", .composer),
+        ("directing", "Director", .director), ("writing", "Screenplay", .writer),
+        ("writing", "Writer", .writer), ("camera", "Director of Photography", .cinematographer),
+        ("sound", "Original Music Composer", .composer),
       ] : [("created by", "Creator", .creator)]
     let makers = jobs.flatMap { group, job, kind in
       (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
         Lead(kind, String($0.person.ids.trakt), $0.person.name)
       }
     }
-    return makers + cast
+    // One can have written it in two ways.
+    var known = Set<Lead.ID>()
+    return makers.filter { known.insert($0.id).inserted } + cast
   }
 
   /// Each title once, with all that the person did on it.

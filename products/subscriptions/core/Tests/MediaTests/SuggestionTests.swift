@@ -57,7 +57,7 @@ struct SuggestionTests {
     #expect(first.count == 7 * 4 + 4 * 2)
     var answers = Dictionary(uniqueKeysWithValues: first.map { ($0.id, Answer.nothing(now: now)) })
     #expect(library.questions(answers, Following(), tried: []).isEmpty)
-    answers["makers f1"] = leads(director)
+    answers["people f1"] = leads(director)
     #expect(
       library.questions(answers, Following(), tried: []).map(\.id) == ["list director 7 film 1"])
     #expect(library.questions(answers, Following(), tried: ["list director 7 film 1"]).isEmpty)
@@ -145,7 +145,7 @@ struct SuggestionTests {
     var answers: [Question.ID: Answer] = [:]
     for number in 1...7 {
       answers["related f\(number)"] = like(number + 100)
-      answers["makers f\(number)"] = leads(
+      answers["people f\(number)"] = leads(
         Lead(.director, "\(number)", "D"), Lead(.composer, "\(number + 50)", "C"))
     }
     #expect(library.follow(answers, Following()).count == 10)
@@ -182,7 +182,7 @@ struct SuggestionTests {
     let library = library(liked: [1])
     let list = Answer(
       asked: now, found: [entry(10, "horror"), entry(11), entry(12, "horror")])
-    let answers = ["makers f1": leads(director), "list director 7 film 1": list]
+    let answers = ["people f1": leads(director), "list director 7 film 1": list]
     #expect(suggest(library, answers).map(\.id) == ["f10", "f11"])
     var following = Following()
     following[Lead(.genre, "horror", "Horror")] = .down
@@ -193,8 +193,8 @@ struct SuggestionTests {
     let library = library(liked: [1, 2])
     let other = Lead(.director, "8", "Another")
     let answers = [
-      "makers f1": leads(director), "list director 7 film 1": like(10, 11),
-      "makers f2": leads(other), "list director 8 film 1": like(11, 12),
+      "people f1": leads(director), "list director 7 film 1": like(10, 11),
+      "people f2": leads(other), "list director 8 film 1": like(11, 12),
     ]
     #expect(suggest(library, answers).map(\.id).first == "f11")
     var following = Following()
@@ -215,9 +215,16 @@ struct SuggestionTests {
     #expect(library(liked: [1, 2]).follow(answers, following).map(\.lead) == [heist, epic])
   }
 
+  @Test func `who wrote and filmed two that are liked is followed, once for each person`() {
+    let (writer, camera) = (Lead(.writer, "7", "A Director"), Lead(.cinematographer, "8", "C"))
+    let one = leads(director, writer, camera, Lead(.writer, "9", "W"))
+    let answers = ["people f1": one, "people f2": leads(director, writer, camera)]
+    #expect(library(liked: [1, 2]).follow(answers, Following()).map(\.lead) == [director, camera])
+  }
+
   @Test func `a list from before there were subgenres is used, and asked for again`() {
     var answers = [
-      "makers f1": leads(director), "list director 7 film 1": Answer(asked: now, found: [entry(8)]),
+      "people f1": leads(director), "list director 7 film 1": Answer(asked: now, found: [entry(8)]),
     ]
     let library = library(liked: [1])
     for question in library.questions(answers, Following(), tried: []) {
@@ -265,7 +272,7 @@ struct SuggestionTests {
     let found = suggest(
       library(liked: [1]),
       [
-        "makers f1": leads(director), "list director 7 film 1": like(10, 11, 12, 13),
+        "people f1": leads(director), "list director 7 film 1": like(10, 11, 12, 13),
         "related f1": like(20, 21, 22),
       ], following)
     #expect(found.filter { $0.lead == director }.count == 3 && found.count == 5)
@@ -274,7 +281,7 @@ struct SuggestionTests {
   @Test func `each name has a row with the rest`() {
     let library = library(liked: [1])
     let answers = [
-      "makers f1": leads(director), "list director 7 film 1": like(1, 10, 11, 12, 13),
+      "people f1": leads(director), "list director 7 film 1": like(1, 10, 11, 12, 13),
     ]
     let followed = library.follow(answers, Following())
     let taste = library.taste(followed, answers, Following(), year: 2026)

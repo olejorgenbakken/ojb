@@ -32,7 +32,7 @@ extension NameGroup {
   fileprivate init(_ kind: Lead.Kind) {
     self =
       switch kind {
-      case .director, .creator, .composer, .actor, .person: .people
+      case .director, .creator, .writer, .cinematographer, .composer, .actor, .person: .people
       case .series, .title: .titles
       case .genre: .genres
       case .subgenre: .subgenres

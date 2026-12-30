@@ -192,6 +192,8 @@ extension Lead.Kind {
     case .title: "rectangle.on.rectangle"
     case .director: "megaphone"
     case .creator: "lightbulb"
+    case .writer: "pencil.line"
+    case .cinematographer: "camera.aperture"
     case .composer: "music.quarternote.3"
     case .actor: "theatermasks"
     case .person: "person"

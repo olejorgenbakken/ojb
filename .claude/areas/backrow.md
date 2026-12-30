@@ -130,6 +130,10 @@ second step. No upload is made without a yes.
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a
   like, since 130 of the 300 most watched films have it, and two of the ten names can be subgenres. The question for the
   details is called `details` and not `groups`, so that what was kept without subgenres is asked for again.
+- **Writers and cinematographers are the second** (the same day). Films only, since the 20 series that were counted had
+  none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
+  Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the
+  same reason as `details`.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.
