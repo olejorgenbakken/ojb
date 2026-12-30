@@ -353,23 +353,32 @@ struct DaysPage: View {
 }
 struct DayPage: View {
   var day: Date
+  var body: some View {
+    List { DayFood(day: day) }
+      .labelStyle(.row).listSectionSpacing(22)
+      .navigationTitle(day.day).navigationBarTitleDisplayMode(.inline)
+  }
+}
+/// What was eaten and drunk on one day, and a way to fill in more.
+struct DayFood: View {
+  var day: Date
   private let kitchen = Kitchen.shared
   @State private var adding = false
   var body: some View {
     let bites = kitchen.diary.eaten(on: day)
-    List {
+    let water = kitchen.diary.water(on: day).reduce(0) { $0 + $1.ml }
+    Section {
       if !bites.isEmpty {
-        Section {
-          Balances(nutrients: bites.reduce(Nutrients()) { $0 + $1.nutrients })
-          AllNutrients(name: day.day, bites: bites)
-        }
+        Balances(nutrients: bites.reduce(Nutrients()) { $0 + $1.nutrients })
+        AllNutrients(name: day.day, bites: bites)
       }
-      Plates(day: day, title: "Meals")
+      if water > 0 { Label("\(water.formatted()) mL water", systemImage: "drop") }
+      Button("Log food", systemImage: "plus") { adding = true }.tint(.primary)
+        .sheet(isPresented: $adding) { AddFood(at: time) }
+    } header: {
+      Head("fork.knife", "Food")
     }
-    .labelStyle(.row).listSectionSpacing(22)
-    .navigationTitle(day.day).navigationBarTitleDisplayMode(.inline)
-    .toolbar { Button("Add food", systemImage: "plus") { adding = true }.tint(.primary) }
-    .sheet(isPresented: $adding) { AddFood(at: time) }
+    Plates(day: day, title: "Meals")
   }
   /// The same time of day as now, or the time itself today.
   private var time: Date {
