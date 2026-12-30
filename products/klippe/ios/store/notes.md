@@ -15,6 +15,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
+- The game no longer stops when you go from the workshop to the choice of track
 - The windsock in the workshop rises out of the ground, and does not jump up
 
 ### Try first
