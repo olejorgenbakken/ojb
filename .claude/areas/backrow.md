@@ -120,7 +120,7 @@ second step. No upload is made without a yes.
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
-  linked to. No list of a studio's titles is found. This network refuses
+  linked to. The filter `studio_ids` lists the titles of a studio (tried 2026-12-30). This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.
 - **Before the App Store:** `adviser-legal` settles if the 18 years and personal use in Trakt's terms reach
   the people who use the app.
