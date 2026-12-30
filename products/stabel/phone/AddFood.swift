@@ -721,7 +721,7 @@ extension Edible.Source {
     switch self {
     case .table: "Matvaretabellen, Norwegian Food Safety Authority"
     case .product: "Open Food Facts, checked by you"
-    case .own: "Typed in by you"
+    case .own: "Added by you"
     }
   }
 }

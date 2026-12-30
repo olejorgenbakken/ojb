@@ -98,7 +98,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > label. It finds out which by itself. What Open Food Facts has for a barcode is shown before it is
 > logged. If it has nothing, the values are scanned from the label or typed. A front is searched for
 > among the foods on the phone. Labels and fronts are read on the phone, and nothing of them is sent.
-> The same Scan is in New food, as Scan package. Nothing is logged before a food is chosen.
+> The same Scan is in New food, as Scan package. Nothing that is scanned is logged before Log is tapped.
 > The watch shows what is eaten today, or what is left with a food plan. Nothing is logged there.
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
