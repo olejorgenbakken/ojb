@@ -133,7 +133,14 @@ second step. No upload is made without a yes.
   only with a like too, so that the app says nothing private that somebody has not said (`adviser-legal`).
 - **Ecchi, pink film and sexploitation are not in the app as subgenres** (the repo owner, 2026-12-30). Their titles are still
   found by name. `adviser-apple` found no text that keeps what is behind an age check out of the age rating, so the age
-  on the Apple account is not asked for. Next, on its own: suggestions follow the limit for films in Screen Time.
+  on the Apple account is not asked for.
+- **Suggestions follow the limits for films and series in Screen Time** (the same day, issue 445). `AgeLimit` has Apple's
+  numbers, and `readLimit` reads them when the app comes to the front, without Family Controls. No other age is asked for.
+  With a limit, a title above it, with `NR` or without a certification is not suggested, which is provisional: of the 85
+  most watched films from Norway 57 had none or `NR`, and of the 100 most watched of all none. The names with rows of
+  posters follow it too. The history, search, opened pages and the posters to choose from do not, and the last is a
+  question to the repo owner. Kept answers without a certification are asked for again only while there is a limit. The
+  words in Settings and on Taste are provisional. Not tried on a device.
 - **Writers and cinematographers are the second** (the same day). Films only, since the 20 series that were counted had
   none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
   Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the

@@ -90,6 +90,9 @@ displayed in free and paid apps and must be cached".
 > There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
 > has a switch for suggestions.
 >
+> Suggestions stay within the limits for films and series in Screen Time. They are read with
+> `ManagedSettingsStore`, without Family Controls, and are not kept or sent.
+>
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
 >

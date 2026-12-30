@@ -111,6 +111,7 @@ struct NamesPage: View {
     .navigationTitle(group.name)
     .navigationBarTitleDisplayMode(.inline)
     .onAppear { rows = rows ?? model.taste.rows(in: group) }
+    .onChange(of: model.limit) { rows = model.taste.rows(in: group) }
   }
 
   private func row(_ row: Taste.Row) -> some View {
