@@ -5,7 +5,7 @@ import Testing
 
 /// What a player does in the workshop.
 private enum Buying: CaseIterable {
-  case nothing, repairs, sensible
+  case nothing, sensible
 }
 
 private struct Result {
@@ -41,7 +41,6 @@ private func play(
     result.falls.append(game.tally.falls)
     if game.status == .finished { result.nuts.append(run.pay.reduce(0) { $0 + $1.nuts }) }
     guard run.stage == .workshop else { break }
-    if buying != .nothing { while run.canChoose(.repair) { run.choose(.repair) } }
     if buying == .sensible {
       while let one = useful.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
     }

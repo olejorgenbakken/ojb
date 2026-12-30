@@ -418,7 +418,7 @@ struct Blocks: Part {
       }
     }
     // The luggage on the roof is one for each part that is left. They keep their places, so that a gap is seen.
-    let all = max(game.parts, game.mostParts)
+    let all = max(game.parts, game.model.parts)
     for part in Self.luggage(game.parts, of: all) {
       let across = (Float(part) - Float(all - 1) / 2) * min(0.32, 1.3 / Float(all))
       box([across, 0.5 + up + high, 0], [0.24, 0.24, 0.9], stone)

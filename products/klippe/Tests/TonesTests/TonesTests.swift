@@ -417,7 +417,7 @@ private func plainTrack() -> Track {
   let run = Run(seed: 1)
   cue.choose(.go, in: run)
   #expect(cue.action == .choose)
-  cue.choose(.repair, in: run)
+  cue.choose(.newOffers, in: run)
   #expect(cue.action == .refuse)
   #expect(cue.actions == 2)
 }

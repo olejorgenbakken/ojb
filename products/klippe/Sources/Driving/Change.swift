@@ -19,7 +19,7 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case splash
   /// Shows more of the road in dust and fog, and how many choices are left, and then how far it is to the next.
   case lamps
-  /// Turns the wind from the side into speed.
+  /// Turns the wind from the side into speed, and less of it pushes.
   case sail
   /// The edge coming near is felt, in strips on the road before it.
   case rumble
@@ -31,9 +31,9 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case piston
   /// Each jump in the air is a boost.
   case rocket
-  /// Boosts are bigger for each part that is lost.
+  /// Boosts are bigger for each part that is lost, and the car turns better and not worse.
   case scrap
-  /// Boosts are bigger for each landing in a row without a fall.
+  /// Landings in a row without a fall raise the multiplier.
   case streak
   /// So many boosts put a part back.
   case dynamo
@@ -51,9 +51,9 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case junction
   /// More top speed for nuts that are not spent.
   case hoarder
-  /// The multiplier is higher with one part left.
+  /// The multiplier is higher for each part that is lost.
   case brink
-  /// Rain on every track, and more nuts for it.
+  /// Rain and wind on every track, and more nuts for it.
   case monsoon
 
   // Those that keep the car safe. What the car does for the player earns nothing: such a jump or landing is no boost,
@@ -65,7 +65,7 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case homing
   /// A fall takes the multiplier and not a part.
   case towing
-  /// Room for more parts, one for each level.
+  /// Puts parts back after a track: one after each second track, one after each, and then two.
   case garage
 
   /// Where on the car there is only room for one.

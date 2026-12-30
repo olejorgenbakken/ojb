@@ -9,7 +9,7 @@ public enum Model: String, Named, CaseIterable, Codable, Sendable {
   case soapbox
   /// Two places on the wheels, and one slot less.
   case trike
-  /// One more jump in the air, and repairs cost twice as much.
+  /// One more jump in the air, and one part less.
   case buggy
   /// Two places on the roof, and it turns worse.
   case bus
@@ -17,6 +17,8 @@ public enum Model: String, Named, CaseIterable, Codable, Sendable {
   case paper
 
   static let price = 22
+
+  public var parts: Int { self == .buggy ? Feel.parts - 1 : Feel.parts }
 
   /// How many upgrades there is room for in all.
   public var slots: Int { self == .trike ? Run.slots - 1 : Run.slots }
