@@ -142,7 +142,7 @@ struct Script {
     drive(seconds: 14)
 
     // The start of a run is quiet and the end of it is not, and each biome has its own sound.
-    for (biome, difficulty, from) in [(Biome.canyon, 0.0, 0.0), (.desert, 0.3, 0.3), (.forest, 0.6, 0.5), (.peaks, 1, 0.75)] {
+    for (biome, difficulty, from) in [(Biome.canyon, 0.0, 0.0), (.desert, 0.3, 0.3), (.forest, 0.6, 0.5), (.peaks, 0.8, 0.6), (.sea, 0.9, 0.7), (.roofs, 1, 0.75)] {
       recording.cue.isOn = false
       recording.play(seconds: 0.4)
       start(Game(track: Track(seed: seed + 2, weather: .clear, biome: biome, difficulty: difficulty)))
@@ -205,7 +205,13 @@ func singles(_ style: Style) -> Recording {
   hold("wind from the left") { cue, _ in cue.wind = 5 }
   hold("wind from the right") { cue, _ in cue.wind = -5 }
   for biome in Biome.allCases { hold("wheels in the \(biome.rawValue)") { cue, _ in cue.biome = biome } }
-  hold("rain") { cue, _ in cue.weather = .rain; cue.strength = 1 }
+  for biome in Biome.allCases {
+    for weather in biome.kinds + [[.rain, .windy]] {
+      hold("\(weather.title(in: biome).lowercased()) in the \(biome.rawValue)", seconds: 3) { cue, _ in
+        (cue.biome, cue.weather, cue.strength, cue.wind) = (biome, weather, 1, weather.contains(.windy) ? 6 : 1.5)
+      }
+    }
+  }
   for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
   play("a fall tears off a part", seconds: 2) { cue in cue.parts -= 1 }
   play("TOWING takes it") { cue in cue.shields &+= 1 }

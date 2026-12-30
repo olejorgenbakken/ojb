@@ -59,6 +59,8 @@ struct Palette {
   static let evening = SIMD3<Float>(hex: Brand.evening)
   /// What shines when it gets dark: lamps and windows.
   static let light = SIMD3<Float>(hex: 0xF0C070)
+  /// What shines in the sea.
+  static let seaglow = SIMD3<Float>(hex: 0x3FD0C0)
   /// What the air is full of in dust.
   static let sand = SIMD3<Float>(hex: 0xD9B384)
 

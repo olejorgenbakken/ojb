@@ -12,6 +12,12 @@ nonisolated struct WidgetData: Codable, Sendable {
     var name: String
     var exercise: String?
     var set: String?
+    /// The picture of the exercise, when pictures are on.
+    var picture: String?
+  }
+  struct Rest: Equatable {
+    var muscle: String
+    var until: Date
   }
   struct Day: Codable, Sendable {
     var date: Date
@@ -55,6 +61,8 @@ nonisolated struct WidgetData: Codable, Sendable {
   var food: Food?
   var recoveryHidden: Bool
   var restedAt: [Date]?
+  /// Whose each of them is. Missing until the app has run after an update.
+  var muscles: [String]?
   var places: [Place]
 
   static var example: Self {
@@ -73,7 +81,7 @@ nonisolated struct WidgetData: Codable, Sendable {
       food: Food(
         loggedToday: true, kcal: 600, protein: 30, carbs: 60, fat: 20,
         suggestions: [.init(date: now, name: "Lunch")]),
-      recoveryHidden: false, restedAt: [now.addingTimeInterval(3600)], places: [])
+      recoveryHidden: false, restedAt: [now.addingTimeInterval(3600)], muscles: ["Chest"], places: [])
   }
 
   func relevance(at date: Date, nearby: Bool, calendar: Calendar = .current) -> Relevance {
@@ -133,8 +141,12 @@ nonisolated struct WidgetData: Codable, Sendable {
       }
     }
     if !calendar.isDate(updated, inSameDayAs: date) {
+      // What the next session starts with still holds.
+      if active {
+        carried.training?.exercise = nil
+        carried.training?.picture = nil
+      }
       carried.active = false
-      carried.training?.exercise = nil
       carried.training?.set = nil
       carried.food?.loggedToday = false
       carried.food?.kcal = nil
@@ -144,6 +156,12 @@ nonisolated struct WidgetData: Codable, Sendable {
     }
     if !isSameZone { carried.food?.suggestions = [] }
     return carried
+  }
+
+  /// The muscles that are still resting, the one that is ready first at the top.
+  func resting(at date: Date) -> [Rest] {
+    zip(muscles ?? [], restedAt ?? []).map { Rest(muscle: $0, until: $1) }
+      .filter { $0.until > date }.sorted { $0.until < $1.until }
   }
 
   func rested(from date: Date, by morning: Date) -> Int {
@@ -174,15 +192,15 @@ nonisolated struct WidgetData: Codable, Sendable {
   }
 
   private static let group = "group.ojb.stabel"
-  private static var file: URL {
+  static var folder: URL {
     get throws {
       guard let container = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: group)
       else { throw CocoaError(.fileNoSuchFile) }
       return container.appending(path: "widget-data", directoryHint: .isDirectory)
-        .appending(path: "snapshot.json")
     }
   }
+  private static var file: URL { get throws { try folder.appending(path: "snapshot.json") } }
   static func read() throws -> Self {
     try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
   }
@@ -202,5 +220,30 @@ nonisolated struct WidgetData: Codable, Sendable {
     excluded.isExcludedFromBackup = true
     try directory.setResourceValues(excluded)
     try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
+  }
+}
+
+nonisolated extension WidgetData.Rest {
+  /// Such as "Chest is" and "Shoulders are".
+  var line: String { "\(muscle) \(muscle.hasSuffix("s") ? "are" : "is") resting" }
+
+  /// The hour today, and otherwise the day, since it is an estimate.
+  func ready(at date: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    let day = calendar.startOfDay(for: date)
+    if calendar.isDate(until, inSameDayAs: date) {
+      let hour = calendar.dateInterval(of: .hour, for: until)
+      let about = hour.map { $0.start == until ? until : $0.end } ?? until
+      var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+      (style.calendar, style.timeZone) = (calendar, calendar.timeZone)
+      return "Ready about \(about.formatted(style))"
+    }
+    if let tomorrow = calendar.date(byAdding: .day, value: 1, to: day),
+      calendar.isDate(until, inSameDayAs: tomorrow)
+    {
+      return "Ready tomorrow"
+    }
+    var style = Date.FormatStyle(locale: locale).weekday(.wide)
+    (style.calendar, style.timeZone) = (calendar, calendar.timeZone)
+    return "Ready \(until.formatted(style))"
   }
 }

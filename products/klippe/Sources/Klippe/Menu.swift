@@ -1286,9 +1286,12 @@ extension Phenomenon {
     case .mudrain: "Rain and dust. A slippery road and a short view"
     case .thunder: "Rain and wind. The wind pushes much harder, and most roads are slippery"
     case .rainbow: "Rain in the forest in the morning or the evening. The road is slippery"
-    case .fogsea: "Clear weather in the peaks at night or in the morning. No wind down in the fog, but a short view"
+    case .fogsea: "Clear weather in the peaks in the evening, at night or in the morning. No wind down in the fog, but a short view"
     case .ice: "Clear weather in the canyon or the forest in the morning. Slippery on the side in the shade"
     case .blizzard: "Snow and wind in the peaks. A slippery road and the strongest wind"
+    case .seaglow: "The sea at night. The water shines where it moves"
+    case .streetfog: "The roofs in the morning, without wind. Fog lies in the streets"
+    case .aurora: "The peaks at night, without snow. Northern lights"
     }
   }
 }

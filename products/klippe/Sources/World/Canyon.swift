@@ -5,6 +5,8 @@ struct Canyon: Setting {
   let depth = 20.0
   let reach = 80.0
   let isWater = true
+  /// Red dust.
+  let carried = Carried(size: [0.5, 0.06, 0.1], colour: SIMD3(hex: 0xE0A084), high: 7, tumbles: false)
 
   func carry(_ platform: Platform, on site: inout Site) {
     // Every fourth or so is a bridge. The others are stacks that stand in the water.

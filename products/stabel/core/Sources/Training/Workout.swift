@@ -35,6 +35,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var name: String, plan: Int, began: Date, changed: Date
   var ended: Date?
   var isEasy = false
+  /// How it is done, when that was chosen.
+  var options: Options?
   var entries: [Entry]
   /// The one being done.
   var at = 0
@@ -90,19 +92,20 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     // The other in the pair is ready while this one rests.
     if !warming, let next = partner() {
       at = next
-      rest(entries[next].working.count == current.working.count ? 20 : lift.rest, from: now)
+      rest(entries[next].working.count == current.working.count ? 20 : rest(after: lift), from: now)
       return
     }
     if current.isDone { moveOn() }
     if isOver {
       (restFrom, restUntil) = (nil, nil)
     } else {
-      rest(warming ? 60 : lift.rest, from: now)
+      rest(warming ? 60 : rest(after: lift), from: now)
     }
   }
   private mutating func rest(_ seconds: TimeInterval, from now: Date) {
     (restFrom, restUntil) = (now, now + seconds)
   }
+  private func rest(after lift: Lift) -> TimeInterval { (options ?? Options()).rest(after: lift) }
   private func partner() -> Int? {
     guard let letter = current.together else { return nil }
     return entries.indices.filter {
@@ -309,7 +312,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     let kept = entries.filter { $0.sets > 0 }
     return kept.reduce(0) { sum, entry in
       let isPaired = entry.together != nil && kept.count { $0.together == entry.together } > 1
-      let rest = isPaired ? (20 + entry.lift.rest) / 2 : entry.lift.rest
+      let alone = rest(after: entry.lift)
+      let rest = isPaired ? (20 + alone) / 2 : alone
       return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
         + 60
     }

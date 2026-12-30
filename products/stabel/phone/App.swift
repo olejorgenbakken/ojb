@@ -208,6 +208,8 @@ enum Page: String {
       .task {
         await Store.shared.whenRead()
         await Store.shared.open()
+        // What the next session starts with is known when the library is read.
+        Surfaces.shared.update(.current)
         // The body no longer knows where the office is, so neither does the phone.
         for old in ["office", "dressesForWeather"] {
           UserDefaults.standard.removeObject(forKey: old)
@@ -232,7 +234,7 @@ enum Page: String {
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
       }
-      .onChange(of: Shown.off.subtracting([.repsLeft, .haptics])) {
+      .onChange(of: Shown.off.subtracting([.repsLeft, .counting, .haptics])) {
         guard Kitchen.shared.isOpen else { return }
         Task {
           await Kitchen.shared.refresh()
