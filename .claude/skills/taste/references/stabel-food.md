@@ -18,7 +18,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Food that is eaten again is one list, called Again**, in place of Favourites and Eat next on Food and
   Saved meals and Usual now in Add food. Favourites are pinned at the top, saved meals are in it, and
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
-  after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
+  after the favourites, Food shows five until all are asked for, Plan has one, or two after a session, under Eat next, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
 - **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
   used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
@@ -49,9 +49,9 @@ He was asked about these and approved them:
 
 - The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
   at most 250 kcal.
-- Three tabs and Search: Today, Training and Food, or Today and Training with food off. Training and
+- Three tabs and Search: Plan, Training and Food, or Plan and Training with food off. Training and
   Recovery are one page, since rest and strength belong together. Decided on 2026-12-29.
-- Food is logged from Search, Food and Eat next. Today has no plus. Decided on 2026-12-29.
+- Food is logged from Search, Food and Eat next. Plan has no plus. Decided on 2026-12-29.
 - Correcting a food changes earlier meals too, unless he turns that off.
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.

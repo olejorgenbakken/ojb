@@ -223,8 +223,9 @@ nonisolated extension Diary {
       }
     }
     if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal,
-      // One that was taken back is not made again.
-      !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) }),
+      // One that was taken back is not made again, but nobody underweight goes on losing.
+      !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) })
+        || plan.course == .lose && person.kg(index: 18.5).map({ kg < $0 }) == true,
       let to = draft(.keep, goal: nil, activity, training: training, at: now)
     {
       return shift(to, .reached(goal), at: now)

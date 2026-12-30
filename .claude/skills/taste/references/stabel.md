@@ -13,7 +13,7 @@ each one means. The icons are in `shared/Icons.swift`.
 | About                                                                       | File                 |
 | --------------------------------------------------------------------------- | -------------------- |
 | The brand, the name, the logo, the font and the words                       | `stabel-brand.md`    |
-| Today, the card of the next session and less time                           | `stabel-today.md`    |
+| Plan, the card of the next session and less time                            | `stabel-plan.md`     |
 | The session: sets, weights, repetitions left, rest, pain and what is undone | `stabel-session.md`  |
 | Places, equipment, machines and swaps                                       | `stabel-places.md`   |
 | The watch, and how it and the phone agree                                   | `stabel-watch.md`    |

@@ -10,7 +10,10 @@ struct WeekSection: View {
       WeekDays(choose: open)
       NavigationLink("The whole week", value: Place.week)
     } header: {
-      Head("calendar", "The week")
+      let log = Store.shared.log
+      Head(
+        "calendar", "The week",
+        "\(log.sessionsInWeek(to: .now)) of \(log.plans.count) sessions")
     }
   }
 }

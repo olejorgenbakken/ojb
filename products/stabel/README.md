@@ -14,7 +14,7 @@ The gym one begins with has the same identity on both devices, so what is added 
 is in the list until another gym is there. The latest choice of place counts on both devices. When something
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
 New place answers for the whole week at once: `Log.week(at:)` in `Spot.swift` says what each exercise becomes
-there, and one yes is remembered for every session, and Today says so. Nothing is saved before it. When equipment
+there, and one yes is remembered for every session, and Plan says so. Nothing is saved before it. When equipment
 is added to a place or taken away, its page has a button that says how many exercises change. What was said not to
 be there is kept.
 The six kinds of equipment on the page are those that change the most exercises in the usual weeks. Which they are
@@ -33,12 +33,12 @@ take back. The same swap made twice is asked about for the place when there is m
 logged sets under each exercise: a tap does that exercise now, and a swipe leaves it out, with Undo until
 the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
-its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
+its last set. On iPhone, a tap on the minutes on Plan chooses less time for that session only: stretches go first, then
 sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
 left out is shown, the whole session is one tap away, and it is not left out again the next time when something else can be.
-Another session, in the card on Today, chooses one before its turn on both devices, where the latest choice counts; the one
+Another session, in the card on Plan, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
-iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
+iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Plan, Food,
 or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
 session, and Changes brings it back. A session without a set left is not
@@ -144,7 +144,7 @@ As of 28 December 2026. Remove a line when it is done.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
   them in the App Store before that.
-- **Today card:** a tap on an exercise opens the right page.
+- **The card on Plan:** a tap on an exercise opens the right page.
 
 ### Can wait
 
@@ -153,7 +153,6 @@ As of 28 December 2026. Remove a line when it is done.
 - Norwegian food names in package results, and two foods with "added," in the name that do not find
   themselves.
 - "Matvaretabellen" is split over two lines at the largest text.
-- The More menu of the Today card has not been seen.
 - Contrast on the watch has not been measured.
 - Widgets can be out of date when the watch logs while the iPhone is locked, until the app next runs.
 - 15 small faults in how limbs meet in the 3D movements. The worst is `stretch hamstring`, about 6 cm.
@@ -207,7 +206,7 @@ bezels and shows Apple's licence, so run it in a terminal.
 
 ## What was done, and taking it back
 
-**Changes**, in the bar on Today, lists what was done in the last nine weeks, with what the app changed by itself and
+**Changes**, in the bar on Plan, lists what was done in the last nine weeks, with what the app changed by itself and
 why. A row opens where it is changed, and has Undo, or Redo when it was undone. Undo is there only while
 everything is as that row left it, so that nothing newer is lost.
 
@@ -232,7 +231,7 @@ session on either device, or before the files are read.
 
 ## What can be left out
 
-**Settings**, in the bar on Today, has the page Features, with a switch for each thing that is part of the
+**Settings**, in the bar on Plan, has the page Features, with a switch for each thing that is part of the
 app or not. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left. Under Workout is how a session
 goes: Rest, Warm-up sets, Reps left and Count reps. Haptics and Pictures, which is off to begin with, stand by themselves. All but Rest, Warm-up sets and Pictures are in `shared/Shown.swift`.
@@ -275,7 +274,7 @@ What is new or moved in the app is checked against these:
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
 
 Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. Without food, the weight is in The day on Today, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
+has to be followed on the scale. Without food, the weight is in The day on Plan, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
@@ -287,7 +286,7 @@ changes at once with sessions a week, the longest session and what comes first. 
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The watch opens
 at a session that is ready to start. The rest is explained where it is first used. What is on but not
 begun takes no room: "Eat next" waits for a food plan or the first logged food, and a day of the week on
-Today shows sleep, steps, cardio and weight once something is known about them.
+Plan shows sleep once something is known about it, and the page for a day has steps, cardio and weight too.
 
 `-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
@@ -296,7 +295,7 @@ session and `-step 3` what comes first, with `-goal strength` or `-place home` c
 
 | Where             | What only a new person sees                 | Until                               |
 | ----------------- | ------------------------------------------- | ----------------------------------- |
-| Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
+| Plan, phone       | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
 | Today, watch      | The assumed goal, in place of how rested    | The same                            |
 | Food plan, phone  | Calories and nutrients, on or off           | The first food plan                 |
 | Reps left, both   | What the number means                       | The first answer                    |
@@ -322,8 +321,11 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, the day with what to eat next, one thing to answer, and the week with what
-  helps most now, always in that order. A tap on a day opens all that is known about it: the training, the night, the steps and the food
+- **Plan**: the goal, and what to do next to get there. The session comes first until it is done, and then the food.
+  After a pause of twice the usual days between sessions, and five or more, the session is a short one until another
+  length is chosen. Four weeks in a row with fewer sessions than planned, and at least one in each, gives a suggestion
+  to plan for fewer. Weight that falls too fast or without a plan, underweight and little food stand above
+  everything, with what was done and when to see a doctor. Then one thing to answer, and the week with what helps most now. A tap on a day opens all that is known about it: the training, the night, the steps and the food
 - **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
   A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
 - **Food**: what is left, the button to log food, water, what was eaten today, what is eaten again, a row to the week, the food plan and weight
@@ -528,7 +530,7 @@ are chosen by us from common practice, not measured on anyone:
   It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
   exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
   one set fewer
-- The first time after pain is 90% too, and Today says "Lighter after pain". The next goes back to the weight
+- The first time after pain is 90% too, and Plan says "Lighter after pain". The next goes back to the weight
   from before when every set had enough repetitions with 2 or more left. It is the full weight at once only
   when the pain was said to be gone and the exercise was done at 90% while it hurt. After more than three
   weeks of pain, it starts with the last weight and goes on from there. What is lifted with pain counts neither as weaker nor as

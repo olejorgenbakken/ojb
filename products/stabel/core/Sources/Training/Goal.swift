@@ -160,6 +160,16 @@ nonisolated extension Log {
   }
   var plans: [Plan] { aim.plans }
 
+  /// Days since the last session, when they are at least twice as many as the plan has between two,
+  /// and five or more. That limit is our own judgement.
+  func daysAway(at now: Date, _ calendar: Calendar = .current) -> Int? {
+    guard active == nil, let last = workouts.last?.began,
+      let days = calendar.dateComponents(
+        [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
+      ).day
+    else { return nil }
+    return days >= max(5, (14 + plans.count - 1) / max(1, plans.count)) ? days : nil
+  }
   /// Fewer sessions than the plan has, when that is what was done in each of the last four weeks. A
   /// week with none is a break, and says nothing about how many there is time for.
   func fewer(at now: Date) -> Int? {

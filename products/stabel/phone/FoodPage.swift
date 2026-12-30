@@ -92,7 +92,7 @@ struct Food: View {
       }
     }.listRowSeparator(.hidden)
   }
-  /// The way to the week, which is the same one as on Today.
+  /// The way to the week, which is the same one as on Plan.
   @ViewBuilder private func week(_ diary: Diary) -> some View {
     if diary.isBegun {
       let average = diary.average(at: .now)

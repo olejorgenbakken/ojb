@@ -341,6 +341,15 @@ private let areas: [Set<String>] = [
     #expect(log([3, 2, 3, 2]).fewer(at: now) == 3)
     #expect(log([1, 1, 1, 1]).fewer(at: now) == 2)
   }
+  @Test func aLongPauseIsCountedInDays() {
+    var log = log([3, 2])
+    let last = log.workouts.last!.began
+    #expect(log.daysAway(at: last + day) == nil)
+    #expect(log.daysAway(at: last + 9 * day) == 9)
+    #expect(Log().daysAway(at: now) == nil)
+    log.active = log.workouts.last
+    #expect(log.daysAway(at: last + 9 * day) == nil)
+  }
   @Test func oneFullWeekABreakOrANewPlanSaysNothing() {
     #expect(log([3, 4, 3, 2]).fewer(at: now) == nil)
     #expect(log([3, 0, 3, 2]).fewer(at: now) == nil)

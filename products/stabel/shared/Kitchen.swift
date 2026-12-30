@@ -32,6 +32,11 @@ import SwiftUI
     guard plan != nil else { return nil }
     return diary.left(at: date)
   }
+  /// What has to be looked at first. Weight is left out when it is not part of the app.
+  func signs(at date: Date) -> [Diary.Sign] {
+    guard !isUnread, !careNeedsAnswer else { return [] }
+    return diary.signs(at: date).filter { $0 == .little ? Shown.food.isOn : Shown.weight.isOn }
+  }
   func arrival(at date: Date) -> Diary.Arrival? {
     guard plan != nil else { return nil }
     return diary.arrival(at: date)
