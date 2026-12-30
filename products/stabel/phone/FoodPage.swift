@@ -126,7 +126,7 @@ struct Food: View {
           Text(
             target.map { "\(total.formatted()) of \($0.formatted()) mL water" }
               ?? "\(total.formatted()) mL water"
-          ).fontWeight(.medium).monospacedDigit().contentTransition(.numericText()).oneLine(0.8)
+          ).fontWeight(.medium).monospacedDigit().contentTransition(.numericText())
           if let target {
             ProgressView(value: Double(min(total, target)), total: Double(max(1, target)))
               .tint(.food).accessibilityHidden(true)
@@ -314,6 +314,11 @@ struct EatenNow: View {
 /// Food that is eaten again: the favourites, what is usual at this hour and the saved meals. A tap
 /// opens it, and the plus or a swipe logs what the row says.
 struct AgainSection: View {
+  /// A row, and which one it is from the top.
+  private struct Picked: Identifiable {
+    var again: Again, index: Int
+    var id: String { again.id }
+  }
   var at: Date?
   var approximate: Bite.Approximate?
   /// Leaves only the saved meals with these words in their name.
@@ -324,31 +329,32 @@ struct AgainSection: View {
   /// Shows how to undo it, in place of this list.
   var done: ((Logged) -> Void)?
   private let kitchen = Kitchen.shared
-  @State private var opened: Again?
+  @State private var opened: Picked?
   @State private var showsAll = false
   @State private var logged: Logged?
-  /// The row it was logged from, so that Undo is where the finger is.
-  @State private var source: String?
+  /// The row it was logged from. What is usual is not suggested right after it was eaten, but the
+  /// row stays with its Undo, so that another one does not come under the finger.
+  @State private var source: Picked?
   @State private var unpinned: Edible?
   var body: some View {
-    let all = kitchen.again(at: at ?? .now).filter {
-      search.isEmpty || $0.kind == .saved && $0.dish.name.localizedStandardContains(search)
-    }
-    let isLong = !showsAll && all.count > limit ?? .max
-    let rows = isLong ? Array(all.prefix(limit ?? 0)) : all
     let canUndo = logged?.isThere == true
+    let all = list(with: canUndo ? source : nil)
+    let isLong = !showsAll && all.count > limit ?? .max
+    let rows = (isLong ? Array(all.prefix(limit ?? 0)) : all).enumerated().map {
+      Picked(again: $1, index: $0)
+    }
     if !all.isEmpty || canUndo || unpinned != nil {
       Section {
-        if canUndo, !rows.contains(where: { $0.id == source }) { taken }
+        if canUndo, !rows.contains(where: { $0.id == source?.id }) { taken }
         if let unpinned {
           Undoable(what: "Favourite removed") {
             kitchen.favourite(unpinned)
             if kitchen.diary.favourites.contains(unpinned.id) { self.unpinned = nil }
           }
         }
-        ForEach(rows) { again in
-          row(again)
-          if canUndo, again.id == source { taken }
+        ForEach(rows) { one in
+          row(one)
+          if canUndo, one.id == source?.id { taken }
         }
         if isLong {
           Button("Show all \(all.count)", systemImage: "chevron.down") {
@@ -358,19 +364,29 @@ struct AgainSection: View {
       } header: {
         Head("repeat", "Again")
       }
-      .sheet(item: $opened) { again in
+      .sheet(item: $opened) { one in
+        let again = one.again
         if again.kind == .favourite {
           AmountSheet(
             food: again.bites[0].food, grams: again.bites[0].grams, at: at,
             approximate: approximate
-          ) { tell($0, from: again) }
+          ) { tell($0, from: one) }
         } else {
           DishSheet(
             dish: again.dish, at: at, approximate: approximate, saveNew: again.kind == .saved
-          ) { tell($0, from: again) }
+          ) { tell($0, from: one) }
         }
       }
     }
+  }
+  private func list(with kept: Picked?) -> [Again] {
+    var all = kitchen.again(at: at ?? .now).filter {
+      search.isEmpty || $0.kind == .saved && $0.dish.name.localizedStandardContains(search)
+    }
+    if let kept, !all.contains(where: { $0.id == kept.id }) {
+      all.insert(kept.again, at: min(kept.index, all.count))
+    }
+    return all
   }
   @ViewBuilder private var taken: some View {
     if let logged {
@@ -380,33 +396,35 @@ struct AgainSection: View {
       }
     }
   }
-  private func tell(_ new: Logged, from again: Again) {
+  private func tell(_ new: Logged, from one: Picked) {
     if let done { return done(new) }
-    withAnimation { (logged, source) = (new, again.id) }
+    withAnimation { (logged, source) = (new, one) }
   }
   /// It is what the row says that is logged.
-  private func log(_ again: Again) {
+  private func log(_ one: Picked) {
+    let again = one.again
     var dish = again.dish
     (dish.bites, dish.makes) = (again.bites, nil)
-    tell(Logged(bites: kitchen.log(dish), dish: again.dish), from: again)
+    tell(Logged(bites: kitchen.log(dish), dish: again.dish), from: one)
   }
-  private func row(_ again: Again) -> some View {
-    HStack(spacing: 12) {
+  private func row(_ one: Picked) -> some View {
+    let again = one.again
+    return HStack(spacing: 12) {
       Button {
-        opened = again
+        opened = one
       } label: {
         AgainRow(again: again)
       }.buttonStyle(.plain)
       // What is reviewed first, or is for another time, is opened.
-      if at == nil, !confirms { LogButton(name: again.dish.name) { log(again) } }
+      if at == nil, !confirms { LogButton(name: again.dish.name) { log(one) } }
     }
     .swipeActions(edge: .leading) {
       if at == nil {
         Button(confirms ? "Review" : "Log", systemImage: "plus") {
-          if !confirms { return log(again) }
-          var row = again
+          if !confirms { return log(one) }
+          var row = one
           // Saving it must not make one portion of all it makes.
-          if again.dish.makes == nil { row.dish.bites = again.bites }
+          if again.dish.makes == nil { row.again.dish.bites = again.bites }
           opened = row
         }.tint(.food)
       }
