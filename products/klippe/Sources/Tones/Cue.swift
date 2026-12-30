@@ -118,7 +118,7 @@ public struct Cue: Equatable, Sendable {
 
   public mutating func follow(_ game: Game) {
     // It is only there at the start of a track.
-    if game.car.z == 0 { begin(game) }
+    if !game.hasBegun { begin(game) }
     let landed = game.impact > impact + 1
     followRoad(game)
     // Kept after the landing, where the game forgets it, until the car is in the air again.
@@ -133,7 +133,7 @@ public struct Cue: Equatable, Sendable {
       chain = 0
       isHelped = false
     }
-    if game.tally.boosts > boostsSoFar, game.car.z > 0 { followBoost(game) }
+    if game.tally.boosts > boostsSoFar, game.hasBegun { followBoost(game) }
     if game.tally.found > found {
       gifts &+= 1
       (gift, rarity) = (.safety, 0)
@@ -143,7 +143,7 @@ public struct Cue: Equatable, Sendable {
 
     stage =
       switch game.status {
-      case .driving: game.car.z == 0 ? .waiting : .driving
+      case .driving: !game.hasBegun ? .waiting : .driving
       case .finished: game.isStopped ? .workshop : .finished
       case .over: .over
       }
@@ -164,7 +164,7 @@ public struct Cue: Equatable, Sendable {
     impact = game.impact
     fullSpeed = game.speed
     fallsSoFar = game.tally.falls
-    if z > 0 { boostsSoFar = game.tally.boosts }
+    if game.hasBegun { boostsSoFar = game.tally.boosts }
     (ways, items) = (game.track.ways.count, game.items.count)
   }
 

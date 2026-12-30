@@ -209,10 +209,11 @@ struct WorkshopView: View {
 
   private var nuts: some View {
     NutSum(nuts: run.nuts, stuck: menu.stuck)
-    .accessibilityElement()
-    .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
-    .accessibilitySortPriority(7)
-    .accessibilityFocused($isAtNuts)
+      .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.purse = $0 }
+      .accessibilityElement()
+      .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
+      .accessibilitySortPriority(7)
+      .accessibilityFocused($isAtNuts)
   }
 
   // MARK: What is for sale

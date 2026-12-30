@@ -110,7 +110,7 @@ struct Motion: Sendable {
 
   /// `thumbs` says which of them are down, while the car waits for them.
   mutating func drive(_ game: Game, thumbs: (left: Bool, right: Bool)?, step: Double, isStill: Bool) {
-    if stood != nil { self = Motion() }
+    stood = nil
     let last = driven ?? game
     driven = game
     let (slide, ahead) = (Float(game.slide), max(Float(game.speed), 12))
@@ -149,17 +149,55 @@ struct Motion: Sendable {
       give(change, to: isOn ? far : 0, step: step, isStill: isStill)
     }
     settle(isStill: isStill)
+    stance.leaving = []
     stance.parts = gives.mapValues { Stance.Part(give: $0.spring.x) }.filter { $0.value.give != 0 }
   }
 
-  /// Ready to leap, with its lamps lit. Without time it is so already, as in a picture.
+  /// Ready to leap, with its lamps lit, or at rest on any other page. What it was doing when the page changed is done first.
+  /// Without time it is so already, as in a picture.
   mutating func wait(isReady: Bool, step: Double, isStill: Bool) {
-    if stood != nil || driven != nil { self = Motion() }
+    (driven, stood, answer) = (nil, nil, nil)
     let (low, light): (Float, Float) = isReady ? (-0.13, Self.lit) : (0, Self.lamp)
-    if step == 0 { (heave, lamps) = (Spring(at: low), [Spring(at: light), Spring(at: light)]) }
+    if step == 0 || isStill {
+      self = Motion()
+      (heave, lamps) = (Spring(at: low), [Spring(at: light), Spring(at: light)])
+      return settle(isStill: isStill)
+    }
+    rest(low: low, light: light, step: step)
+    fasten(step: step)
+  }
+
+  /// Back to how it stands, from whatever it did.
+  private mutating func rest(low: Float = 0, light: Float = lamp, turn: Float = 0, step: Double) {
     heave.pull(to: low, .body, within: Self.heaves, step: step)
+    nose.pull(to: 0, .body, step: step)
+    lean.pull(to: 0, .body, step: step)
     for side in lamps.indices { lamps[side].pull(to: light, .exact, step: step) }
-    settle(isStill: isStill)
+    hang.pull(to: 0, .exact, step: step)
+    yaw.pull(to: 0, .exact, step: step)
+    steer.pull(to: turn, .exact, step: step)
+    for change in gives.keys { give(change, to: 0, step: step, isStill: false) }
+    settle(isStill: false)
+  }
+
+  /// What is on its way to or from the car, or gives way on it.
+  private mutating func fasten(shine: Float = 0, step: Double) {
+    for (change, since) in arrivals {
+      arrivals[change] = since + step
+      guard since + step >= Self.fast else { continue }
+      arrivals[change] = nil
+      push(2.9)
+    }
+    for index in departures.indices { departures[index].since += step }
+    departures.removeAll { $0.since >= ($0.falls ? Self.gone : Self.fast) }
+    stance.parts = arrivals.mapValues(Self.arriving)
+    for (change, one) in gives where one.spring.x != 0 { stance.parts[change, default: Stance.Part()].give = one.spring.x }
+    if shine > 0 { stance.parts[.lamps, default: Stance.Part()].shine = shine }
+    stance.leaving = departures.map { one in
+      var gone = one.gone
+      gone.part = one.falls ? Self.falling(one.since) : Self.arriving(Self.fast - one.since)
+      return gone
+    }
   }
 
   private mutating func give(_ change: Change, to goal: Float, step: Double, isStill: Bool) {
@@ -177,7 +215,7 @@ struct Motion: Sendable {
 
   /// What was on the car when the workshop opened is there already.
   mutating func stand(_ game: Game, on bench: Bench, step: Double, isStill: Bool) {
-    if driven != nil { self = Motion() }
+    driven = nil
     let last = stood ?? (game, bench)
     stood = (game, bench)
     guard !isStill else {
@@ -189,15 +227,6 @@ struct Motion: Sendable {
     if isOther || isTouched { finish() }
     if isOther { change(from: last.game, to: game) } else if isTouched { touch(bench, game) }
 
-    for (change, since) in arrivals {
-      arrivals[change] = since + step
-      guard since + step >= Self.fast else { continue }
-      arrivals[change] = nil
-      push(2.9)
-    }
-    for index in departures.indices { departures[index].since += step }
-    departures.removeAll { $0.since >= ($0.falls ? Self.gone : Self.fast) }
-
     var (shine, turn): (Float, Float) = (0, 0)
     if let answer {
       let since = answer.since + step
@@ -206,20 +235,8 @@ struct Motion: Sendable {
       if answer.change == .lamps { shine = Float(since < 0.06 ? since / 0.06 : pow(max(0, 1 - (since - 0.06) / 0.4), 2)) }
       if answer.change == .steering { turn = since < 0.16 ? 0.5 : since < 0.36 ? -0.5 : 0 }
     }
-    steer.pull(to: turn, .exact, step: step)
-    heave.pull(to: 0, .body, within: Self.heaves, step: step)
-    nose.pull(to: 0, .body, step: step)
-    lean.pull(to: 0, .body, step: step)
-    for change in gives.keys { give(change, to: 0, step: step, isStill: false) }
-    settle(isStill: false)
-    stance.parts = arrivals.mapValues(Self.arriving)
-    for (change, one) in gives where one.spring.x != 0 { stance.parts[change, default: Stance.Part()].give = one.spring.x }
-    if shine > 0 { stance.parts[.lamps, default: Stance.Part()].shine = shine }
-    stance.leaving = departures.map { one in
-      var gone = one.gone
-      gone.part = one.falls ? Self.falling(one.since) : Self.arriving(Self.fast - one.since)
-      return gone
-    }
+    rest(turn: turn, step: step)
+    fasten(shine: shine, step: step)
   }
 
   /// A new touch does not wait for the last one.

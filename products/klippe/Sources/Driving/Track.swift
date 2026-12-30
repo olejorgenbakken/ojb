@@ -118,6 +118,37 @@ public struct Choice: Equatable, Sendable {
   }
 }
 
+/// Where every track begins and ends, in metres. It is the same for all, so that the car goes from one to the next in one
+/// movement: it stands on a ledge, leaps down to the road, and comes to the next ledge at the end.
+enum Ends {
+  /// The front of the first ledge, and how far it is over the road.
+  static let ledge = 26.0
+  static let drop = 3.0
+  /// Where the road begins and has its first edge.
+  static let road = 32.0
+  static let firstEdge = 80.0
+  /// Where the car stands when nobody drives on after the leap.
+  static let start = 40.0
+  /// The last platform, how far before its end the finish is, and how far before it the car stops. All of it is straight.
+  static let last = 90.0
+  static let finish = 30.0
+  static let stop = 3.0
+}
+
+/// A broad rock where a track begins or ends. The car stands on it between two tracks.
+public struct Ledge: Equatable, Sendable {
+  public static let wide = 26.0
+  public static let deep = 7.0
+  /// The middle of its front, at the top.
+  public let edge: SIMD3<Double>
+  /// How far along the track the finish before it is.
+  public var finish: Double { edge.z - Ends.finish }
+  /// Where the car stands on it.
+  public var stand: SIMD3<Double> { edge - [0, 0, Ends.stop] }
+  /// And where it is about to tip over the edge.
+  public var tipping: SIMD3<Double> { edge + [0, -0.08, 0.5] }
+}
+
 /// Places on a track are along it: `z` is how far, and `x` how far to the right of its middle. A bend
 /// changes where that is in the world, which is for the drawing to know.
 public struct Track: Equatable, Sendable {
@@ -130,6 +161,15 @@ public struct Track: Equatable, Sendable {
   /// For each platform, the wind in the jump from it: metres a second to the right.
   public var winds: [Double] = []
   public var length: Double
+  /// Where the car stands before it is driven.
+  public private(set) var start = 0.0
+  /// What the car leaps from.
+  public var before: Ledge { Ledge(edge: [platforms[0].centre.x, platforms[0].top + Ends.drop, Ends.ledge]) }
+  /// What it comes to, when all choices are made.
+  public var after: Ledge? {
+    guard nextChoice == nil, let last = platforms.last else { return nil }
+    return Ledge(edge: [last.centre.x, last.top, last.end])
+  }
   public private(set) var weather = Weather.clear
   public private(set) var biome = Biome.canyon
   public private(set) var daytime = Daytime.midday
@@ -244,7 +284,7 @@ public struct Track: Equatable, Sendable {
     let lucky = Self.lucky(seed)
 
     var maker = Maker(isHot: biome == .desert, room: room)
-    maker.add(length: 80, gap: 0, width: 8)
+    maker.add(length: Ends.firstEdge - Ends.road, gap: Ends.road, width: 8)
     // An escape needs something to go past.
     var count = max(notices.contains(.shortcut) ? 2 : 1, Trait.choices(trait).randomElement(using: &random)!)
     let character = Character(using: &random)
@@ -343,8 +383,9 @@ public struct Track: Equatable, Sendable {
       if roadType == .hard { hardEnd = maker.platforms.last?.start }
     }
     let isWhole = maker.choices.count == ways.count
-    if isWhole { maker.add(length: 90, gap: 11, width: 7) }
-    self.init(platforms: maker.platforms, length: isWhole ? maker.z - 40 : maker.z)
+    if isWhole { maker.add(length: Ends.last, gap: 11, width: 7) }
+    self.init(platforms: maker.platforms, length: isWhole ? maker.z - Ends.finish : maker.z)
+    start = Ends.start
     (self.seed, self.ways) = (seed, ways)
     allChoices = count
     (self.daytime, self.firstDaytime) = (daytime, firstDaytime)

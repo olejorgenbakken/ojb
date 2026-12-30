@@ -253,7 +253,9 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     var pilot = Pilot(takingLeft: true)
     while !game.isStopped { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
     #expect(game.status == .finished && game.isOnPlatform)
-    #expect(game.car.z < game.track.platforms.last!.end - 5)
+    // In the middle of the ledge, where the next track begins.
+    let stand = game.track.after!.stand
+    #expect(abs(game.car.z - stand.z) < 0.5 && abs(game.car.x - stand.x) < 0.1)
   }
 }
 

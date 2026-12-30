@@ -32,6 +32,8 @@ struct Site {
   let track: Track
   let path: Path
   let palette: Palette
+  /// Nothing stands where the ledges are, and the road to the first one.
+  private let kept: [Box]
   /// Metres along the track that are built here.
   let from: Double
   let last: Double
@@ -48,6 +50,10 @@ struct Site {
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground, _ palette: Palette) {
     (track, path, from, last) = (stretch.track, stretch.path, stretch.from, stretch.last)
     (self.ground, self.palette) = (ground, palette)
+    let (before, after) = (stretch.track.before.edge, stretch.track.after?.edge)
+    kept = [Rock.approach(stretch.track)] + [before, after].compactMap { $0 }.map { edge in
+      Box(centre: edge - [0, 0.5, Ledge.deep / 2], size: [Ledge.wide, 1, Ledge.deep])
+    }
     taken = others.flatMap(\.middle)
     roads = others.flatMap(\.road)
     // As high as the ground that is drawn, for what stands on it.
@@ -91,7 +97,7 @@ struct Site {
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
     let place = path.place([x, 0, z])
-    return !track.platforms.contains {
+    return !(track.platforms + kept).contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
     } && isFree(x, z, room + 5) && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
   }

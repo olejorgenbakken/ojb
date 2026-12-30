@@ -233,3 +233,34 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   #expect(Moves.nuts(from: 0, to: 90) == (360, 0.4))
   #expect(Moves.nuts(from: 4, to: 4) == (0, 0))
 }
+
+/// The car is seen all the way from one page to the next, so nothing on it may jump when the page changes.
+@Test func whatMovesGoesOnWhenThePageChanges() {
+  var motion = Motion()
+  let (before, after) = (car(), car([.wings: 1]))
+  // It lands hard as it crosses the finish.
+  let frames = drive(before, seconds: 6)
+  for frame in frames { motion.drive(frame.game, thumbs: (true, false), step: step, isStill: false) }
+  var last = motion.stance
+  func follows(_ now: Stance) -> Bool {
+    defer { last = now }
+    return abs(now.heave - last.heave) < 0.05 && abs(now.lean - last.lean) < 0.05 && abs(now.hang - last.hang) < 0.05 && abs(now.yaw - last.yaw) < 0.05
+  }
+  for _ in 0..<30 {
+    motion.stand(before, on: Bench(), step: step, isStill: false)
+    #expect(follows(motion.stance))
+  }
+  // Bought, and on to the tracks before it is fast.
+  for _ in 0..<6 {
+    motion.stand(after, on: Bench(), step: step, isStill: false)
+    #expect(follows(motion.stance))
+  }
+  #expect(motion.stance.parts[.wings]?.away ?? 0 > 0)
+  motion.wait(isReady: false, step: step, isStill: false)
+  #expect(motion.stance.parts[.wings]?.away ?? 0 > 0)
+  for _ in 0..<40 { motion.wait(isReady: true, step: step, isStill: false) }
+  #expect(motion.stance.parts[.wings] == nil && motion.stance.heave < -0.1 && motion.stance.lamps == [1, 1])
+  last = motion.stance
+  motion.drive(after, thumbs: nil, step: step, isStill: false)
+  #expect(follows(motion.stance))
+}

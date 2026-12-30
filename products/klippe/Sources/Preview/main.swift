@@ -16,7 +16,7 @@ let scenario = Scenario(CommandLine.arguments.dropFirst(2))
 let began = Date.now
 var painter = Painter(
   width: scenario.width, height: scenario.height, fine: Int(scenario.number("fine", 2)),
-  frame: scenario.frame, meshes: scenario.world.meshes)
+  frame: scenario.frame, meshes: World.meshes)
 if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Float($0) }),
   orbit.count == 3
 {

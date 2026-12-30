@@ -75,7 +75,16 @@ final class Menu {
   @ObservationIgnored var coding: (Run?) -> Void = { _ in }
   /// Nothing is written any more, so the keys are for the game again.
   @ObservationIgnored var wrote: () -> Void = {}
-  @ObservationIgnored private var shownAt = ContinuousClock.now
+  /// The words are there. After the road the picture turns to the page first, and nothing lies over the car.
+  private(set) var isOpen = true
+  /// Where the nuts are counted in the workshop, for what is paid at the finish.
+  @ObservationIgnored var purse = CGRect.zero
+  /// A touch does not wait for the camera.
+  @ObservationIgnored var hurry: () -> Void = {}
+  /// Called while the last page is still there, so that it can fade.
+  @ObservationIgnored var leaving: () -> Void = {}
+  @ObservationIgnored private var openedAt = ContinuousClock.now
+  @ObservationIgnored private var takesFrom = ContinuousClock.now + .milliseconds(400)
   @ObservationIgnored private var volumeBefore = 1.0
 
   enum Question { case newRun, code }
@@ -109,7 +118,33 @@ final class Menu {
     case .workshop: .workshop
     case .won: .leap
     case .over: .fall
-    case .ready, .driving, .tracks: .driving
+    case .tracks: .ledge
+    case .ready, .driving: .driving
+    }
+  }
+
+  /// Seconds from the end of a track until there are words.
+  private var delay: Double {
+    if isStill { return 0 }
+    return switch run.stage {
+    case .workshop: 1.2
+    case .over: 0.7
+    case .won: 1.6
+    default: 0
+    }
+  }
+
+  private func open(isFromRoad: Bool) {
+    let delay = isFromRoad ? self.delay : 0
+    // A thumb that was driving a moment ago does not choose anything, and between two pages nobody waits.
+    takesFrom = .now + .seconds(delay + (isFromRoad ? 0.35 : 0.15))
+    isOpen = delay == 0
+    openedAt = .now
+    guard !isOpen else { return }
+    let stage = run.stage
+    Task {
+      try? await Task.sleep(for: .seconds(delay))
+      if run.stage == stage { isOpen = true }
     }
   }
 
@@ -130,8 +165,18 @@ final class Menu {
     fresh.append(achievement)
   }
 
+  /// The page at once, for one who does not wait. A last jump on the track is not meant for this.
+  func hasten() {
+    guard !isOpen, ContinuousClock.now - openedAt > .milliseconds(350) else { return }
+    hurry()
+    isOpen = true
+    takesFrom = .now + .milliseconds(250)
+  }
+
   func show(_ run: Run) {
     let hasMoved = run.stage != self.run.stage
+    let isFromRoad = self.run.stage == .driving
+    if hasMoved { leaving() }
     if settings.hasHaptics, let haptic = Haptic(from: self.run, to: run) {
       // When the part is fast, and at once when nothing is screwed on.
       let isFastened = haptic == .bought && !isStill && (run.changes != self.run.changes || run.levels != self.run.levels)
@@ -155,7 +200,7 @@ final class Menu {
     isBack = false
     if question == .code { wrote() }
     (question, code) = (nil, "")
-    if hasMoved { shownAt = .now }
+    if hasMoved { open(isFromRoad: isFromRoad) }
     if hasMoved || !(selected.map(run.options.contains) ?? true) { selected = first }
   }
 
@@ -169,6 +214,7 @@ final class Menu {
   }
 
   func showSettings() {
+    isOpen = true
     if question != nil { ask(nil) }
     pause()
     isSettingUp = true
@@ -186,8 +232,9 @@ final class Menu {
   /// On to the track, or to where the run was.
   func go() {
     if run.stage == .ready { return choose(.go) }
+    leaving()
     isBack = false
-    shownAt = .now
+    open(isFromRoad: false)
   }
 
   /// The same one again takes it away.
@@ -235,6 +282,10 @@ final class Menu {
 
   func press(_ key: Key) {
     let doesIt = key == .space || key == .enter
+    guard isOpen else {
+      if doesIt { hasten() }
+      return
+    }
     if isSettingUp {
       if doesIt { hideSettings() }
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
@@ -266,7 +317,7 @@ final class Menu {
 
   /// Not at once, so that a touch meant for the car or for the screen before does not choose anything.
   func choose(_ option: Run.Option) {
-    guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
+    guard isShown, ContinuousClock.now > takesFrom else { return }
     if option == .newOffers, run.canChoose(option) { renewed = Renewed(run: run) }
     chosen(option)
   }
@@ -286,6 +337,7 @@ final class Menu {
   func touch(at x: Double, _ y: Double) {
     // While the car turns, a touch only stops it.
     guard let around else {
+      hurry()
       orbit.hold()
       return orbit.release()
     }
@@ -424,6 +476,11 @@ struct MenuView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // Only out of sight, since the car goes to the place that is left for it.
+      .opacity(menu.isOpen ? 1 : 0)
+      .animation(menu.isOpen ? .easeOut(duration: 0.22) : nil, value: menu.isOpen)
+      .accessibilityHidden(!menu.isOpen)
+      .overlay { if !menu.isOpen { Color.clear.contentShape(.rect).onTapGesture(perform: menu.hasten).accessibilityHidden(true) } }
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
     }
     .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
