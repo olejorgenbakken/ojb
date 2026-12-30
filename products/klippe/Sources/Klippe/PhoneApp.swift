@@ -162,18 +162,24 @@ extension Haptic {
 private final class Silence {
   private let session = AVAudioSession.sharedInstance()
   private var watch: NSKeyValueObservation?
-  /// The volume also changes when headphones come or go, and may have been changed while the game was away.
-  private var ignoredUntil = ContinuousClock.now
+  /// The volume also changes when headphones come or go, and may be changed in another app. Nil while the game is away.
+  private var heedsAfter: ContinuousClock.Instant?
 
   init() {
     keep()
-    watch = session.observe(\.outputVolume) { [weak self] _, _ in Task { @MainActor in self?.end() } }
+    // It can be told of on any thread, where a closure on the main actor would stop the app.
+    watch = session.observe(\.outputVolume) { @Sendable [weak self] _, _ in Task { @MainActor in self?.end() } }
     let centre = NotificationCenter.default
     centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.wake() }
     }
     centre.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-      MainActor.assumeIsolated { self?.keep() }
+      MainActor.assumeIsolated { self?.leave() }
+    }
+    // A call can come and go while the game is still on the screen.
+    centre.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      let hasEnded = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.ended.rawValue
+      MainActor.assumeIsolated { hasEnded ? self?.wake() : self?.leave() }
     }
     centre.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
       let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
@@ -184,18 +190,23 @@ private final class Silence {
   }
 
   private func keep() {
-    ignoredUntil = .now + .seconds(1)
+    if heedsAfter != nil { heedsAfter = .now + .seconds(1) }
     try? session.setCategory(.ambient)
+  }
+
+  private func leave() {
+    heedsAfter = nil
+    keep()
   }
 
   /// The volume is only told of while the session is active.
   private func wake() {
-    ignoredUntil = .now + .seconds(1)
     try? session.setActive(true)
+    heedsAfter = .now + .seconds(1)
   }
 
   private func end() {
-    guard .now > ignoredUntil, session.outputVolume > 0, session.category != .playback else { return }
+    guard let heedsAfter, .now > heedsAfter, session.outputVolume > 0, session.category != .playback else { return }
     try? session.setCategory(.playback, options: .mixWithOthers)
   }
 }
