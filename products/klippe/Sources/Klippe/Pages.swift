@@ -162,7 +162,7 @@ struct EndView: View {
 
   /// The brown sign of a place that is worth seeing.
   private var achieved: some View {
-    ForEach(menu.fresh.suffix(3), id: \.self) { achievement in
+    ForEach(menu.wall.fresh.prefix(3), id: \.self) { achievement in
       let look = Signs.Look.attraction
       Button { tell(.achievement(achievement)) } label: {
         HStack(spacing: 8) {
@@ -190,7 +190,7 @@ struct EndView: View {
     case .nuts: card("Nuts", "All that were earned on the run")
     case .jump: card("Longest jump", "From the last touch of one platform to the first of the next")
     case .times: card("Highest ×", "What the nuts from the way were multiplied by")
-    case .achievement(let achievement): card(achievement.title, achievement.effect)
+    case .achievement(let achievement): card(achievement.title, achievement.fact.text)
     case .change(let change):
       ChangeCard(change: change, level: run.level(change))
         .frame(maxWidth: .infinity, alignment: .leading)

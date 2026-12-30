@@ -267,25 +267,18 @@ struct Blocks: Part {
     light += more.flatMap(\.cylinders)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + more.flatMap(\.signs)).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    // On all the ways, so that nothing comes when one is chosen, and as far away as the haze lets them be seen.
-    var left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z, ahead: .infinity) }
-      .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0), path: path) }
-    for way in others {
-      left += way.track.pickups.filter { one in
-        [.nut, .times].contains(one.kind) && one.toll <= game.level(.toll) && one.place.z >= way.from && one.place.z < way.from + Self.beyond
-          && moment.isNear(one.place.z, ahead: .infinity)
-      }.map { ($0.kind, $0.place, way.path) }
-    }
+    let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
+      .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0)) }
     let nuts = left.filter { $0.kind == .nut }
       .flatMap { nut in
         let swing = 0.3 * Float(sin(moment.idle * 2.2 + nut.place.z))
         return Self.brass(isEdged: moment.isEdged) { wider, back in
-          nut.path.transform(
+          path.transform(
             at: nut.place + [0, 0, back], turn: Nut.turned + swing, scale: SIMD3(repeating: 1.1) + [1.6, 1.6, 0] * wider)
         }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
-    for one in left where one.kind == .times { boxes += Self.times(one.path.transform(at: one.place + [0, 0.85, 0])) }
+    for one in left where one.kind == .times { boxes += Self.times(path.transform(at: one.place + [0, 0.85, 0])) }
     var (cloth, rags, old) = ([Instance](), [Instance](), [Piece]())
     for (index, pickup) in game.track.pickups.enumerated() where ![.nut, .times].contains(pickup.kind) && moment.isNear(pickup.place.z) {
       // What the car lacks is the next band of its windsock.

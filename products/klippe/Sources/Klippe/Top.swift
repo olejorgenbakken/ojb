@@ -49,7 +49,7 @@ final class Top {
 
   /// Said and not shown. The end page shows what was achieved.
   func announce(_ achievement: Achievement) {
-    AccessibilityNotification.Announcement("New achievement: \(achievement.title). \(achievement.effect)").post()
+    AccessibilityNotification.Announcement("New achievement: \(achievement.title). \(achievement.fact.text)").post()
   }
 
   /// Said and not shown. The car shows what it got.

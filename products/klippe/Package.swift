@@ -9,7 +9,7 @@ var targets: [Target] = [
   .target(name: "World", dependencies: ["Driving", "Shapes", "Sky"]),
   .executableTarget(name: "Preview", dependencies: ["World"]),
   .executableTarget(name: "Listen", dependencies: ["Tones"]),
-  .testTarget(name: "DrivingTests", dependencies: ["Driving"]),
+  .testTarget(name: "DrivingTests", dependencies: ["Driving"], exclude: ["Saved"]),
   .testTarget(name: "SkyTests", dependencies: ["Sky"]),
   .testTarget(name: "TonesTests", dependencies: ["Tones"]),
   .testTarget(name: "WorldTests", dependencies: ["World"]),

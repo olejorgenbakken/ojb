@@ -477,14 +477,12 @@ private struct Opening {
         sunk.append(up > 0 ? .infinity : y)
         lift.append(up > 0 ? y : .infinity)
         let slab = up > 0 ? new : old
-        // There is no ledge where the car still rolls towards it.
-        guard let thin = slab.first, let deep = slab.dropFirst().first else { continue }
-        box([x, y + 0.03, z], [Self.size.x, 0.16, Self.size.y], as: thin)
-        box([x, y - 0.13, z], [Self.size.x, 2.7, Self.size.y], as: deep)
+        box([x, y + 0.03, z], [Self.size.x, 0.16, Self.size.y], as: slab[0])
+        box([x, y - 0.13, z], [Self.size.x, 2.7, Self.size.y], as: slab[1])
       }
     }
     // Under them all, so that nothing is seen through where one is on its way.
-    if let slab = (time > 0.6 ? new : old).dropFirst().first { box([0, -2.5, -Footing.deep / 2], [Footing.wide - 0.4, 20, Footing.deep - 0.3], as: slab) }
+    box([0, -2.5, -Footing.deep / 2], [Footing.wide - 0.4, 20, Footing.deep - 0.3], as: (time > 0.6 ? new : old)[1])
     if to.place == .peaks, to.rain > 0.3 {
       var random = SeededRandom(state: 70)
       for _ in 0..<70 {

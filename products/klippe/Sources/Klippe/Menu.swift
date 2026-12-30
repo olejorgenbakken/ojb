@@ -9,16 +9,14 @@ import World
 @MainActor @Observable
 final class Menu {
   private(set) var run: Run
-  /// What has been achieved, in all runs.
-  private(set) var seen: Set<Achievement>
+  /// The number plates of all runs. It is saved as soon as there is something new, and before the run is.
+  private(set) var wall: Wall { didSet { wall.save(to: .standard) } }
   var settings: PlayerSettings {
     didSet {
       settings.save(to: .standard)
       if settings.hasHaptics, !oldValue.hasHaptics { felt(.switchedOn) }
     }
   }
-  /// What was achieved for the first time in this run.
-  private(set) var fresh: [Achievement] = []
   /// Until the first track ever is finished or lost.
   private(set) var isNew: Bool
   /// The game was opened with a run that is between two tracks, and the front page comes first.
@@ -128,8 +126,8 @@ final class Menu {
     return stuck.map { Moves.stuck(now.timeIntervalSince($0)) } ?? 0
   }
 
-  init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
-    (self.run, self.seen, self.settings, self.isNew) = (run, seen, settings, isNew)
+  init(run: Run, wall: Wall = Wall(), settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
+    (self.run, self.wall, self.settings, self.isNew) = (run, wall, settings, isNew)
     isBack = [.workshop, .tracks].contains(run.stage)
     selected = first
   }
@@ -180,7 +178,7 @@ final class Menu {
   }
 
   /// The plates of what was achieved are on the page of a run that is over.
-  private func feelPlates() { if [.over, .won].contains(run.stage), !fresh.isEmpty { felt(.newPlate) } }
+  private func feelPlates() { if [.over, .won].contains(run.stage), !wall.fresh.isEmpty { felt(.newPlate) } }
 
   /// Where a track is chosen nothing is, so that all are seen as they are.
   private var first: Run.Option? { run.stage == .tracks ? nil : run.options.first }
@@ -194,9 +192,12 @@ final class Menu {
     self.shine = shine
   }
 
-  func see(_ achievement: Achievement) {
-    seen.insert(achievement)
-    fresh.append(achievement)
+  /// Gives what was found for the first time.
+  func keep(_ find: (inout Wall) -> [Achievement]) -> [Achievement] {
+    var next = wall
+    let new = find(&next)
+    if next != wall { wall = next }
+    return new
   }
 
   /// The page at once, for one who does not wait. A last jump on the track is not meant for this.
@@ -228,10 +229,11 @@ final class Menu {
     // What was chosen is done, or is not there any more.
     counter.clear()
     if hasMoved { crossing = Crossing() }
+    if hasMoved, run.stage == .workshop { orbit.enter() }
     crossing.settle(in: run)
     isOnward = false
     if run.stage != .driving { isPaused = false }
-    if run.stage == .ready, run.number == 1 { fresh = [] }
+    if run.stage == .ready, run.number == 1, !wall.fresh.isEmpty { wall.begin() }
     if ![.ready, .driving].contains(run.stage) { isNew = false }
     isBack = false
     if question == .code { wrote() }
@@ -867,7 +869,7 @@ struct WideButton<Label: View>: View {
     while !falling.isStopped { falling.advance(by: 1.0 / 120, input: Input()) }
     lost.end(falling)
     let over = Menu(run: lost)
-    over.see(.skipstone)
+    _ = over.keep { $0.follow(lost, choosing: .newRun) }
     try save(MenuView(menu: over), "end")
     while run.number < 5, run.stage == .ready {
       run.choose(.go)
@@ -888,7 +890,7 @@ struct WideButton<Label: View>: View {
     front.ask(.code)
     front.write("K7MU")
     try save(MenuView(menu: front), "front-code")
-    let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
+    let menu = Menu(run: run, wall: over.wall)
     menu.go()
     menu.isPicture = true
     try save(MenuView(menu: menu), "workshop")
@@ -956,15 +958,6 @@ extension Run {
   var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
 }
 
-extension Achievement {
-  var effect: String {
-    switch self {
-    case .seen(let phenomenon): phenomenon.effect
-    case .skipstone: "So fast that the car skips over the platforms like a flat stone"
-    }
-  }
-}
-
 extension Run.Pay.Reason {
   var title: String {
     switch self {
@@ -973,25 +966,6 @@ extension Run.Pay.Reason {
     case .times: "Multiplied"
     case .hard: "The hard way"
     case .hazards: "Hazards"
-    }
-  }
-}
-
-extension Phenomenon {
-  var effect: String {
-    switch self {
-    case .mirage: "Clear weather in the desert at midday. Jumps are longer"
-    case .dustdevil: "Clear weather in the canyon at midday. Jumps through rising dust are longer"
-    case .duststorm: "Dust and wind. A short view, and the wind pushes much harder"
-    case .mudrain: "Rain and dust. A slippery road and a short view"
-    case .thunder: "Rain and wind. The wind pushes much harder, and most roads are slippery"
-    case .rainbow: "Rain in the forest in the morning or the evening. The road is slippery"
-    case .fogsea: "Clear weather in the peaks in the evening, at night or in the morning. No wind down in the fog, but a short view"
-    case .ice: "Clear weather in the canyon or the forest in the morning. Slippery on the side in the shade"
-    case .blizzard: "Snow and wind in the peaks. A slippery road and the strongest wind"
-    case .seaglow: "The sea at night. The water shines where it moves"
-    case .streetfog: "The roofs in the morning, without wind. Fog lies in the streets"
-    case .aurora: "The peaks at night, without snow. Northern lights"
     }
   }
 }
