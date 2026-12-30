@@ -126,7 +126,7 @@ public struct Moment: Sendable {
   var doing = Car.Doing()
   var splash: Splash?
   /// Only while driving.
-  var sock: Sock?
+  var hanging: Hanging?
   var air = Air()
   /// How the car is turned, when it is not only by its driving.
   var twist: Twist?
@@ -237,8 +237,26 @@ public struct World: Sendable {
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
+  private var hanging = Hanging()
+  /// The nuts the track paid, before and after they were multiplied. It is set when the car has come down at the finish, and
+  /// then they are counted.
+  public var paid: (before: Int, after: Int)?
+  /// Seconds since they began to be counted, or nothing when they are not.
+  public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
+  /// How far down from the top edge the pause button is, on a screen of so many points: below the windsock, however it blows.
+  public static func pause(width: Double, height: Double) -> Double {
+    Double(Hanging.Layout(half: SIMD2(Float(width), Float(height)) / 2, isAside: 0).size) * 1.6
+  }
+  /// Where there is room beside the nuts while they are counted, from the upper left corner of a screen of so many points: right of
+  /// them, and below the island of a phone that is upright.
+  public static func besideNuts(width: Double, height: Double) -> (x: Double, y: Double) {
+    let half = SIMD2(Float(width), Float(height)) / 2
+    let layout = Hanging.Layout(half: half, isAside: 0)
+    return (Double(layout.thread + half.x + 0.375 * layout.size), Double(layout.size) * (width < height ? 0.38 : 0.18))
+  }
+  /// Whether they have been counted, and the nuts have gone.
+  public var isPaid: Bool { hanging.isPaid }
   private var doing = Car.Doing()
-  private var sock = Sock()
   private var cloud: Cloud?
   /// It came through the cloud, and goes on from the last picture also when the shot is the same.
   private var isPutElsewhere = false
@@ -254,6 +272,8 @@ public struct World: Sendable {
   private var flight: Flight?
   /// Nothing goes from one shot to the next any more.
   public var isSettled: Bool { move == nil }
+  /// What hung over the picture of the track when it was chosen, and seconds since the car left.
+  var leaving: (tells: Tells, since: Double)?
   /// The last picture was this one, and not on the way to it.
   func isSettled(at shot: Shot) -> Bool { seen?.shot == shot && move == nil }
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
@@ -362,10 +382,8 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
-    if shot == .driving {
-      sock.follow(game, step: step, isStill: isStill)
-      moment.sock = sock
-    }
+    hanging.follow(game, isDriving: shot == .driving, paid: paid, step: step, isStill: isStill)
+    if shot == .driving { moment.hanging = hanging }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
@@ -388,6 +406,13 @@ public struct World: Sendable {
     if let cloud {
       let lumps = cloud.lumps(before: moment.camera, around: path.place(game.car) + [0, Float(Aim.middle), 0], dark: moment.dark)
       if !lumps.isEmpty { batches.append(Batch(mesh: Self.firstMesh[0] + Scenery.bush.mesh, instances: lumps)) }
+    }
+    if let (tells, since) = leaving {
+      let camera = moment.camera
+      batches += tells.drawn(
+        on: Tells.Hold(camera, of: tells.page), open: 1, up: Float(since * since) / 0.05 * 200 * tells.page.scale, clock: clock, dark: moment.dark,
+        half: camera.half)
+      leaving = since < 0.22 ? (tells, since + step) : nil
     }
     var wanted = Blocks.air(game)
     // And in a slope, which has a longer view than the rest of the track.

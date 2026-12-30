@@ -46,15 +46,17 @@ struct Desk: NSViewRepresentable {
     let numbers = Host(rootView: TopView(top: top))
     let menus = Host(rootView: MenuView(menu: menu))
     let pause = Host(rootView: PauseButton { menu.pause() })
+    let pauseTop = pause.topAnchor.constraint(equalTo: view.topAnchor)
     drive.announce = { top.announce($0) }
     drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned view] game, run in
-      top.show(game, run: run, now: CACurrentMediaTime())
+      top.show(game, run: run, paying: view.drive?.paying)
       let isHidden = menu.hidesNumbers(isWide: view.bounds.width > view.bounds.height)
       if numbers.isHidden != isHidden { numbers.isHidden = isHidden }
       if menus.isHidden != menu.isDriving { menus.isHidden = menu.isDriving }
       let hidesPause = !menu.isDriving || !view.isPointing(near: pause)
       if pause.isHidden != hidesPause { pause.isHidden = hidesPause }
+      pauseTop.constant = World.pause(width: view.bounds.width, height: view.bounds.height)
     }
     for overlay in [numbers, menus] as [NSView] {
       overlay.translatesAutoresizingMaskIntoConstraints = false
@@ -73,7 +75,7 @@ struct Desk: NSViewRepresentable {
     NSLayoutConstraint.activate([
       pause.widthAnchor.constraint(equalToConstant: 44),
       pause.heightAnchor.constraint(equalToConstant: 44),
-      pause.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+      pauseTop,
       pause.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
     ])
     menu.wrote = { [unowned view] in view.takeKeys() }

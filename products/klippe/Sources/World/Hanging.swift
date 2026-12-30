@@ -1,0 +1,372 @@
+import Driving
+import Foundation
+import Shapes
+
+/// What hangs from the upper edge of the screen while driving. At the left a thread with two nuts on it: the brass one has the
+/// number of nuts this track has given, and it rests on the black one, which has the `×` and carries it higher the more it is.
+/// At the right the windsock. Each is on a plate that the edge cuts through, so that they belong to the edge and not to the car.
+struct Hanging: Sendable {
+  /// Seconds the sign for times takes from the road to the thread, and from it is lost until it is off, and until a new one is on.
+  static let flying = 0.24
+  static let (off, new) = (0.34, 0.62)
+  /// After the car has stopped at the finish, until the nuts are counted.
+  static let wait = 0.7
+  /// The nuts as counted, seconds after that began: when they are multiplied, and when each leaves.
+  private static let multiplying = (from: 0.35, long: 0.5)
+  static let done = 2.05
+  /// Metres to the signs of a choice where all of it begins to make room, and where it has done so.
+  static let room = (from: 150.0, to: 95.0)
+
+  private(set) var sock = Sock()
+  /// The number that is cut in the front, or that comes there.
+  private(set) var count = 0
+  private(set) var times = 1.0
+  /// How far the sign for times is on its way up, from 0 to 1.
+  private(set) var flight: Double?
+  /// Seconds since `×` was lost.
+  private(set) var lost: Double?
+  /// How much it makes room for the signs, from 0 to 1.
+  private(set) var isAside: Float = 0
+  /// Seconds since the nuts began to be counted at the finish. Below 0 it waits for that.
+  private(set) var paying: Double?
+
+  private var hasBegun = false
+  private var isStill = false
+  /// How far down from the edge they have come, from 0 to 1.
+  private var isThere = 0.0
+  private var isSockGone = 0.0
+  /// What `times` is going to be, which is not cut before the sign is there.
+  private var due = 1.0
+  /// In sides of each nut, and what is cut in each side.
+  private var (turn, goal, faces) = (Spring(), 0, [Int: String]())
+  private var (other, otherGoal, others) = (Spring(), 0, [Int: String]())
+  /// How far up the thread the black one is, and the one that rests on it. Below 0 it hangs loose.
+  private var (climb, carried, loose, knock) = (Spring(), Spring(), Spring(), Spring())
+  /// Which way the windsock points, from -1 to 1. It goes around its pin, and never turns over.
+  private var (swing, side) = (Spring(at: 1), Float(1))
+  /// What is felt of the drive: a little to the side, and down when the car lands.
+  private var (sway, dip) = (Spring(), Spring())
+  private var (lastCar, speed): (SIMD3<Double>?, SIMD3<Double>) = (nil, .zero)
+
+  /// Whether there is nothing of it to see.
+  var isGone: Bool { isThere <= 0 || paying.map { $0 >= Self.done } ?? false }
+  /// Whether all has been counted.
+  var isPaid: Bool { paying.map { $0 >= (isStill ? 0.8 : Self.done) } ?? false }
+
+  /// Higher for more, but ever less so. Under 1 it is loose.
+  private static func height(_ times: Double) -> Float { times < 1 ? -0.5 : Float(pow(min(1, (times - 1) / 3), 0.6)) }
+
+  /// `paid` is what the track paid, before and after it was multiplied. Until it is there, the nuts are those from the way.
+  mutating func follow(_ game: Game, isDriving: Bool, paid: (before: Int, after: Int)?, step: Double, isStill: Bool) {
+    self.isStill = isStill
+    if isDriving, !hasBegun || (paid == nil && paying != nil) {
+      let sock = sock
+      self = Hanging()
+      // It is there already in a picture that has no time before it.
+      (self.sock, hasBegun, self.isStill, isThere) = (sock, true, isStill, step == 0 ? 1 : 0)
+      (count, times, due) = (game.tally.earned, game.tally.times, game.tally.times)
+      (faces, others) = ([0: "\(count)"], [0: Nut.times(times)])
+      (climb, carried) = (Spring(at: Self.height(times)), Spring(at: max(0, Self.height(times))))
+      if abs(game.wind) > 0.3 { side = game.wind < 0 ? -1 : 1 }
+      swing = Spring(at: side)
+    }
+    guard hasBegun else { return }
+    isThere = max(0, min(1, isThere + (isDriving ? step / 0.7 : -step / 0.4)))
+    if isStill { isThere = isDriving ? 1 : 0 }
+    guard isDriving else { return }
+    if let paid { pay(paid, step: step) } else { set(game.tally.earned) }
+    sock.follow(game, step: step, isStill: isStill)
+    makeRoom(for: game, step: step)
+    feel(game.car, step: step)
+    multiply(game.tally.times, step: step)
+    move(step)
+  }
+
+  private mutating func pay(_ paid: (before: Int, after: Int), step: Double) {
+    let now = paying.map { $0 + step } ?? (isStill ? -0.5 : -Self.wait)
+    paying = now
+    let share = max(0, min(1, (now - Self.multiplying.from) / Self.multiplying.long))
+    if isStill {
+      if now >= -0.2 { set(paid.after) }
+    } else if now >= 0 {
+      set(paid.before + Int((Double(paid.after - paid.before) * share * share * (3 - 2 * share)).rounded()))
+    }
+  }
+
+  private mutating func set(_ new: Int) {
+    guard new != count else { return }
+    // Those that have not come round yet are cut anew, so that it is never more than two sides behind.
+    let way = new > count ? 1 : -1
+    if (Float(goal) - turn.x) * Float(way) < 1.6 { goal += way }
+    faces[goal] = "\(new)"
+    faces = faces.filter { abs($0.key - goal) < 4 }
+    count = new
+    knock.speed += 0.5
+  }
+
+  private mutating func makeRoom(for game: Game, step: Double) {
+    let signs = game.track.nextChoice.map { game.track.platforms[$0.leftPlatform].start - game.car.z } ?? .infinity
+    let near = max(0, min(1, (Self.room.from - signs) / (Self.room.from - Self.room.to)))
+    // With Reduce Motion it is never larger, so that it stays where it is.
+    isAside = isStill ? 1 : isAside + (Float(near * near * (3 - 2 * near)) - isAside) * Float(1 - exp(-2.5 * step))
+    // Past the last jump there is no wind to know of.
+    let isOver = !game.track.platforms.contains { $0.start > game.car.z }
+    isSockGone = isStill ? (isOver ? 1 : 0) : max(0, min(1, isSockGone + (isOver ? step : -step) / 0.5))
+    if abs(game.wind) > 0.3 { side = game.wind < 0 ? -1 : 1 }
+  }
+
+  private mutating func feel(_ car: SIMD3<Double>, step: Double) {
+    defer { lastCar = car }
+    guard let lastCar, step > 0 else { return }
+    let now = (car - lastCar) / step
+    // The car is put back after a fall, which is not felt.
+    guard !isStill, abs(now.y) < 30, abs(now.x) < 30 else { return speed = .zero }
+    let push = now - speed
+    speed = now
+    sway.speed -= Float(max(-3, min(3, push.x))) * 0.05
+    dip.speed += Float(max(-8, min(8, push.y))) * 0.035
+    sway.pull(to: 0, Spring.Kind(pace: 9, rest: 0.28), within: -0.09...0.09, step: step)
+    dip.pull(to: 0, Spring.Kind(pace: 17, rest: 0.4), within: -0.05...0.05, step: step)
+  }
+
+  private mutating func multiply(_ now: Double, step: Double) {
+    if now > due, !isStill { flight = 0 }
+    due = now
+    flight = flight.map { $0 + step / Self.flying }
+    if flight ?? 1 >= 1 { flight = nil }
+    if let since = lost {
+      lost = since + step
+      // The new one is cut when the last one has fallen off.
+      if since < Self.off, since + step >= Self.off {
+        otherGoal += 4
+        others = [otherGoal: Nut.times(times)]
+      }
+      if since > Self.tightened { lost = nil }
+    }
+    guard now != times, flight == nil, lost == nil else { return }
+    if now > times || isStill {
+      otherGoal += 1
+      loose.speed += 5
+      others[otherGoal] = Nut.times(now)
+      others = others.filter { abs($0.key - otherGoal) < 3 }
+    } else {
+      let last = others[otherGoal] ?? ""
+      lost = 0
+      otherGoal -= 5
+      others = [otherGoal: last, otherGoal + 5: last]
+      lostText = last
+    }
+    times = now
+  }
+  /// When the new one is all the way up.
+  private static let tightened = 1.1
+  private var lostText = ""
+
+  private mutating func move(_ step: Double) {
+    let isPaying = (paying ?? -1) > Self.multiplying.from - 0.05
+    let up = isPaying ? 1.02 : Self.height(times)
+    guard !isStill else {
+      (turn, other, swing) = (Spring(at: Float(goal)), Spring(at: Float(otherGoal)), Spring(at: side))
+      (climb, carried, loose) = (Spring(at: up), Spring(at: max(0, up)), Spring(at: times < 1 ? 1 : 0))
+      (knock, sway, dip, lost) = (Spring(), Spring(), Spring(), nil)
+      return
+    }
+    swing.pull(to: side, Spring.Kind(pace: 5, rest: 0.85), step: step)
+    turn.pull(to: Float(goal), Spring.Kind(pace: 25, rest: 0.5), step: step)
+    other.pull(to: Float(otherGoal), Spring.Kind(pace: lost == nil ? 15 : 13, rest: lost == nil ? 0.6 : 0.9), step: step)
+    climb.pull(to: up, Spring.Kind(pace: isPaying ? 8 : 15, rest: isPaying ? 1 : 0.65), step: step)
+    // The brass one rests on the black one, and slides down without it.
+    let floor = (lost ?? Self.new) < Self.new ? 0 : max(0, climb.x)
+    let speed = carried.x > floor ? carried.speed - 14 * Float(step) : max(carried.speed, 0)
+    carried = Spring(at: carried.x + speed * Float(step), speed: speed)
+    if carried.x < floor {
+      let hit = speed < -0.6
+      if hit { knock.speed -= 0.9 }
+      carried = Spring(at: floor, speed: hit ? -speed * 0.25 : 0)
+    }
+    let was = loose.x
+    loose.pull(to: times < 1 ? 1 : 0, Spring.Kind(pace: 13, rest: 0.75), step: step)
+    if loose.x < 0 {
+      if was > 0.02 { knock.speed -= 0.8 }
+      loose = Spring()
+    }
+    knock.pull(to: 0, Spring.Kind(pace: 20, rest: 0.4), step: step)
+  }
+
+  // MARK: What is drawn
+
+  /// Where all of it is, in metres `Self.away` before the eye, with 0 in the middle of the screen. `size` is what everything is
+  /// a share of.
+  struct Layout: Equatable {
+    var size: Float
+    /// Where the edges are that it is fastened to.
+    var left: Float, right: Float, top: Float
+
+    init(_ camera: Camera, isAside: Float) { self.init(half: camera.half * Hanging.away, isAside: isAside) }
+    init(half: SIMD2<Float>, isAside: Float) {
+      let shape = half.x / half.y
+      // Upright, on its side with the island of an iPhone at one end, and in a window.
+      let (size, edge): (Float, Float) = shape < 1 ? (0.4, 0) : shape > 1.9 ? (0.68, 0.33) : (0.42, 0.06)
+      self.size = half.y * size * (1 - 0.18 * isAside)
+      (left, right, top) = (edge * half.y - half.x, half.x - edge * half.y, half.y)
+    }
+
+    /// The axis of the thread, and the pin of the windsock.
+    var thread: Float { left + 0.46 * size }
+    func pin(isHigh: Bool) -> Float { right - (isHigh ? 0.7 : 0.9) * size }
+  }
+  private static let away: Float = 3
+
+  private static func view(_ camera: Camera) -> Transform {
+    Transform(
+      SIMD4(camera.right, 0), SIMD4(camera.up, 0), SIMD4(camera.forward, 0), SIMD4(camera.eye + camera.forward * away, 1))
+  }
+
+  /// The sign for times on its way from the car to the thread, or nothing.
+  func sign(from start: SIMD3<Float>, to camera: Camera) -> Transform? {
+    guard let flight, !isGone else { return nil }
+    let (share, layout) = (Float(flight), Layout(camera, isAside: isAside))
+    let goal = (Self.view(camera) * SIMD4(layout.thread, layout.top - 0.62 * layout.size, 0, 1)).xyz
+    // Straight on the screen, so it slows down as it comes closer.
+    let (one, two) = (start - camera.eye, goal - camera.eye)
+    let way = (one.normalized * (1 - share) + two.normalized * share).normalized
+    let size = 0.62 * (1 - share) + 0.087 * camera.half.y * Self.away * share
+    let at = camera.eye + way / (1 / one.length + (1 / two.length - 1 / one.length) * share)
+    return Transform(SIMD4(camera.right * size, 0), SIMD4(camera.up * size, 0), SIMD4(camera.forward * size, 0), SIMD4(at, 1))
+      * Transform(roll: 2 * .pi * share)
+  }
+
+  /// It is right before the eye, so that nothing in the world is in front of it.
+  func drawn(from camera: Camera, wind: Double, clock: Double, dark: Float) -> [Batch] {
+    guard !isGone else { return [] }
+    func ease(_ value: Double) -> Float {
+      let share = Float(max(0, min(1, value)))
+      return share * share * (3 - 2 * share)
+    }
+    let layout = Layout(camera, isAside: isAside)
+    let (k, top, view) = (layout.size, layout.top, Self.view(camera))
+    let pays = isStill ? -1 : paying ?? -1
+    let comes = 1 - ease(isThere)
+    let pull = (comes + ease((pays - 1.65) / 0.4)) * 1.4 * k
+
+    // Between the nuts there is the thread they are on.
+    let (wide, other) = (0.51 * k, 0.47 * k)
+    let (high, otherHigh) = (wide * Nut.Body.brass.high, other * Nut.Body.times.high)
+    let (first, travel) = ((0.165 - 0.03 * isAside) * k, 0.2 * k * (1 - 0.7 * isAside))
+    let long = first + travel + high + otherHigh + 0.1 * k
+    let sag = knock.x * 0.1 * k + dip.x * k
+    let x = layout.thread
+    let hold = view * Transform(at: [x, top + pull, 0], roll: sway.x * 0.5)
+    // Their fronts towards the eye, or the number would be seen from the side.
+    let front = Transform(turn: atan2(x, Self.away))
+    /// All the way around, so that what is cut in the front ends there too.
+    func round(_ turns: Float) -> Transform { Transform(turn: turns * 2 * .pi) }
+
+    let run = ease((pays - 1.16) / 0.26)
+    let runs = run * (long - first - high / 2)
+    let brassAt = first + (1 - carried.x) * travel + high / 2 + runs + sag
+    let low = first + travel + high + otherHigh / 2 + 0.004 * k
+    let rise = climb.x
+    var blackAt: Float? = low - rise * (rise >= 0 ? travel : 0.12 * k) + ease((pays - 1.1) / 0.24) * (long - low + rise * travel)
+    /// Seconds since the black one came off its end.
+    var thrown: Double?
+    if pays > 1.34 { (blackAt, thrown) = (nil, pays - 1.34) }
+    if let lost, let at = blackAt {
+      if lost < Self.off {
+        blackAt = at + (long - at) * pow(Float(lost / Self.off), 1.7)
+      } else {
+        let below = long + otherHigh
+        blackAt = lost < Self.new ? nil : below - (below - at) * ease((lost - Self.new) / (Self.tightened - Self.new))
+        thrown = lost - Self.off
+      }
+    }
+
+    var batches = Self.plate(view * Transform(at: [x, top + pull, 0]), size: k, dark: dark)
+    let falls = Float(max(0, min(1, (pays - 1.42) / 0.42)))
+    var covered = [-pull...0]
+    if falls == 0 { covered.append(brassAt - high / 2...brassAt + high / 2) }
+    if let blackAt { covered.append(blackAt + sag - otherHigh / 2...blackAt + sag + otherHigh / 2) }
+    batches += Self.thread(hold, long: long, wide: 0.335 * k, under: covered, size: k, dark: dark)
+    // To the nuts of the workshop, where it ends as small as they are.
+    let from = SIMD3<Float>(x, top - brassAt, 0)
+    let spot = SIMD3<Float>(0.7 * camera.half.x, -0.236 * camera.half.y, 0) * Self.away
+    let dropped = Transform(
+      at: [from.x + (spot.x - from.x) * falls, from.y + (spot.y - from.y) * falls * falls, 0], roll: 0.5 * falls,
+      scale: SIMD3(repeating: 1 - 0.72 * falls))
+    batches += Nut.drawn(
+      faces, at: (falls > 0 ? view * dropped : hold * Transform(at: [0, -brassAt - comes * (long - brassAt), 0])) * front * round(run + comes),
+      size: wide, turn: turn.x, goal: goal, dark: dark)
+    if let blackAt {
+      // It is never quite level when it is loose.
+      let tilt = loose.x * 0.05 + sway.x * (rise < 0 ? 1.5 : 0)
+      batches += Nut.times(
+        others, at: hold * Transform(at: [0, -blackAt - sag - comes * (long - blackAt), 0], roll: tilt) * front
+          * round(ease((pays - Self.multiplying.from) / 0.6) + comes),
+        size: other, turn: self.other.x, goal: otherGoal, dark: dark)
+    }
+    if let thrown {
+      let time = Float(thrown)
+      let place = Transform(
+        at: [x + 0.25 * k * time, top - long - (1.2 + 4.5 * time) * k * time, 9 * k * time * time], turn: 5 * time, pitch: 4 * time,
+        roll: 2 * time)
+      batches += Nut.times([0: pays > 0 ? others[otherGoal] ?? "" : lostText], at: view * place * front, size: other, dark: dark)
+    }
+    return batches + drawnSock(layout, view, isHigh: camera.half.x < camera.half.y, pull: pull, wind: wind, clock: clock, dark: dark)
+  }
+
+  /// In the other corner, as far away and in the same scale.
+  private func drawnSock(
+    _ layout: Layout, _ view: Transform, isHigh: Bool, pull: Float, wind: Double, clock: Double, dark: Float
+  ) -> [Batch] {
+    guard isSockGone < 1 else { return [] }
+    let (k, sways) = (layout.size, sway.x)
+    let share = Float(isSockGone)
+    let up = max(pull, share * share * 1.8 * k)
+    let at = SIMD3<Float>(layout.pin(isHigh: isHigh), layout.top + up, 0)
+    // Further aside than the rest, since it is what is nearest to the signs.
+    let size = k * (1 - 0.32 * isAside)
+    // On a phone it is all of it below the island.
+    let pin = at - [0, (isHigh ? 0.15 : 0.05) * k + 0.12 * size, 0]
+    func rod(from high: Float, to low: Float, wide: Float) -> Instance {
+      let place = Transform(at: [at.x, (high + low) / 2, 0], scale: [wide, high - low, wide])
+      return Nut.metal(view * place, Nut.steel * 1.1, rough: 0.5, glow: 0.12, dark: dark)
+    }
+    let rods = [rod(from: at.y + 0.03 * k, to: pin.y, wide: 0.065 * size), rod(from: pin.y + 0.02 * size, to: pin.y - 0.05 * size, wide: 0.13 * size)]
+    // To the side as it is seen from here, or it would only point away at the edge of a wide screen.
+    let angle = Float.pi / 2 - 0.7 * swing.x - atan2(at.x, Self.away)
+    let radius = 0.23 * size
+    let cloth = sock.hung(
+      from: pin - [sways * radius * 2, 0.04 * size + radius, 0], ahead: [cos(angle), 0, sin(angle)], radius: radius, long: 0.95 * size,
+      wind: wind, clock: clock, dark: dark, in: view)
+    let plate = Self.plate(view * Transform(at: at) * Transform(scale: [0.72, 0.8, 0.8]), size: k, dark: dark)
+    return plate + [Batch(mesh: Blocks.cylinder, instances: rods)] + cloth
+  }
+
+  /// On the edge of the screen, which cuts through it, and a welded ring around what goes through it.
+  private static func plate(_ place: Transform, size k: Float, dark: Float) -> [Batch] {
+    let plate = place * Transform(at: [0, 0.03 * k, 0], scale: [0.62 * k, 0.17 * k, 0.4 * k])
+    let ring = place * Transform(at: [0, -0.07 * k, 0], scale: [0.44 * k, 0.045 * k, 0.44 * k])
+    return [
+      Nut.block(.plate, Nut.metal(plate, Nut.steel * 0.8, rough: 0.6, glow: 0.1, dark: dark)),
+      Nut.block(.washer, Nut.metal(ring, Nut.steel * 0.95, rough: 0.5, glow: 0.14, dark: dark)),
+    ]
+  }
+
+  /// Down along y. It is darker right under what is on it, where no light comes in.
+  static func thread(_ place: Transform, long: Float, wide: Float, under covered: [ClosedRange<Float>], size k: Float, dark: Float) -> [Batch] {
+    let pitch = wide * 0.2
+    let turns = Int((long / pitch).rounded())
+    return (0..<turns).compactMap { index in
+      let y = Float(index) * pitch
+      // What is inside a nut is not seen.
+      guard !covered.contains(where: { $0.contains(y) && $0.contains(y + pitch) && $0.contains(y - pitch) }) else { return nil }
+      let near = covered.map { y - $0.upperBound }.filter { $0 > -0.02 * k }.min() ?? 9
+      let shade = 0.35 + 0.65 * min(1, max(0, near) / (0.13 * k))
+      return Nut.block(
+        .screw, Nut.metal(place * Transform(at: [0, -y, 0], scale: [wide, pitch, wide]), Nut.steel * shade, rough: 0.42, glow: 0.16 * shade, dark: dark))
+    } + [
+      Nut.block(
+        .tip, Nut.metal(place * Transform(at: [0, -Float(turns) * pitch, 0], scale: SIMD3(repeating: wide)), Nut.steel, rough: 0.42, glow: 0.16, dark: dark))
+    ]
+  }
+}

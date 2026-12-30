@@ -28,14 +28,13 @@ The six places are built, with their rules, and are approved for TestFlight by t
 `Sources/Klippe` cannot be compiled on Linux. The colours, the type, the cards, the ring, the panels and the logo are
 written, and drawn in a browser with the same sizes. A Mac has to build them and take the pictures.
 
-| What              | Look for                                                                        | Files                      |
-| ----------------- | ------------------------------------------------------------------------------- | -------------------------- |
-| Type              | Both fonts are used, and not San Francisco                                      | `Look.swift`, `main.swift` |
-| Workshop          | Room for the car on the smallest iPhone, and the ring is not cut                | `Menu.swift`               |
-| Long names        | `Viewpoint` and `Autopilot 3` on a small card, and all at the largest text size | `Menu.swift`               |
-| Day and night     | The page changes with the hour of the game, and the logo with it                | `Look.swift`, `Menu.swift` |
-| Cards of tracks   | Title and nuts can be read on each sky                                          | `Menu.swift`, `Ink.swift`  |
-| Top while driving | Text can be read over rock and in fog. It has no help there now                 | `Top.swift`                |
+| What            | Look for                                                                        | Files                      |
+| --------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| Type            | Both fonts are used, and not San Francisco                                      | `Look.swift`, `main.swift` |
+| Workshop        | Room for the car on the smallest iPhone, and the ring is not cut                | `Menu.swift`               |
+| Long names      | `Viewpoint` and `Autopilot 3` on a small card, and all at the largest text size | `Menu.swift`               |
+| Day and night   | The page changes with the hour of the game, and the logo with it                | `Look.swift`, `Menu.swift` |
+| Cards of tracks | Title and nuts can be read on each sky                                          | `Menu.swift`, `Ink.swift`  |
 
 ## 4. The rest of the game
 

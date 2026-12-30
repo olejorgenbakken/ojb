@@ -10,9 +10,9 @@ struct Blocks: Part {
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ] + signs.meshes + [Nut.mesh, flatStone, rings, corner] + Self.more
-  private static let more: [Mesh] = Form.meshes + Scenery.meshes + Sock.meshes
+  private static let more: [Mesh] = Form.meshes + Scenery.meshes + Sock.meshes + Nut.pieces
   /// Where each of the last ones is.
-  private static let nut = 2 + signs.meshes.count
+  static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
   static let ring = nut + 2
   private static let floor = nut + 3
@@ -22,6 +22,8 @@ struct Blocks: Part {
   static let scenery = forms + Form.allCases.count
   static let sock = scenery + Scenery.meshes.count
   static let rag = sock + 1
+  static let engraved = sock + Sock.meshes.count
+  static let cylinder = 1
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
   /// Half a square of the ground, one metre along two of its sides.
@@ -304,9 +306,12 @@ struct Blocks: Part {
       light += pole.rods
       plates += pole.cloth
     }
-    let sock = moment.sock?.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark) ?? Sock.Drawn()
-    plates += [Batch(mesh: Self.sock, instances: cloth + sock.whole), Batch(mesh: Self.rag, instances: rags + sock.rags)]
-    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders + light + sock.rods)] + plates + Self.batches(of: pieces)
+    if let hanging = moment.hanging {
+      if let sign = hanging.sign(from: path.transform(at: game.car + [0, 1.6, 0]).w.xyz, to: moment.camera) { boxes += Self.times(sign) }
+      plates += Self.gathered(hanging.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark))
+    }
+    plates += [Batch(mesh: Self.sock, instances: cloth), Batch(mesh: Self.rag, instances: rags)]
+    return [Batch(mesh: 0, instances: boxes), Batch(mesh: Self.cylinder, instances: signs.cylinders + light)] + plates + Self.batches(of: pieces)
   }
 
   /// A band that was torn off the windsock, and caught on something. It flies with the wind there, and hangs when there is none.
@@ -505,6 +510,11 @@ struct Blocks: Part {
     /// A part of another piece, which has the frame.
     var isTrim = false
     var block: Instance
+  }
+
+  /// One for each mesh, in the same order each time.
+  private static func gathered(_ batches: [Batch]) -> [Batch] {
+    Dictionary(grouping: batches, by: \.mesh).sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value.flatMap(\.instances)) }
   }
 
   /// The highest place on the car.

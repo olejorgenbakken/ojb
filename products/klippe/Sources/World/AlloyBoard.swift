@@ -79,7 +79,7 @@ public struct AlloyBoard: Sendable {
 
   /// For the menus, seen from ahead, in red, green and blue without the curve of a screen. The field goes from its upper edge
   /// to its lower one in `steps` tones.
-  public func shaded(in shine: Alloy.Shine, glow: Float, steps: Int = 12) -> (rim: [Windsock.Face], field: [SIMD3<Float>]) {
+  public func shaded(in shine: Alloy.Shine, glow: Float, steps: Int = 12) -> (rim: [Facet], field: [SIMD3<Float>]) {
     func tone(_ normal: SIMD3<Float>) -> SIMD3<Float> {
       // The sun is behind the one who looks, wherever it is, so that a sign is never in the shade.
       let sun = SIMD3(-0.35 * abs(shine.sun.x) - 0.2, max(0.25, shine.sun.y), -0.7).normalized
@@ -103,7 +103,7 @@ public struct AlloyBoard: Sendable {
         }
         let (from, to, middle) = (on(Float(piece) / Float(pieces)), on(Float(piece + 1) / Float(pieces)), (Float(piece) + 0.5) / Float(pieces))
         let normal = (side[0].normal + (side[1].normal - side[0].normal) * middle).normalized
-        return Windsock.Face(points: [from.0, to.0, to.1, from.1], colour: tone(normal))
+        return Facet(points: [from.0, to.0, to.1, from.1], colour: tone(normal))
       }
     }
     let high = field.map(\.y).max()!

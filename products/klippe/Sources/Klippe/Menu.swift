@@ -880,10 +880,9 @@ struct WideButton<Label: View>: View {
     var driven = next.game()
     let top = Top()
     driven.advance(by: 1, input: Input())
-    top.show(driven, run: next, now: 0)
-    top.show(driven, run: next, now: 9)
+    top.show(driven, run: next)
     try save(TopView(top: top), "top")
-    top.show(driven, run: next, missing: Hands(isWaiting: true).missing(in: 402), now: 10)
+    top.show(driven, run: next, missing: Hands(isWaiting: true).missing(in: 402))
     try save(TopView(top: top), "top-thumbs")
   }
 #endif

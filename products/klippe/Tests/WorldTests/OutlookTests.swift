@@ -7,6 +7,11 @@ import Testing
 @testable import World
 
 private let step = 1.0 / 60
+/// Its island, or the one on its side.
+private func page(_ shape: Float) -> Outlook.Page {
+  shape < 1 ? Outlook.Page(size: [390, 390 / shape], top: 59) : Outlook.Page(size: [390 * shape, 390], leading: 59, trailing: 59)
+}
+private let phone = page(0.46)
 private let sun: Sun = {
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   (sun.altitude, sun.azimuth) = (25, 150)
@@ -33,7 +38,7 @@ extension Outlook {
   /// The next picture on the screen.
   fileprivate mutating func see(_ wanted: Int?, isGoing: Bool = false, shape: Float = 0.46) -> [Layer] {
     _ = advance(by: step, to: wanted, isGoing: isGoing)
-    return layers(step: step, sun: sun, shape: shape, top: 0.07)
+    return layers(step: step, sun: sun, on: page(shape))
   }
 }
 
@@ -78,10 +83,10 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
   var outlook = outlook(from: biome == .sea ? .roofs : .sea, to: [biome, .forest])
   var before: [Layer] = []
   while !outlook.isThere {
-    before = outlook.layers(step: step, sun: sun, shape: 0.46, top: 0.07)
+    before = outlook.layers(step: step, sun: sun, on: phone)
     _ = outlook.advance(by: step, to: 0)
   }
-  let after = outlook.layers(step: 0, sun: sun, shape: 0.46, top: 0.07)
+  let after = outlook.layers(step: 0, sun: sun, on: phone)
   #expect(before.count == 2 && after.count == 1 && before[0].window == .all && before[0].frame.camera.shift == .zero)
   let (light, new) = (before[1].frame, after[0].frame)
   #expect(abs(light.light.sun.x - new.light.sun.x) < 0.01 && light.sun.dot(new.sun) > 0.999)
@@ -104,8 +109,8 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
 /// The picture that opens begins as the one on the board, and it only grows until it is outside the page.
 @Test func thePictureGrowsUntilItIsAllThereIs() throws {
   var outlook = outlook(from: .canyon, to: [.roofs, .peaks, .sea])
-  let pictures = outlook.pictures(sun: sun, shape: 0.46, top: 0.07)
-  let rest = outlook.layers(step: 1, sun: sun, shape: 0.46, top: 0.07)
+  let pictures = outlook.pictures(sun: sun, on: phone)
+  let rest = outlook.layers(step: 1, sun: sun, on: phone)
   #expect(rest.flatMap(\.boards).map(\.picture) == pictures.map(\.window))
   // Edge to edge, and none over the car.
   #expect(zip(pictures, pictures.dropFirst()).allSatisfy { $0.window.high.y == $1.window.low.y })
@@ -209,11 +214,11 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
   func isCut(to wanted: Int?) -> Bool { outlook.advance(by: step, to: wanted) }
   let cuts = [isCut(to: nil), isCut(to: 1), isCut(to: 1)]
   #expect(cuts == [false, true, false] && outlook.isThere)
-  let day = outlook.layers(step: step, sun: sun, shape: 0.46, top: 0.07)
+  let day = outlook.layers(step: step, sun: sun, on: phone)
   outlook.renew(1, place(.sea, notices: [.nightfall]))
   let isNightCut = isCut(to: 1)
   #expect(isNightCut)
-  let night = outlook.layers(step: step, sun: sun, shape: 0.46, top: 0.07)
+  let night = outlook.layers(step: step, sun: sun, on: phone)
   #expect(day.count == 1 && night.count == 1 && day[0].frame.camera == night[0].frame.camera && night[0].frame.light.sun == .zero)
   let isOtherCut = isCut(to: 0)
   #expect(isOtherCut && outlook.open == 0 && outlook.isThere)
@@ -234,4 +239,72 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
     #expect(abs(next.car.x - last.car.x) < 0.09 && abs(next.car.y - last.car.y) < 0.09)
     last = next
   }
+}
+
+// MARK: The nut and the windsock
+
+/// Where the corners of a batch are on the screen, from 0 to 1 across and down.
+private func corners(_ batches: [Batch], through camera: Camera) -> [SIMD2<Float>] {
+  batches.flatMap { batch in
+    batch.instances.flatMap { one in
+      World.meshes[batch.mesh].vertices.map { vertex in
+        let seen = camera.matrix * (one.transform * SIMD4(vertex.position, 1))
+        return SIMD2(seen.x / seen.w + 1, 1 - seen.y / seen.w) / 2
+      }
+    }
+  }
+}
+
+/// On every picture, and at the top when it is chosen, they are inside the edges, apart, and over the car.
+@Test(arguments: [0.46, 0.75, 1.6, 2.17] as [Float], [1, 2, 3])
+func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
+  let page = page(shape)
+  let track = Track(seed: 5)
+  var world = World(track: track)
+  let here = world.frame(Game(track: track), step: step, sun: sun, shape: shape, shot: .ledge).camera
+  for index in 0..<count {
+    for (isOpen, wind) in [(false, -7.0), (false, 0), (false, 7), (true, -7), (true, 0), (true, 7)] {
+      let area = page.areas(count)[index]
+      let tells = Tells(page: page, index: index, count: count, area: area, wind: wind, pay: (12, 12, 1))
+      let all = tells.drawn(on: Tells.Hold(here, of: page), open: isOpen ? 1 : 0, clock: 3, dark: 0, half: here.half)
+      let room = isOpen ? Area(low: .zero, high: [1, Outlook.foot]) : area
+      let sock = corners(all.filter { [Blocks.sock, Blocks.sock + 1].contains($0.mesh) }, through: here)
+      let nut = corners(all.filter { $0.mesh == Blocks.engraved }, through: here)
+      for (name, points) in [("nut", nut), ("sock", sock)] {
+        let (low, high) = (points.reduce(SIMD2(repeating: 9)) { pointwiseMin($0, $1) }, points.reduce(SIMD2(repeating: -9)) { pointwiseMax($0, $1) })
+        #expect(low.x > room.low.x && high.x < room.high.x && low.y > room.low.y && high.y < room.high.y, "\(name) \(index) \(isOpen) \(wind): \(low) \(high) in \(room)")
+      }
+      let gap = (sock.map(\.x).min() ?? 0) - (nut.map(\.x).max() ?? 1)
+      #expect(gap > 0, "they are over each other by \(gap)")
+    }
+  }
+}
+
+/// They stay where they are on the screen in the frame where the board becomes the place.
+@Test func theNutGoesWithItsPicture() throws {
+  var outlook = outlook(from: .canyon, to: [.roofs, .peaks, .sea])
+  func nut(_ layers: [Layer]) throws -> [SIMD2<Float>] {
+    let last = try #require(layers.last)
+    return last.frame.batches.filter { $0.mesh == Blocks.engraved }.map { batch in
+      let all = corners([batch], through: last.frame.camera)
+      return all.reduce(.zero, +) / Float(all.count)
+    }
+  }
+  for _ in 0..<40 { _ = outlook.see(nil) }
+  let rest = try nut(outlook.see(nil))
+  var last = try nut(outlook.see(1))
+  #expect(rest.count == 3 && last.count == 1 && (last[0] - rest[1]).max() < 0.005 && (last[0] - rest[1]).min() > -0.005)
+  while !outlook.isThere {
+    let now = try nut(outlook.see(1))
+    #expect(now.count == 1 && abs(now[0].x - last[0].x) < 0.04 && abs(now[0].y - last[0].y) < 0.06)
+    last = now
+  }
+  // It leaves with the page when the car does.
+  let place = outlook.start()
+  var world = place.world
+  let first = try nut([Layer(world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge))])
+  #expect(first.count == 1 && abs(first[0].y - last[0].y) < 0.02)
+  for _ in 0..<20 { _ = world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge) }
+  let gone = try nut([Layer(world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge))])
+  #expect(gone.isEmpty)
 }

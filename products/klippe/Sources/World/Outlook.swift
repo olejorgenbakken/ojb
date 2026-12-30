@@ -46,9 +46,11 @@ public struct Outlook: Sendable {
     public var world: World
     /// How much of the night that a sign has brought has come, from 0 to 1, and seconds until it begins.
     fileprivate var night: (share: Double, wait: Double) = (0, 0)
+    /// The nuts it pays, what the nut said before, and seconds since that changed.
+    fileprivate var pay: (from: Int, to: Int, since: Double)
 
-    public init(_ game: Game, in world: World) {
-      (self.game, self.world) = (game, world)
+    public init(_ game: Game, in world: World, pay: Int = 0) {
+      (self.game, self.world, self.pay) = (game, world, (pay, pay, .infinity))
       if hasNight { night.share = 1 }
     }
     fileprivate var hasNight: Bool { game.track.notices.contains(.nightfall) }
@@ -69,6 +71,10 @@ public struct Outlook: Sendable {
   /// What was there before a sign made another place of the open one.
   private var gone: Place?
   private var since = 0.0
+  /// What it was last drawn on.
+  private var page = Page(size: [390, 844])
+  /// What the wind moves by.
+  private var clock = 0.0
   /// The snow and dust on the car where it came from and at the open one.
   private var coats = (from: SIMD2<Double>.zero, to: SIMD2<Double>.zero)
 
@@ -92,7 +98,9 @@ public struct Outlook: Sendable {
 
   /// The signs at a track have changed. Only another hour is not another place.
   public mutating func renew(_ index: Int, _ place: Place) {
-    let (old, new) = (places[index].game.track, place.game.track)
+    let (old, new, pay) = (places[index].game.track, place.game.track, places[index].pay)
+    // The nut turns to what it is now.
+    defer { if pay.to != place.pay.to { places[index].pay = (pay.to, place.pay.to, 0) } }
     if old.platforms == new.platforms, old.choices == new.choices, (old.seed, old.biome, old.weather) == (new.seed, new.biome, new.weather) {
       if open != index { places[index].night = place.night } else if place.hasNight, !places[index].hasNight { places[index].night.wait = Self.nightWaits }
       return places[index].game = place.game
@@ -108,6 +116,7 @@ public struct Outlook: Sendable {
   public mutating func advance(by step: Double, to wanted: Int?, isGoing: Bool = false) -> Bool {
     let (wanted, isStill, before) = (wanted.flatMap { places.indices.contains($0) ? $0 : nil }, home.world.isStill, (open, gone != nil, night))
     since += step
+    if !isStill { clock += step }
     for index in places.indices { places[index].fall(by: step, isStill: isStill) }
     if isStill {
       (since, gone) = (.infinity, nil)
@@ -152,18 +161,9 @@ public struct Outlook: Sendable {
 
   // MARK: What is seen
 
-  /// Over each other on a high page and else beside each other. `top` is what the first one has over it on a phone.
-  public static func areas(_ count: Int, shape: Float, top: Float) -> [Area] {
-    (0..<count).map { index in
-      let (from, to) = (Float(index) / Float(count), Float(index + 1) / Float(count))
-      if shape > 1 { return Area(low: [from, 0], high: [to, foot]) }
-      return Area(low: [0, index == 0 ? 0 : top + (foot - top) * from], high: [1, top + (foot - top) * to])
-    }
-  }
-
   /// A page with all the pictures, each where it is on the page.
-  public mutating func pictures(sun: Sun, shape: Float, top: Float) -> [Layer] {
-    let areas = Self.areas(places.count, shape: shape, top: top)
+  public mutating func pictures(sun: Sun, on page: Page) -> [Layer] {
+    let (areas, shape) = (page.areas(places.count), page.shape)
     return places.indices.map { index in
       // The open one goes on from how it is seen.
       var place = places[index]
@@ -175,34 +175,75 @@ public struct Outlook: Sendable {
     }
   }
 
-  public mutating func layers(step: Double, sun: Sun, shape: Float, top: Float) -> [Layer] {
-    let areas = Self.areas(places.count, shape: shape, top: top)
+  public mutating func layers(step: Double, sun: Sun, on page: Page) -> [Layer] {
+    self.page = page
+    let (areas, shape) = (page.areas(places.count), page.shape)
     guard let open else {
       let frame = home.frame(step: step, sun: sun, shape: shape)
       if places.count == 1 { return [Layer(frame)] }
       // They are let down over the place behind the car.
       let down = 1 - Self.settle(Float(since / 0.4), 0.8)
-      return Self.page(frame, boards: areas.indices.map { Hung(areas[$0], up: down) })
+      let boards = areas.indices.map { Hung(areas[$0], up: down) }
+      var layers = Self.stacked(frame, boards: boards)
+      layers[layers.count - 1].frame.batches += areas.indices.flatMap { index in
+        boards[index].board(before: frame.camera).map { hung in
+          let hold = Tells.Hold(hung.board.transform, around: areas[index], of: page, nearer: frame.camera)
+          return tells(index, on: page).drawn(on: hold, open: 0, clock: clock, dark: frame.dark, half: frame.camera.half)
+        } ?? []
+      }
+      return layers
     }
     if time < Self.lasts { places[open].world.coat = coats.from + (coats.to - coats.from) * Double(Move.ease(time, 0.42...0.78)) }
     var frame = places[open].frame(step: step, sun: sun, shape: shape)
-    guard time < Self.lasts else { return [Layer(frame)] }
+    // The only one is let down when it comes.
+    let up = places.count == 1 && gone == nil ? (1 - Self.settle(Float(time / 0.4), 0.8)) * 200 * page.scale : 0
+    let isNew = gone != nil || areas.count == 1
+    let told = tells(open, on: page).drawn(
+      on: Tells.Hold(frame.camera, of: page), open: isNew ? 1 : Move.ease(time, 0...0.34), up: up, clock: clock, dark: frame.dark, half: frame.camera.half)
+    guard time < Self.lasts else {
+      frame.batches += told
+      return [Layer(frame)]
+    }
     let last: Frame
     if gone != nil { last = gone!.frame(step: step, sun: sun, shape: shape) } else { last = home.frame(step: step, sun: sun, shape: shape) }
     // What a sign made was no picture, and comes from nothing.
-    let isNew = gone != nil || areas.count == 1
     let area = isNew ? Area(low: [0.5, 0.3], high: [0.5, 0.3]) : areas[open]
     let opening = Opening(from: last, to: frame, area: area, time: Float(time))
     var layers: [Layer] = []
     if opening.come < 1 {
       let others = isNew ? [] : areas.indices.reversed().filter { $0 != open }
       let boards = others.enumerated().map { order, index in Hung(areas[index], since: max(0, Float(time) - 0.05 * Float(order))) }
-      layers = Array(Self.page(last, boards: boards, window: opening.window, edge: opening.edge).prefix(2))
+      layers = Array(Self.stacked(last, boards: boards, window: opening.window, edge: opening.edge).prefix(2))
+      // Those of the others fall with their boards.
+      layers[1].frame.batches += zip(others, boards).flatMap { index, board in
+        board.board(before: last.camera).map { hung in
+          tells(index, on: page).drawn(
+            on: Tells.Hold(hung.board.transform, around: areas[index], of: page), open: 0, clock: clock, dark: last.dark, half: last.camera.half)
+        } ?? []
+      }
     }
-    let near = opening.near
+    var near = opening.near
+    near.batches += told
     frame.batches = opening.land
     Self.show(opening.come, of: area, through: &frame.camera)
     return layers + [Layer(frame, window: opening.window), Layer(near, isClear: true)]
+  }
+
+  private func tells(_ index: Int, on page: Page) -> Tells {
+    let one = places[index]
+    return Tells(
+      page: page, index: index, count: places.count, area: page.areas(places.count)[index], wind: one.game.strongestWind,
+      pay: (one.pay.from, one.pay.to, Self.settle(Float(one.pay.since / 0.45), 1.2)))
+  }
+
+  /// The place where the car is, for one that goes on from there. What hangs over it goes up as it leaves.
+  public func start() -> Place {
+    guard let open else { return home }
+    var place = places[open]
+    // The track has its own hour.
+    place.world.lowered = nil
+    if !home.world.isStill { place.world.leaving = (tells(open, on: page), 0) }
+    return place
   }
 
   /// All of a picture is smaller than where the car stands, and has the way ahead in its middle.
@@ -213,7 +254,7 @@ public struct Outlook: Sendable {
   }
 
   /// The place, the boards in front of it, and the car in front of them.
-  private static func page(_ frame: Frame, boards: [Hung], window: Area? = nil, edge: Float = 0) -> [Layer] {
+  private static func stacked(_ frame: Frame, boards: [Hung], window: Area? = nil, edge: Float = 0) -> [Layer] {
     var (land, hung, car) = (frame, frame, frame)
     let ground = Opening(from: frame, to: frame, area: .all, time: 0)
     (land.batches, car.batches) = (ground.old, ground.stood)
@@ -236,6 +277,7 @@ public struct Outlook: Sendable {
 
 extension Outlook.Place {
   fileprivate mutating func fall(by step: Double, isStill: Bool) {
+    pay.since = isStill ? .infinity : pay.since + step
     if isStill { return night = (hasNight ? 1 : 0, 0) }
     guard hasNight else { return night.share = max(0, night.share - step / (Outlook.nightLasts / 2)) }
     night.wait -= step

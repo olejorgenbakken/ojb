@@ -36,6 +36,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private var palm = Palm()
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
+  /// The nuts are counted at the finish, and a touch does not wait for it.
+  private var isHurried = false
   /// What was selected in the last frame, and seconds since that changed.
   private var (touched, untouched) = (Counter(), 0.0)
   /// Where the next track is chosen, and what its places were made for. A sign at one changes only that one.
@@ -44,7 +46,7 @@ final class Drive: NSObject, MTKViewDelegate {
   /// The track the car goes to when all of its place is there.
   private var going: Run.Option?
   /// The page the pictures were drawn for, or nothing when they must be drawn again.
-  private var pictured: Pictured?
+  private var pictured: Outlook.Page?
   /// What was drawn last, and with Reduce Motion how much of it is still seen over what takes its place.
   private var layers: [Layer] = []
   private var veil = 0.0
@@ -58,8 +60,6 @@ final class Drive: NSObject, MTKViewDelegate {
   private var seen: (game: Game, shot: Shot)?
   /// What is drawn until the cloud hides it. The next track waits.
   private var passing: (game: Game, shot: Shot)?
-
-  private struct Pictured: Equatable { let width: Int, height: Int, top: Float }
 
   private struct Placed: Equatable {
     let levels: [Change: Int], model: Model, parts: Int, view: Orbit.View, stand: Stand
@@ -135,7 +135,7 @@ final class Drive: NSObject, MTKViewDelegate {
     let last = run.stage
     run = next
     if run.stage == .ready {
-      if let there = outlook?.seen { stand(in: there) } else { load(run, after: world) }
+      if let there = outlook?.start() { stand(in: there) } else { load(run, after: world) }
       // The run is kept as it is before the track, and the car goes there at once.
       save()
       run.choose(.go)
@@ -146,6 +146,12 @@ final class Drive: NSObject, MTKViewDelegate {
     if run.stage != .driving { save() }
     menu.show(run)
   }
+
+  /// Seconds since the nuts of the track began to be counted at the finish, or nothing when they are not.
+  var paying: Double? { world.paying }
+
+  /// Before the count it can be a jump that came too late.
+  func skipCount() { if paying != nil { isHurried = true } }
 
   /// Down from the ledge to the road, where the car waits for the player. With Reduce Motion it stands there already.
   private func arrive(from stage: Run.Stage) {
@@ -200,7 +206,7 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// To another place. With Reduce Motion it is there at once.
   private func pass(to run: Run) {
-    if let there = outlook?.seen { stand(in: there) }
+    if let there = outlook?.start() { stand(in: there) }
     guard !world.isStill, let seen else { return load(run) }
     if passing == nil {
       passing = seen
@@ -216,6 +222,7 @@ final class Drive: NSObject, MTKViewDelegate {
   }
 
   private func prepare(_ run: Run) {
+    isHurried = false
     game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
     begin()
   }
@@ -241,18 +248,18 @@ final class Drive: NSObject, MTKViewDelegate {
   /// The track begins where the car stands already.
   private func stand(in there: Outlook.Place) {
     ((game, world), outlook) = ((there.game, there.world), nil)
-    // The track has its own hour.
-    world.lowered = nil
     begin()
   }
 
   private func overlook(in view: MTKView, step: Double, sun: Sun) -> [Layer] {
     let size = view.drawableSize
-    let page = Pictured(width: Int(size.width), height: Int(size.height), top: Float(view.safeAreaInsets.top / max(1, view.bounds.height)))
-    let shape = Float(size.width / size.height)
+    let (points, edges) = (view.bounds.size, view.safeAreaInsets)
+    let page = Outlook.Page(
+      size: [Float(points.width), Float(points.height)], top: Float(edges.top), leading: Float(edges.left), trailing: Float(edges.right),
+      scale: Float(Fit(width: points.width, height: points.height).scale))
     func place(_ index: Int) -> Outlook.Place {
       let game = run.preview(of: index, at: Self.daytime(in: self.place, hoursAhead: hoursAhead))
-      return Outlook.Place(game, in: World(track: game.track))
+      return Outlook.Place(game, in: World(track: game.track), pay: run.pay(for: run.plans[index]))
     }
     // All are made when the page comes, so that nobody waits for the one that is chosen.
     if outlook?.places.count != run.plans.count { outlook = nil }
@@ -273,16 +280,16 @@ final class Drive: NSObject, MTKViewDelegate {
     }
     let open = now.open
     if now.advance(by: step, to: menu.crossing.track, isGoing: going != nil) {
-      renderer.keep(layers, width: page.width, height: page.height)
+      renderer.keep(layers, width: Int(size.width), height: Int(size.height))
       veil = 1
     }
     // The one that was open may have become night.
     if pictured != page || open != nil && now.open == nil {
-      renderer.hang(now.pictures(sun: sun, shape: shape, top: page.top), width: page.width, height: page.height)
+      renderer.hang(now.pictures(sun: sun, on: page), width: Int(size.width), height: Int(size.height))
       pictured = page
     }
     menu.opened = now.time
-    let layers = now.layers(step: step, sun: sun, shape: shape, top: page.top)
+    let layers = now.layers(step: step, sun: sun, on: page)
     outlook = now
     return layers
   }
@@ -366,7 +373,7 @@ final class Drive: NSObject, MTKViewDelegate {
       var input = Input(held)
       // A flick is a jump only once, so it waits for a frame that moves the game.
       if time > 0, held.isEmpty, let now = hands?.input() { input = now }
-      game.advance(by: time, input: input)
+      if !game.isStopped { game.advance(by: time, input: input) }
       if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }
       // They are kept from run to run.
       for achievement in game.achievements.subtracting(menu.seen) {
@@ -376,8 +383,13 @@ final class Drive: NSObject, MTKViewDelegate {
       }
       // With keys nothing is held that can be felt.
       if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
-      // The car rolls on while the picture turns to the page after it.
-      if game.isDone {
+      // They are counted while the car rolls out.
+      if game.isDone, game.status == .finished, world.paid == nil {
+        let pay = run.pay(for: game)
+        func sum(_ lines: [Run.Pay]) -> Int { lines.reduce(0) { $0 + $1.nuts } }
+        world.paid = (sum(pay.filter { $0.reason != .times }), sum(pay))
+      }
+      if game.isDone, game.status != .finished || world.isPaid || isHurried {
         run.end(game)
         if run.stage == .won { sound.act(.win) }
         save()

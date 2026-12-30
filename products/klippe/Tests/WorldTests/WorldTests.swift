@@ -578,7 +578,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   var world = World(track: dry)
   func rain(_ track: Track) -> (sky: Float, road: Float) {
     let frame = world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48)
-    return (frame.rain, -frame.batches.flatMap(\.instances).map(\.look.z).min()!)
+    // Below -1 it is metal, and not wet.
+    return (frame.rain, -frame.batches.flatMap(\.instances).map(\.look.z).filter { $0 >= -1 }.min()!)
   }
   #expect(rain(dry) == (0, 0))
   let wet = dry.taking(.left)
@@ -676,33 +677,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect(abs(across.min()! + across.max()!) < 0.02 && abs(up.min()! + up.max()!) < 0.02, "\(index)")
     #expect(abs(max(across.max()! - across.min()!, up.max()! - up.min()!) - 0.72) < 0.01, "\(index)")
     #expect(!all.dropFirst(index + 1).contains(shapes), "\(index)")
-  }
-}
-
-/// The sock hangs without wind, is lifted by it and points the way it blows. The window holds the pole and not the sock.
-@Test func theWindsockPointsTheWayTheWindBlows() {
-  func points(_ wind: Double, _ clock: Double = 0) -> [SIMD2<Float>] { Windsock.faces(wind: wind, clock: clock).flatMap(\.points) }
-  func lowest(_ wind: Double) -> Float { points(wind).map(\.y).min()! }
-  #expect(lowest(0) < -1.4 && lowest(2) > lowest(0) && lowest(7) > lowest(2))
-  #expect(points(6).map(\.x).max()! > 1 && points(-6).map(\.x).min()! < -1)
-  for wind in [-7.0, -3, -1, 0, 0.5, 2, 5, 7] {
-    #expect(Windsock.pole(wind: wind).allSatisfy { ($0 * $0).sum() < 0.251 }, "\(wind)")
-    for clock in stride(from: 0.0, to: 6, by: 0.3) {
-      #expect(points(wind, clock).allSatisfy { abs($0.x) < Float(Windsock.reach) }, "\(wind) at \(clock)")
-    }
-  }
-}
-
-/// The wind changes a little at each landing, and the sock must not be thrown about, however long the game has been open.
-@Test func theWindsockMovesEvenlyWhenTheWindChanges() {
-  func edges(_ wind: Double, _ clock: Double) -> SIMD4<Float> {
-    let points = Windsock.faces(wind: wind, clock: clock).flatMap(\.points)
-    let (x, y) = (points.map(\.x), points.map(\.y))
-    return [x.min()!, x.max()!, y.min()!, y.max()!]
-  }
-  for clock in stride(from: 900.0, to: 903, by: 0.1) {
-    let change = edges(3.05, clock) - edges(3, clock)
-    #expect((change * change).sum().squareRoot() < 0.02, "\(clock)")
   }
 }
 
@@ -1128,7 +1102,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
     var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
     var pilot = Pilot(takingLeft: true)
     let sign = track.platforms[choice.leftPlatform].start + 3
-    while game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    while !game.isStopped, game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
   }
   #expect(size(3, from: 100) > size(2, from: 100) * 1.3)

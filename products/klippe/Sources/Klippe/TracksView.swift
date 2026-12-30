@@ -27,12 +27,17 @@ struct TracksView: View {
     let size: CGSize
     let edges: EdgeInsets
     let areas: [CGRect]
+    /// The same as the world is drawn on.
+    let drawn: Outlook.Page
 
-    init(_ space: GeometryProxy, tracks: Int) {
+    init(_ space: GeometryProxy, tracks: Int, scale: Double) {
       let edges = space.safeAreaInsets
       let size = CGSize(width: space.size.width + edges.leading + edges.trailing, height: space.size.height + edges.top + edges.bottom)
       (self.edges, self.size) = (edges, size)
-      areas = Outlook.areas(tracks, shape: Float(size.width / max(1, size.height)), top: Float(edges.top / max(1, size.height))).map { area in
+      drawn = Outlook.Page(
+        size: [Float(size.width), Float(max(1, size.height))], top: Float(edges.top), leading: Float(edges.leading), trailing: Float(edges.trailing),
+        scale: Float(scale))
+      areas = drawn.areas(tracks).map { area in
         CGRect(
           x: Double(area.low.x) * size.width, y: Double(area.low.y) * size.height,
           width: Double(area.size.x) * size.width, height: Double(area.size.y) * size.height)
@@ -51,7 +56,7 @@ struct TracksView: View {
 
   var body: some View {
     GeometryReader { space in
-      let page = Page(space, tracks: run.plans.count)
+      let page = Page(space, tracks: run.plans.count, scale: fit.scale)
       ZStack(alignment: .bottomTrailing) {
         ForEach(run.plans.indices, id: \.self) { index in track(index, on: page) }
         controls(page)
@@ -127,11 +132,13 @@ struct TracksView: View {
         .accessibilityHidden(isGone)
         .accessibilitySortPriority(3)
       ZStack(alignment: .topLeading) {
-        tells(index, isOpen: isOpen, on: page)
-          .frame(width: area.width, height: isOpen ? Double(Outlook.foot) * page.size.height : area.height, alignment: .top)
-          .comes(from: .top)
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
+        if isOpen {
+          tells(index, on: page)
+            .frame(width: area.width, height: Double(Outlook.foot) * page.size.height, alignment: .top)
+            .comes(from: .top)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         posts(index, isOpen: isOpen, on: page).frame(width: area.width, height: area.height)
       }
       .offset(x: area.minX, y: area.minY)
@@ -163,42 +170,33 @@ struct TracksView: View {
     facts(index).map(\.name).joined(separator: ", ")
   }
 
-  // MARK: What lies on a picture
+  // MARK: What is said of the chosen one
 
-  /// The same nut and the same windsock go from the picture to the top of the page.
-  private func tells(_ index: Int, isOpen: Bool, on page: Page) -> some View {
-    let (edges, isFirst, isLast) = (page.edges, index == 0, index == run.plans.count - 1)
-    return HStack(alignment: .top, spacing: 8) {
-      // With the largest letters there can be more than there is room for over the car.
-      ViewThatFits(in: .vertical) {
-        about(index, isOpen: isOpen)
-        ScrollView { about(index, isOpen: isOpen) }.scrollIndicators(.hidden)
-      }
-      Spacer(minLength: 0)
-      sock(index, isOpen: isOpen)
+  /// The world has the nut and the windsock at the top of the page, and this is beside and below them.
+  private func tells(_ index: Int, on page: Page) -> some View {
+    let inset = page.drawn.inset(index, of: run.plans.count, isOpen: true)
+    // With the largest letters there can be more than there is room for over the car.
+    return ViewThatFits(in: .vertical) {
+      about(index)
+      ScrollView { about(index) }.scrollIndicators(.hidden)
     }
-    .padding(.top, isOpen || isFirst || fit.isWide ? max(14 * fit.scale, edges.top + 4) : 12 * fit.scale)
-    .padding(.leading, 16 * fit.scale + (isOpen || isFirst || !fit.isWide ? edges.leading : 0))
-    .padding(.trailing, 8 * fit.scale + (isOpen || isLast || !fit.isWide ? edges.trailing : 0))
+    .padding(.top, Double(inset.top))
+    .padding(.leading, Double(inset.leading))
+    // What the sock needs, whichever way it blows.
+    .padding(.trailing, Double(inset.trailing) + 50 * fit.scale)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private func about(_ index: Int, isOpen: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 8 * fit.scale) {
-      if isOpen {
-        Text(run.plans[index].biome.title).displayFont(24, .title2).card().hung(from: .top).transition(shown(0.24, after: 0.1))
-      }
-      NutPill(words: "+\(run.pay(for: run.plans[index]))")
-      if isOpen { conditions(index).comes(from: .leading).transition(shown(0.24, after: 0.16)) }
-    }
-  }
-
-  /// It has room for the sock on the side it blows to.
-  @ViewBuilder private func sock(_ index: Int, isOpen: Bool) -> some View {
-    if let wind = game(index)?.strongestWind {
-      let size = 56 * fit.scale
-      WindsockView(size: size) { wind }
-        .padding(.trailing, wind > 0 ? size * (Windsock.reach - 0.5) : 0)
-        .scaleEffect(isOpen ? 1.25 : 1, anchor: .topTrailing)
+  private func about(_ index: Int) -> some View {
+    VStack(alignment: .leading, spacing: 14 * fit.scale) {
+      Text(run.plans[index].biome.title)
+        .displayFont(24, .title2)
+        .card()
+        .frame(minHeight: Double(Outlook.Page.nutHigh) * fit.scale)
+        .hung(from: .top)
+        .transition(shown(0.24, after: 0.1))
+        .padding(.leading, (Double(Outlook.Page.nut) + 10) * fit.scale)
+      conditions(index).comes(from: .leading).transition(shown(0.24, after: 0.16))
     }
   }
 

@@ -47,7 +47,8 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 ### Brass and metal
 
-**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. Bronze,
+**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. The one
+that hangs at the top while driving has its number cut in, dark. Bronze,
 silver and gold are polished, and are only the sign of an upgrade and its part on the car. A metal sign always has a dark
 picture. Never a price, a times sign or a button.
 
@@ -75,8 +76,8 @@ picture. Never a price, a times sign or a button.
 
 ## The logo
 
-The name in four layers of rock, where the last letter falls under the car. In `ios/App/Assets.xcassets`,
-`logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
+The name in four layers of rock, where the last letter falls under the car, which is the same as in the icon. In
+`ios/App/Assets.xcassets`, `logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
 
 - **(proposed)** Clear space: the height of the first layer of the K on all sides. The file has less.
 - **(proposed)** At least 120 points wide with the car. Smaller than that, use the icon.
@@ -89,6 +90,8 @@ The name in four layers of rock, where the last letter falls under the car. In `
 
 The car tips over an edge that gives way. `ios/App/AppIcon.icon` has light and dark, and Apple makes the clear and
 tinted ones from it. No words, no water and no border in it.
+
+**The car is seen from the side, with a cab in front, an empty bed behind and no face** (the repo owner, 2026-12-30).
 
 ## The front page and the end page
 
@@ -149,13 +152,21 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 ## The nut
 
-One model, the same on the road, at the top, in prices and in the workshop. What is gained and `×` lie over its edge in
-deep water with a line of pale stone.
+One model, the same on the road, at the top, in prices and in the workshop.
+
+- While driving it is on a thread at the left edge of the screen, with the nuts of this track cut into its side (the repo
+  owner, 2026-12-30). It rests on a black and square one that has `×` cut in, pale. More `×` screws that further up, and it
+  lifts the other. In a fall it runs down and off, and the other drops.
+- A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
+- It turns when the number changes, and is quite still when nothing happens.
+- It hangs from a plate of steel that the edge cuts through, as the windsock does. Nothing is fastened to the car.
+- At the finish the nut itself shows what the track paid, and falls to the others. There is no board.
 
 ## Signs and windsock
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
+- The windsock has bands of rock and pale stone. While driving it is at the right edge of the screen, and it is on the tracks
+  to choose from.
 - While driving it is a thing in the world with the light of the hour, and has one band for each part that is left. A fall
   tears one off. It hangs quite still when there is no wind.
 
@@ -168,7 +179,7 @@ deep water with a line of pale stone.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
-  pale stone on a plate of deep water, as `+6` and `×` on the nut. The `×` on the road is such a plate.
+  cut in metal, or pale stone on a plate of deep water, as the `×` on the road.
 - An empty place in the shop is only empty, and nothing moves up.
 - There are at most three things for sale, and nothing in front of the road while driving.
 
