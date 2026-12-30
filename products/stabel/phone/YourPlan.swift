@@ -141,7 +141,7 @@ struct YourPlan: View {
         case .training: PlanTraining(draft: draft)
         case .food: PlanFood(draft: draft)
         case .week: if let made = draft.made { GoalPlan(made: made) }
-        case .targets: TargetsPage(goal: draft.aim.goal)
+        case .targets: TargetsPage(food: draft.hasFood ? draft.food : nil)
         }
       }
       .safeAreaBar(edge: .bottom) { button }
