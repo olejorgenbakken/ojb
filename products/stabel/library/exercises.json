@@ -1583,6 +1583,7 @@
   "support": "free",
   "back": 1,
   "oneSided": true,
+  "move": "free gorillarow",
   "how": [
    "Stand over two dumbbells with feet wide and hinge forward with the back flat",
    "Pull one dumbbell toward your hip while keeping the other on the floor",
@@ -23063,6 +23064,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free hipbell",
   "how": [
    "Sit with your upper back against a bench and a dumbbell resting across your hips",
    "Plant your feet and lift your hips until your torso and thighs form a line",
@@ -23531,6 +23533,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "dumbbell-leg-curl",
   "name": "Dumbbell leg curl",
   "also": [
@@ -23554,7 +23557,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
+  "move": "free legcurlbench",
   "how": [
    "Lie face down on a bench and hold a dumbbell securely between your feet",
    "Bend your knees to raise the dumbbell, and stop before your shins are upright",
@@ -25366,6 +25369,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "dumbbell-single-leg-hip-thrust",
   "name": "Dumbbell single-leg hip thrust",
   "also": [
@@ -25392,8 +25396,8 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free hipbell one",
   "how": [
    "Sit with your upper back against a bench and a dumbbell supported across your hips",
    "Plant one foot and lift your hips while keeping the other foot raised",
@@ -31279,6 +31283,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "hamstring-curl",
   "name": "Hamstring curl",
   "also": [
@@ -31304,7 +31309,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "intermediate",
+  "move": "free legcurlbench",
   "how": [
    "Lie face down on a bench and hold a dumbbell securely between your feet",
    "Bend your knees to raise the dumbbell, and stop before your shins are upright",
@@ -36983,6 +36988,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "kettlebell-gorilla-row",
   "name": "Kettlebell gorilla row",
   "also": [
@@ -37008,8 +37014,8 @@
   ],
   "support": "free",
   "back": 1,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free gorillarow kettlebells",
   "how": [
    "Stand over two kettlebells with feet wide and hinge forward with the back flat",
    "Pull one kettlebell toward your hip while keeping the other on the floor",
