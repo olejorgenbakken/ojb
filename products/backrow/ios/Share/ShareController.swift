@@ -35,7 +35,9 @@ final class ShareController: UIViewController {
     texts += items.compactMap { $0.attributedContentText?.string }
     for provider in providers where provider.canLoadObject(ofClass: String.self) {
       let text = await withCheckedContinuation { done in
-        _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in done.resume(returning: text) }
+        _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in
+          done.resume(returning: text)
+        }
       }
       if let text, !texts.contains(text) { texts.append(text) }
     }
