@@ -411,6 +411,7 @@ import UserNotifications
         return false
       }
       let before = log
+      Pair.shared.cancelTraining()
       log.clear(at: .now)
       save()
       #if DEBUG
@@ -421,9 +422,9 @@ import UserNotifications
         // One of the two files may have been written.
         try? files.write(before)
         Journal.shared.remember(before)
+        Pair.shared.sendTraining(before)
         return false
       }
-      Pair.shared.cancelTraining()
       (pained, removed, made, short) = (nil, nil, nil, nil)
       for key in ["short", "askedNear"] { UserDefaults.standard.removeObject(forKey: key) }
       do {
