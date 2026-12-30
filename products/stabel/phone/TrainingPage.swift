@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-/// The body with the one answer for each muscle, the plan, and what goes with it.
+/// The session to do now, the body with the one answer for each muscle, and what goes with it.
 struct Training: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
@@ -17,22 +17,43 @@ struct Training: View {
   @State private var pause = MuscleStage.Pause()
   /// Another sheet than the one for a muscle, which goes away first.
   @State private var other: Open?
+  /// What cannot be done where the session is.
+  @State private var missing: [Ask.Missing] = []
+  @State private var picking = false
+  @State private var isWhole = false
   private enum Open: Identifiable {
-    case muscle, goal, pain
+    case muscle, pain
     var id: Self { self }
   }
   var body: some View {
     measured
       .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
-      .toolbar { Button("Pain", systemImage: "bandage") { open(.pain) }.tint(.primary) }
       .onAppear { last = focus ?? last }
+      // The next day it is as it was.
+      .onChange(of: isEnough) { isWhole = false }
+      .task(
+        id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
+          + [store.active == nil ? "" : "on"]
+      ) {
+        withAnimation { missing = store.missing }
+      }
+      .task {
+        guard ProcessInfo.processInfo.arguments.contains("-pain") else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        open(.pain)
+      }
+      .sheet(isPresented: $picking) { SessionPicker() }
       // The page under the sheet can be used, and the sheet does not follow to another one.
       .onChange(of: Model.shared.trainingPath.count) { focus = nil }
       .onDisappear { focus = nil }
       // A session can be opened from outside the app, and covers the screen once the sheet is gone.
       .onChange(of: Model.shared.training) { letGo() }
       .sheet(item: shown, content: page)
+  }
+  private var isEnough: Bool {
+    store.active == nil && store.log.daysAway(at: .now) == nil
+      && store.log.hasTrainedEnough(at: .now)
   }
   private var measured: some View {
     ScrollViewReader { page in
@@ -52,10 +73,32 @@ struct Training: View {
   }
   private var list: some View {
     List {
-      Section { top }.listRowBackground(Color.clear)
-      PlanSection { open(.goal) }
+      if let problem = store.problem {
+        Label(problem, systemImage: "exclamationmark.triangle.fill")
+      }
+      if let workout = store.workout {
+        UpNext(workout: workout, isPicking: $picking, isWhole: $isWhole, missing: missing)
+      }
+      if !missing.isEmpty { AskSection(ask: .place(missing)) }
+      Hurting()
+      Section {
+        top
+      } header: {
+        Head("figure.stand", "Ready to train")
+      }.listRowBackground(Color.clear)
+      SessionsSection()
       MovementSection()
       if kitchen.isOpen { PatternSection() }
+      // It is needed seldom, so it is quiet and last. What hurts is on top, under the session.
+      Section {
+        Button {
+          open(.pain)
+        } label: {
+          Label("Something hurts", systemImage: "bandage").labelStyle(.titleAndIcon)
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+        }.buttonStyle(.plain)
+      }.listRowBackground(Color.clear)
     }.contentMargins(.top, 0, for: .scrollContent)
   }
   /// Nothing here moves when a muscle is chosen, so the row is over the body, where the sheet never is.
@@ -70,7 +113,6 @@ struct Training: View {
   }
   @ViewBuilder private func page(_ open: Open) -> some View {
     switch open {
-    case .goal: YourPlan()
     case .pain: PainSheet()
     case .muscle:
       let low = PresentationDetent.height(sheet)
@@ -440,16 +482,31 @@ private struct MuscleSheet: View {
   }
 }
 
-/// What the training is for, the sessions around today, and all of them.
-private struct PlanSection: View {
-  var choose: () -> Void
+/// The sessions of the plan, the next one first, and those that were done.
+private struct SessionsSection: View {
   private let store = Store.shared
+  @State private var shown: Workout?
   var body: some View {
     let log = store.log
-    let week = log.workouts.count { $0.began > .now - 7 * 86_400 }
+    let next = store.next?.plan
     Section {
-      GoalRow(open: choose)
-      Days()
+      ForEach(store.sessions, id: \.plan) { one in
+        let hours = one.hours(log)
+        Button {
+          shown = one
+        } label: {
+          Ends {
+            Text(one.name)
+          } end: {
+            HStack(spacing: 8) {
+              Text(
+                one.plan == next ? "Next" : hours == 0 ? "Rested" : "Rested in about \(hours) h"
+              ).foregroundStyle(.secondary).monospacedDigit()
+              Sign("chevron.right")
+            }
+          }.contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityHint("Opens the exercises")
+      }
       if log.isEasy(at: .now),
         let easy = log.changes.last(where: {
           if case .easyWeek = $0.kind { $0.answer == .yes } else { false }
@@ -461,94 +518,8 @@ private struct PlanSection: View {
         NavigationLink(value: Place.sessions) { Label("All sessions", systemImage: "calendar") }
       }
     } header: {
-      Head(
-        "calendar", "Training plan", "\(week == 1 ? "1 session" : "\(week) sessions"), last 7 days")
-    }
-  }
-}
-/// The last sessions, and the next ones.
-private struct Days: View {
-  private let store = Store.shared
-  var body: some View {
-    let log = store.log
-    let done = log.workouts.filter { $0.began > .now - 7 * 86_400 }.suffix(3)
-    let days = HStack(alignment: .top) {
-      ForEach(done) { workout in
-        session(
-          workout.groups.first ?? "Chest",
-          workout.began.formatted(.dateTime.weekday(.abbreviated)), isDone: true)
-      }
-      ForEach(0..<(5 - done.count), id: \.self) { step in
-        let part = log.parts(of: (log.nextPlan + step) % log.plans.count)[0]
-        session(
-          Library.shared.byID[part.id].map { Lift($0).group } ?? "Chest",
-          step == 0 ? "Next" : "", isDone: false)
-      }
-    }
-    ViewThatFits(in: .horizontal) {
-      days
-      ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
-    }
-  }
-  private func session(_ group: String, _ day: String, isDone: Bool) -> some View {
-    VStack(spacing: 6) {
-      Icon(.muscle(group), size: 46, status: isDone ? .good : nil)
-        .opacity(isDone || !day.isEmpty ? 1 : 0.55)
-      Text(day).font(.sans(13, .caption)).foregroundStyle(.secondary)
-    }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(group), \(isDone ? day + ", done" : day.isEmpty ? "later" : "next")")
-  }
-}
-/// What the training is for, and the way to change it.
-struct GoalRow: View {
-  var open: () -> Void
-  @Environment(\.dynamicTypeSize) private var size
-  private let store = Store.shared
-  @State private var isFitted = true
-  /// What the length of a session depends on.
-  private struct Key: Hashable {
-    var aim: Aim, spot: Spot, sessions: Int, waiting: Int, options: Options?
-  }
-  var body: some View {
-    let aim = store.log.aim
-    let first = Area.allCases.filter(aim.areas.contains).map(\.name)
-    Button(action: open) {
-      HStack(spacing: 14) {
-        Icon(.symbol(aim.goal.symbol, .brand), size: 40)
-        VStack(alignment: .leading, spacing: 1) {
-          Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
-          Text(aim.name).fontWeight(.medium)
-          if store.log.isNew {
-            Text("First: \(first.formatted(.list(type: .and)).lowercased())")
-              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
-          if size.isAccessibilitySize { optimize.padding(.top, 6) }
-        }
-        Spacer()
-        if !size.isAccessibilitySize { optimize }
-        Sign("chevron.right")
-      }.contentShape(.rect)
-    }.buttonStyle(.plain)
-      .task(
-        id: Key(
-          aim: aim, spot: store.log.spot, sessions: store.log.workouts.count,
-          waiting: store.log.pending.count, options: store.log.options)
-      ) {
-        let new = await store.proposal(for: aim).isFitted
-        if !Task.isCancelled { isFitted = new }
-      }
-  }
-  @ViewBuilder private var optimize: some View {
-    if !isFitted {
-      Label {
-        Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
-      } icon: {
-        if !size.isAccessibilitySize {
-          Image(systemName: "target").foregroundStyle(Color.brandText)
-        }
-      }.labelIconToTitleSpacing(6).padding(.horizontal, 12).padding(.vertical, 6)
-        .background(.primary.opacity(0.08), in: .capsule)
-    }
+      Head("repeat", "Your sessions")
+    }.sheet(item: $shown) { SessionExercises(workout: $0) }
   }
 }
 /// Training, and the page in it a sketch was started at.

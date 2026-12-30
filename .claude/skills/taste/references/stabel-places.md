@@ -45,6 +45,6 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   2026-12-29. With `adviser-training`: 90%, and half on a cable, with the reason in the session until the first set.
   The strength over time is from the place with the most times in eight weeks, and says which. Provisional: a shared
   picture says "at one place" and never which, and there is no page to change where older sets count.
-- **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Plan, and is under
-  Changes with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
+- **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Plan, and is in
+  Log with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
   settled with `adviser-training` and is in the README.

@@ -18,6 +18,22 @@ nonisolated struct Nutrients: Codable, Hashable, Sendable {
       fibre: a.fibre.map { $0 * by })
   }
 
+  /// Whether a day had what the plan asks for: the energy within a tenth of it, over or under, and
+  /// nine tenths of the protein. The limits are ours.
+  func meets(_ target: Nutrients, energy: Bool, protein: Bool) -> Bool {
+    (!energy || abs(kcal - target.kcal) <= target.kcal * 0.1)
+      && (!protein || self.protein >= target.protein * 0.9)
+  }
+  /// Where the energy is from. What the three do not explain, such as alcohol, is the rest. A little
+  /// is only rounding, and is shared between them.
+  var sources: (protein: Double, carbs: Double, fat: Double, rest: Double) {
+    let sum = protein * 4 + carbs * 4 + fat * 9
+    guard kcal > 0, sum > 0 else { return (0, 0, 0, max(0, kcal)) }
+    let rest = kcal - sum > kcal * 0.05 ? kcal - sum : 0
+    let by = (kcal - rest) / sum
+    return (protein * 4 * by, carbs * 4 * by, fat * 9 * by, rest)
+  }
+
   /// The energy that is said, when it is far from what the contents give. It is then mostly in kJ
   /// or a slip. The factors are those of EU 1169/2011. Sweeteners and rounding stay inside the
   /// limit, which is our own judgement.

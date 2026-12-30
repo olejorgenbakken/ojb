@@ -129,7 +129,7 @@ import SwiftUI
       let isWeight = deed.turns.contains { if case .weight = $0 { true } else { false } }
       return !isUnread && (isWeightRead || !isWeight) && diary.canUndo(deed)
     }
-    /// Takes back something from Changes, or does it again.
+    /// Takes back something from Log, or does it again.
     func undo(_ deed: Deed) {
       guard canUndo(deed) else { return }
       let before = diary

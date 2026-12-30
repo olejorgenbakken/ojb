@@ -158,7 +158,7 @@ own colours.
 | 2      | Food gives energy and building blocks          | `-tab food`, with a food plan and a meal                        |
 | 3      | Recovery makes room for adaptation             | `-tab training`, with muscles that are ready and some that rest |
 | 4      | See how it is done, from the sides that matter | `-tab training -exercise barbell-bench-press`                   |
-| 5      | The plan fits the equipment that is there      | `-tab plan -at gym -place YES`                                  |
+| 5      | The plan fits the equipment that is there      | `-tab training -at gym -place YES`                              |
 | 6      | Leave out what is not wanted                   | `-tab plan -shown YES`                                          |
 
 | Watch | Page, without words above it            |

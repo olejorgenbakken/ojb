@@ -1,65 +1,256 @@
 import Charts
 import SwiftUI
 
-/// What would help most now, and the way back to each of the last seven days.
+/// The last seven days with what each came to, and all there is about the one that is chosen, which is
+/// today until another is.
 struct WeekSection: View {
-  var open: (Date) -> Void
+  var open: (Place) -> Void
+  /// Nothing is today, so that it is also right after midnight.
+  @State private var chosen: Date?
   var body: some View {
+    let today = Calendar.current.startOfDay(for: .now)
+    let log = Store.shared.log
     Section {
-      AdviceRow()
-      WeekDays(choose: open)
+      WeekDays(chosen: chosen ?? today) { chosen = $0 == today ? nil : $0 }
+      Text(chosen?.day ?? "Today").fontWeight(.semibold).accessibilityAddTraits(.isHeader)
+        .listRowSeparator(.visible, edges: .top).listRowSeparator(.hidden, edges: .bottom)
+      DayRows(day: chosen ?? today, open: open).listRowSeparator(.hidden)
       NavigationLink("The whole week", value: Place.week)
+        .listRowSeparator(.visible, edges: .top)
     } header: {
-      let log = Store.shared.log
       Head(
-        "calendar", "The week",
-        "\(log.sessionsInWeek(to: .now)) of \(log.plans.count) sessions")
+        "calendar", "The week", "\(log.sessionsInWeek(to: .now)) of \(log.plans.count) sessions")
     }
   }
 }
-/// Seven days, to choose one of. A dumbbell is under a day with a session.
+/// One row for each thing that is known about a day. A tap opens where it is.
+private struct DayRows: View {
+  var day: Date
+  var open: (Place) -> Void
+  private let store = Store.shared
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    let calendar = Calendar.current
+    let isToday = calendar.isDateInToday(day)
+    training(isToday)
+    if Shown.food.isOn, kitchen.isOpen, !kitchen.isUnread, kitchen.diary.isBegun {
+      row(.topic(.food), food) {
+        if isToday { Model.shared.page = .food } else { open(.day(day)) }
+      }
+    }
+    if Shown.recovery.isOn, let slept = kitchen.body.sleep.value(on: day) {
+      row(
+        .topic(.sleep), "Slept \(slept.hours)", slept < WeekMarks.sleep ? "Goal 7:00" : ""
+      ) { open(.sleep) }
+    }
+    if let steps = kitchen.body.steps.value(on: day) {
+      let goal = kitchen.stepGoal(at: .now)
+      row(
+        .symbol("figure.walk", .brand),
+        "\(Int(steps).formatted())\(goal.map { " of \($0.formatted())" } ?? "") steps")
+    }
+    let cardio = kitchen.body.cardio.efforts.filter { calendar.isDate($0.at, inSameDayAs: day) }
+      .reduce(0) { $0 + $1.minutes }
+    if cardio >= 1 { row(.topic(.heart), "\(Int(cardio)) min cardio") { open(.cardio) } }
+    if Shown.weight.isOn {
+      let kg = kitchen.diary.weighings.last { calendar.isDate($0.at, inSameDayAs: day) }?.kg
+      // Weight has no tab, so today is always the way to it.
+      if let kg {
+        row(.topic(.weight), "\(kg.weight) kg") { open(.weight) }
+      } else if isToday {
+        row(.topic(.weight), "Weight", "None today") { open(.weight) }
+      }
+    }
+  }
+  @ViewBuilder private func training(_ isToday: Bool) -> some View {
+    let done = store.log.workouts.filter { Calendar.current.isDate($0.began, inSameDayAs: day) }
+    ForEach(done, id: \.id) { one in
+      row(.topic(.training), one.name, one.sets == 1 ? "1 set" : "\(one.sets) sets") {
+        open(.session(one.id))
+      }
+    }
+    if isToday, let active = store.active {
+      row(.topic(.training), active.name, "Now") { Model.shared.training = true }
+    } else if isToday, WeekMarks.isPlanned, let next = store.workout {
+      row(.topic(.training), next.name, "Next") { Model.shared.page = .training }
+    } else if done.isEmpty {
+      row(.topic(.training), "No session")
+    }
+  }
+  private var food: String {
+    let eaten = kitchen.diary.total(on: day)
+    guard !kitchen.diary.eaten(on: day).isEmpty else { return "No food written down" }
+    // A figure to reach can do harm to somebody with an eating disorder.
+    let targets = kitchen.diary.needsCare == true ? nil : kitchen.targets
+    func of(_ value: Double, _ all: Double?) -> String {
+      Int(value.rounded()).formatted()
+        + (all.map { " of \(Int($0.rounded()).formatted())" } ?? "")
+    }
+    if Shown.calories.isOn { return "\(of(eaten.kcal, targets?.kcal)) kcal" }
+    if Shown.nutrients.isOn { return "\(of(eaten.protein, targets?.protein)) g protein" }
+    return "Food written down"
+  }
+  @ViewBuilder private func row(
+    _ mark: Mark, _ name: String, _ note: String = "", _ open: (() -> Void)? = nil
+  ) -> some View {
+    let label = Ends {
+      IconRow {
+        Icon(mark, size: 36)
+        Text(name).fontWeight(.medium)
+      }
+    } end: {
+      HStack(spacing: 8) {
+        if !note.isEmpty { Text(note).foregroundStyle(.secondary) }
+        if open != nil { Sign("chevron.right") }
+      }
+    }.monospacedDigit().contentShape(.rect)
+    if let open {
+      Button(action: open) { label }.buttonStyle(.plain)
+    } else {
+      label.accessibilityElement(children: .combine)
+    }
+  }
+}
+
+/// What is shown under each of the seven days.
+private struct WeekMarks {
+  enum Mark { case met, less, planned }
+  struct Line: Identifiable {
+    var symbol: String, color: Color
+    /// What is said of a day: when it was reached, and when it was not.
+    var met: String, less: String
+    var days: [Date: Mark]
+    var id: String { symbol }
+  }
+  /// Hours. The least for most adults.
+  static let sleep = 7.0
+  /// A session is still to be done today.
+  static var isPlanned: Bool {
+    let store = Store.shared
+    return store.active == nil && store.workout?.entries.isEmpty == false
+      && (store.log.daysAway(at: .now) != nil || !store.log.hasTrainedEnough(at: .now))
+  }
+  var lines: [Line] = []
+  init(_ days: [Date]) {
+    let store = Store.shared
+    let kitchen = Kitchen.shared
+    let calendar = Calendar.current
+    func each(_ mark: (Date) -> Mark?) -> [Date: Mark] {
+      Dictionary(uniqueKeysWithValues: days.compactMap { day in mark(day).map { (day, $0) } })
+    }
+    let trained = Set(store.log.workouts.map { calendar.startOfDay(for: $0.began) })
+    lines = [
+      Line(
+        symbol: "dumbbell.fill", color: .brand, met: "trained", less: "",
+        days: each {
+          trained.contains($0)
+            ? .met : calendar.isDateInToday($0) && Self.isPlanned ? .planned : nil
+        })
+    ]
+    if Shown.food.isOn, kitchen.isOpen, !kitchen.isUnread, kitchen.diary.isBegun {
+      // Without a target, or for somebody it could do harm, writing it down is all that is asked.
+      let targets = kitchen.diary.needsCare == true ? nil : kitchen.targets
+      lines.append(
+        Line(
+          symbol: "fork.knife", color: .food,
+          met: targets == nil ? "food written down" : "food as planned", less: "some food",
+          days: each { day in
+            guard !kitchen.diary.eaten(on: day).isEmpty else { return nil }
+            guard let targets else { return .met }
+            return kitchen.diary.total(on: day).meets(
+              targets, energy: Shown.calories.isOn, protein: Shown.nutrients.isOn) ? .met : .less
+          }))
+    }
+    if Shown.recovery.isOn, !kitchen.body.sleep.days.isEmpty {
+      lines.append(
+        Line(
+          symbol: "bed.double.fill", color: .recovery, met: "slept enough", less: "slept less",
+          days: each { kitchen.body.sleep.value(on: $0).map { $0 >= Self.sleep ? .met : .less } }))
+    }
+    if let goal = kitchen.stepGoal(at: .now), !kitchen.body.steps.days.isEmpty {
+      lines.append(
+        Line(
+          symbol: "figure.walk", color: .brand, met: "steps reached", less: "fewer steps",
+          days: each { kitchen.body.steps.value(on: $0).map { $0 >= Double(goal) ? .met : .less } })
+      )
+    }
+  }
+}
+extension Vital {
+  fileprivate func value(on day: Date) -> Double? {
+    days.last { Calendar.current.isDate($0.date, inSameDayAs: day) }?.value
+  }
+}
+/// Seven days, to choose one of, with an icon for each thing that was done. It is filled when the goal
+/// for the day was reached, pale when it was not, and a dot when nothing is known.
 private struct WeekDays: View {
   /// The last of them.
   var end = Calendar.current.startOfDay(for: .now)
   var chosen: Date?
   var choose: (Date) -> Void
-  private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
+  @ScaledMetric(relativeTo: .caption) private var side = 28.0
   var body: some View {
     let calendar = Calendar.current
     let days = (0..<7).reversed().compactMap {
       calendar.date(byAdding: .day, value: -$0, to: end)
     }
-    let trained = Set(store.log.workouts.map { calendar.startOfDay(for: $0.began) })
-    let row = HStack(spacing: 4) {
-      ForEach(days, id: \.self) { cell($0, isTrained: trained.contains($0)) }
-    }
-    if size.isAccessibilitySize {
-      // Seven columns have no room for letters this large.
-      ScrollView(.horizontal) { row }.scrollIndicators(.hidden).defaultScrollAnchor(.trailing)
-    } else {
-      row
-    }
+    let lines = WeekMarks(days).lines
+    let row = HStack(spacing: 2) { ForEach(days, id: \.self) { cell($0, lines) } }
+    Group {
+      if size.isAccessibilitySize {
+        // Seven columns have no room for letters this large.
+        ScrollView(.horizontal) { row }.scrollIndicators(.hidden).defaultScrollAnchor(.trailing)
+      } else {
+        row
+      }
+    }.listRowInsets(.horizontal, 8)
   }
-  private func cell(_ day: Date, isTrained: Bool) -> some View {
+  private func cell(_ day: Date, _ lines: [WeekMarks.Line]) -> some View {
     let isChosen = day == chosen
+    let said = lines.compactMap { line -> String? in
+      switch line.days[day] {
+      case .met: line.met
+      case .less: line.less
+      case .planned: "session next"
+      case nil: nil
+      }
+    }
     return Button {
       choose(day)
     } label: {
-      VStack(spacing: 4) {
-        Text(day, format: .dateTime.weekday(.narrow)).font(.sans(13, .caption))
-        Text(day, format: .dateTime.day()).font(.sans(17, .body, bold: true)).monospacedDigit()
-        Image(systemName: "dumbbell.fill").imageScale(.small).opacity(isTrained ? 1 : 0)
+      VStack(spacing: 6) {
+        VStack(spacing: 1) {
+          Text(day, format: .dateTime.weekday(.narrow)).font(.sans(13, .caption))
+          Text(day, format: .dateTime.day()).font(.sans(17, .body, bold: true)).monospacedDigit()
+        }
+        ForEach(lines) { mark($0.days[day], $0) }
       }
-      .foregroundStyle(isChosen ? Color.onBrand : .primary)
       .frame(maxWidth: .infinity, minHeight: 44)
       .padding(.vertical, 8).padding(.horizontal, size.isAccessibilitySize ? 12 : 0)
-      .background(isChosen ? Color.brand : .clear, in: .rect(cornerRadius: 12))
+      .background(.primary.opacity(isChosen ? 0.08 : 0), in: .rect(cornerRadius: 16))
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(isTrained ? "\(day.day), trained" : day.day)
-    .accessibilityAddTraits(isChosen ? .isSelected : [])
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(([day.day] + said).joined(separator: ", "))
+    .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+  }
+  @ViewBuilder private func mark(_ mark: WeekMarks.Mark?, _ line: WeekMarks.Line) -> some View {
+    let side = min(side, 40)
+    let image = Image(systemName: line.symbol).font(.system(size: side * 0.46, weight: .semibold))
+      .frame(width: side, height: side)
+    switch mark {
+    case .met: image.foregroundStyle(line.color.ink).background(line.color, in: .circle)
+    case .less:
+      // Yellow is too bright to be read on white.
+      let ink = line.color.isFill ? Color.primary : line.color
+      image.foregroundStyle(ink).background(ink.opacity(0.14), in: .circle)
+    case .planned: image.overlay { Circle().strokeBorder(.primary, lineWidth: 2) }
+    case nil:
+      Circle().fill(.primary.opacity(0.4)).frame(width: 5, height: 5)
+        .frame(width: side, height: side)
+    }
   }
 }
 
@@ -274,8 +465,8 @@ struct DayPage: View {
   @ViewBuilder private var facts: some View {
     let calendar = Calendar.current
     let body = kitchen.body
-    let slept = Shown.recovery.isOn ? value(body.sleep) : nil
-    let steps = value(body.steps)
+    let slept = Shown.recovery.isOn ? body.sleep.value(on: day) : nil
+    let steps = body.steps.value(on: day)
     let cardio = body.cardio.efforts.filter { calendar.isDate($0.at, inSameDayAs: day) }
       .reduce(0) { $0 + $1.minutes }
     let weighing =
@@ -293,8 +484,5 @@ struct DayPage: View {
         }.padding(.vertical, 4)
       }
     }
-  }
-  private func value(_ vital: Vital) -> Double? {
-    vital.days.last { Calendar.current.isDate($0.date, inSameDayAs: day) }?.value
   }
 }

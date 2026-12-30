@@ -17,34 +17,22 @@ struct Food: View {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
         // Nothing is known before the first food, so what there is to do comes first.
-        if !diary.isBegun { Section { plan } }
-        Section {
-          if diary.isBegun, Shown.calories.isOn || Shown.nutrients.isOn {
-            today(diary).listRowSeparator(.hidden)
-          }
-          logging
-          water(diary)
-          if diary.total(on: .now).kcal > 0 {
-            AllNutrients(name: "Today", bites: diary.eaten(on: .now))
+        if kitchen.plan == nil || kitchen.careNeedsAnswer { Section { plan } }
+        if diary.isBegun, Shown.calories.isOn || Shown.nutrients.isOn {
+          Section {
+            NavigationLink {
+              NutrientsPage(name: "Today", bites: diary.eaten(on: .now), plans: true)
+            } label: {
+              Overview(eaten: diary.total(on: .now))
+            }.accessibilityHint("Opens all nutrients, and the plan")
           }
         }
+        Section { logging }.listRowBackground(Color.clear).listRowInsets(.init())
+        Section { water(diary) }
         Plates(day: .now, title: "Eaten today", isHiddenEmpty: true)
         AgainSection(limit: 5)
-        week(diary)
         Section {
-          if let shift = kitchen.recentShift { ShiftRow(shift: shift, isAlone: true) }
-          if diary.isBegun {
-            plan
-            fits
-          }
-          if Shown.weight.isOn {
-            if !diary.trend.isEmpty { GoalChart().listRowSeparator(.hidden) }
-            NavigationLink(value: Place.weight) { Label("Weight", systemImage: "scalemass") }
-          }
-        } header: {
-          if diary.isBegun || Shown.weight.isOn {
-            Head("flag.fill", diary.isBegun ? "Food plan" : "Weight")
-          }
+          EmptyView()
         } footer: {
           Link(
             "Matvaretabellen \(String(kitchen.year)), Norwegian Food Safety Authority, CC BY 4.0. Shortened.",
@@ -53,7 +41,7 @@ struct Food: View {
         }
       }
     }
-    .labelStyle(.row).listSectionSpacing(22)
+    .labelStyle(.row).listSectionSpacing(14)
     .navigationTitle("Food")
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { YourPlan() }
@@ -94,26 +82,7 @@ struct Food: View {
       }
     }.listRowSeparator(.hidden)
   }
-  /// The way to the week, which is the same one as on Plan.
-  @ViewBuilder private func week(_ diary: Diary) -> some View {
-    if diary.isBegun {
-      let average = diary.average(at: .now)
-      NavigationLink(value: Place.week) {
-        LabeledContent {
-          if let average {
-            if Shown.calories.isOn {
-              Text("\(Int(average.kcal.rounded()).formatted()) kcal a day")
-            } else if Shown.nutrients.isOn {
-              Text("\(Int(average.protein.rounded())) g protein a day")
-            }
-          }
-        } label: {
-          Label("The week", systemImage: "calendar")
-        }.monospacedDigit().labeledContentStyle(GreyValue())
-      }
-    }
-  }
-  /// The food plan, or the way to the first one.
+  /// The way to the first food plan.
   private var plan: some View {
     Button {
       planning = true
@@ -122,20 +91,11 @@ struct Food: View {
         IconRow {
           Icon(.symbol("target", .food), size: 40)
           VStack(alignment: .leading, spacing: 1) {
-            Text(
-              kitchen.careNeedsAnswer
-                ? "One answer is missing" : kitchen.plan?.name ?? "Set up food"
-            ).fontWeight(.medium)
-            if Shown.weight.isOn, let arrival = kitchen.arrival(at: .now), arrival != .early {
-              Text(arrival.text.prefix(1).uppercased() + arrival.text.dropFirst()).font(
-                .sans(15, .subheadline)
-              )
-              .foregroundStyle(.secondary)
-            }
-            if !kitchen.careNeedsAnswer,
-              let text = kitchen.plan.map(\.targets.figures) ?? "How much to eat, and why"
-            {
-              Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            Text(kitchen.careNeedsAnswer ? "One answer is missing" : "Set up food")
+              .fontWeight(.medium)
+            if !kitchen.careNeedsAnswer {
+              Text("How much to eat, and why").font(.sans(15, .subheadline))
+                .foregroundStyle(.secondary)
             }
           }
         }
@@ -169,84 +129,96 @@ struct Food: View {
       }
     }
   }
-  /// Said only when the food takes the body another way than the training needs.
-  private var fits: Label<Text, Image>? {
-    guard !kitchen.careNeedsAnswer, Shown.food.isOn, Shown.weight.isOn,
-      let plan = kitchen.plan
-    else { return nil }
-    let better = kitchen.diary.suggested(for: Store.shared.log.aim.goal, at: .now)
-    return switch (plan.course, better) {
-    case (.lose, .gain):
-      Label(
-        "The training is for bigger muscles, and the food is for less weight. Muscle grows slower then.",
-        systemImage: "exclamationmark.triangle")
-    case (.gain, .lose):
-      Label(
-        "The food is for more weight. At this weight, muscle can grow without it.",
-        systemImage: "exclamationmark.triangle")
-    default: nil
-    }
+}
+
+/// What is left to eat today. Each macro has its colour, and the ring says which of them the energy
+/// came from.
+private struct Overview: View {
+  private struct Macro: Identifiable {
+    var name: String, color: Color, kcal: Double, eaten: Double, target: Double?
+    var id: String { name }
   }
-  @ViewBuilder private func today(_ diary: Diary) -> some View {
-    let eaten = diary.total(on: .now)
-    if let targets = kitchen.targets, let left = kitchen.remaining(at: .now) {
-      VStack(alignment: .leading, spacing: 16) {
-        if Shown.calories.isOn {
-          amount(left.kcal < 0 ? eaten.kcal : left.kcal, left.kcal < 0 ? "kcal eaten" : "kcal left")
-        }
-        if Shown.nutrients.isOn {
-          IconRow(spacing: 16) {
-            macro("Protein", left.protein, targets.protein)
-            macro("Carbs", left.carbs, targets.carbs)
-            macro("Fat", left.fat, targets.fat)
-          }
+  var eaten: Nutrients
+  private let kitchen = Kitchen.shared
+  @Environment(\.dynamicTypeSize) private var size
+  @ScaledMetric(relativeTo: .title) private var scaled = 128.0
+  var body: some View {
+    let targets = kitchen.targets
+    let from = eaten.sources
+    let macros = [
+      Macro(
+        name: "Protein", color: .macroProtein, kcal: from.protein, eaten: eaten.protein,
+        target: targets?.protein),
+      Macro(
+        name: "Carbs", color: .macroCarbs, kcal: from.carbs, eaten: eaten.carbs,
+        target: targets?.carbs),
+      Macro(name: "Fat", color: .macroFat, kcal: from.fat, eaten: eaten.fat, target: targets?.fat),
+    ]
+    IconRow(spacing: 18) {
+      if Shown.calories.isOn { ring(macros, from.rest, targets?.kcal) }
+      if Shown.nutrients.isOn {
+        VStack(spacing: 12) { ForEach(macros) { row($0) } }
+      }
+    }.padding(.vertical, 6)
+  }
+  private func ring(_ macros: [Macro], _ rest: Double, _ target: Double?) -> some View {
+    let side = min(scaled, 200)
+    let width = side * 0.09
+    // Over the target the ring is full, and is only what was eaten.
+    let whole = max(target ?? eaten.kcal, eaten.kcal, 1)
+    let parts =
+      Shown.nutrients.isOn
+      ? macros.map { ($0.color, $0.kcal) } + [(Color.primary.opacity(0.45), rest)]
+      : [(Color.food, eaten.kcal)]
+    let isOver = target.map { eaten.kcal.rounded() > $0.rounded() } ?? true
+    let kcal = Int((isOver ? eaten.kcal : (target ?? 0) - eaten.kcal).rounded())
+    return ZStack {
+      Circle().stroke(.primary.opacity(0.08), lineWidth: width)
+      ForEach(parts.indices, id: \.self) { index in
+        let before = parts[..<index].reduce(0) { $0 + $1.1 } / whole
+        let part = parts[index].1 / whole
+        // The gap keeps two colours apart also for somebody who does not see the difference.
+        if part > 0.012 {
+          Circle().trim(from: before, to: before + part - 0.008)
+            .stroke(parts[index].0, lineWidth: width).rotationEffect(.degrees(-90))
         }
       }
-    } else {
-      VStack(alignment: .leading, spacing: 8) {
-        if Shown.calories.isOn { amount(eaten.kcal, "kcal eaten") }
-        if Shown.nutrients.isOn {
-          Text("\(Int(eaten.protein.rounded())) g protein").foregroundStyle(.secondary)
-        }
-      }
+      VStack(spacing: 0) {
+        Text(kcal, format: .number).font(.sans(28, .title, bold: true)).monospacedDigit()
+          .contentTransition(.numericText())
+        Text(isOver ? "kcal eaten" : "kcal left").font(.sans(12, .caption))
+      }.lineLimit(1).minimumScaleFactor(0.5).padding(width * 1.6)
     }
+    .padding(width / 2).frame(width: side, height: side)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(kcal.formatted()) kcal \(isOver ? "eaten" : "left")")
+    .accessibilityValue(
+      Shown.nutrients.isOn && eaten.kcal >= 1
+        ? "From "
+          + macros.map { "\($0.name.lowercased()) \(Int($0.kcal.rounded())) kcal" }
+          .formatted(.list(type: .and)) : "")
   }
-  private func amount(_ kcal: Double, _ what: String) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
-      Text(Int(kcal.rounded()), format: .number).font(.sans(52, .largeTitle, bold: true))
-        .contentTransition(.numericText())
-      Text(what).foregroundStyle(.secondary)
-    }.accessibilityElement(children: .combine)
-  }
-  private func macro(_ name: String, _ left: Double, _ all: Double) -> some View {
-    let isAbove = left.rounded() < 0
-    let grams = Int((isAbove ? all - left : left).rounded())
-    let side = isAbove ? "eaten" : "left"
-    return VStack(alignment: .leading, spacing: 2) {
-      Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-      Text("\(grams) g \(side)".whole).font(.sans(17, .body, bold: true)).monospacedDigit()
-        .oneLine(0.8)
-      ProgressView(value: min(all, max(0, all - left)), total: max(1, all)).tint(.food)
-        .padding(.top, 4)
+  private func row(_ macro: Macro) -> some View {
+    let left = macro.target.map { $0 - macro.eaten }
+    let isLeft = left.map { $0.rounded() >= 0 } ?? false
+    let grams = Int((isLeft ? left ?? 0 : macro.eaten).rounded())
+    let side = isLeft ? "left" : "eaten"
+    return VStack(spacing: 5) {
+      Ends {
+        Text(macro.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      } end: {
+        Text("\(grams) g \(side)".whole).font(.sans(15, .subheadline, bold: true))
+          .monospacedDigit()
+      }.lineLimit(size.isAccessibilitySize ? nil : 1)
+      if let target = macro.target {
+        ProgressView(value: min(target, max(0, macro.eaten)), total: max(1, target))
+          .tint(macro.color)
+      }
     }.accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(name), \(grams) grams \(side)")
+      .accessibilityLabel("\(macro.name), \(grams) grams \(side)")
   }
 }
 
-extension Kitchen {
-  /// What is usual at this hour, or else what gives the protein that is left.
-  func next(_ count: Int = 2) -> [Serving] {
-    let usual = diary.usual(at: .now, count)
-    return usual.isEmpty ? protein.prefix(count).map { Serving(bites: [$0]) } : usual
-  }
-  /// A change the app made to the food plan. It is told for three days.
-  var recentShift: Shift? {
-    guard Shown.food.isOn, plan != nil, let shift = diary.shifts.last,
-      shift.date > .now - 3 * Diary.day, diary.canUndo(shift)
-    else { return nil }
-    return shift
-  }
-}
 /// Meals that can be logged as they are, and what was logged from them.
 struct NextMeals: View {
   struct Eaten {
@@ -560,8 +532,6 @@ struct WaterPage: View {
 /// A change the app made to the food plan.
 struct ShiftRow: View {
   var shift: Shift
-  /// Nothing around it says that it is a change, and why.
-  var isAlone = false
   var isInChanges = false
   private let kitchen = Kitchen.shared
   var body: some View {
@@ -569,15 +539,11 @@ struct ShiftRow: View {
       Group {
         Icon(.topic(.food), size: 38)
         VStack(alignment: .leading, spacing: 1) {
-          if isAlone { Text("Changed").font(.sans(13, .caption)).foregroundStyle(.secondary) }
           if Shown.calories.isOn {
             Text(name(shift.from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(!shift.isOff)
           }
           Text(name(shift.to)).fontWeight(.medium).strikethrough(shift.isOff)
-          if isAlone {
-            Text(shift.reason.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
         }
       }.opacity(shift.isOff ? 0.6 : 1)
       Spacer(minLength: 4)

@@ -330,3 +330,36 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     #expect(state(log(0, hours: 10), goal: 0) == .ready)
   }
 }
+
+/// What the graph on Plan is made of.
+@Suite struct TheWaySoFar {
+  private func log(_ days: [Double]) -> Log {
+    Log(
+      workouts: days.enumerated().map { index, days in
+        let at = now - days * day
+        var workout = Workout(
+          name: "Chest", plan: 0, began: at, changed: at,
+          entries: [
+            .init(
+              lift: bench, sets: 1, together: nil,
+              start: .init(kg: 80, reps: 8, isFirst: false, warmups: 0, gain: 0))
+          ])
+        workout.entries[0].done = [Done(kg: 80 + Double(index) * 2.5, reps: 8, left: 2, at: at)]
+        return workout
+      })
+  }
+  @Test func anExerciseIsShownFromTheThirdTime() {
+    #expect(log([8, 4]).climbs(of: [["chest"]], until: now).isEmpty)
+    let climbs = log([12, 8, 4]).climbs(of: [["chest"], ["chest"]], until: now)
+    #expect(climbs.map(\.lift.id) == [bench.id])
+    #expect(climbs.first?.times.count == 3)
+    #expect((climbs.first?.times.gain ?? 0) > 0)
+  }
+  @Test func nobodyIsBehindForTheTimeBeforeTheyBegan() throws {
+    #expect(Log().kept(until: now) == nil)
+    let few = try #require(log([1]).kept(until: now))
+    #expect(few.done == 1 && few.planned == log([1]).plans.count)
+    let many = try #require(log([70, 40, 14, 7]).kept(until: now))
+    #expect(many.done == 3 && many.planned == 8 * log([1]).plans.count)
+  }
+}
