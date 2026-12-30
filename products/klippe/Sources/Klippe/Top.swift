@@ -70,12 +70,12 @@ struct TopView: View {
       let fit = Fit(width: space.size.width, height: space.size.height)
       Group {
         HStack(spacing: 0) {
-          nuts
           sock
+          nuts
         }
         .frame(width: space.size.width, height: space.size.height / 4)
         MissingThumbs(missing: top.missing).ignoresSafeArea()
-        paid.ignoresSafeArea()
+        paid(trailing: space.safeAreaInsets.trailing).ignoresSafeArea()
       }
       .environment(\.fit, fit)
     }
@@ -83,11 +83,14 @@ struct TopView: View {
   }
 
   /// Those that paid stand beside the nut that is counted, and are away before it falls.
-  private var paid: some View {
+  private func paid(trailing: Double) -> some View {
     GeometryReader { screen in
       if let time = top.paying, let game = top.game {
-        let place = World.besideNuts(width: screen.size.width, height: screen.size.height)
-        PaidView(game: game, time: time, width: screen.size.width - place.x).offset(x: place.x, y: place.y)
+        let place = World.besideNuts(width: screen.size.width, height: screen.size.height, trailing: trailing)
+        PaidView(game: game, time: time, width: screen.size.width - place.x)
+          .padding(.trailing, place.x)
+          .padding(.top, place.y)
+          .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
   }

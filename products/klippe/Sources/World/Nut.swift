@@ -98,6 +98,8 @@ public enum Nut {
   private static let black = SIMD3<Float>(0.034, 0.03, 0.045)
   /// How far it is turned to one side, here and on the road.
   static let turned: Float = 0.35
+  /// How far from above it is seen in the menus.
+  static let over = Float(28) * .pi / 180
 
   static func metal(_ place: Transform, _ colour: SIMD3<Float>, rough: Float, glow: Float, dark: Float = 0) -> Instance {
     Instance(place, grey: 1, glow: glow + 0.3 * dark, snow: -1 - rough, colour: colour, castsShadow: false)
@@ -224,7 +226,7 @@ public enum Nut {
   /// What is seen of it from a little above, with the furthest first. `turn` is more to the side, in radians. The colours
   /// are without the curve of a screen, and it is 1 across with its middle in 0 and up as up. `roll` is around its hole.
   public static func faces(turn: Float = 0, roll: Float = 0) -> [Facet] {
-    let (side, over) = (turned + turn, Float(28) * .pi / 180)
+    let (side, over) = (turned + turn, Self.over)
     func seen(_ at: SIMD3<Float>) -> SIMD3<Float> {
       let at = SIMD3(at.x * cos(roll) + at.y * sin(roll), at.y * cos(roll) - at.x * sin(roll), at.z)
       let level = SIMD3(at.x * cos(side) + at.z * sin(side), at.y, at.z * cos(side) - at.x * sin(side))

@@ -431,6 +431,9 @@ public struct Game: Equatable, Sendable {
     (lean, impact, climb, lastPlatform) = (other.lean, other.impact, other.climb, other.lastPlatform)
   }
 
+  /// As if so many were picked up, for the tests.
+  mutating func give(_ nuts: Int) { tally.nuts += nuts }
+
   /// Moves it there, for a picture. Nothing else about it changes.
   public mutating func put(at place: SIMD3<Double>) { car = place }
 
@@ -965,22 +968,54 @@ public struct Game: Equatable, Sendable {
     if isOnPlatform { tally.hazards = max(tally.hazards, track.hazards.reduce(0) { $0 + (car.z >= $1.end ? $1.nuts : 0) }) }
     if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
     if let choice = track.nextChoice, let side = sideTaken(at: choice) {
-      track = track.taking(side)
       // The other way is gone, so a fall must not lead back to the choice.
       checkpoint = choice.platform(side)
-      let way = given(by: choice[side])
-      if way.roadType == .escape { tally.isEscaped = true }
-      raised = way.change
-      if let raised { levels[raised] = nextLevel(raised) }
-      if let item = way.item, items.count < itemRoom { items.append(item) }
-      // A way that makes the car faster also makes room for it further on.
-      track = track.fitting(reach.ride)
+      take(side, at: choice)
     }
     if status == .driving, track.nextChoice == nil, car.z >= track.length {
       status = .finished
       let room = (track.platforms.last?.end ?? car.z) - Ends.stop - car.z
       brake = speed * speed / (2 * max(1, room))
     }
+  }
+
+  /// Goes on with the track after that way, and with what the way gives.
+  private mutating func take(_ side: Side, at choice: Choice) {
+    track = track.taking(side)
+    let way = given(by: choice[side])
+    if way.roadType == .escape { tally.isEscaped = true }
+    raised = way.change
+    if let raised { levels[raised] = nextLevel(raised) }
+    if let item = way.item, items.count < itemRoom { items.append(item) }
+    // A way that makes the car faster also makes room for it further on.
+    track = track.fitting(reach.ride)
+  }
+
+  /// The most nuts this car can get on the way, whichever ways it takes: every nut on the road and beside it, a hard way and each
+  /// hazard that is done, and what Radar gives when every platform is a boost. A car that has lost parts gets other platforms after
+  /// a choice, so it is tried with as many as it can lose. Nothing that happens on the track changes it.
+  public var mostNuts: Int { (1...model.parts).map { mostNuts(with: $0) }.max() ?? 0 }
+
+  private func mostNuts(with parts: Int) -> Int {
+    guard let choice = track.nextChoice else {
+      let onRoad = track.pickups.count { $0.kind == .nut } * (track.notices.contains(.quarry) ? 2 : 1)
+      return onRoad + track.hazards.reduce(0) { $0 + $1.nuts } + (track.hardEnd == nil ? 0 : Run.hardPay) + mostFromRadar
+    }
+    return choice.sides.map { side in
+      var next = self
+      next.parts = parts
+      next.take(side, at: choice)
+      return next.mostNuts(with: parts)
+    }.max() ?? 0
+  }
+
+  /// With one landing on each platform and all its jumps in the air after it, or a skip, and every bend.
+  private var mostFromRadar: Int {
+    guard level(.radar) > 0 else { return 0 }
+    let landing = level(.piston) == 0 ? 0 : 1 / Double(Feel.pistonLandings[level(.piston) - 1])
+    let air = max(1, level(.rocket) == 0 ? 0 : airJumps)
+    let boosts = Double(track.platforms.count) * (landing + Double(air)) + Double(track.bends.count)
+    return Int(boosts * Double(times)) / Feel.radarBoosts[level(.radar) - 1]
   }
 
   /// The way the car is on, once it cannot get to another.

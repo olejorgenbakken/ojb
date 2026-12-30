@@ -127,8 +127,9 @@ public struct Moment: Sendable {
   var risen: Float = 1
   var doing = Car.Doing()
   var splash: Splash?
-  /// Only while driving.
+  /// While driving, and the nut of it in the workshop.
   var hanging: Hanging?
+  var roll = 0.0
   var air = Air()
   /// How the car is turned, when it is not only by its driving.
   var twist: Twist?
@@ -243,20 +244,23 @@ public struct World: Sendable {
   /// The nuts the track paid, before and after they were multiplied. It is set when the car has come down at the finish, and
   /// then they are counted.
   public var paid: (before: Int, after: Int)?
-  /// Where they go then. `Stand` says how it is measured.
-  public var purse = Stand.phone.purse
+  /// The place the nut goes to then, which is right below the thread. `Stand` says how it is measured.
+  public var purse = Stand.phone.purse()
+  /// The page of the workshop is there, or about to be, and has room for the nut, and how far that is turned there, in degrees.
+  public var hasPurse = true
+  public var roll = 0.0
   /// Seconds since they began to be counted, or nothing when they are not.
   public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
   /// How far down from the top edge the pause button is, on a screen of so many points: below the windsock, however it blows.
   public static func pause(width: Double, height: Double) -> Double {
-    Double(Hanging.Layout(half: SIMD2(Float(width), Float(height)) / 2, isAside: 0).size) * 1.6
+    Double(Hanging.Layout.size(SIMD2(Float(width), Float(height)) / 2)) * 1.6
   }
-  /// Where there is room beside the nuts while they are counted, from the upper left corner of a screen of so many points: right of
-  /// them, and below the island of a phone that is upright.
-  public static func besideNuts(width: Double, height: Double) -> (x: Double, y: Double) {
-    let half = SIMD2(Float(width), Float(height)) / 2
-    let layout = Hanging.Layout(half: half, isAside: 0)
-    return (Double(layout.thread + half.x + 0.375 * layout.size), Double(layout.size) * (width < height ? 0.38 : 0.18))
+  /// Where there is room beside the nuts while they are counted, from the upper right corner of a screen of so many points: left of
+  /// them, and below the island of a phone that is upright. `trailing` is what the phone has over that edge.
+  public static func besideNuts(width: Double, height: Double, trailing: Double) -> (x: Double, y: Double) {
+    let page = SIMD2(Float(width), Float(height))
+    let size = Hanging.Layout.size(page / 2)
+    return (Double(Stand.nut(in: page, trailing: Float(trailing)) + 0.375 * size), Double(size) * (width < height ? 0.38 : 0.18))
   }
   /// Whether they have been counted, and the nuts have gone.
   public var isPaid: Bool { hanging.isPaid }
@@ -387,10 +391,11 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
-    hanging.follow(game, isDriving: shot == .driving, paid: paid, step: step, isStill: isStill)
+    let hasPlace = shot == .workshop && hasPurse && cloud == nil
+    hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, paid: paid, step: step, isStill: isStill)
     hanging.aim(at: purse, step: step)
-    // The nut has fallen to where the page has its own, and waits for it.
-    if shot == .driving || shot == .workshop && hanging.hasLanded { moment.hanging = hanging }
+    // The same nut all the way, for as long as the workshop is there.
+    if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)

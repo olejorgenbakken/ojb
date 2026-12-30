@@ -11,7 +11,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Each upgrade is a real thing on the car, one more for each level. It moves or lights up when it works
 - Eight have new names: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav
 - Uncommon, rare and legendary are of bronze, silver and gold
-- At the top hang two nuts, with the nuts of the track and ×, and a windsock with a band for each part left
+- At the top right hang two nuts, with the nuts of the track and ×. The higher the first one is, the more you have of all there is
+- At the finish × pushes it up, and then it falls right down to its place in the workshop
+- At the top left hangs a windsock with a band for each part left
 - What a fall took can hang on a post further on, and an old car beside the road may have a part
 - Choose a track and its world is built around the car. Touch it again to go back
 - The road has rhythms, such as short hops, stairs, islands and one long leap. A way may lead into a tunnel
