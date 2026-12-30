@@ -24,6 +24,44 @@ struct QuestionTests {
     #expect(address(.list(Lead(.creator, "7", "D"), .series)) == "/people/7/shows?extended=full")
     #expect(address(.list(Lead(.title, "f1", "Film"), .film)) == nil)
     #expect(address(.list(Lead(.country, "no", "no"), .film))?.contains("countries=no") == true)
+    #expect(
+      address(.list(Lead(.studio, "tall-window", "Tall Window"), .film))?.hasSuffix(
+        "studios=tall-window") == true)
+  }
+
+  @Test func `a channel is asked for by its name, and has only its own series`() throws {
+    let hbo = Lead(.channel, "HBO", "HBO")
+    let address = { (name: String) in
+      Question(.list(Lead(.channel, name, name), .series))?.request.url?.query() ?? ""
+    }
+    #expect(address("HBO").hasSuffix("&networks=HBO"))
+    #expect(address("A&E").hasSuffix("&networks=A%26E"))
+    #expect(address("Prime Video").hasSuffix("&networks=Amazon"))
+    let line = { (number: Int, name: String) in
+      #"{"title": "S", "votes": 900, "network": "\#(name)", "ids": {"trakt": \#(number)}}"#
+    }
+    let answer = try read(.list(hbo, .series), "[\(line(1, "HBO")), \(line(2, "Other"))]")
+    #expect(answer.found.map(\.work.id) == ["trakt series 1"])
+    #expect(answer.found.first?.channel == "HBO")
+    #expect(try read(.groups(show), line(1, "HBO")).leads == [hbo])
+  }
+
+  @Test func `a list in a language has only what was made in it`() throws {
+    let no = Lead(.language, "no", "no")
+    let query = { (code: String) in
+      Question(.list(Lead(.language, code, code), .film))?.request.url?.query() ?? ""
+    }
+    // One where Norwegian is only spoken would come too.
+    #expect(query("no").hasSuffix("&languages=no,-en"))
+    #expect(query("en").hasSuffix("&languages=en"))
+    let line = { (number: Int, code: String) in
+      #"{"title": "F", "votes": 900, "language": "\#(code)", "ids": {"trakt": \#(number)}}"#
+    }
+    let answer = try read(.list(no, .film), "[\(line(1, "no")), \(line(2, "sv"))]")
+    #expect(answer.found.map(\.work.id) == ["trakt film 1"])
+    #expect(try read(.groups(film), line(1, "no")).leads == [no])
+    // Nobody speaks in it.
+    #expect(try read(.groups(film), line(1, "xx")).leads.isEmpty)
   }
 
   @Test func `the makers are those with the job itself`() throws {

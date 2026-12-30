@@ -181,11 +181,15 @@ struct TitlePage: View {
   /// All that a thumb can be about. Nothing until Trakt has answered.
   private var leads: [Lead] {
     guard let more else { return [] }
-    return more.names + (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
-      + (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
-      + (known.year.map { [Lead(decade: $0)] } ?? [])
-      + (more.details?.country.map { [Lead(.country, $0, $0)] } ?? [])
-      + (more.series.map { [$0] } ?? [])
+    var leads = more.names
+    leads += (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
+    leads += (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
+    if let year = known.year { leads.append(Lead(decade: year)) }
+    if let country = more.details?.country { leads.append(Lead(.country, country, country)) }
+    if let language = more.details?.language { leads.append(Lead(.language, language, language)) }
+    if let channel = more.details?.channel { leads.append(Lead(.channel, channel, channel)) }
+    if let series = more.series { leads.append(series) }
+    return leads + more.studios
   }
 
   /// "Ida Falk, Crime, not Drama".
@@ -366,29 +370,29 @@ struct TitlePage: View {
     }
   }
 
-  /// These lead nowhere, since Trakt has no list of the titles of a studio or in a language.
+  /// These lead nowhere. "More like this" has the studios, the channel and the language.
   @ViewBuilder private func facts(_ more: More) -> some View {
     let runtime = known.kind == .series ? more.details?.runtime ?? 0 : 0
-    let language = more.details?.language.flatMap {
-      Locale(identifier: "en").localizedString(forLanguageCode: $0)
-    }
+    let language = more.details?.language.map(Trakt.Group.name(ofLanguage:))
+    let channel = more.details?.channel
     let rating = more.details?.rating ?? 0
-    let imdb = known.numbers[.imdb].flatMap { URL(string: "https://www.imdb.com/title/\($0)/") }
-    if runtime > 0 || language != nil || !more.studios.isEmpty || rating > 0 || imdb != nil
-      || title?.rating != nil
+    if runtime > 0 || language != nil || channel != nil || !more.studios.isEmpty || rating > 0
+      || title?.rating != nil || !more.links.isEmpty
     {
       part("Facts") {
         Card {
           if runtime > 0 { ValueRow("Episode length", "\(runtime.formatted()) min") }
           if let language { ValueRow("Language", language) }
+          if let channel { ValueRow("Channel", channel) }
           if !more.studios.isEmpty {
             ValueRow(
-              more.studios.count == 1 ? "Studio" : "Studios", more.studios.joined(separator: ", "))
+              more.studios.count == 1 ? "Studio" : "Studios",
+              more.studios.map(\.name).joined(separator: ", "))
           }
           if rating > 0 { ValueRow("Average at Trakt", outOfTen(rating)) }
           // What an account had given it, from the first versions of the app.
           if let given = title?.rating { ValueRow("Given at Trakt", outOfTen(given)) }
-          if let imdb { Link("IMDb", destination: imdb) }
+          if !more.links.isEmpty { LinksRow(links: more.links) }
         }
       }
     }

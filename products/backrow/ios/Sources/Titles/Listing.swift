@@ -8,6 +8,7 @@ nonisolated enum Listing: Hashable {
   case similar(Work)
   /// A series of films.
   case series(Lead)
+  case studio(Lead)
 
   /// All of them at once, so that the filters know what is there.
   func fetch() async throws -> [Trakt.Listed] {
@@ -27,12 +28,15 @@ nonisolated enum Listing: Hashable {
         )
       }.map(\.element)
     case .group(let group):
-      async let films = Self.watched(.film, in: group)
+      // Only a series has a channel.
+      async let films = group.channel == nil ? Self.watched(.film, in: group) : []
       async let series = Self.watched(.series, in: group)
       let (one, other) = try await (films, series)
       return (0..<max(one.count, other.count)).flatMap { place in
         [one, other].compactMap { $0.indices.contains(place) ? $0[place] : nil }
       }
+    case .studio(let lead):
+      return try await Listing.group(Trakt.Group(studio: lead.number)).fetch()
     case .similar(let work):
       return try await Web.ask(Trakt.related(to: work), isKept: true) {
         try Trakt.listed(work.kind, in: $0).compactMap(\.self)
@@ -50,7 +54,15 @@ nonisolated enum Listing: Hashable {
     case .person(let person): Lead(.person, String(person.id), person.name)
     case .group(let group): group.lead
     case .similar: nil
-    case .series(let lead): lead
+    case .series(let lead), .studio(let lead): lead
+    }
+  }
+
+  /// Then there can be more than what is here.
+  var isMostWatched: Bool {
+    switch self {
+    case .group, .studio: true
+    case .person, .similar, .series: false
     }
   }
 
@@ -58,7 +70,7 @@ nonisolated enum Listing: Hashable {
     _ kind: Work.Kind, in group: Trakt.Group
   ) async throws -> [Trakt.Listed] {
     try await Web.ask(Trakt.list(kind, in: group, page: 1), isKept: true) {
-      try Trakt.listed(kind, in: $0).compactMap(\.self)
+      try Trakt.listed(kind, in: $0).compactMap(\.self).filter(group.holds)
     } ?? []
   }
 
@@ -67,7 +79,7 @@ nonisolated enum Listing: Hashable {
     case .person(let person): person.name
     case .group(let group): group.name
     case .similar(let work): "Like \(work.title ?? "this")"
-    case .series(let lead): lead.name
+    case .series(let lead), .studio(let lead): lead.name
     }
   }
 }
@@ -76,7 +88,8 @@ nonisolated extension Trakt.Group {
   var name: String {
     [
       genre.map(Self.name(ofSlug:)), subgenre.map(Self.name(ofSlug:)), decade.map { "\($0)s" },
-      country.map(Self.name(ofCountry:)),
+      country.map(Self.name(ofCountry:)), channel,
+      language.map(Self.name(ofLanguage:)),
     ].compactMap(\.self).joined(separator: ", ")
   }
 
@@ -85,7 +98,8 @@ nonisolated extension Trakt.Group {
     let all = [
       genre.map { Lead(.genre, $0, $0) }, subgenre.map { Lead(.subgenre, $0, $0) },
       decade.map { Lead(decade: $0) },
-      country.map { Lead(.country, $0, $0) },
+      country.map { Lead(.country, $0, $0) }, channel.map { Lead(.channel, $0, $0) },
+      language.map { Lead(.language, $0, $0) },
     ].compactMap(\.self)
     return all.count == 1 ? all[0] : nil
   }
@@ -99,5 +113,9 @@ nonisolated extension Trakt.Group {
 
   static func name(ofCountry code: String) -> String {
     Locale(identifier: "en").localizedString(forRegionCode: code) ?? code.uppercased()
+  }
+
+  static func name(ofLanguage code: String) -> String {
+    Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code.uppercased()
   }
 }
