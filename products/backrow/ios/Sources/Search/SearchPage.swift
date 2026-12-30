@@ -32,6 +32,7 @@ struct SearchPage: View {
   }
 
   var body: some View {
+    @Bindable var model = model
     List {
       if name.isEmpty {
         Section {
@@ -69,6 +70,9 @@ struct SearchPage: View {
         }
       }
     }
+    // Inside the stack, and without activation on the tabs. Then the × closes the keyboard, and Search stays.
+    .searchable(text: $model.searched, prompt: "Titles, people, genres")
+    .onSubmit(of: .search) { model.isFromSharing = false }
     .navigationTitle("Search")
     .alert("Search Trakt for what you share?", isPresented: $isAsking) {
       Button("Allow") { model.maySearchShared = true }

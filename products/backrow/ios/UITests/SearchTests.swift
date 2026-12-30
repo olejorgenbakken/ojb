@@ -43,28 +43,34 @@ final class SearchTests: XCTestCase {
     if field.exists, field.isHittable { field.tap(); state("\(step) field tapped", app) } else { tap("\(step) no field,", "Search") }
   }
 
+  /// The words that teach the keyboard lie over it the first time.
+  private func write(_ step: String, _ text: String) {
+    let field = app.searchFields.firstMatch
+    guard field.waitForExistence(timeout: 5) else { return say("\(step) no field, all=\(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'search' OR label CONTAINS 'Titles' OR placeholderValue != nil")).allElementsBoundByIndex.prefix(12).map { "\($0.elementType.rawValue)/\($0.label)/\($0.isHittable)" })") }
+    field.tap()
+    Thread.sleep(forTimeInterval: 1)
+    if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+    field.typeText(text)
+    state("\(step) written", app)
+  }
+
   private func walk(_ mode: String) {
     app.launchArguments = ["-example", "YES", "-mode", mode]
     app.launch()
     _ = tab("Search").waitForExistence(timeout: 20)
     tap("\(mode)1", "Search")
-    if app.searchFields.firstMatch.exists {
-      if app.keyboards.count == 0 { app.searchFields.firstMatch.tap() }
-      app.searchFields.firstMatch.typeText("dune")
-    }
-    say("\(mode)1 buttons=\(app.buttons.allElementsBoundByIndex.map(\.label).filter { $0.count > 1 }.prefix(14))")
-    close("\(mode)2")
-    openField("\(mode)3")
-    close("\(mode)4")
-    tap("\(mode)5", "Taste")
-    tap("\(mode)6", "Search")
-    tap("\(mode)7 while open", "Taste")
+    write("\(mode)2", "dune")
+    close("\(mode)3")
+    tap("\(mode)4", "Taste")
+    tap("\(mode)5", "Search")
+    write("\(mode)6", "dune\n")
+    tap("\(mode)7 with words", "Taste")
+    tap("\(mode)8 with words", "Search")
+    close("\(mode)9")
   }
 
   func testOpen() { walk("open") }
-  func testLate() { walk("late") }
-  func testRefuse() { walk("refuse") }
-  func testAutomatic() { walk("automatic") }
+  func testPlain() { walk("plain") }
 
   private func shared(_ step: String, _ text: String, _ more: [String], answer: String?) {
     app.launchArguments = ["-example", "YES", "-fake", text] + more
@@ -79,6 +85,22 @@ final class SearchTests: XCTestCase {
     state("\(step) \(answer)", app)
   }
 
+  func testAsk() {
+    shared("Q1", "Dune", ["-forget", "YES"], answer: "Allow")
+    shared("Q2", "Dune", [], answer: nil)
+    close("Q3")
+    tap("Q4", "Taste")
+    shared("Q5", "Dune", ["-forget", "YES", "-cover", "YES"], answer: "Don't Allow")
+    tap("Q6", "Taste")
+    tap("Q6", "Search")
+    write("Q7 key", "\n")
+    shared("Q8", "Dune", [], answer: nil)
+    write("Q9 changed", "a")
+    shared("N1", "none", [], answer: nil)
+    tap("N2", "Taste")
+    tap("N3", "Search")
+  }
+
   func testShare() {
     app.launch()
     _ = app.tabBars.buttons["Search"].waitForExistence(timeout: 20)
@@ -88,7 +110,7 @@ final class SearchTests: XCTestCase {
     _ = safari.wait(for: .runningForeground, timeout: 20)
     Thread.sleep(forTimeInterval: 5)
     var share = safari.buttons["Share"].firstMatch
-    let menu = safari.buttons["Page Menu"].firstMatch
+    let menu = safari.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'MoreMenuButton'")).firstMatch
     if !share.exists, menu.exists {
       menu.tap()
       Thread.sleep(forTimeInterval: 2)

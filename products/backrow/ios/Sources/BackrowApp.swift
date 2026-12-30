@@ -27,26 +27,10 @@ struct BackrowApp: App {
 private struct Pages: View {
   @Environment(Model.self) private var model
   @Environment(\.accessibilityReduceMotion) private var isStill
-  /// From the field in Search is closed until the tab has followed.
-  @State private var isClosing = false
-
-  private var mode: String { UserDefaults.standard.string(forKey: "mode") ?? "open" }
-
-  private var isSearching: Binding<Bool> {
-    Binding {
-      model.isSearching
-    } set: {
-      isClosing = model.isSearching && !$0
-      model.isSearching = $0
-    }
-  }
 
   var body: some View {
     @Bindable var model = model
-    TabView(selection: Binding { self.model.tab } set: {
-      if mode == "refuse", self.model.tab == .search, self.model.isSearching { return }
-      self.model.tab = $0
-    }) {
+    TabView(selection: $model.tab) {
       Tab("Taste", systemImage: "hand.thumbsup", value: .taste) {
         TastePage().inStack($model.tastePath)
       }
@@ -54,28 +38,13 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage().inStack($model.searchPath)
-          // On this tab alone. On the tabs together the field comes along to the others.
-          .searchable(
-            text: $model.searched, isPresented: isSearching, prompt: "Titles, people, genres"
-          )
-          .onSubmit(of: .search) { model.isFromSharing = false }
-      }
-    }
-    // The button by itself at the end grows into the field.
-    .tabViewSearchActivation(mode == "automatic" ? .automatic : .searchTabSelection)
-    // The system also goes back to the tab before when the field is closed. Search is a page to stay on.
-    .onChange(of: model.tab) { old, _ in
-      guard old == .search, model.isSearching else { return }
-      if mode == "open" { model.tab = .search }
-      if mode == "late" {
-        Task {
-          try? await Task.sleep(for: .milliseconds(50))
-          model.tab = .search
+        if UserDefaults.standard.string(forKey: "mode") == "plain" {
+          PlainSearch()
+        } else {
+          SearchPage().inStack($model.searchPath)
         }
       }
     }
-    .onChange(of: model.isSearching) { isClosing = false }
     .task { await model.watchNetwork() }
     .modifier(
       NetworkZooming(
@@ -185,6 +154,18 @@ extension View {
       case .settings: SettingsPage()
       case .privacy(let text): PrivacyPage(text: text)
       }
+    }
+  }
+}
+
+/// As in Stabel, with nothing else.
+private struct PlainSearch: View {
+  @State private var text = ""
+  var body: some View {
+    NavigationStack {
+      List { Text("Plain \(text)") }
+        .searchable(text: $text, prompt: "Exercise or food")
+        .navigationTitle("Search")
     }
   }
 }
