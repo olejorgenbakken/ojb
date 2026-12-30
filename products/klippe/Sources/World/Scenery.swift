@@ -5,23 +5,9 @@ import Shapes
 /// What the biomes are built of besides boxes and stones. Each is about one metre across, with its middle at zero.
 enum Scenery: Int, CaseIterable {
   case post, trunk, crown, bush, spruce, dune, mountain, snow, hull, gable, window
-  /// The same seen from far away, with few sides.
-  case farTrunk, farCrown, farSpruce
 
   /// Where it is among the meshes of `Blocks`.
   var mesh: Int { Blocks.scenery + rawValue }
-
-  /// From this far away nobody sees that it is simpler, on a screen as small as a phone.
-  static let far = 65.0
-  private var afar: Scenery? {
-    switch self {
-    case .trunk, .post: .farTrunk
-    case .crown, .bush: .farCrown
-    case .spruce: .farSpruce
-    default: nil
-    }
-  }
-  static let simpler = Dictionary(uniqueKeysWithValues: allCases.compactMap { one in one.afar.map { (one.mesh, $0.mesh) } })
 
   static let meshes = allCases.map(\.made)
   private var made: Mesh {
@@ -37,9 +23,6 @@ enum Scenery: Int, CaseIterable {
     case .hull: .hull
     case .gable: .gable
     case .window: .roundedBox(radius: 0, steps: 1)
-    case .farTrunk: .turned([[0.5, -0.5], [0.4, 0.5]], sides: 4)
-    case .farCrown: .crown(5, sides: 5, rows: [[-0.24, 0.42], [0.2, 0.46]])
-    case .farSpruce: .turned([[0.47, -0.5], [0.01, 0.5]], sides: 5)
     }
   }
 }

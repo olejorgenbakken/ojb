@@ -169,41 +169,47 @@ public struct Signs: Sendable {
   /// What three signs hang from: half its width, how far above the road, and how far before its end.
   static let crossbar = (half: 8.2, up: 9.4, back: 6.0)
 
+  /// From where the car is under a sign that hangs, and until it has swung up over it. The eye is as high as the plates are, and
+  /// would go through one.
+  private static let swings = (metres: 4.0, angle: Float(1.35))
+
   /// What to draw: cylinders of one metre, and one of each mesh here.
   struct Drawn {
     var cylinders: [Instance] = []
-    /// What is on the posts, and then what stands along the bends.
     var signs: [Batch] = []
-    var markers: [Batch] = []
   }
 
   /// They stand where they are all the time, as signs do. `dark` is as in `Moment`.
   /// `secret` is how much light one that is not told about gets from the car, for a place along the track.
-  func drawn(_ game: Game, path: Path, dark: Float = 0, secret: (Double) -> Float = { _ in 0 }) -> Drawn {
+  /// `isAfar` is for a way that is not chosen yet, where the choice before is drawn already.
+  func drawn(_ game: Game, path: Path, dark: Float = 0, isAfar: Bool = false, secret: (Double) -> Float = { _ in 0 }) -> Drawn {
     var drawn = Drawn()
-    addMarkers(game, path: path, dark: dark, to: &drawn)
+    func addEscape(_ choice: Choice) {
+      guard choice.isEscape, let index = choice.middlePlatform else { return }
+      let hidden = game.track.platforms[index]
+      add(
+        choice[.middle], in: game, path: path, at: [hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5],
+        ground: hidden.top, size: 0.4, dark: dark, glint: secret(hidden.start), to: &drawn)
+    }
+    // The small one is further ahead, and still seen when another way is taken.
+    if !isAfar, let last = game.track.choices.prefix(game.track.ways.count).last, game.car.z < last.end { addEscape(last) }
     guard let choice = game.track.nextChoice else { return drawn }
     let platform = game.track.platforms[choice.leftPlatform]
     let hasCrossbar = choice.isHard
     let z = hasCrossbar ? game.track.platforms[choice.approach].end - Self.crossbar.back - 0.12 : platform.start + 3
-    // On a wide screen the one of the other way would fill a third of the view as the car goes by.
-    guard game.car.z < z else { return drawn }
     let base = platform.top - Self.rock.down
     let places: [(way: Way, x: Double)] =
       hasCrossbar
       ? [(choice.left, -5.2), (choice[.middle], 0), (choice.right, 5.2)] : [(choice.left, -2.6), (choice.right, 2.6)]
     // High enough to drive under, since the plates reach out over the ways.
     // On the crossbar they hang, and have no posts to the ground.
+    let up = Float(max(0, min(1, (game.car.z - z) / Self.swings.metres)))
+    let swing = hasCrossbar ? up * up * (3 - 2 * up) * Self.swings.angle : 0
     for (way, x) in places {
-      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasCrossbar ? nil : base, size: game.signSize(at: z), dark: dark, to: &drawn)
+      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasCrossbar ? nil : base, size: game.signSize(at: z), swing: swing, dark: dark, to: &drawn)
     }
     // A small one, down where the escape begins. Whoever sees it can go there.
-    if choice.isEscape, let index = choice.middlePlatform {
-      let hidden = game.track.platforms[index]
-      add(
-        choice[.middle], in: game, path: path, at: [hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5],
-        ground: hidden.top, size: 0.4, dark: dark, glint: secret(hidden.start), to: &drawn)
-    }
+    addEscape(choice)
     return drawn
   }
 
@@ -211,9 +217,10 @@ public struct Signs: Sendable {
   static let posts = (out: 0.9, up: 2.4)
 
   /// One sign with its plate. `middle` is that of the board, on the track. The posts are 0.2 behind it, and go
-  /// down to `ground`, or up to a crossbar that is `posts.up` above the middle when there is none.
+  /// down to `ground`, or up to a crossbar that is `posts.up` above the middle when there is none. `swing` is how far it has
+  /// turned about that, away from the eye.
   func add(
-    _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, dark: Float,
+    _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, swing: Float = 0, dark: Float,
     glint: Float = 0, to drawn: inout Drawn
   ) {
     let way = game.given(by: way)
@@ -221,10 +228,15 @@ public struct Signs: Sendable {
     let indices = Self.indices(of: way, in: game)
     let plate = Self.plates + plateOf[indices.name - Self.names]
     let name = -Double(Self.size + Self.plateHeight) / 2 - 0.08
+    func hung(_ off: SIMD3<Double>) -> SIMD3<Double> {
+      let (down, ahead) = (off.y - Self.posts.up, off.z)
+      let (across, along) = (Double(cos(swing)), Double(sin(swing)))
+      return middle + [off.x, Self.posts.up + down * across + ahead * along, ahead * across - down * along]
+    }
     /// `up` is from the middle, and `layer` is how many thin sheets are behind it.
     func add(_ mesh: Int, right: Double = 0, up: Double = 0, layer: Double, scale: Float = 1, _ colour: SIMD3<Float>) {
       let place = path.transform(
-        at: middle + [right * size, up * size, -layer * 0.06], pitch: -.pi / 2, scale: SIMD3(repeating: scale * Float(size)))
+        at: hung([right * size, up * size, -layer * 0.06]), pitch: -.pi / 2 - swing, scale: SIMD3(repeating: scale * Float(size)))
       drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark, glint: glint)]))
     }
     if let change = way.change, let metal = Alloy(change, level: game.nextLevel(change)) {
@@ -250,7 +262,7 @@ public struct Signs: Sendable {
     for side in [-Self.posts.out, Self.posts.out] {
       func post(_ from: Double, _ to: Double, wide: Float, grey: Float) {
         let place = path.transform(
-          at: middle + SIMD3(side * size, (from + to) / 2 * size, 0.2), scale: SIMD3(wide, Float(to - from), wide) * Float(size))
+          at: hung([side * size, (from + to) / 2 * size, 0.2]), pitch: -swing, scale: SIMD3(wide, Float(to - from), wide) * Float(size))
         drawn.cylinders.append(Instance(place, grey: grey))
       }
       post(low, top, wide: 0.18, grey: 0.6)
@@ -264,29 +276,41 @@ public struct Signs: Sendable {
     Instance(place, grey: 0.6, glow: 0.5 + 0.3 * dark + glint, colour: colour)
   }
 
-  /// Along the outside of each bend, as on a real road, with an arrow the way it turns.
-  private func addMarkers(_ game: Game, path: Path, dark: Float, to drawn: inout Drawn) {
-    var boards: [Instance] = []
-    var arrows: [Instance] = []
-    for bend in game.track.bends where bend.end > game.car.z - 10 && bend.start < game.car.z + 220 {
+  /// What stands along the outside of each bend, as on a real road: a board, an arrow the way it turns and a post.
+  struct Marker {
+    let z: Double
+    let board, arrow, post: Instance
+  }
+
+  /// On all of the ways that are built, or they would come from nowhere when one is chosen.
+  static func markers(on stretch: Stretch) -> [Marker] {
+    let (track, path) = (stretch.track, stretch.path)
+    return track.bends.filter { $0.start >= stretch.from && $0.end <= stretch.to }.flatMap { bend in
       let way = bend.sharpest > 0 ? 1.0 : -1
-      for z in stride(from: bend.start + 6, to: bend.end - 4, by: 9) {
-        guard let platform = game.track.platforms.first(where: { $0.start < z - 1 && $0.end > z + 1 }) else { continue }
+      return stride(from: bend.start + 6, to: bend.end - 4, by: 9).compactMap { z -> Marker? in
+        guard let platform = track.platforms.first(where: { $0.start < z - 1 && $0.end > z + 1 }) else { return nil }
         let x = platform.centre.x - way * (platform.size.x / 2 - 0.1)
-        for (layer, mirror) in [(0.0, Float(1)), (0.05, Float(way))] {
+        func sheet(_ back: Double, _ mirror: Float, _ colour: SIMD3<Float>) -> Instance {
           // Turned a little towards the car.
-          let place = path.transform(
-            at: [x, platform.top + 1.45, z - layer], turn: Float(-way) * 0.3, pitch: -.pi / 2, scale: [mirror, 1, 1])
-          let colour = layer == 0 ? Self.black : Self.white
-          let one = Self.face(place, colour, dark: dark)
-          if layer == 0 { boards.append(one) } else { arrows.append(one) }
+          let place = path.transform(at: [x, platform.top + 1.45, z - back], turn: Float(-way) * 0.3, pitch: -.pi / 2, scale: [mirror, 1, 1])
+          return face(place, colour, dark: 0)
         }
-        drawn.cylinders.append(
-          Instance(path.transform(at: [x, platform.top + 0.4, z + 0.12], scale: [0.09, 1.2, 0.09]), grey: 0.6))
+        return Marker(
+          z: z, board: sheet(0, 1, black), arrow: sheet(0.05, Float(way), white),
+          post: Instance(path.transform(at: [x, platform.top + 0.4, z + 0.12], scale: [0.09, 1.2, 0.09]), grey: 0.6))
       }
     }
-    if !boards.isEmpty {
-      drawn.markers = [Batch(mesh: Self.marker, instances: boards), Batch(mesh: Self.marker + 1, instances: arrows)]
+  }
+
+  static func drawn(_ markers: [Marker], dark: Float) -> Drawn {
+    guard !markers.isEmpty else { return Drawn() }
+    func lit(_ one: Instance) -> Instance {
+      var one = one
+      one.look.y += 0.3 * dark
+      return one
     }
+    return Drawn(
+      cylinders: markers.map(\.post),
+      signs: [Batch(mesh: marker, instances: markers.map { lit($0.board) }), Batch(mesh: marker + 1, instances: markers.map { lit($0.arrow) })])
   }
 }

@@ -4,10 +4,13 @@ import World
 
 /// Two or three tracks, each a picture of its place over the car. The pictures are drawn with the world, and here is what lies on
 /// them: what a track gives and the wind on it. When one is chosen its place is all there is, with its name and its signs, and then
-/// there is a way on. A touch on the scene goes back. Nothing says what fits the car, and there is no way back to the
-/// workshop. `Crossing` says what a touch does, and `Outlook` how the world moves.
+/// there are two buttons, back to all of them and on to the track, and nothing else is touched but the signs in the hand. Nothing says what
+/// fits the car, and there is no way back to the workshop. `Crossing` says what a touch does, and `Outlook` how the world moves.
 struct TracksView: View {
   let menu: Menu
+  /// As it was when the page was made, and not `menu.run`. SwiftUI calls the closures of a sign or a track again when the run changes, also
+  /// for one that is on its way out and before the page is made again, and then its place in the run can be gone.
+  let run: Run
   @Environment(\.fit) private var fit
   @Environment(\.accessibilityReduceMotion) private var isStill
   /// What lies on the pictures is let down with them when the page comes.
@@ -48,7 +51,6 @@ struct TracksView: View {
   private static let page = "tracks"
   private static let signSize = 54.0
 
-  private var run: Run { menu.run }
   private var crossing: Crossing { menu.crossing }
   private var hand: [Crossing.Held] { crossing.hand(in: run) }
   /// The one that waits for a track, and so a post rises at each it can stand at.
@@ -123,11 +125,11 @@ struct TracksView: View {
         .focusable(false)
         .frame(width: area.width, height: area.height)
         .offset(x: area.minX, y: area.minY)
+        .allowsHitTesting(isChoosing)
         .accessibilityElement()
         .accessibilityLabel(label(index))
         .accessibilityValue(isOpen ? told(index) : "")
-        .accessibilityHint(isOpen && run.plans.count > 1 ? "Goes back to all tracks" : "")
-        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isOpen ? .isHeader : .isButton)
         .accessibilityAction { menu.touch(track: index) }
         .accessibilityHidden(isGone)
         .accessibilitySortPriority(3)
@@ -148,7 +150,8 @@ struct TracksView: View {
       .animation(pace(0.4, after: wait, isBack: !isGone, falls), value: isGone)
       // Down behind the ledge.
       .mask(alignment: .top) { Rectangle().frame(height: isGone ? Double(Outlook.foot) * page.size.height : page.size.height) }
-      .allowsHitTesting(!isGone)
+      // The signs too are only touched in the pictures.
+      .allowsHitTesting(isChoosing)
     }
     .frame(width: page.size.width, height: page.size.height, alignment: .topLeading)
   }
@@ -344,12 +347,18 @@ struct TracksView: View {
       } else if hand.count == Run.held, crossing.track == nil {
         Text("Room for two").textFont(15, .subheadline).plate().comes(from: .leading).transition(AnyTransition(Away())).allowsHitTesting(false)
       }
-      if crossing.track != nil || !hand.isEmpty {
+      if !hand.isEmpty {
+        HStack(spacing: 14) { ForEach(hand.indices, id: \.self) { held($0, on: page) } }.frame(minHeight: 60)
+      }
+      if let words = crossing.words(in: run) {
         HStack(spacing: 14) {
-          ForEach(hand.indices, id: \.self) { held($0, on: page) }
-          if let words = crossing.words(in: run) { go(words).comes(from: .bottom).transition(shown(0.26, after: 0.14)) } else { Spacer(minLength: 0) }
+          // The only one is always chosen.
+          if run.plans.count > 1 { back }
+          go(words)
         }
-        .frame(minHeight: 60)
+        .fixedSize(horizontal: false, vertical: true)
+        .comes(from: .bottom)
+        .transition(shown(0.26, after: 0.14))
       }
     }
     .padding(.leading, 18 + (fit.isWide ? 0 : edges.leading))
@@ -388,6 +397,19 @@ struct TracksView: View {
       corners.inset(by: -5).stroke(Color.deepWater, lineWidth: 6)
       corners.inset(by: -5).stroke(Color.lichen, lineWidth: 3)
     }
+  }
+
+  /// As the way on from the workshop, and the other way.
+  private var back: some View {
+    Button(action: menu.leaveTrack) {
+      Image(systemName: "arrow.left").textFont(20, .title2, isStrong: true)
+        .frame(width: 64 * fit.scale)
+        .frame(minHeight: 52 * fit.scale, maxHeight: .infinity)
+        .modifier(Filled(isMain: false))
+    }
+    .buttonStyle(Held())
+    .focusable(false)
+    .accessibilityLabel("Back to all tracks")
   }
 
   private func go(_ words: String) -> some View {

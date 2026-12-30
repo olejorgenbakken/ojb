@@ -13,7 +13,8 @@ public struct Camera: Equatable, Sendable {
   public private(set) var half = SIMD2<Float>(0.3, 0.58)
   /// Where on the screen the way ahead is, from the middle, when only a part of the view is shown.
   public private(set) var shift = SIMD2<Float>.zero
-  /// From the world to the screen: left-handed, z forward, depth from 0 to 1.
+  /// From the world to the screen: left-handed, z forward. The depth is 1 where it is nearest and 0 far away, since a number near 0 has
+  /// more of what is after its point. The other way around the sheets of a sign were in front of each other in turn from 160 metres away.
   public private(set) var matrix = Transform()
 
   public static let near: Float = 0.1
@@ -166,14 +167,14 @@ public struct Camera: Equatable, Sendable {
   }
 
   private mutating func setMatrix() {
-    let depth = Self.far / (Self.far - Self.near)
+    let depth = -Self.near / (Self.far - Self.near)
     let look = Transform(
       [right.x, up.x, forward.x, 0], [right.y, up.y, forward.y, 0], [right.z, up.z, forward.z, 0],
       [-right.dot(eye), -up.dot(eye), -forward.dot(eye), 1])
     matrix =
       Transform(
         [1 / half.x, 0, 0, 0], [0, 1 / half.y, 0, 0], [shift.x, shift.y, depth, 1],
-        [0, 0, -Self.near * depth, 0]) * look
+        [0, 0, -Self.far * depth, 0]) * look
   }
 
   /// The top of the platform there, and an even slope across a gap.

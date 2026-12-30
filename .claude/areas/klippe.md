@@ -17,6 +17,8 @@ session for one of them.
 - **The game is for two thumbs, upright and on its side**, also chosen then: the first steers, and the other jumps with a tap
   and glides while held. Which is which goes by who came first and not by the side (2026-12-30). A flick jumps too. One thumb is a setting, with the volume and colour blindness.
 - **When the phone is turned on a track the picture turns**, and the car waits until the thumbs are on the screen.
+- **A track that is chosen in a run under way starts by itself** (the repo owner, 2026-12-30). It is straight and safe for 2.6 seconds
+  at the least, and 1.7 for the fastest paper car. The first start of a run, after a pause and when the phone is turned wait (provisional).
 
 ## What it is called and looks like
 
@@ -56,7 +58,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
   for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
-- The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. A touch goes back.
+- The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
+  bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
@@ -74,6 +77,22 @@ the pictures for the App Store (#491).
 - `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
   commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
+- **The view ends in haze, and nothing changes while it is seen** (#513). Each place has its thickness and its `sight`, the metres to
+  where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
+  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
+  On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
+- **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
+  gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
+  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
+  by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
+- **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
+- **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
+- **A sign that hangs swings up over the car**, since the eye would go through its plate. This is provisional.
 - **A stored property of a class is never passed as `inout` to what can read it again.** A release build can read it even where the source
   would not, and Swift stops the app, while a debug build goes on. It stopped the choice of track in 202612301942, and was seen on Linux
   with `Renderer.swift` in release and a stand-in for Metal that draws nothing. Nothing else runs `Renderer.hang` before a phone.
+- **A closure in a view must not look for a place in `menu.run`.** SwiftUI calls that of a `ForEach`, or of a view on its way out, again when
+  the run changes, before the page is made again, so `hand[sign]` and `run.plans[index]` stopped the app when a sign was used or its
+  track chosen, in 202612302056. `TracksView` has the run it was made with. An upgrade that has just come off the car has level 0, and
+  `Pictures` draws that as level 1. Both crashes were seen in a simulator (`d6cc44d`), and are gone in `a1aa606`,
+  which puts up and uses signs and leaves each page for another run. `Trial.swift` there can be used again.

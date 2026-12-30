@@ -181,6 +181,8 @@ public struct Frame: Sendable {
   public var dark: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
   public var haze: Float
+  /// Metres from the eye to where the haze is full.
+  public var sight: Float
   /// How much of the sky has clouds, from 0 to 1, and how far they have drifted.
   public var clouds: SIMD2<Float>
   /// How much of the sun and the stars the rain or the snow hides, from 0 to 1.
@@ -212,8 +214,9 @@ public struct World: Sendable {
   private static let kinds: [any Part.Type] = [Blocks.self]
   /// The same for all tracks, so that one can follow another without a wait.
   public static let meshes = kinds.flatMap { $0.meshes }
+  static let bounds = meshes.map(\.bounds)
   private static let firstMesh = kinds.indices.map { index in kinds[..<index].reduce(0) { $0 + $1.meshes.count } }
-  private var path: Path
+  private(set) var path: Path
   private var ways: Int
   private var parts: [any Part]
   private var camera = Camera()
@@ -235,8 +238,8 @@ public struct World: Sendable {
   public var thumbs: (left: Bool, right: Bool)?
   /// The track is chosen, and the car is ready to leap.
   public var isReady = false
-  /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
-  private var air: SIMD2<Float>?
+  /// The haze, how much of the sun is left, and `sight`. They change slowly, also when the weather does not.
+  private var air: SIMD3<Float>?
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
@@ -438,7 +441,8 @@ public struct World: Sendable {
     var wanted = Blocks.air(game)
     // And in a slope, which has a longer view than the rest of the track.
     wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
-    let air = air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
+    // Before the car is out of a tunnel it is the haze of the place there.
+    let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air
     // The sun is out where there is a rainbow.
     let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
@@ -474,7 +478,7 @@ public struct World: Sendable {
     return Frame(
       camera: shownCamera ?? camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
-      haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
+      haze: air.x, sight: air.z, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
       ledge: path.transform(at: ledge.edge), place: game.place, beam: SIMD4(lamp, reach),

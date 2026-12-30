@@ -123,7 +123,8 @@ public struct Cue: Equatable, Sendable {
   /// How high the note of the last landing or boost is, in steps of the scale.
   package var rung: Int { min(row, 10) + min(chain, 4) }
 
-  public mutating func follow(_ game: Game) {
+  /// `isBetween` is in the workshop and where a track is chosen. The car is parked there, also when it has not been driven yet.
+  public mutating func follow(_ game: Game, isBetween: Bool = false) {
     // It is only there at the start of a track.
     if !game.hasBegun { begin(game) }
     let landed = game.impact > impact + 1
@@ -150,7 +151,7 @@ public struct Cue: Equatable, Sendable {
 
     stage =
       switch game.status {
-      case .driving: !game.hasBegun ? .waiting : .driving
+      case .driving: isBetween ? .workshop : !game.hasBegun ? .waiting : .driving
       case .finished: game.isStopped ? .workshop : .finished
       case .over: .over
       }

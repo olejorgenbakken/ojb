@@ -6,6 +6,7 @@ import Foundation
 struct Sea: Setting {
   let depth = Track.sea
   let reach = 240.0
+  let sight: Float = 345
   let isWater = true
   /// Spray.
   let carried = Carried(size: [0.4, 0.05, 0.05], colour: SIMD3(hex: 0xCFE2EA), high: 6, tumbles: false)
