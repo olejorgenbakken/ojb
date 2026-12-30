@@ -1,5 +1,5 @@
-/// What is given on the way and kept until it is used. A notice is put up at one of the tracks to choose from, and
-/// changes what that track is. A tool is used on the car in the workshop.
+/// A notice is given on the way and kept until it is used at one of the tracks to choose from, and changes what that track
+/// is. A tool is bought in the workshop and used at once, and is never kept.
 public enum Item: String, CaseIterable, Codable, Sendable {
   /// Each choice has a hazard, and they pay twice as much.
   case roadwork
@@ -33,6 +33,12 @@ public enum Item: String, CaseIterable, Codable, Sendable {
     case .weld, .swap, .copy: .tool
     }
   }
+
+  static let notices = allCases.filter { $0.kind == .notice }
+  static let tools = allCases.filter { $0.kind == .tool }
+
+  /// It shows something new, so it is used at once and cannot be taken back.
+  public var isUsedAtOnce: Bool { self == .detour || self == .forecast }
 
   public var title: String { rawValue.uppercased() }
 }

@@ -16,7 +16,12 @@ public struct Run: Codable, Equatable, Sendable {
   private static let standing = Track(seed: 1)
   /// How often there is a car to rebuild to in a workshop.
   static let modelShare = 0.25
-  /// How many upgrades there is room for, and how many items can be held.
+  /// How often there is a tool for sale in a workshop, and what it costs.
+  static let toolShare = 0.5
+  static let toolPrice = 14
+  /// More than the same level would cost, since any upgrade on the car can be chosen.
+  static let copyFee = 4
+  /// How many upgrades there is room for, and how many notices can be held.
   public static let slots = 6
   public static let held = 2
 
@@ -44,9 +49,12 @@ public struct Run: Codable, Equatable, Sendable {
     case remove(Change)
     /// To another car, with the upgrades it has room for.
     case rebuild(Model)
-    /// Puts a notice up at one of the tracks.
+    /// Puts a notice up at one of the tracks, or moves it there. It is not used up before that track is chosen.
     case putUp(Item, at: Int)
-    /// One is lost, and another rises two levels.
+    case takeBack(Item, at: Int)
+    /// One that shows something new, and is used up by it.
+    case use(Item, at: Int)
+    /// Buys a tool and uses it. One is lost, and another rises two levels.
     case weld(Change, losing: Change)
     case swap(Change)
     case copy(Change)
@@ -64,6 +72,16 @@ public struct Run: Codable, Equatable, Sendable {
     public let nuts: Int
   }
 
+  /// The best of the run so far, for the page at its end.
+  public struct Record: Codable, Equatable, Sendable {
+    /// The longest jump, in metres.
+    public var jump = 0.0
+    /// The highest ×.
+    public var times = Feel.firstTimes
+    /// All nuts that were earned, also those that are spent.
+    public var nuts = 0
+  }
+
   public private(set) var stage = Stage.ready
   /// It went on after the last track. Then it only ends when no parts are left.
   public private(set) var isEndless = false
@@ -76,7 +94,9 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var model = Model.rally
   /// The car there is to rebuild to in this workshop. It costs nothing after an escape.
   public private(set) var otherModel: Model?
-  /// What the ways have given, the oldest first.
+  /// The tool for sale here. It is only offered when there is something to use it on.
+  public private(set) var tool: Item?
+  /// The notices the ways have given, the oldest first, also those that are up at a track.
   public private(set) var items: [Item] = []
   public private(set) var plan: Plan
   /// The tracks to choose from.
@@ -87,7 +107,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// How many things are for sale, and never more.
   static let places = 3
   public private(set) var pay: [Pay] = []
-  private var timesRenewed = 0
+  private(set) var timesRenewed = 0
   /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
   private var hasBetterOffer = false
   /// Legendary offers come more often in this workshop, for a track with a burden that was finished.
@@ -100,6 +120,9 @@ public struct Run: Codable, Equatable, Sendable {
   private var seed: UInt64?
   /// The places of the tracks so far, with the one it is on last.
   private var places: [Biome]?
+  /// Nothing for a run that was saved before it was counted.
+  private var counted: Record?
+  public var record: Record { counted ?? Record() }
   /// Workshops in a row with nothing but common offers.
   private var commonWorkshops: Int?
 
@@ -122,7 +145,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// Letters and digits that are not mistaken for each other.
   private static let codeSigns = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
-  private static let codeLength = 6
+  public static let codeLength = 6
   /// As many runs as there are codes, which is about a billion.
   public static let seeds: Range<UInt64> = 0..<(1 << 30)
 
@@ -132,17 +155,24 @@ public struct Run: Codable, Equatable, Sendable {
     return String((0..<Self.codeLength).reversed().map { Self.codeSigns[Int(seed >> (5 * UInt64($0)) & 31)] })
   }
 
+  /// What was written as it is in a code. One that no code has stays as it is.
+  public static func signs(in text: String) -> [Character] {
+    let alike: [Character: Character] = ["O": "0", "I": "1", "L": "1"]
+    return text.uppercased().filter { !$0.isWhitespace && $0 != "-" }.map { alike[$0] ?? $0 }
+  }
+
+  public static func isInCodes(_ sign: Character) -> Bool { codeSigns.contains(sign) }
+
   /// Nothing when it is not a code. Small letters are fine, and so are the letters that look like 0 and 1.
   public init?(code: String) {
-    let alike: [Character: Character] = ["O": "0", "I": "1", "L": "1"]
-    let signs = code.uppercased().filter { !$0.isWhitespace && $0 != "-" }.map { alike[$0] ?? $0 }
+    let signs = Self.signs(in: code)
     let values = signs.compactMap { Self.codeSigns.firstIndex(of: $0) }
     guard signs.count == Self.codeLength, values.count == signs.count else { return nil }
     self.init(seed: values.reduce(0) { $0 << 5 | UInt64($1) })
   }
 
   /// What is random in one part of the run, so that what is bought or renewed does not change the tracks.
-  private enum Part: UInt64 { case tracks = 0x7AC5, offers = 0x0FFE, newRun = 0x4E57, swap = 0x5A4B, model = 0xCA25 }
+  private enum Part: UInt64 { case tracks = 0x7AC5, offers = 0x0FFE, newRun = 0x4E57, swap = 0x5A4B, model = 0xCA25, tool = 0x7001 }
   private func random(for part: Part, time: Int = 0) -> SeededRandom {
     var mixer = SeededRandom(state: (seed ?? plan.seed) ^ part.rawValue)
     mixer = SeededRandom(state: mixer.next() ^ UInt64(number))
@@ -232,6 +262,8 @@ public struct Run: Codable, Equatable, Sendable {
     nextLevel(change) > Change.highestLevel ? .legendary : change.rarity
   }
 
+  public var hasLegendaryOffer: Bool { offers.contains { rarity(of: $0) == .legendary } }
+
   public var options: [Option] {
     switch stage {
     case .ready: [.go]
@@ -240,11 +272,13 @@ public struct Run: Codable, Equatable, Sendable {
       sale + owned.map { .remove($0) } + tools + [.tracks]
     case .tracks:
       plans.indices.map { .track($0) }
-        + items.filter { $0.kind == .notice }.flatMap { item in
-          plans.indices.filter { !plans[$0].notices.contains(item) }.map { .putUp(item, at: $0) }
+        + Item.notices.filter(items.contains).flatMap { item in
+          plans.indices.map { index in
+            item.isUsedAtOnce ? .use(item, at: index) : plans[index].notices.contains(item) ? .takeBack(item, at: index) : .putUp(item, at: index)
+          }
         }
     case .over: [.newRun]
-    case .won: [.endless, .newRun]
+    case .won: [.newRun, .endless]
     }
   }
 
@@ -256,14 +290,15 @@ public struct Run: Codable, Equatable, Sendable {
     return all
   }
 
-  /// What the tools can be used on. None of them gives a fourth level.
+  /// What the tool can be used on. None of them gives a fourth level.
   private var tools: [Option] {
-    var all: [Option] = []
     let raisable = owned.filter { level($0) < Change.highestLevel }
-    if items.contains(.weld) { all += raisable.flatMap { one in owned.filter { $0 != one }.map { .weld(one, losing: $0) } } }
-    if items.contains(.swap) { all += owned.filter { !swaps(for: $0).isEmpty }.map { .swap($0) } }
-    if items.contains(.copy) { all += raisable.map { .copy($0) } }
-    return all
+    return switch tool {
+    case .weld: raisable.flatMap { one in owned.filter { $0 != one }.map { .weld(one, losing: $0) } }
+    case .swap: owned.filter { !swaps(for: $0).isEmpty }.map { .swap($0) }
+    case .copy: raisable.map { .copy($0) }
+    default: []
+    }
   }
 
   /// What it can become: one that is a rarity higher, and not on the car, and with room in its place.
@@ -293,7 +328,9 @@ public struct Run: Codable, Equatable, Sendable {
     case .repair: (Self.repairPrice + 2 * max(0, number - Self.tracks)) * (model == .buggy ? 2 : 1)
     case .rebuild: isEscaped ? 0 : Model.price
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .tracks, .track, .remove, .putUp, .weld, .swap, .copy, .newRun, .endless: 0
+    case .weld, .swap: Self.toolPrice
+    case .copy(let change): change.price(as: change.rarity) + Self.copyFee
+    case .go, .tracks, .track, .remove, .putUp, .takeBack, .use, .newRun, .endless: 0
     }
   }
 
@@ -301,7 +338,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .tracks, .track, .repair, .newOffers, .remove, .rebuild, .putUp, .weld, .swap, .copy, .newRun, .endless: true
+    case .go, .tracks, .track, .repair, .newOffers, .remove, .rebuild, .putUp, .takeBack, .use, .weld, .swap, .copy, .newRun, .endless: true
     }
   }
 
@@ -315,6 +352,8 @@ public struct Run: Codable, Equatable, Sendable {
     case .track(let index):
       places = (places ?? [plan.biome]) + [plans[index].biome]
       plan = plans[index]
+      // Those at another track were not used, and are kept.
+      for item in plan.putUp ?? [] { use(item) }
       plans = []
       shelf = []
       number += 1
@@ -328,26 +367,33 @@ public struct Run: Codable, Equatable, Sendable {
     case .newOffers:
       timesRenewed += 1
       renewOffers()
+      drawTool()
     case .remove(let change): remove(change)
     case .rebuild(let other):
       lost(in: other).forEach { remove($0) }
       (model, otherModel) = (other, nil)
       shelf = shelf.map { $0.map(fits) == false ? nil : $0 }
     case .putUp(let item, let index):
+      // One that is up somewhere else is moved, when there is not another one.
+      let there = plans.indices.filter { plans[$0].notices.contains(item) }
+      if there.count == items.count(where: { $0 == item }), let old = there.first { plans[old].putUp?.removeAll { $0 == item } }
+      plans[index].putUp = (plans[index].putUp ?? []) + [item]
+    case .takeBack(let item, let index): plans[index].putUp?.removeAll { $0 == item }
+    case .use(let item, let index):
       use(item)
-      putUp(item, at: index)
+      show(item, at: index)
     case .weld(let change, let lost):
-      use(.weld)
+      tool = nil
       remove(lost)
       put(change, at: min(Change.highestLevel, level(change) + 2))
     case .swap(let change):
-      use(.swap)
+      tool = nil
       var random = random(for: .swap, time: Int(change.rarity.rawValue))
       let (new, level) = (swaps(for: change).randomElement(using: &random)!, min(Change.highestLevel, level(change)))
       remove(change)
       put(new, at: level)
     case .copy(let change):
-      use(.copy)
+      tool = nil
       put(change, at: nextLevel(change))
     case .newRun:
       var random = random(for: .newRun)
@@ -376,19 +422,18 @@ public struct Run: Codable, Equatable, Sendable {
 
   private mutating func use(_ item: Item) { items.remove(at: items.firstIndex(of: item)!) }
 
-  private mutating func putUp(_ item: Item, at index: Int) {
+  /// Another track, or other weather. What is up there stays.
+  private mutating func show(_ item: Item, at index: Int) {
     // Its own, so that nothing else in the run changes, and another one the next time.
     var random = SeededRandom(state: plans[index].seed ^ UInt64(plans[index].weather.rawValue) ^ 0x51C4)
-    switch item {
-    case .detour:
+    if item == .detour {
       let taken = plans.map(\.biome) + [plan.biome]
       let biome = Biome.allCases.filter { !taken.contains($0) }.randomElement(using: &random)!
       let trait = Trait.allCases.filter { trait in !plans.contains { $0.trait == trait } }.randomElement(using: &random)
-      plans[index] = Plan(seed: random.next(), trait: trait, biome: biome, weather: biome.weathers.randomElement(using: &random)!, burden: nil)
-    case .forecast:
+      plans[index] = Plan(seed: random.next(), trait: trait, biome: biome, weather: biome.weathers.randomElement(using: &random)!, burden: nil, putUp: plans[index].putUp)
+    } else {
       let now = plans[index].weather
       plans[index].weather = plans[index].biome.weathers.filter { $0 != now }.randomElement(using: &random)!
-    default: plans[index].putUp = (plans[index].putUp ?? []) + [item]
     }
   }
 
@@ -398,6 +443,10 @@ public struct Run: Codable, Equatable, Sendable {
     levels = game.levels
     parts = game.parts
     pay = []
+    var best = record
+    best.jump = max(best.jump, game.tally.jump)
+    best.times = max(best.times, game.tally.mostTimes)
+    counted = best
     guard game.status == .finished else {
       stage = .over
       return
@@ -411,7 +460,9 @@ public struct Run: Codable, Equatable, Sendable {
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
     hasMarket = plan.notices.contains(.market)
-    nuts += pay.reduce(0) { $0 + $1.nuts }
+    let earned = pay.reduce(0) { $0 + $1.nuts }
+    nuts += earned
+    counted?.nuts += earned
     guard number < Self.tracks || isEndless else {
       stage = .won
       return
@@ -423,9 +474,15 @@ public struct Run: Codable, Equatable, Sendable {
     drawPlans()
     timesRenewed = 0
     renewOffers()
+    drawTool()
     var random = random(for: .model)
     otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
     stage = .workshop
+  }
+
+  private mutating func drawTool() {
+    var random = random(for: .tool, time: timesRenewed)
+    tool = random.happens(Self.toolShare) ? Item.tools.randomElement(using: &random) : nil
   }
 
   /// What is paid besides the finish.
@@ -447,7 +504,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
     let places = places ?? [plan.biome]
     var tickets = Biome.allCases.filter { $0 != plan.biome }.flatMap { biome in
-      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome).map { places.count - 1 - $0 } ?? Biome.allCases.count)
+      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome) ?? Biome.allCases.count)
     }
     var next: [Biome] = []
     while let biome = tickets.randomElement(using: &random) {
@@ -546,6 +603,7 @@ extension Run {
     plan = try saved.decode(Plan.self, forKey: .plan)
     plans = try saved.decode([Plan].self, forKey: .plans)
     shelf = try saved.decode([SavedChange?].self, forKey: .shelf).map { $0?.change }
+    tool = try saved.decodeIfPresent(Item.self, forKey: .tool)
     items = try saved.decodeIfPresent([Item].self, forKey: .items) ?? []
     model = try saved.decodeIfPresent(Model.self, forKey: .model) ?? .rally
     otherModel = try saved.decodeIfPresent(Model.self, forKey: .otherModel)
@@ -558,6 +616,7 @@ extension Run {
     hasMarket = try saved.decodeIfPresent(Bool.self, forKey: .hasMarket) ?? false
     seed = try saved.decodeIfPresent(UInt64.self, forKey: .seed)
     places = try saved.decodeIfPresent([Biome].self, forKey: .places)
+    counted = try saved.decodeIfPresent(Record.self, forKey: .counted)
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
     // There is only room for one in each place now.
     lost(in: model).forEach { remove($0) }

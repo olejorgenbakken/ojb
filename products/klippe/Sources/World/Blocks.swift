@@ -151,6 +151,8 @@ struct Blocks: Part {
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
       for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
+        // The eye can be where the next platform is, and looks back.
+        if let pose = moment.pose, pose.looksBack, one.z > game.platform.end + 1 { continue }
         var block = beside(one.block)
         block.colour.w = dust
         let isFar = one.z > game.car.z + Scenery.far
@@ -160,7 +162,8 @@ struct Blocks: Part {
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
     let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
-    boxes += weather(moment)
+    // A drop close to the eye would lie across all of a picture that stands still.
+    boxes += weather(moment).filter { moment.pose == nil || ($0.transform.w.xyz - moment.camera.eye).length > 6 }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
     let below = game.track.platforms.filter {
@@ -188,25 +191,50 @@ struct Blocks: Part {
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
+    let left = game.track.pickups.indices.filter { moment.pose == nil && game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
       .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0)) }
     let nuts = left.filter { $0.kind == .nut }
-      .map { nut in
+      .flatMap { nut in
         let swing = 0.3 * Float(sin(moment.idle * 2.2 + nut.place.z))
-        return Self.brass(path.transform(at: nut.place, turn: Nut.turned + swing, scale: [1.1, 1.1, 1.1]))
+        return Self.brass(isEdged: moment.isEdged) { wider, back in
+          path.transform(
+            at: nut.place + [0, 0, back], turn: Nut.turned + swing, scale: SIMD3(repeating: 1.1) + [1.6, 1.6, 0] * wider)
+        }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
     // Two bars across each other, as the sign for times.
     for one in left where one.kind == .times {
       for roll in [Float.pi / 4, -.pi / 4] {
-        boxes.append(Self.brass(path.transform(at: one.place + [0, 0.75, 0], roll: roll, scale: [1.7, 0.32, 0.3])))
+        boxes += Self.brass(isEdged: moment.isEdged) { wider, back in
+          path.transform(at: one.place + [0, 0.75, back], roll: roll, scale: SIMD3(1.7, 0.32, 0.3) + [wider, wider, 0])
+        }
       }
     }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
-    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates
-      + Self.batches(of: car(game, dark: moment.dark))
+    var pieces = car(game, dark: moment.dark)
+    if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
+    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
+  }
+
+  /// Moves the car to where it is held, and gives the parts that fall beside it.
+  private func hold(_ pieces: inout [Piece], as pose: Pose, _ moment: Moment) -> [Instance] {
+    let edge = moment.game.platform.edge(on: path)
+    func turned(_ degrees: Float) -> Float { degrees * .pi / 180 }
+    let held = edge * Transform(at: pose.at, turn: turned(pose.turn), pitch: turned(pose.tip), roll: turned(pose.lean))
+    // From where it stands on the track, without its place and its turn there.
+    let stood = path.transform(at: moment.game.car)
+    func own(_ one: SIMD4<Float>) -> SIMD4<Float> { [one.xyz.dot(stood.x.xyz), one.xyz.dot(stood.y.xyz), one.xyz.dot(stood.z.xyz), 0] }
+    for index in pieces.indices {
+      let one = pieces[index].block.transform
+      let from = one.w - stood.w
+      pieces[index].block.transform = held * Transform(own(one.x), own(one.y), own(one.z), own(from) + [0, 0, 0, 1])
+    }
+    return pose.lost.map { part in
+      let place = Transform(at: part.at, turn: turned(part.turn), pitch: turned(part.tip), roll: turned(20), scale: [0.4, 0.4, 1.2])
+      return Instance(edge * place, grey: 1, glow: 0.2 * moment.dark, colour: Palette.stone)
+    }
   }
 
   /// What was lost falls into the water, and the rings spread from there and fade.
@@ -230,9 +258,10 @@ struct Blocks: Part {
     return ([Instance(place, grey: 1, colour: colour, castsShadow: false)], [])
   }
 
-  /// What can be taken has a colour of its own.
-  private static func brass(_ place: Transform) -> Instance {
-    Instance(place, grey: 0.6, glow: 0.45, colour: Nut.brass)
+  /// What can be taken has a colour of its own. For those who do not see it, there is a dark one behind, a little wider.
+  private static func brass(isEdged: Bool, _ place: (_ wider: Float, _ back: Double) -> Transform) -> [Instance] {
+    let one = Instance(place(0, 0), grey: 0.6, glow: 0.45, colour: Nut.brass)
+    return isEdged ? [Instance(place(0.26, 0.3), grey: 1, colour: SIMD3(hex: Brand.deepWater), castsShadow: false), one] : [one]
   }
 
   /// A block of the car, and the change it is there for.

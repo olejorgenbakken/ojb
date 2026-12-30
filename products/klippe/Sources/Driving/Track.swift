@@ -475,7 +475,7 @@ public struct Track: Equatable, Sendable {
   ) -> (Way, Way) {
     var one: Way?
     func draw() -> Way {
-      if pool.isEmpty { pool = Item.allCases.filter { $0 != one?.item } }
+      if pool.isEmpty { pool = Item.notices.filter { $0 != one?.item } }
       return Way(item: pool.remove(at: .random(in: pool.indices, using: &random)))
     }
     func road() -> Way {

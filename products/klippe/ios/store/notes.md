@@ -7,34 +7,81 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- Share a run with a code of six signs. Whoever enters it gets the same tracks and the same things for sale
-- MAGNET pulls nuts to the car, PRIORITY keeps some × after a fall, and JUNCTION always gives three tracks
+- The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
+- The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
+- Share a run as a picture
+- Write a code on the front page. A wrong letter is told at once
 - RADAR gives nuts for boosts at high speed
 - RUMBLE paints three strips before each edge, and they shine when the car reaches them
 - There is one place on the wheels and one on the roof, and the card says what comes off for a new one
-- The ways give things to use later: some change the next track, and some work on the car in the workshop. Two are kept
+- The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
+- The workshop now and then has a tool that is used at once: WELD, SWAP or COPY
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
 
 ### Better
 
-- The car lands more safely near the side of a platform, and a jump may come a little later
-- STEERING also makes the wind push less, and takes a little ×
+- Most buttons have an icon
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
 - There are fewer upgrades, and none that do the same. CAMPER and BRINK now give ×, and TOWING takes × in place of a part
 - Bends count as boosts for all that makes boosts bigger
 - Things in the workshop cost more
+
+### Try first
+
+- Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
+- Write a code with the phone on its side. Is there room beside the keyboard?
+- Buy something for the wheels or the roof twice. Is it clear what came off?
+- Put a sign up at a track before you choose one. Is it clear what it did?
+
+## 202612300100
+
+### Better
+
+- The thumbs can be anywhere. The first one down steers, and a tap with another jumps, also right beside it
+
+### Fixed
+
+- The canyon can come again later in a run, so that all that can happen there does. A code from an earlier build now gives other tracks
+
+### Try first
+
+- Steer with one thumb and jump with the other, both on the same side and crossed. Does it always do what you meant?
+- Lift the thumb that steers and put it down somewhere else, also in the air. Does the car go on as you expect, also when you tap to jump in the same moment?
+
+## 202612292354
+
+### New
+
+- The game is for two thumbs. The first one steers, and a tap with the other jumps. A flick up jumps too
+- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, haptics, and dark edges on nuts and × for colour blindness
+- The iPhone taps your hand when you choose a track, when a part you bought sits on the car, and when something legendary is for sale
+- Turn the phone on its side to play in width, also in the middle of a track. The car waits until the thumbs are on the screen
+- A button for pause, under the windsock
+- The game is made for iPad too, also with a keyboard
+- Share a run with a code of six signs. Whoever enters it gets the same tracks and the same things for sale
+- MAGNET pulls nuts to the car, CAMPER is faster for each new place, WATERSKI skips over platforms, PRIORITY keeps some × after a fall, and JUNCTION always gives three tracks
+
+### Better
+
+- The numbers over the road are on dark plates, so that they are read on all rock
+- The car lands more safely near the side of a platform, and a jump may come a little later
+- STEERING also makes the wind push less
 - The next track is never in the place you just left
 - After workshops with only common things, better ones become more likely
 - A way with HARD only comes when the car can reach its end
 
+### Fixed
+
+- The windsock only follows the wind. It no longer flaps when the car lands
+
 ### Try first
 
+- Drive with two thumbs, upright and on its side. Is it clear which one steers, and does the other jump each time?
+- Turn the phone in the middle of a jump. Does the car wait, and is it easy to go on?
+- Take a call or open another app in the middle of a track. Does the car wait there too?
 - Drive two or three tracks. Is it easier to land than before, or too easy?
 - End a run, share the code and enter it again. Are the tracks the same?
-- Buy something for the wheels or the roof twice. Is it clear what came off?
-- Use what a way gave you before the next track or in the workshop. Is it clear what it did?
-- Is × worth taking care of?
 
 ## 202612292120
 

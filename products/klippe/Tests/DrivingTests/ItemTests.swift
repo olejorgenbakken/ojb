@@ -4,7 +4,7 @@ import Testing
 @testable import Driving
 
 /// In the first workshop of a run, with these on the car and these in the hands.
-private func workshop(_ seed: UInt64 = 5, _ levels: [Change: Int] = [:], items: [Item]) throws -> Run {
+private func workshop(_ seed: UInt64 = 5, _ levels: [Change: Int] = [:], items: [Item] = [], tool: Item? = nil, nuts: Int = 100) throws -> Run {
   var run = Run(seed: seed)
   run.choose(.go)
   run.end(finished())
@@ -12,6 +12,8 @@ private func workshop(_ seed: UInt64 = 5, _ levels: [Change: Int] = [:], items: 
   saved["changes"] = levels.keys.map(\.rawValue)
   saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
   saved["items"] = items.map(\.rawValue)
+  saved["tool"] = tool?.rawValue
+  saved["nuts"] = nuts
   return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
 }
 
@@ -24,14 +26,15 @@ private func finished(items: Int = 0) -> Game {
   return game
 }
 
-/// Puts it up at the first track, and gives both.
+/// Uses it at the first track, and gives both.
 private func puttingUp(_ item: Item, seed: UInt64 = 5) throws -> (before: Run, after: Run) {
   var run = try workshop(seed, items: [item])
-  #expect(!run.options.contains(.putUp(item, at: 0)))
+  let option = item.isUsedAtOnce ? Run.Option.use(item, at: 0) : .putUp(item, at: 0)
+  #expect(!run.options.contains(option))
   run.choose(.tracks)
   let before = run
-  run.choose(.putUp(item, at: 0))
-  #expect(run.items.isEmpty && run.stage == .tracks && Array(run.plans.dropFirst()) == Array(before.plans.dropFirst()))
+  run.choose(option)
+  #expect(run.items.isEmpty == item.isUsedAtOnce && run.stage == .tracks && Array(run.plans.dropFirst()) == Array(before.plans.dropFirst()))
   return (before, run)
 }
 
@@ -64,9 +67,42 @@ private func whole(_ track: Track) -> Track {
     var isThere = track.nextChoice!.isEscape
     while track.nextChoice != nil { track = track.taking(.left); isThere = isThere || track.nextChoice?.isEscape == true }
     #expect(isThere, "\(seed)")
-    // The same twice would do nothing.
-    #expect(!after.options.contains { if case .putUp = $0 { true } else { false } })
   }
+}
+
+@Test func aNoticeIsOnlyUsedUpByTheTrackThatIsChosen() throws {
+  var run = try workshop(items: [.quarry, .market])
+  run.choose(.tracks)
+  let before = run
+  run.choose(.putUp(.quarry, at: 0))
+  #expect(run.plans[0].notices == [.quarry] && !run.canChoose(.putUp(.quarry, at: 0)) && !run.canChoose(.takeBack(.quarry, at: 1)))
+  // There is only one, so it is moved.
+  run.choose(.putUp(.quarry, at: 1))
+  #expect(run.plans[0].notices.isEmpty && run.plans[1].notices == [.quarry])
+  run.choose(.takeBack(.quarry, at: 1))
+  #expect(run.plans.allSatisfy(\.notices.isEmpty) && run.items == before.items && run.options == before.options)
+  run.choose(.putUp(.quarry, at: 1))
+  run.choose(.putUp(.market, at: 0))
+  run.choose(.track(1))
+  #expect(run.plan.notices == [.quarry] && run.items == [.market])
+
+  // Two of the same can be up at two tracks.
+  var two = try workshop(items: [.quarry, .quarry])
+  two.choose(.tracks)
+  two.choose(.putUp(.quarry, at: 0))
+  two.choose(.putUp(.quarry, at: 1))
+  #expect(two.plans[0].notices == [.quarry] && two.plans[1].notices == [.quarry])
+  two.choose(.track(0))
+  #expect(two.items == [.quarry])
+}
+
+@Test func whatIsUpStaysWhenTheTrackIsAnother() throws {
+  var run = try workshop(items: [.quarry, .detour])
+  run.choose(.tracks)
+  run.choose(.putUp(.quarry, at: 0))
+  let before = run.plans[0]
+  run.choose(.use(.detour, at: 0))
+  #expect(run.plans[0].seed != before.seed && run.plans[0].notices == [.quarry] && run.items == [.quarry])
 }
 
 @Test func roadworkHasMoreHazardsAndPaysTwice() {
@@ -113,20 +149,46 @@ private func whole(_ track: Track) -> Track {
 }
 
 @Test func toolsWorkOnTheCar() throws {
-  var run = try workshop(5, [.turbo: 1, .springs: 2, .piston: 3], items: [.weld, .copy])
-  #expect(run.options.contains(.weld(.turbo, losing: .piston)) && !run.options.contains(.weld(.piston, losing: .turbo)))
-  #expect(!run.options.contains(.copy(.piston)) && !run.options.contains(.swap(.turbo)))
+  var run = try workshop(5, [.turbo: 1, .springs: 2, .piston: 3], tool: .copy)
+  #expect(!run.options.contains(.copy(.piston)) && !run.options.contains(.weld(.turbo, losing: .piston)))
+  #expect(run.price(.copy(.springs)) == 12)
   run.choose(.copy(.springs))
-  #expect(run.level(.springs) == 3 && run.items == [.weld] && !run.options.contains(.copy(.turbo)))
-  run.choose(.weld(.turbo, losing: .piston))
-  #expect(run.levels == [.turbo: 3, .springs: 3] && run.items.isEmpty)
+  #expect(run.level(.springs) == 3 && run.nuts == 88 && run.tool == nil && !run.options.contains(.copy(.turbo)))
 
-  var other = try workshop(5, [.turbo: 2, .wings: 1, .hopper: 1], items: [.swap])
+  run = try workshop(5, [.turbo: 1, .springs: 3, .piston: 3], tool: .weld)
+  #expect(run.options.contains(.weld(.turbo, losing: .piston)) && !run.options.contains(.weld(.piston, losing: .turbo)))
+  run.choose(.weld(.turbo, losing: .piston))
+  #expect(run.levels == [.turbo: 3, .springs: 3] && run.tool == nil && run.nuts == 100 - Run.toolPrice)
+
+  var other = try workshop(5, [.turbo: 2, .wings: 1, .hopper: 1], tool: .swap)
   #expect(!other.options.contains(.swap(.hopper)))
   other.choose(.swap(.turbo))
   let new = try #require(other.owned.first { $0 != .wings && $0 != .hopper })
   // Its place is free, and the one on the roof is still there.
-  #expect(new.rarity == .uncommon && other.level(new) == 2 && other.owned.count == 3 && other.changes.contains(.wings) && other.items.isEmpty)
+  #expect(new.rarity == .uncommon && other.level(new) == 2 && other.owned.count == 3 && other.changes.contains(.wings) && other.tool == nil)
+}
+
+@Test func aToolWithNothingToUseItOnIsNotForSale() throws {
+  for tool in Item.tools { #expect(try workshop(tool: tool).options.allSatisfy { ![.copy(.turbo), .swap(.turbo), .weld(.turbo, losing: .turbo)].contains($0) }) }
+  // One has nothing to lose, and nothing is paid when there is too little.
+  #expect(try workshop(5, [.turbo: 1], tool: .weld).options == workshop(5, [.turbo: 1]).options)
+  var poor = try workshop(5, [.turbo: 1], tool: .swap, nuts: 13)
+  let before = poor
+  poor.choose(.swap(.turbo))
+  #expect(poor == before)
+}
+
+@Test func toolsAreOnlySoldAndNeverGiven() {
+  var there = 0
+  for seed in 1...200 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    run.choose(.go)
+    let game = finished()
+    run.end(game)
+    if let tool = run.tool { #expect(tool.kind == .tool); there += 1 }
+    for choice in whole(Track(seed: seed)).choices { for side in [Side.left, .right] { #expect(choice[side].item?.kind != .tool) } }
+  }
+  #expect((70...130).contains(there), "\(there)")
 }
 
 /// What an older version saved goes on with what there still is.

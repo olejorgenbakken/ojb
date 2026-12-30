@@ -210,14 +210,14 @@ A mountain that puts the rider to bed and a hotel down a mountain were turned do
 The repo owner chose on 2026-12-29:
 
 - **Several choices on each track.** Each is two clear ways that never meet again.
-- **A way gives an item, or is only another kind of track**, such as an easier one. An upgrade is bought in the
+- **A way gives a notice, or is only another kind of track**, such as an easier one. An upgrade is bought in the
   workshop.
 - **All of them have the same rarities.**
 - **Signs that stand on the terrain** show them, and nothing hovers in the view. They stand there all the time
   and never rise out of the ground.
 - **Every platform is connected to the ground.**
 - **No track tells what the next is like.** How long it is, how the terrain is made, and how many and how good
-  items it gives are random.
+  notices it gives are random.
 - **Everything has a name and a level**, shown on the sign and after the track.
 - **The signs look like ordinary road signs**, with good shapes and colours, but not like those of a certain
   country.
@@ -226,7 +226,7 @@ The repo owner chose on 2026-12-29:
   screen.
 
 Proposed, not confirmed: one to five choices on a track, a sixth of the choices without
-any item, one track in five that is generous, the rarities are 70, 24, 5.5 and 0.5 percent, three levels, the names of all upgrades and items, the five
+any notice, one track in five that is generous, the rarities are 70, 24, 5.5 and 0.5 percent, three levels, the names of all upgrades and items, the five
 kinds of weather, and the colours of the signs: green for an upgrade, brown for a notice, blue for a tool, white and red
 for a loss, purple for a road or weather.
 
@@ -272,8 +272,11 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
   says so before it is bought. This is what shuts a door, and not a limit nobody sees.
 - **The upgrades are cleared.** Those that did the same as another are gone. `NOMAD` is part of `SPLASH`, `SCOUT` is part of
   `LAMPS`, and `GARAGE` and `TOWING` are upgrades. `RADAR` pays for boosts, so that speed is worth something.
-- **What lasted one track is gone.** The ways give items that are kept until they are used: notices that change a track to
-  choose from, and tools that work on the car.
+- **What lasted one track is gone.** The ways give notices instead: signs that are kept, two at the most, until they are put
+  up at one of the tracks to choose from.
+- **A notice can be moved or taken back until the track is chosen.** `DETOUR` and `FORECAST` show something new, and are used
+  at once by a button of their own.
+- **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
 - **`RUMBLE` tells that an edge is near**, in the hand and in strips on the road that shine at the same moment.
 
@@ -286,13 +289,32 @@ Proposed, with numbers that come from simulated drivers and not from people:
 - **`CAMPER`, `BRINK` and `SOAPBOX` start `×` higher**, and `PRIORITY` keeps up to 1.25, 1.5 or 2 of it after a fall.
 - **A boost is as large as the sum of what makes it**, and nothing is multiplied. `ECHO` makes each boost count more than once
   for `DYNAMO` and `RADAR`, and not larger. A boost from a bend counts as the others.
-- **Two items can be kept at once, notices and tools together**, and the oldest is lost when there are more. The names
+- **The oldest notice is lost** when there are more than two. One that is up at a track that is not chosen is kept. The names
   "notice", "tool" and "item" are proposed too.
+- **Half of the workshops have one tool.** `WELD` and `SWAP` cost 14 nuts. `COPY` raises any upgrade on the car a level, for
+  4 nuts more than one of that rarity costs. New offers bring another tool, or none.
 - **`ROADWORK` puts a hazard at each choice and pays them twice.** `NIGHTFALL` pays 3 nuts. `MARKET` has one rare offer.
 - **`WELD`, `SWAP` and `COPY` give at most level 3**, and what `SWAP` gives is random.
 - **The six cars and what each does**, a quarter of the workshops with one, and 22 nuts for it. The start is always `RALLY`.
   What the new car has no place for comes off, and the highest level stays.
 - **`RUMBLE` is common**, and warns 0.3, 0.45 or 0.6 seconds before the edge.
+
+### The front page and the end page
+
+Decided by the repo owner on 2026-12-29, from drawings.
+
+- **The front page:** the car stands on an edge, in the place and at the hour of the run. One touch goes on. A new run is
+  asked about once, on the page. A code is written there too: what is wrong is said while it is written, and a right one
+  shows where its run begins, which is the canyon in every run.
+- **Before the first track ever** there is only "Drive", and two marks for steering and jumping.
+- **The end page:** the car is in the air when all eight tracks are done, and falls when the last part is lost. It shows how
+  far, the nuts, the longest jump, the highest `×` and what is on the car. A touch says what each is.
+- **"New run" is the main button on both**, and "Endless" is beside it after eight tracks.
+- **What is shared is a picture** that is made on the device, with the code as text. No server.
+- **The page for all achievements waits** for Game Center. Until then they are listed in the settings.
+
+**Proposed:** the car moves slowly on these pages. A jump is counted from the last touch of a platform to the first of the
+next, and the record begins at nothing for a run that was saved before it was counted.
 
 ## Sound
 
@@ -301,7 +323,7 @@ warm and round, with a swinging tune. The others were a worn rally car and a lea
 
 After driving with it, the repo owner decided on 2026-12-29:
 
-- The sound before an edge is only a hint. On a phone, haptics give the hint too.
+- The sound before an edge is only a hint. On a phone, haptics give the hint too, with an upgrade.
 - The inside of a bend makes no sound. A shimmer along the edges of the screen shows it.
 - The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
@@ -329,6 +351,13 @@ After driving with it, the repo owner decided on 2026-12-29:
 
 Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
 and what the car did by itself sounds plainer.
+
+The repo owner chose what is felt in the hand on 2026-12-29, and nothing else is: a part that is bought, when it sits on
+the car, a track that is chosen, and something legendary that comes for sale. The heading of the shop then says "Legendary
+for sale". The edge will be felt with an upgrade that is bought. A switch in the settings turns all of it off, and is
+only there on a device that can do it.
+
+Proposed: light for a track, medium for a part and heavy for something legendary, so that what is rarest is strongest.
 
 ## Look
 
@@ -370,12 +399,12 @@ iPhone. The rest is **proposed**.
 - **Lifting to jump was tried first and taken away.** The car lost its steering just when the wind took it. In
   simulated runs, 16 of 100 good players got past the first track without steering in the air, and 99 with it.
 
-| Device   | Steer               | Jump              |
-| -------- | ------------------- | ----------------- |
-| Phone    | Drag with one thumb | Flick up          |
-| Mac      | Arrow keys          | Space             |
-| Apple TV | Swipe on the remote | Click             |
-| Gamepad  | Left stick          | The bottom button |
+| Device   | Steer                  | Jump                            |
+| -------- | ---------------------- | ------------------------------- |
+| Phone    | Drag with one thumb    | Tap with the other, or flick up |
+| Mac      | Arrow keys, or A and D | Space, Up or W                  |
+| Apple TV | Swipe on the remote    | Click                           |
+| Gamepad  | Left stick             | The bottom button               |
 
 Mac and TV show the same track in landscape, with the kart and its parts beside it.
 

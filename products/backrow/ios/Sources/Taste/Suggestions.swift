@@ -2,7 +2,7 @@ import Foundation
 import Media
 
 extension Model {
-  /// Called when Home is shown. Asks Trakt what is not known, at most 40 questions.
+  /// Called when Taste is shown. Asks Trakt what is not known, at most 60 questions.
   func fetchSuggestions() async {
     suggestionsFailed = nil
     guard isOpen, isSuggesting else { return }
@@ -12,18 +12,13 @@ extension Model {
     if followed.isEmpty { follow() }
     let turn = answersTurn
     var tried = Set<Question.ID>()
-    while tried.count < 40 {
-      let next = await Self.questions(library, answers, following, tried, thisYear)
-        .prefix(min(5, 40 - tried.count))
+    while tried.count < 60 {
+      let next = await Self.questions(library, answers, following, tried)
+        .prefix(min(5, 60 - tried.count))
       if Task.isCancelled || turn != answersTurn { return }
       if next.isEmpty { break }
       tried.formUnion(next.map(\.id))
-      let found = await withTaskGroup { group in
-        for question in next { group.addTask { (question.id, await Self.ask(question)) } }
-        var found: [(Question.ID, Result<(Answer, [Trakt.Listed]), any Error>)] = []
-        for await one in group { found.append(one) }
-        return found
-      }
+      let found = await Self.ask(next)
       // It can be turned off, or everything deleted, while Trakt answers.
       if Task.isCancelled || turn != answersTurn { return }
       var isRefused = false
@@ -34,8 +29,7 @@ extension Model {
           answers[id] = answer
         } catch {
           suggestionsFailed = Self.reason(error)
-          // Without a connection, or when Trakt has had enough, the others fail too.
-          if error is URLError || (error as? Web.Refused)?.status == 429 { isRefused = true }
+          if Self.isRefused(error) { isRefused = true }
         }
       }
       if isRefused { break }
@@ -46,12 +40,62 @@ extension Model {
     try? JSONEncoder().encode(answers).write(to: Self.answersFile, options: .atomic)
   }
 
+  /// Asks for the genres and countries of what is seen, at most 300 titles, while the filter for
+  /// them is open. It has nothing to do with suggestions, so it is kept beside them.
+  func fetchGroups() async {
+    groupsFailed = nil
+    guard isOpen else { return }
+    let turn = groupsTurn
+    var rest = library.groupsToAsk(allGroups).prefix(300)
+    groupsLeft = rest.count
+    while !rest.isEmpty {
+      let next = rest.prefix(5)
+      rest = rest.dropFirst(5)
+      let found = await Self.ask(next)
+      if turn != groupsTurn { return }
+      // What came is kept, also when the filter was closed.
+      var isRefused = Task.isCancelled
+      for (id, answer) in found {
+        do {
+          groups[id] = try answer.get().0
+        } catch  where !Task.isCancelled {
+          groupsFailed = Self.reason(error)
+          if Self.isRefused(error) { isRefused = true }
+        } catch {}
+      }
+      groupsLeft = rest.count
+      if isRefused { break }
+    }
+    groupsLeft = 0
+    if isExample { return }
+    try? JSONEncoder().encode(groups).write(to: Self.groupsFile, options: .atomic)
+  }
+
+  /// With what is known from the suggestions.
+  var allGroups: [Question.ID: Answer] { groups.merging(answers) { one, _ in one } }
+
+  private nonisolated static func ask(
+    _ questions: ArraySlice<Question>
+  ) async -> [(Question.ID, Result<(Answer, [Trakt.Listed]), any Error>)] {
+    await withTaskGroup { group in
+      for question in questions { group.addTask { (question.id, await ask(question)) } }
+      var found: [(Question.ID, Result<(Answer, [Trakt.Listed]), any Error>)] = []
+      for await one in group { found.append(one) }
+      return found
+    }
+  }
+
+  /// Without a connection, or when Trakt has had enough, the others fail too.
+  private static func isRefused(_ error: any Error) -> Bool {
+    error is URLError || (error as? Web.Refused)?.status == 429
+  }
+
   /// Away from the main thread, since it goes through the whole library.
   @concurrent private static func questions(
     _ library: Library, _ answers: [Question.ID: Answer], _ following: Following,
-    _ tried: Set<Question.ID>, _ year: Int
+    _ tried: Set<Question.ID>
   ) async -> [Question] {
-    library.questions(answers, following, tried: tried, year: year)
+    library.questions(answers, following, tried: tried)
   }
 
   private nonisolated static func ask(
@@ -62,16 +106,14 @@ extension Model {
       .map { $0 ?? (.nothing(now: .now), []) }
   }
 
-  /// The names change when Home is shown, and not under a finger.
+  /// The names change when Taste is shown, and not under a finger.
   private func follow() {
     followed = library.follow(answers, following)
     suggest()
   }
 
   func suggest() {
-    suggestions =
-      isSuggesting
-      ? library.suggestions(followed, answers, following, year: thisYear) : []
+    taste = isSuggesting ? library.taste(followed, answers, following, year: thisYear) : Taste()
   }
 
   private var thisYear: Int {
@@ -92,33 +134,51 @@ extension Model {
 
   /// In the cache of the device, so that they are there without a connection.
   private static let answersFile = URL.cachesDirectory.appending(path: "answers.json")
+  private static let groupsFile = URL.cachesDirectory.appending(path: "groups.json")
 
   /// Those that are older than 30 days are deleted, and asked for again.
   func readAnswers() {
     // From the versions before there were names to follow.
     try? FileManager.default.removeItem(at: .cachesDirectory.appending(path: "related.json"))
-    guard isSuggesting, !isExample, let data = try? Data(contentsOf: Self.answersFile) else {
-      return
-    }
+    if isExample { return }
+    groups = Self.read(Self.groupsFile)
+    if isSuggesting { answers = Self.read(Self.answersFile) }
+  }
+
+  private static func read(_ file: URL) -> [Question.ID: Answer] {
+    guard let data = try? Data(contentsOf: file) else { return [:] }
+    // One from an older version that cannot be read is written over the next time.
     let all = (try? JSONDecoder().decode([Question.ID: Answer].self, from: data)) ?? [:]
-    answers = all.filter { $0.value.asked > .now - 30 * 24 * 60 * 60 }
-    if answers.count == all.count { return }
+    let new = all.filter { $0.value.asked > .now - 30 * 24 * 60 * 60 }
+    if new.count == all.count { return all }
     do {
-      try JSONEncoder().encode(answers).write(to: Self.answersFile, options: .atomic)
+      try JSONEncoder().encode(new).write(to: file, options: .atomic)
     } catch {
-      try? FileManager.default.removeItem(at: Self.answersFile)
+      try? FileManager.default.removeItem(at: file)
     }
+    return new
+  }
+
+  func forgetGroups() throws {
+    groupsTurn += 1
+    groups = [:]
+    groupsLeft = 0
+    groupsFailed = nil
+    if !isExample { try Self.delete(Self.groupsFile) }
   }
 
   func forgetAnswers() throws {
     answersTurn += 1
     answers = [:]
     followed = []
-    suggestions = []
+    taste = Taste()
     suggestionsFailed = nil
-    if isExample { return }
+    if !isExample { try Self.delete(Self.answersFile) }
+  }
+
+  private static func delete(_ file: URL) throws {
     do {
-      try FileManager.default.removeItem(at: Self.answersFile)
+      try FileManager.default.removeItem(at: file)
     } catch CocoaError.fileNoSuchFile {
       // It is gone, which is what was asked for.
     }
@@ -144,7 +204,8 @@ extension Suggestion {
       default: "\(count) \(many). "
       }
     return switch lead.kind {
-    // It was changed by hand, and what it came from is not here any more.
+    case .title where known.isEmpty: ("This one is like ", name, ".")
+    // It has a thumb up, and nothing that is liked leads to it.
     case _ where known.isEmpty: ("This one follows ", name, ".")
     case .title:
       (which + (liked.isEmpty ? "Trakt lists this one as related." : "Try this one."), "", "")
@@ -156,7 +217,9 @@ extension Suggestion {
     case .director: (which, name, " directed this one too.")
     case .creator: (which, name, " created this one too.")
     case .composer: (which, name, " wrote the music here too.")
-    // One that was changed by hand can have a single title left.
+    // One with a thumb up can have a single title.
+    case .actor: (which, name, " is in this one too.")
+    case .person: (which, name, " worked on this one too.")
     case .genre where names.count == 1:
       (which + "This one is ", name.localizedLowercase, " too.")
     case .decade where names.count == 1: (which + "This one is from the ", name, " too.")
@@ -188,10 +251,25 @@ nonisolated extension Lead {
     case .title: "Similar titles"
     case .director: "Director"
     case .creator: "Creator"
-    case .composer: "Music"
+    case .composer: "Composer"
+    case .actor: "Cast"
+    case .person: "Person"
     case .genre: "Genre"
     case .decade: "Decade"
     case .country: "Country"
+    }
+  }
+
+  /// The page with its titles.
+  func listing(in library: Library) -> Listing? {
+    switch kind {
+    case .director, .creator, .composer, .actor, .person:
+      Int(number).map { .person(Trakt.Person(id: $0, name: name)) }
+    case .genre: .group(Trakt.Group(genre: number))
+    case .decade: Int(number).map { .group(Trakt.Group(decade: $0)) }
+    case .country: .group(Trakt.Group(country: number))
+    case .series: .series(self)
+    case .title: library.work(of: self).map { .similar($0) }
     }
   }
 }

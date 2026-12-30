@@ -8,6 +8,10 @@ struct TipPage: View {
       .productViewStyle(.compact)
       .storeButton(.hidden, for: .cancellation)
       .tint(.primary)
+      .safeAreaInset(edge: .bottom) {
+        Text("Everything in the app is free. A tip unlocks nothing.")
+          .font(.sans(15, .subheadline)).foregroundStyle(.secondary).padding(20)
+      }
       .navigationTitle("Tip the developer").navigationBarTitleDisplayMode(.inline)
   }
   /// The App Store sends a tip again at each launch until it is finished. One that waited for a

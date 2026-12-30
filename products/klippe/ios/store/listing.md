@@ -13,7 +13,7 @@ Leap, fall and rebuild the car
 
 ## Promotional text
 
-A small homemade car, a road in pieces and a long way down. Steer and jump with one thumb, and build the car anew between tracks.
+A small homemade car, a road in pieces and a long way down. Steer with one thumb, jump with the other, and build the car anew between tracks.
 
 ## Keywords
 
@@ -23,10 +23,11 @@ racing,platformer,roguelike,jump,car,one thumb,offline,kart,cliff,build,upgrade,
 
 A small homemade car leaps from rock to rock, and what holds it together is a few nuts. Miss a landing, and a part is lost. When no parts are left, the run is over.
 
-ONE THUMB
+TWO THUMBS
 
-- Drag to steer, also in the air
-- Flick up to jump, and keep the thumb down to glide with wings
+- Drag with one to steer, also in the air
+- Tap with the other to jump, and hold it to glide with wings
+- Or play with one thumb, and flick up to jump
 
 CHOOSE BY THE SIGNS
 

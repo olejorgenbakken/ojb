@@ -346,7 +346,7 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
       let items = ways.map { $0.compactMap(\.item) }
       #expect(ways.joined().allSatisfy { $0.change == nil })
       #expect(items.allSatisfy { Set($0).count == $0.count })
-      #expect(Set(items.joined()).count == min(Item.allCases.count, items.joined().count))
+      #expect(Set(items.joined()).count == min(Item.notices.count, items.joined().count))
       if trait == .loaded { #expect(items.allSatisfy { $0.count == 2 }) }
       if trait == .lucky { #expect(ways.allSatisfy { $0.contains { $0.raise != nil } }) }
     }

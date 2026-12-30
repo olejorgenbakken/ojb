@@ -8,11 +8,11 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
-/// only selected there.
+/// only selected there. `page` is `edge`, `leap` or `fall`, as on the front page and the end page.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -48,6 +48,7 @@ struct Scenario {
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)
+    world.isEdged = options["edged"] != nil
     let step = 1.0 / 60
     let choice = Int(number("choice", 0)) - 1
     let side = number("left", 1) == 1 ? Side.left : .right
@@ -78,6 +79,10 @@ struct Scenario {
       let bought = Game(track: track, changes: changes.union([new]), levels: levels)
       _ = world.frame(bought, step: 0, sun: sun, shape: shape, shot: .workshop)
       frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: Orbit.view(of: new, level: 1)))
+    }
+    if let shot = ["edge": Shot.edge, "leap": .leap, "fall": .fall][options["page"] ?? ""] {
+      let car = Game(track: game.track, changes: changes, levels: levels, parts: Int(number("parts", shot == .fall ? 0 : 4)))
+      frame = world.frame(car, step: 0, sun: sun, shape: shape, shot: shot)
     }
     if options["preview"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .preview) }
     // What is seen along the edges can be asked for, since the pilot stays in the middle of a bend.

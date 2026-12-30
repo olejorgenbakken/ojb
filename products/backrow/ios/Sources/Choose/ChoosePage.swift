@@ -38,14 +38,14 @@ struct ChoosePage: View {
       ToolbarItem(placement: .topBarTrailing) {
         if hasMarked {
           Button {
-            model.homePath = []
+            model.tastePath = []
           } label: {
             Text("Done").foregroundStyle(Color("backrow/on-brand", bundle: .tokens))
           }
           .buttonStyle(.glassProminent)
           .tint(Color("backrow/brand", bundle: .tokens))
         } else {
-          Button("Done") { model.homePath = [] }
+          Button("Done") { model.tastePath = [] }
         }
       }
     }
@@ -172,9 +172,8 @@ struct ChoiceCell: View {
     }
     .buttonStyle(.plain)
     .contextMenu {
-      let isSaved = title?.isSavedForLater == true
-      if isSaved || !isSeen { SaveButton(work: work, isSaved: isSaved) }
-      Button("Open", systemImage: "arrow.up.forward") { model.open(work) }
+      TitleMenu(work: work)
+      Button("Open", systemImage: "arrow.up.forward") { model.open(.title(work)) }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(work.name). \(work.detail)")

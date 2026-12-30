@@ -215,6 +215,10 @@ public struct Tally: Equatable, Sendable {
   public var nuts = 0
   /// What all that the track pays is multiplied by. A fall takes it back to where it started.
   public var times = Feel.firstTimes
+  /// The most that was, also when a fall took it back.
+  public var mostTimes = Feel.firstTimes
+  /// The longest jump that was landed, in metres.
+  public var jump = 0.0
   public var boosts = 0
   /// Those that took it past the speed of a radar.
   public var fastBoosts = 0
@@ -292,6 +296,10 @@ public struct Game: Equatable, Sendable {
   /// The one the car is on, or left last.
   public private(set) var lastPlatform = 0
   private var checkpoint = 0
+  /// The platform it was on last.
+  public var platform: Box { track.platforms[lastPlatform] }
+  /// Where it was on the road last.
+  private var leftAt = 0.0
   private var unspent = 0.0
   /// How far the thumb went since the last step.
   private var unspentMove = 0.0
@@ -824,6 +832,7 @@ public struct Game: Equatable, Sendable {
       case .times:
         guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
         tally.times = min(Feel.mostTimes, tally.times + Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
+        tally.mostTimes = max(tally.mostTimes, tally.times)
       }
       taken.insert(index)
     }
@@ -865,8 +874,8 @@ public struct Game: Equatable, Sendable {
     return inwards < -platform.size.x / 6 ? .outside : .middle
   }
 
-  /// Puts the car at the start of a platform, for the tests.
-  mutating func place(on platform: Int) {
+  /// Puts the car at the start of a platform, for a picture of it there and for the tests.
+  public mutating func place(on platform: Int) {
     checkpoint = platform
     putBack()
   }
@@ -982,6 +991,8 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func rest(on box: Box) {
+    tally.jump = max(tally.jump, car.z - leftAt)
+    leftAt = car.z
     car.y = box.top
     climb = 0
     isOnPlatform = true
@@ -998,6 +1009,8 @@ public struct Game: Equatable, Sendable {
     speed = 0
     slide = 0
     aim = car.x
+    // To be put back is not a jump.
+    leftAt = car.z
     rest(on: platform)
   }
 

@@ -232,7 +232,7 @@ enum Page: String {
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
       }
-      .onChange(of: Shown.off.subtracting([.repsLeft])) {
+      .onChange(of: Shown.off.subtracting([.repsLeft, .counting, .haptics])) {
         guard Kitchen.shared.isOpen else { return }
         Task {
           await Kitchen.shared.refresh()

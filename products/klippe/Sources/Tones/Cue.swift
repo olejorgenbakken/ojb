@@ -244,7 +244,7 @@ public struct Cue: Equatable, Sendable {
     guard track.ways.count > ways, let side = track.ways.last else { return }
     let item = game.raised == nil ? track.choices[track.ways.count - 1][side].item : nil
     gifts &+= 1
-    gift = game.raised != nil ? .speed : item.map { $0.kind == .tool ? .safety : .nuts } ?? .road
+    gift = game.raised != nil ? .speed : item == nil ? .road : .nuts
     rarity = game.raised?.rarity.rawValue ?? (item == nil ? 0 : 1)
   }
 
@@ -261,7 +261,7 @@ public struct Cue: Equatable, Sendable {
     case .go, .tracks, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .remove: act(.remove)
-    case .putUp: act(.choose)
+    case .putUp, .takeBack, .use: act(.choose)
     case .rebuild, .weld, .swap, .copy: act(.buy)
     case .repair: act(.repair)
     case .newOffers: act(.newOffers)

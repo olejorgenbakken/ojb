@@ -40,7 +40,8 @@ private let shader = """
 
   // `at` is from 0 to 1 across and down the view.
   static float3 edged(float3 colour, float2 at, constant Scene &scene) {
-    float side = min(at.x, 1 - at.x);
+    // In shares of the width, but no more on a wide screen than on a square one.
+    float side = min(at.x, 1 - at.x) * max(1.0f, scene.right.w / scene.up.w);
     float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.z) + 0.15f * sin(at.y * 41 + scene.edges.z * 1.7f);
     float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
     float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));

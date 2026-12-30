@@ -62,13 +62,28 @@ The name in four layers of rock, where the last letter falls under the car. In `
 
 - **(proposed)** Clear space: the height of the first layer of the K on all sides. The file has less.
 - **(proposed)** At least 120 points wide with the car. Smaller than that, use the icon.
-- Never straightened, outlined, shaded, in other colours or on a busy picture. Over the world it has a panel.
+- Never straightened, outlined, shaded, in other colours or on a busy picture.
+- On the front page it stands on the sky, which is made lighter by day and darker by night behind it. Never on striped
+  rock: the picture that is shared has it on the colour of the page, under the scene.
 - In text the name is Klippe, with one capital letter.
 
 ## The icon
 
 The car tips over an edge that gives way. `ios/App/AppIcon.icon` has light and dark, and Apple makes the clear and
 tinted ones from it. No words, no water and no border in it.
+
+## The front page and the end page
+
+Chosen by the repo owner on 2026-12-29: the car on the edge.
+
+- **On the edge, in the air, falling.** The car as it became is the largest thing, and tells how it went. No word says that it
+  went badly.
+- The scene fills the screen, in the place and at the hour of the run. The menus lie on it as few, small things.
+- **The largest words have at least 4.5 to 1** against what is behind them, and all smaller ones are on deep water or pale
+  stone.
+- **(proposed)** The car rocks on the edge, hangs in the air or tumbles slowly for as long as the page is there. With Reduce
+  Motion all of it stands still.
+- **An achievement is a brown sign**, as for a place that is worth seeing.
 
 ## The world
 
@@ -122,9 +137,17 @@ deep water with a line of pale stone.
 
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
-- Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read.
+- Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
+  pale stone on a plate of deep water, as `+6` and `×` on the nut.
 - An empty place in the shop has a dashed line, and nothing moves up.
 - There are at most three things for sale, and one window at the top while driving.
+
+### Buttons
+
+- **Every button has an icon before its word** (the repo owner, 2026-12-29), of the same size and colour. One icon has one
+  meaning everywhere. It goes when the two have no room on one line. VoiceOver reads the word only.
+- Settings and Share are the icon alone. Buttons in a dialog of the system have none.
+- They are SF Symbols, and `klippe.yml` looks for each of them.
 
 ## Words
 
@@ -136,7 +159,7 @@ deep water with a line of pale stone.
 
 - **(proposed)** What moves in the menus has weight: it leaves fast, lands and is still. 0.5 seconds at most, once.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
-- **(proposed)** Nothing in the menus moves by itself except the windsock.
+- **(proposed)** Nothing in the menus moves by itself except the windsock, and the car on the front page and the end page.
 - The sound is `toybox`, a small wooden car, and stays. **(proposed)** A part that falls is heard hitting the water.
 
 ## App Store
