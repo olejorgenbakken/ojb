@@ -699,7 +699,8 @@ public struct Game: Equatable, Sendable {
     skip(from: before)
     pickUp(from: start)
     bounce()
-    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce {
+    // It is not a fall while the sea throws it up again, which can be from further down when the road ahead is lower.
+    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce, skippingTo == nil || climb <= 0 {
       fall()
     }
 
@@ -721,6 +722,8 @@ public struct Game: Equatable, Sendable {
       } else if let change = given(by: way).change {
         take(change)
       }
+      // A way that makes the car faster also makes room for it further on.
+      if Phrase.isOn { track = track.fitting(reach.ride) }
     }
     if status == .driving, track.nextChoice == nil, car.z >= track.length {
       status = .finished

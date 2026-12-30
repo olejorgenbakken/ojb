@@ -97,6 +97,11 @@ public struct Camera: Equatable, Sendable {
     (tilt, widening, lastZ) = (0, 0, .infinity)
     let height = tan(Float.pi / 6)
     half = [height * shape, height]
+    // Prototype: tried from other places.
+    if let six = ProcessInfo.processInfo.environment["EYE"]?.split(separator: ",").compactMap({ Double($0) }), six.count == 6 {
+      let (from, to) = (path.place(edge + [0, 0, six[2]]) + [Float(six[0]), Float(six[1]), 0], path.place(edge + [0, 0, six[5]]) + [Float(six[3]), Float(six[4]), 0])
+      return look(from: from, at: to, shape: shape)
+    }
     look(from: path.place(edge + [0, 21, -22]), at: path.place(edge + [0, 0, 34]), shape: shape)
   }
 

@@ -28,7 +28,7 @@ public enum Phrase: String, CaseIterable, Sendable {
   nonisolated(unsafe) public static var only: Phrase?
 
   /// What the new upgrades leave out, and what made a car much faster or higher in the middle of a track.
-  static let gone: Set<Change> = ProcessInfo.processInfo.environment["ALLCHANGES"] != nil ? [] : [.unlimited, .ramp, .highway]
+  static let gone: Set<Change> = ProcessInfo.processInfo.environment["NEWCHANGES"] == nil ? [] : [.unlimited, .ramp, .highway]
   static let written: [Phrase] = [.hops, .limp, .leap, .weave, .climb, .drops, .taper, .islands]
   /// How much it asks of the player. After a 2 comes something calmer.
   var tension: Int {
@@ -41,7 +41,8 @@ public enum Phrase: String, CaseIterable, Sendable {
 }
 
 /// Prototype: how fast and how far one car goes. What it can lose on the track is counted, so that nothing is too short for it then.
-struct Ride: Equatable, Sendable {
+public struct Ride: Equatable, Sendable {
+  public init() {}
   var top = Feel.topSpeed + 2
   var jump = Feel.jump + 1.2
   var glide = 1.0
@@ -51,6 +52,9 @@ struct Ride: Equatable, Sendable {
   var landing = 0.0
   var isEach = false
 
+  func isMore(than other: Ride) -> Bool {
+    top > other.top + 0.01 || jump > other.jump + 0.01 || glide > other.glide + 0.01 || landing > other.landing + 0.01 || (isEach && !other.isEach)
+  }
   func reach(rise: Double, fast: Double) -> Double {
     (top + fast) * (jump + max(0, jump * jump - 2 * Feel.gravity * rise).squareRoot()) / Feel.gravity * glide
   }
@@ -157,6 +161,8 @@ extension Track {
         maker.add(length: length ?? slack + 2.5, gap: gap, rise: rise, x: line + x, width: width, isShort: length == nil)
         used += gap + (length ?? slack + 2.5)
       }
+      // Pieces of a broken road are never quite level.
+      func uneven() -> Double { .random(in: -0.8...0.7, using: &random) }
       switch phrase {
       case .plain, .narrow, .slope:
         for _ in 0..<count {
@@ -164,30 +170,31 @@ extension Track {
         }
       case .hops:
         // Short and straight, with more room to jump than elsewhere, since they come so fast.
-        for _ in 0..<count { add(nil, slack: max(5.5, slack - 1), width: wide + 1.4) }
+        for _ in 0..<count { add(nil, slack: max(5.5, slack - 1), rise: uneven() / 2, width: wide + 1.4) }
         add(long, slack: slack, width: wide + 1)
       case .limp:
         for _ in 0...count {
-          add(34, slack: slack, x: way * 1.5, width: wide)
+          add(34, slack: slack, rise: uneven(), x: way * 1.5, width: wide)
           add(nil, slack: max(5, slack - 0.5), x: -way * 0.5, width: wide + 0.8)
         }
       case .leap:
-        add(42, slack: slack + 1, width: wide + 1)
-        add(long + 4, slack: slack + 0.5, rise: -4 - Double(count - 1), width: wide + 1)
+        add(38 + 4 * Double(count), slack: slack + 1, rise: uneven(), width: wide + 1)
+        // Lower than this, the edge of the run-up hides it.
+        add(long + 8, slack: slack + 0.5, rise: -2.4, width: wide + 1)
       case .weave:
-        for step in 0..<count { add(long * 0.85, slack: slack + 0.5, x: (step.isMultiple(of: 2) ? way : -way) * (1.2 + 0.55 * min(1, 2 * hard)), width: wide + 0.3) }
+        for step in 0..<count { add(long * 0.85, slack: slack + 0.5, rise: uneven(), x: (step.isMultiple(of: 2) ? way : -way) * (1.2 + 0.55 * min(1, 2 * hard)), width: wide + 0.3) }
       case .climb:
         for _ in 0..<count { add(long * 0.7, slack: slack, rise: 1.2, width: wide) }
         add(long + 2, slack: slack, rise: -1.2 * Double(count), width: wide + 1)
       case .drops:
-        for step in 0..<count { add(long * 0.7, slack: slack + 0.7, rise: -1.6, x: way * Double(step) * 0.8, width: wide) }
+        for step in 0..<count { add(long * 0.7, slack: slack + 0.7, rise: -1.2, x: way * Double(step) * 0.8, width: wide) }
       case .taper:
         let from = wide + 2
         let to = max(2.6, wide - 1.3)
-        for step in 0...count { add(long * 0.9, slack: slack + 0.5, width: from + (to - from) * Double(step) / Double(count)) }
+        for step in 0...count { add(long * 0.9, slack: slack + 0.5, rise: uneven(), width: from + (to - from) * Double(step) / Double(count)) }
       case .islands:
         for _ in 0..<count {
-          add(long, slack: slack, width: wide + 1.5)
+          add(long, slack: slack, rise: uneven(), width: wide + 1.5)
           let start = maker.platforms.count
           let gap = Feel.jumpLength(rise: 0) - slack - 0.5
           let (z, top) = (maker.z, maker.top)

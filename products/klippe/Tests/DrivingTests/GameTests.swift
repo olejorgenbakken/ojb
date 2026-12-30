@@ -774,11 +774,7 @@ private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int, parts:
 /// Drives off the first edge without a jump, until the car is on the road again.
 private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) -> (game: Game, isFast: Bool) {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
-  func start(_ reach: Track.Reach, room: Double) -> Game {
-    Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome, room: room, reach: reach), changes: changes, levels: levels)
-  }
-  var game = start(Track.Reach(), room: 0)
-  if Phrase.isOn { game = start(game.reach, room: game.extraReach) }
+  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: levels)
   while game.isOnPlatform { game.advance(by: tick, input: Input()) }
   let isFast = game.speed >= Feel.skipSpeed
   while !game.isOnPlatform, game.status == .driving { game.advance(by: tick, input: Input()) }
@@ -802,6 +798,22 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
     #expect(elsewhere.tally.bounces == 0)
   }
   #expect(bounces > 10)
+}
+
+/// The road ahead is lower, so the sea is too, and further down than a fall from the road is.
+@Test(arguments: [0.0, 2, 3, 4, 6])
+func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
+  let turbo: [Change: Int] = [.turbo: 3, .highway: 3, .unlimited: 3]
+  var track = Track(platforms: [
+    Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -0.5 - drop, 245], size: [8, 1, 20]),
+    Box(centre: [0, -0.5 - drop, 400], size: [8, 1, 200]),
+  ], length: 10_000)
+  track.biome = .sea
+  var game = Game(track: track, changes: Set(turbo.keys), levels: turbo)
+  while game.isOnPlatform { game.advance(by: tick, input: Input()) }
+  #expect(game.speed >= Feel.skipSpeed)
+  while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.tally.falls == 0 && game.parts == Feel.parts)
 }
 
 /// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.

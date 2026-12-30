@@ -128,7 +128,7 @@ public struct Track: Equatable, Sendable {
   public var winds: [Double] = []
   public var length: Double
   public private(set) var weather = Weather.clear
-  public private(set) var biome = Biome.canyon
+  public internal(set) var biome = Biome.canyon
   public private(set) var daytime = Daytime.midday
   /// It has had a way into another time than the real one.
   public private(set) var hasOwnDaytime = false
@@ -174,6 +174,8 @@ public struct Track: Equatable, Sendable {
   public private(set) var trait: Trait?
   private var room = 0.0
   private var reach = Reach()
+  /// Prototype: how the car drives after each way that made it faster.
+  private(set) var rides: [Int: Ride] = [:]
   public private(set) var difficulty = 0.0
 
   public init(platforms: [Box], length: Double) {
@@ -210,7 +212,14 @@ public struct Track: Equatable, Sendable {
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
     Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
-      reach: reach, difficulty: difficulty)
+      reach: reach, rides: rides, difficulty: difficulty)
+  }
+
+  /// The same track, with room for a car that got faster on the last way. Nothing it has reached moves.
+  func fitting(_ ride: Ride) -> Track {
+    guard !ways.isEmpty, ride.isMore(than: rides[ways.count - 1] ?? rides.max { $0.key < $1.key }?.value ?? reach.ride) else { return self }
+    return Track(seed: seed, ways: ways, weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
+      reach: reach, rides: rides.merging([ways.count - 1: ride]) { $1 }, difficulty: difficulty)
   }
 
   /// The same track before one of its choices was made.
@@ -218,7 +227,7 @@ public struct Track: Equatable, Sendable {
     Track(
       seed: track.seed, ways: Array(track.ways.prefix(choice)),
       weather: track.firstWeather, daytime: track.firstDaytime, trait: track.trait, biome: track.biome, room: track.room,
-      reach: track.reach, difficulty: track.difficulty)
+      reach: track.reach, rides: track.rides.filter { $0.key < choice }, difficulty: track.difficulty)
   }
 
   /// A track of its own for each seed and the ways taken, and always the same one for the same. It gets harder
@@ -229,7 +238,8 @@ public struct Track: Equatable, Sendable {
   /// is 0 on the first track of a run and 1 on the last.
   public init(
     seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil, daytime firstDaytime: Daytime = .midday,
-    trait: Trait? = nil, biome: Biome = .canyon, room: Double = 0, reach: Reach = Reach(), difficulty: Double = 0
+    trait: Trait? = nil, biome: Biome = .canyon, room: Double = 0, reach: Reach = Reach(), rides: [Int: Ride] = [:],
+    difficulty: Double = 0
   ) {
     var random = SeededRandom(state: seed)
     // One direction all the way down, and a strength that rises or falls slowly.
@@ -280,6 +290,7 @@ public struct Track: Equatable, Sendable {
         let low: Side = Bool.random(using: &sides) ? .left : .right
         isInFog = side == low && Phenomenon(weather, in: biome, at: daytime, isLucky: hasLuck) == .fogsea
         writer.turn(side)
+        if let ride = rides[index] { maker.ride = ride }
         maker.part(side, down: isInFog ? Feel.fogDepth : 0, using: &random)
       }
       stretches += 1
@@ -366,7 +377,7 @@ public struct Track: Equatable, Sendable {
     bends = maker.bends
     choices = maker.choices
     self.hardEnd = hardEnd
-    self.reach = reach
+    (self.reach, self.rides) = (reach, rides)
     (phrases, aside) = (maker.phrases, maker.aside)
     pickups = Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside)
     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
