@@ -81,7 +81,7 @@ barcode is looked up when it is typed there.
 
 **The field and Scan are always at the top of Search**, as "Log food" and Scan are on Food. The first tap on the tab
 opens the page, and a tap on it while Search is open opens the field with the keyboard. The × and the search key close
-the keyboard, and Search stays. Decided on 2026-12-30, for Backrow too, which has no Scan. Provisional: the row stays
+the keyboard, and Search stays. Decided on 2026-12-30, for Backrow too, which has no Scan. Decided from the drawing the same day: the row stays
 while the page is scrolled, the × takes the place of Scan, the title is gone while somebody writes, and a tap on the
 tab from a page inside Search goes back and opens the field at once.
 

@@ -108,7 +108,7 @@ changed.** What RO decided is changed only by RO.
   name, and words that look like an address are left out, also "Mr.Robot" without the space.
 - **The field in Search is always at the top** (RO, 30, issue 512). The first tap on the tab opens the page, and a tap on it while
   Search is open puts the cursor in the field: the binding of the `TabView` is set once more, which `Pages` counts. From a page
-  inside Search, the system goes back first, and the same tap opens the field (provisional). The × closes the keyboard and Search
+  inside Search, the system goes back first, and the same tap opens the field. The × closes the keyboard and Search
   stays (RO, 30, issue 504), since `searchable` is on the list inside the stack, without `.tabViewSearchActivation`. The field is
   the system's, in the drawer of the bar, while Stabel has one of its own to have Scan beside it. `isPresented` is there for what is
   shared. The question waits 1.5 seconds: after 0.7 it never came when another page lay over the tabs. All of it is seen in a
