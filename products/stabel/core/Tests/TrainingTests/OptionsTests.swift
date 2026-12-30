@@ -80,6 +80,24 @@ private func session(_ log: Log) -> Workout {
     log.choose(Options(warmsUp: false), at: now)
     #expect(log.active?.target.reason == .warmup)
   }
+  @Test func aChoiceReachesASessionThatWentOnElsewhere() throws {
+    var phone = strong()
+    phone.active = session(phone)
+    var watch = phone
+    phone.choose(Options(rest: .longer, warmsUp: false), at: now)
+    let target = try #require(watch.active).target
+    watch.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + 2)
+    let before = phone
+    phone.merge(watch)
+    watch.merge(before)
+    #expect(phone.active?.options == phone.options)
+    #expect(phone.active?.options?.rest == .longer)
+    #expect(watch.active == phone.active)
+    #expect(phone.active?.entries.allSatisfy { !$0.done.isEmpty || $0.start.warmups == 0 } == true)
+    let once = phone
+    phone.merge(watch)
+    #expect(phone == once)
+  }
   @Test func theNewestChoiceCountsOnBothDevices() throws {
     var (phone, watch) = (Log(), Log())
     watch.choose(Options(rest: .longer), at: now)

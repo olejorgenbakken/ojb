@@ -1202,6 +1202,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         active = nil
       }
     }
+    // It was chosen on one device while the other went on with the session.
+    if let options, let mine = active, options.since > mine.options?.since ?? .distantPast {
+      active?.follow(options, at: mine.changed)
+    }
     remember(other.undone ?? [])
     for index in workouts.indices.reversed() {
       let keys = Set(workouts[index].entries.flatMap(\.done).map(\.key))

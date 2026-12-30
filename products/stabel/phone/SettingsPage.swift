@@ -44,7 +44,7 @@ struct SettingsPage: View {
             NavigationLink("Tip the developer") { TipPage() }
           }
         } footer: {
-          Advice()
+          DoctorNote()
         }
       }
       .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
@@ -93,12 +93,12 @@ struct WelcomeFeatures: View {
       Section {
         NavigationLink("Privacy") { PrivacyPage() }
       } footer: {
-        Advice()
+        DoctorNote()
       }
     }
   }
 }
-private struct Advice: View {
+private struct DoctorNote: View {
   var body: some View {
     Text(
       "General advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
