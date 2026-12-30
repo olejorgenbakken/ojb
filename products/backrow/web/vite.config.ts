@@ -15,22 +15,15 @@ function glyph(name: string) {
 }
 
 export default defineConfig({
-  build: { rolldownOptions: { input: ["index.html", "backrow/privacy.html"] } },
+  appType: "mpa",
+  build: { rolldownOptions: { input: "privacy.html" } },
   plugins: [
     {
       name: "privacy",
-      transformIndexHtml(html) {
-        // The app shows the same text. Cloudflare would use a script to show an e-mail address, so it is told to leave it.
-        return html.replace(/<!-- vite.config.ts .*?-->/u, () =>
-          privacyHtml(
-            read("../../backrow/ios/store/privacy.md"),
-            glyph,
-          ).replaceAll(
-            /<a href="mailto:.*?<\/a>/gsu,
-            "<!--email_off-->$&<!--/email_off-->",
-          ),
-        );
-      },
+      transformIndexHtml: (html) =>
+        html.replace(/<!-- vite.config.ts .*?-->/u, () =>
+          privacyHtml(read("../ios/store/privacy.md"), glyph),
+        ),
     },
   ],
 });

@@ -288,6 +288,25 @@ importers:
         specifier: 'catalog:'
         version: 5.3.1
 
+  products/backrow/web:
+    dependencies:
+      '@ojb/tokens':
+        specifier: workspace:*
+        version: link:../../../packages/tokens
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 'catalog:'
+        version: 4.14.1(playwright-core@1.66.1)
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.1)
+
   products/home/web:
     dependencies:
       '@ojb/tokens':

@@ -1,13 +1,13 @@
 # Websites
 
-`products/stabel/web` (stabel.app), `products/home/web` (lmfaole.party), and later the page for Backrow at
-backrow.download. `ci` owns them, and how they are built and hosted. Its session is in `ci.md`.
+`products/stabel/web` (stabel.app), `products/home/web` (lmfaole.party) and `products/backrow/web`
+(backrow.download). `ci` owns them, and how they are built and hosted. Its session is in `ci.md`.
 
 ## Decided
 
 - **No tracking, cookies or analytics, and no script on any page.** `script-src 'none'` in `_headers` stays
-  on both sites for good (`ci`). It is what keeps the privacy text true: Cloudflare puts its script against bots
-  (`challenge-platform`) in both pages, which cannot be turned off on the free plan, and this line stops it. So it is not
+  on all the sites for good (`ci`). It is what keeps the privacy text true: Cloudflare puts its script against bots
+  (`challenge-platform`) in the pages, which cannot be turned off on the free plan, and this line stops it. So it is not
   loosened, not even for one script, before the privacy text has been changed. `Websites` is red when it is gone.
 - **What a page says about an app** is checked by the owner of that app. Words come from `adviser-writing`,
   advice on training or health waits for its adviser, and a change to a privacy text for `adviser-legal`.
@@ -17,18 +17,21 @@ backrow.download. `ci` owns them, and how they are built and hosted. Its session
   is HTTPS only in browsers anyway.
 - **Address and phone number** are the secrets `VITE_ADDRESS` and `VITE_PHONE`, saved first when tips are
   sold (`adviser-security`). From then on the build must stop when one is missing (`adviser-legal`).
-- **Backrow:** no name, mark or text in public before `coordination` says so. #156 has what its privacy
-  page must contain, and #148 the mark. The support page says that the app downloads no films or music.
+- **Backrow has one page, `backrow.download/privacy`,** with its name and the name of the repo owner (the repo owner,
+  2026-12-30). The front page sends there until it has something of its own. Nothing else about Backrow is public before
+  `coordination` says so. The support page will say that the app downloads no films or music.
+- **`backrow.download` is connected to the Worker `backrow` in Cloudflare by hand,** as a custom domain. The token for the
+  deployment does not do it. The records for e-mail in the zone are not part of it, and are left alone.
 
 - **The glyphs on the privacy page** are in `products/stabel/web/public/icons.svg`, from Lucide. The build stops when
   `privacy.md` names one that is not there, or has a line or a part that cannot be read or filled in.
-- **Backrow's privacy page is made from its own `store/privacy.md`** by `products/home/web/vite.config.ts`, with the code and
-  the style of Stabel's in `privacy.ts` and `privacy.css` there. Its glyphs are in `products/home/web/public/icons.svg`, each
-  under Apple's name, as in the text. The next app gets a page like `backrow/privacy.html`.
+- **Backrow's page is made from its own `store/privacy.md`** by `products/backrow/web/vite.config.ts`, with the code and the
+  style of Stabel's in `privacy.ts` and `privacy.css` there. Its glyphs are in `products/backrow/web/public/icons.svg`, from
+  Lucide, each under Apple's name, as in the text. A new icon in the text is added there in the same change.
 
 ## After a change
 
-`Websites` puts `main` on Cloudflare in about a minute, and its last step asks both sites if they answer
+`Websites` puts `main` on Cloudflare in about a minute, and its last step asks the sites if they answer
 right. The session of `ci` cannot reach them, so read that step. What it does not see is a cookie or a
 request in a real browser, and the pages under the front page. A session that can reach them looks at:
 

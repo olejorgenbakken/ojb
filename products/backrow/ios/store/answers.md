@@ -119,7 +119,7 @@ From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo 
 
 ## What is missing before the App Store
 
-- The privacy page is on the web too (rule 5.1.1). Settings has it.
+- The privacy page is on the web too, at `https://backrow.download/privacy` (rule 5.1.1). Settings has it.
 - A support page. The address is `help@backrow.download` (the repo owner, 2026-12-30).
 - `privacy.md` says how Trakt protects what it gets (rule 5.1.1).
 - What Trakt's terms ask for without a sign-in, <https://github.com/olejorgenbakken/ojb/issues/157>.

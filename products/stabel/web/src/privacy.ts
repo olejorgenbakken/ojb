@@ -1,4 +1,4 @@
-// The page for a `store/privacy.md`, here and on lmfaole.party. The app reads the same text.
+// The page for a `store/privacy.md`, here and on backrow.download. The app reads the same text.
 
 interface Item {
   readonly icon: string;
