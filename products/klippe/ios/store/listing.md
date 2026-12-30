@@ -23,25 +23,25 @@ racing,platformer,roguelike,jump,car,one thumb,offline,kart,cliff,build,upgrade,
 
 A small homemade car leaps from rock to rock, and what holds it together is a few nuts. Miss a landing, and a part is lost. When no parts are left, the run is over.
 
-TWO THUMBS
+Two thumbs
 
 - Drag with one to steer, also in the air
 - Tap with the other to jump, and hold it to glide with wings
 - Or play with one thumb, and flick up to jump
 
-CHOOSE BY THE SIGNS
+Choose by the signs
 
 - The road forks, and a road sign says what each way has
 - Some ways are hard, and pay more
 - Rain, dust and wind change how the car drives
 
-BUILD IT AGAIN
+Build it again
 
 - Pick up nuts, and spend them in the workshop between tracks
 - Wings, a spoiler or only three wheels: what is bought is seen on the car
 - Parts work on each other, and the game does not say how
 
-NEVER THE SAME ROAD
+Never the same road
 
 - Eight tracks in a run, and an endless one after them
 - Canyon, desert, forest, peaks, sea and the roofs of a town
