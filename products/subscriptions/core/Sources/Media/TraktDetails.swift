@@ -11,11 +11,15 @@ extension Trakt {
     public let runtime: Int?
     /// Two small letters, as the language is.
     public let country: String?
-    public let language: String?
+    /// The one it was made in. Trakt has `xx` when nobody speaks.
+    public var language: String? { spoken == "xx" ? nil : spoken }
+    private let spoken: String?
     public let genres: [String]?
     /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
     public var subgenres: [String]? { named?.filter(Trakt.isShown) }
     private let named: [String]?
+    /// Where a series was first shown, such as `HBO`.
+    public let channel: String?
     /// The age limit where it was made, such as `PG-13`.
     public let certification: String?
     /// What everybody at Trakt has given it, of ten. Zero when nobody has.
@@ -26,8 +30,10 @@ extension Trakt {
     let trailer: String?
 
     enum CodingKeys: String, CodingKey {
-      case overview, runtime, country, language, genres, certification, rating, trailer
+      case overview, runtime, country, genres, certification, rating, trailer
       case named = "subgenres"
+      case channel = "network"
+      case spoken = "language"
     }
 
     /// Only a page that opens in the browser.
@@ -164,9 +170,14 @@ extension Trakt {
     return found
   }
 
-  public static func studios(in answer: Data) throws -> [String] {
-    struct Studio: Decodable { let name: String }
-    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value?.name)
+  public static func studios(in answer: Data) throws -> [Lead] {
+    struct Studio: Decodable {
+      struct Numbers: Decodable { let slug: String }
+      let name: String
+      let ids: Numbers
+    }
+    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value)
+      .map { Lead(.studio, $0.ids.slug, $0.name) }
   }
 
   /// Those with episodes, and what stands outside them last.

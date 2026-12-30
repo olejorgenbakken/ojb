@@ -45,12 +45,13 @@ struct TastePage: View {
   /// When it is time to look for suggestions again.
   private nonisolated struct Moment: Equatable {
     let isOpen: Bool, isShown: Bool, isOnline: Bool, isSuggesting: Bool
+    let limit: AgeLimit
   }
 
   private var moment: Moment {
     Moment(
       isOpen: model.isOpen, isShown: model.tastePath.isEmpty, isOnline: model.isOnline,
-      isSuggesting: model.isSuggesting)
+      isSuggesting: model.isSuggesting, limit: model.limit)
   }
 
   private var unread: some View {
@@ -107,6 +108,8 @@ struct TastePage: View {
       if model.isOnline {
         Button("Retry", systemImage: "arrow.clockwise") { Task { await model.fetchSuggestions() } }
       }
+    } else if model.limit.isSet {
+      Text("Nothing yet within the limits in Screen Time.")
     } else {
       Text("Nothing yet. Suggestions follow what is liked.")
     }

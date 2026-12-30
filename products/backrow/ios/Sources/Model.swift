@@ -71,6 +71,8 @@ final class Model {
       suggest()
     }
   }
+  /// What Screen Time lets through. It is read again each time the app comes to the front.
+  var limit = AgeLimit() { didSet { suggest() } }
   /// What Trakt has said, under the id of each question.
   @ObservationIgnored var answers: [Question.ID: Answer] = [:]
   /// Changes when the answers are deleted, so that one on its way is not kept.
@@ -99,6 +101,7 @@ final class Model {
 
   /// Called each time the app comes to the front.
   func open() async {
+    readLimit()
     guard !isOpen, !isOpening else { return }
     isOpening = true
     defer { isOpening = false }

@@ -15,6 +15,8 @@ extension Trakt {
     public let subgenres: [String]
     /// Two small letters.
     public let country: String?
+    public let channel: String?
+    public let language: String?
     /// What a person did on it, such as `acting` or `directing`. Only in the list of a person.
     public internal(set) var roles: [String] = []
     /// The same in more detail, such as `Director of Photography`.
@@ -27,6 +29,7 @@ extension Trakt {
 
     init(
       work: Work, genres: [String] = [], subgenres: [String] = [], country: String? = nil,
+      channel: String? = nil, language: String? = nil,
       poster: URL? = nil,
       votes: Int = 0, details: Details? = nil
     ) {
@@ -34,6 +37,8 @@ extension Trakt {
       self.genres = genres
       self.subgenres = subgenres
       self.country = country
+      self.channel = channel
+      self.language = language
       self.poster = poster
       self.votes = votes
       self.details = details
@@ -64,6 +69,20 @@ extension Trakt {
     if let country = group.country {
       query.append(URLQueryItem(name: "countries", value: country))
     }
+    // The number of a studio, as `studio_ids`, gives the whole list. Tried on 2026-12-30.
+    // And so does `network_ids`.
+    if let channel = group.channel {
+      // Two of the largest have another name in the filter than on their series.
+      let names = ["Prime Video": "Amazon", "Apple TV": "Apple TV+"]
+      query.append(URLQueryItem(name: "networks", value: names[channel] ?? channel))
+    }
+    if let language = group.language {
+      // A title is there when the language is spoken in it, so without this the French are lost among
+      // the American.
+      query.append(
+        URLQueryItem(name: "languages", value: language == "en" ? "en" : "\(language),-en"))
+    }
+    if let studio = group.studio { query.append(URLQueryItem(name: "studios", value: studio)) }
     return request("\(kind == .series ? "shows" : "movies")/watched/all", query)
   }
 
@@ -183,7 +202,8 @@ extension Trakt.Listed {
   init(_ title: Trakt.Entry.Title, _ kind: Work.Kind) {
     self.init(
       work: Work(title.media, kind: kind), genres: title.genres ?? [],
-      subgenres: title.subgenres ?? [], country: title.country,
+      subgenres: title.subgenres ?? [], country: title.country, channel: title.details?.channel,
+      language: title.details?.language,
       poster: title.pictures.poster, votes: title.votes ?? 0, details: title.details)
   }
 }
