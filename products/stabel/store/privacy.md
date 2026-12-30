@@ -198,8 +198,8 @@ Reset, under Settings, deletes training, food and weight, or everything. It is d
 ## Change a choice {sliders-horizontal}
 
 - {layout-grid} [Turn off food, weight or sleep](stabel:features): Settings in Stabel, Features.
-- {settings} [Change access to location and camera](stabel:access): The Settings app. Health is under Privacy there.
-- {trash-2} [Delete training, food and weight, or everything](stabel:reset): Settings in Stabel, Reset.
+- {settings} [Change access to location and camera](stabel:access): The Settings app. Health is under Privacy & Security there.
+- {trash-2} [Delete training, food or everything](stabel:reset): Settings in Stabel, Reset.
 
 ## More information {info}
 
