@@ -45,7 +45,7 @@ struct Site {
   private(set) var solids: [Rock.Solid] = []
   private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double)] = []
   /// What nothing stands on, and nothing is carried by.
-  private var loose: [(z: Double, mesh: Int, block: Instance)] = []
+  private var loose: [Rock.Still] = []
 
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground, _ palette: Palette) {
     (track, path, from, last) = (stretch.track, stretch.path, stretch.from, stretch.last)
@@ -65,11 +65,11 @@ struct Site {
     }
   }
 
-  var still: [(z: Double, mesh: Int, block: Instance)] {
+  var still: [Rock.Still] {
     loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
-      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts))
+      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil)
     }
   }
 
@@ -109,6 +109,8 @@ struct Site {
 
   // MARK: What is put there
 
+  private static let plants: Set = [Scenery.trunk.mesh, Scenery.crown.mesh, Scenery.spruce.mesh, Scenery.bush.mesh]
+
   /// What carries something. A test sees to it that all of it is held by the ground.
   mutating func add(
     _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true
@@ -117,13 +119,15 @@ struct Site {
     looks.append((mesh, casts, colour, turn))
   }
 
-  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
+  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. What grows bends in the wind,
+  /// and `life` is what else moves by itself.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
-    glow: Float = 0, casts: Bool = true
+    glow: Float = 0, casts: Bool = true, life: Life? = nil
   ) {
     let place = path.transform(at: at, turn: Float(turn), roll: Float(roll), scale: SIMD3<Float>(size))
-    loose.append((at.z, mesh, Instance(place, grey: 1, glow: glow, colour: colour, castsShadow: casts)))
+    let life = life ?? (Self.plants.contains(mesh) && track.biome == .forest ? .bends(Float(at.y - floor(at.x, at.z))) : nil)
+    loose.append((at.z, mesh, Instance(place, grey: 1, glow: glow, colour: colour, castsShadow: casts), life))
   }
 
   /// Three thin rings on the water around what stands in it.

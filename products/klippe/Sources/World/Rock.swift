@@ -14,9 +14,10 @@ struct Rock {
       low.x < at.x && high.x > at.x && low.y < at.y && high.y > at.y && low.z < at.z && high.z > at.z
     }
   }
+  /// `mesh` is which of the meshes of `Blocks` it is drawn with, and `life` what it does by itself.
+  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?)
   let solids: [Solid]
-  /// `mesh` is which of the meshes of `Blocks` it is drawn with.
-  let still: [(z: Double, mesh: Int, block: Instance)]
+  let still: [Still]
 
   /// The road that the first ledge is the end of. It is seen behind the car, and nobody drives there.
   static func approach(_ track: Track) -> Box {

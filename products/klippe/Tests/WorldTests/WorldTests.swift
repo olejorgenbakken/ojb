@@ -940,6 +940,8 @@ private let pages = [
   let track = Track(seed: 3)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   var world = World(track: track)
+  // Else a gust brings more leaves in some of the pictures.
+  world.isStill = true
   func count(_ changes: Set<Change>, _ bench: Bench = Bench(), step: Double = 1) -> Int {
     world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop, bench: bench)
       .batches.reduce(0) { $0 + $1.instances.count }

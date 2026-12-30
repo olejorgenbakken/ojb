@@ -19,7 +19,6 @@ struct Blocks: Part {
   /// Of metal: flat all over, with its edges cut, so that each side catches its own light.
   static let cut = nut + 5
   static let scenery = nut + 6
-  private static let leaves: Set = [Scenery.crown.mesh, Scenery.spruce.mesh]
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
   /// Half a square of the ground, one metre along two of its sides.
@@ -66,7 +65,7 @@ struct Blocks: Part {
 
   let rocks: [Rock]
   let ground: Ground
-  private let path: Path
+  let path: Path
   /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
   private struct Way {
     var track: Track
@@ -75,6 +74,8 @@ struct Blocks: Part {
     var rock: Int
   }
   private var ahead: [Way] = []
+  /// The painted stones of the way that is driven, and those of the others.
+  private let kerbs: (own: [(z: Double, block: Instance)], other: [(z: Double, block: Instance)])
   private let drops: [SIMD3<Double>]
 
   init(track: Track, path: Path) {
@@ -107,6 +108,7 @@ struct Blocks: Part {
       Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
     }
     self.ground = ground
+    kerbs = (Self.kerbs(stretches[0]), stretches.dropFirst().flatMap(Self.kerbs))
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
   }
@@ -137,11 +139,12 @@ struct Blocks: Part {
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
       for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
-        var block = beside(one.block)
+        var living = one.block
+        if let life = one.life { live(&living, life, one.z, moment) }
+        var block = beside(living)
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
-        if Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far
         still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)
@@ -159,6 +162,9 @@ struct Blocks: Part {
       still[Scenery.bush.mesh, default: []] += laid.patches.map(beside)
     }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
+    boxes += kerbs.other.filter { moment.isNear($0.z) }.map { beside($0.block) }
+    boxes += kerbs.own.filter { moment.isNear($0.z) }.map { lit($0, moment) }
+    boxes += stones(moment)
     // Straight below, to see where the car will land.
     let below = game.track.platforms.filter {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
@@ -182,7 +188,21 @@ struct Blocks: Part {
       }
     }
     let (splash, lost) = splash(moment)
-    let rings = splash + fish(moment)
+    var rings = splash + fish(moment)
+    let twist = moment.twist ?? Twist.driven(game)
+    var pieces = car(game, twist, moment.stance, dark: moment.dark, air: moment.air)
+    pieces += moment.stance.leaving.flatMap { gone in
+      car(gone.game.at(game), twist, Stance(parts: [gone.change: gone.part]), dark: moment.dark).filter { $0.change == gone.change }
+    }
+    if let part = moment.part {
+      let place = held(game, twist) * part
+      pieces.append(Piece(block: Instance(place, grey: 1, glow: 0.2 * moment.dark, colour: Palette.stone)))
+    }
+    let roof = Self.top(of: pieces)
+    if let hook = moment.stance.hook, let roof { boxes += chain(moment, from: roof.y + hook) }
+    let life = alive(moment, seat: roof)
+    boxes += life.boxes
+    rings += life.rings
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
@@ -213,15 +233,6 @@ struct Blocks: Part {
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
-    let twist = moment.twist ?? Twist.driven(game)
-    var pieces = car(game, twist, moment.stance, dark: moment.dark, air: moment.air)
-    pieces += moment.stance.leaving.flatMap { gone in
-      car(gone.game.at(game), twist, Stance(parts: [gone.change: gone.part]), dark: moment.dark).filter { $0.change == gone.change }
-    }
-    if let part = moment.part {
-      let place = held(game, twist) * part
-      pieces.append(Piece(block: Instance(place, grey: 1, glow: 0.2 * moment.dark, colour: Palette.stone)))
-    }
     if moment.shot == .workshop { boxes += framed(moment, twist).flatMap(Self.frame) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
   }
@@ -310,14 +321,6 @@ struct Blocks: Part {
   /// Which wheels are gone, one for each level, and there is always one left in front.
   private static let lost: [SIMD2<Float>] = [[-1, -1], [1, 1], [1, -1]]
 
-  /// Trees lean with the wind and back, one after the other as a gust goes along the road.
-  private func sway(_ block: inout Instance, _ z: Double, _ moment: Moment) {
-    let gust = moment.isStill ? 1 : 0.65 + 0.35 * sin(moment.idle * 2 - z * 0.06)
-    let lean = Float(moment.air.wind * (0.4 + 0.6 * moment.air.windy) * gust) * 0.035
-    block.transform.y.x += lean * block.transform.y.xyz.length
-    block.transform.w.x += lean * 6
-  }
-
   /// At night there can be something in the sea that shines where the water moves.
   private func shine(_ ring: inout Instance, _ share: Double, _ moment: Moment) {
     guard moment.game.track.biome == .sea, moment.air.glow > 0 else { return }
@@ -397,6 +400,16 @@ struct Blocks: Part {
     /// Cloth is not made of metal, whatever it costs.
     var isCloth = false
     var block: Instance
+  }
+
+  /// The highest place on the car.
+  private static func top(of pieces: [Piece]) -> SIMD3<Float>? {
+    let tops = pieces.map { piece -> SIMD3<Float> in
+      let one = piece.block.transform
+      let high: Float = abs(one.x.y) + abs(one.y.y) + abs(one.z.y)
+      return one.w.xyz + SIMD3(0, high / 2, 0)
+    }
+    return tops.max { $0.y < $1.y }
   }
 
   private static func batches(of pieces: [Piece]) -> [Batch] {
@@ -547,7 +560,7 @@ struct Blocks: Part {
     }
     for index in pieces.indices {
       if let change = pieces[index].change, let metal = Alloy(change, level: game.level(change)), !pieces[index].isCloth {
-        pieces[index].block = Instance(pieces[index].block.transform, metal: metal, glow: 0.12 + 0.18 * dark)
+        pieces[index].block = Instance(pieces[index].block.transform, metal: metal, glow: 0.12 + 0.18 * dark + 0.7 * (stance.parts[change]?.shine ?? 0))
         if pieces[index].mesh == Self.soft { pieces[index].mesh = Self.cut }
       }
       let clean = pieces[index].block.colour

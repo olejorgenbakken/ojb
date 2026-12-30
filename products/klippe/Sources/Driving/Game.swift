@@ -251,6 +251,9 @@ public struct Tally: Equatable, Sendable {
   public var skips = 0
   /// How many times it bounced on the sea.
   public var bounces = 0
+  /// What an upgrade gave on the way, where it can be told apart: nuts from Radar, and `×` from Streak and Toll. A fall takes the
+  /// `×` back.
+  public var given: [Change: Double] = [:]
 }
 
 /// Something that makes the car faster or slower.
@@ -391,6 +394,7 @@ public struct Game: Equatable, Sendable {
     for change in changes where levels[change] == nil { self.levels[change] = 1 }
     airJumpsLeft = airJumps
     tally.times = startTimes
+    for (change, times) in [(Change.hoarder, hoarded), (.brink, braved), (.camper, camped)] where times > 0 { tally.given[change] = times }
     car = [0, 0, track.start]
   }
 
@@ -632,9 +636,32 @@ public struct Game: Equatable, Sendable {
     min(
       mostTimes,
       Feel.firstTimes + (model == .soapbox ? Feel.soapboxTimes : 0) - (level(.steering) > 0 ? Feel.steeringCost : 0) - (level(.homing) > 0 ? Feel.homingCost : 0)
-        + Double(min(nuts, Feel.mostHoarded) / 10) * value(.hoarder, Feel.hoarderTimes, without: 0)
-        + lost * value(.brink, Feel.brinkTimes, without: 0)
-        + (level(.camper) == 0 ? 0 : Double(places / Feel.camperPlaces[level(.camper) - 1]) * Feel.camperTimes))
+        + hoarded + braved + camped)
+  }
+  /// What each of three upgrades gives before the track begins.
+  private var hoarded: Double { Double(min(nuts, Feel.mostHoarded) / 10) * value(.hoarder, Feel.hoarderTimes, without: 0) }
+  private var braved: Double { lost * value(.brink, Feel.brinkTimes, without: 0) }
+  private var camped: Double {
+    level(.camper) == 0 ? 0 : Double(places / Feel.camperPlaces[level(.camper) - 1]) * Feel.camperTimes
+  }
+
+  /// One upgrade that is a part of what the track pays.
+  public struct Share: Equatable, Sendable {
+    public enum Gift: Equatable, Sendable {
+      case nuts(Int)
+      case times(Double)
+    }
+    public let change: Change
+    public let gift: Gift
+  }
+
+  /// Who paid for how much, with nuts first and then the most `×`. What only made something else pay more is not here, since nobody can
+  /// say how much that was.
+  public var shares: [Share] {
+    let times = tally.given.filter { $0.key != .radar }.map { ($0.key, $0.value) }
+    let nuts = Int(tally.given[.radar] ?? 0)
+    return (nuts > 0 ? [Share(change: .radar, gift: .nuts(nuts))] : [])
+      + times.filter { $0.1 > 0.004 }.sorted { ($0.1, $1.0.rawValue) > ($1.1, $0.0.rawValue) }.map { Share(change: $0.0, gift: .times($0.1)) }
   }
 
   private var times: Int { level(.echo) == 0 ? 1 : Feel.echoTimes[level(.echo) - 1] }
@@ -649,7 +676,9 @@ public struct Game: Equatable, Sendable {
       tally.fastBoosts += times
       if level(.radar) > 0 {
         let each = Feel.radarBoosts[level(.radar) - 1]
-        tally.nuts += tally.fastBoosts / each - before / each
+        let more = tally.fastBoosts / each - before / each
+        tally.nuts += more
+        if more > 0 { tally.given[.radar, default: 0] += Double(more) }
       }
     }
     let before = tally.boosts
@@ -954,7 +983,9 @@ public struct Game: Equatable, Sendable {
         tally.nuts += track.notices.contains(.quarry) ? 2 : 1
       case .times:
         guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
-        multiply(by: Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
+        let more = multiply(by: Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
+        // Those that are only there with Toll are all from it, and at its best it gives half of the others.
+        if pickup.toll > 0 { tally.given[.toll, default: 0] += more } else if isBest(.toll) { tally.given[.toll, default: 0] += more / 2 }
       case .part:
         // No magnet helps here.
         guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
@@ -965,10 +996,12 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// Adds to what the pay is multiplied by.
-  private mutating func multiply(by more: Double) {
+  /// Adds to what the pay is multiplied by, and gives how much it was.
+  @discardableResult private mutating func multiply(by more: Double) -> Double {
+    let before = tally.times
     tally.times = min(mostTimes, tally.times + more)
     tally.mostTimes = max(tally.mostTimes, tally.times)
+    return tally.times - before
   }
 
   /// What one fall takes.
@@ -996,13 +1029,20 @@ public struct Game: Equatable, Sendable {
     }
   }
 
+  /// So much of the `×` that was given on the way is left after a fall.
+  private mutating func keepGiven(_ share: Double) {
+    for change in [Change.streak, .toll] { tally.given[change] = tally.given[change].flatMap { share > 0 ? $0 * share : nil } }
+  }
+
   /// Takes a part, unless something else on the car takes the fall.
   private mutating func fall() {
     tally.falls += 1
     if !isBest(.streak) { row = 0 }
     (skippingTo, skipsLeft) = (nil, 0)
     if isTowed {
+      // Nothing is left of what it started with either.
       tally.times = Feel.leastTimes
+      tally.given = tally.given.filter { $0.key == .radar }
       putBack()
     } else {
       let before = lost
@@ -1010,7 +1050,9 @@ public struct Game: Equatable, Sendable {
       let brink = (lost - before) * value(.brink, Feel.brinkTimes, without: 0)
       let start = startTimes - brink
       let kept = (max(0, tally.times - start) * value(.priority, Feel.priorityShare, without: 0) * 4).rounded() / 4
+      keepGiven(tally.times > start ? min(1, kept / (tally.times - start)) : 0)
       tally.times = min(mostTimes, min(tally.times, start + kept) + brink)
+      if brink > 0 { tally.given[.brink, default: 0] += brink }
       guard parts > 0 else {
         status = .over
         return
@@ -1061,7 +1103,9 @@ public struct Game: Equatable, Sendable {
         if !isHelped {
           row += 1
           if level(.piston) > 0, row.isMultiple(of: Feel.pistonLandings[level(.piston) - 1]) { boost(by: Feel.pistonBoost) }
-          if level(.streak) > 0, row.isMultiple(of: Int(value(.streak, Feel.streakLandings.map(Double.init), without: 1))) { multiply(by: Feel.streakTimes) }
+          if level(.streak) > 0, row.isMultiple(of: Int(value(.streak, Feel.streakLandings.map(Double.init), without: 1))) {
+            tally.given[.streak, default: 0] += multiply(by: Feel.streakTimes)
+          }
         }
         if !isOver(platform) {
           car.x = platform.centre.x + (car.x > platform.centre.x ? 0.5 : -0.5) * platform.size.x

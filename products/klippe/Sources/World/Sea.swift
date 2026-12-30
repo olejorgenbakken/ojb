@@ -1,7 +1,8 @@
 import Driving
 import Foundation
 
-/// A road on piles over open sea. Some of it lies on boats at anchor, and they are as still as the rest.
+/// A road on piles over open sea. Some of it lies on boats at anchor, and they are as still as the rest,
+/// since the car drives on them. Only the buoys go up and down.
 struct Sea: Setting {
   let depth = Track.sea
   let reach = 240.0
@@ -87,10 +88,11 @@ struct Sea: Setting {
         let (buoy, along) = (side * .random(in: 9...15, using: &random), z + 9)
         if Double.random(in: 0...1, using: &random) < 0.55, site.isEmpty(buoy, along, 4) {
           let (water, colour) = (site.floor(buoy, along), side < 0 ? Self.red : Self.green)
-          let post = Scenery.post.mesh
-          site.put(post, [buoy, water + 0.5, along], [2.2, 1.3, 2.2], colour)
-          site.put(post, [buoy, water + 2.4, along], [0.7, 3, 0.7], colour)
-          site.put(Scenery.bush.mesh, [buoy, water + 4.3, along], [1.1, 1.1, 1.1], side < 0 ? Palette.lamp : Palette.light, glow: 0.9)
+          let post = Scenery.post.mesh, phase = z * 0.7 + side
+          site.put(post, [buoy, water + 0.5, along], [2.2, 1.3, 2.2], colour, life: .floats(0.5, phase: phase))
+          site.put(post, [buoy, water + 2.4, along], [0.7, 3, 0.7], colour, life: .floats(2.4, phase: phase))
+          site.put(Scenery.bush.mesh, [buoy, water + 4.3, along], [1.1, 1.1, 1.1], side < 0 ? Palette.lamp : Palette.light, glow: 0.9,
+            life: .floats(4.3, phase: phase))
           site.ring(buoy, along, 2.2)
         }
       }

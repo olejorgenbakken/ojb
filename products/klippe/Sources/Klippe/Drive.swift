@@ -37,6 +37,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private var palm = Palm()
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
+  /// What was selected in the last frame, and seconds since that changed.
+  private var (touched, untouched) = (Counter(), 0.0)
   /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
   private var drawn: [Plan] = []
   private var lastTime = CACurrentMediaTime()
@@ -328,10 +330,16 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.isStill = world.isStill
     world.isEdged = isEdged || menu.settings.isEdged
     let shot = menu.shot
+    let clock = Calendar.current.dateComponents([.hour, .minute], from: date)
+    world.hour = Double(clock.hour ?? 0) + Double(clock.minute ?? 0) / 60
+    untouched = touched == menu.counter ? untouched + time : 0
+    touched = menu.counter
+    (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let frame = world.frame(
       shot == .driving ? game : shown(), step: time, sun: sun,
       shape: Float(size.width / max(size.height, 1)), shot: shot,
       bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench())
+    if world.isFlockUp { sound.act(.wings) }
     menu.isStill = world.isStill
     menu.show(isNight: world.isNight)
     menu.show(frame.shine)

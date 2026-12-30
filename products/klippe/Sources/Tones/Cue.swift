@@ -25,6 +25,8 @@ public struct Cue: Equatable, Sendable {
     case refuse
     /// The last track is finished.
     case win
+    /// Birds fly up from the road.
+    case wings
   }
 
   /// What a way gives, by what it does for the car.
@@ -65,6 +67,8 @@ public struct Cue: Equatable, Sendable {
   package var landing: Float = 0
   /// How far it was from missing, from 0 to 1.
   package var clean: Float = 1
+  /// How near the edge the last jump from the road was, from 0 to 1. Stones come loose there.
+  package var loosened: Float = 0
   /// The last jump or landing was the car's own doing.
   package var isHelped = false
   package var boosts: UInt8 = 0
@@ -218,6 +222,7 @@ public struct Cue: Equatable, Sendable {
     if !isInAir || landed || isLate {
       hasJumped = true
       jumps &+= 1
+      loosened = Float(max(0, 1 - game.leftBefore / 2))
     } else {
       airJumps &+= 1
     }

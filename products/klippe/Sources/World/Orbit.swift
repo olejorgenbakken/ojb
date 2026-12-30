@@ -28,8 +28,9 @@ public struct Orbit: Equatable, Sendable {
   public private(set) var view = home
   private var speed = View(yaw: 0, pitch: 0, zoom: 0)
   private var goal: Double?
-  private var isHeld = false
-  private var sinceTouch = Double.infinity
+  public private(set) var isHeld = false
+  /// Seconds since the car was touched.
+  public private(set) var sinceTouch = Double.infinity
 
   public init() {}
 

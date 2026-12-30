@@ -115,6 +115,12 @@ public struct Moment: Sendable {
 
   public var shot = Shot.driving
   var stance = Stance()
+  var trail = Trail()
+  var land = Land()
+  /// To the right of the road where the car is, for what goes over all of the place.
+  var side: SIMD3<Float> = [1, 0, 0]
+  /// What the clocks show.
+  var hour = 3.0
   var bench = Bench()
   var splash: Splash?
   var air = Air()
@@ -199,6 +205,14 @@ public struct World: Sendable {
   private var clock = 0.0
   private var edges = Edges()
   private var motion = Motion()
+  private var trail = Trail()
+  private var land = Land()
+  /// What the clocks show, from 0 to 24, where the track has no time of its own.
+  public var hour = 3.0
+  /// Seconds since anything was touched on the page, and whether the car is held in the hand.
+  public var (untouched, isHeld) = (0.0, false)
+  /// Birds flew up from the road in this frame.
+  public var isFlockUp: Bool { land.isFlockUp }
   /// Seconds from when a part is bought until it is fast.
   public static let fastening = Motion.fast
   /// Which thumbs are down, while the car waits for them.
@@ -236,7 +250,8 @@ public struct World: Sendable {
     self.init(track: track)
     guard let last else { return }
     (seen, move, clock, camera, motion) = (last.seen, last.move, last.clock, last.camera, last.motion)
-    (isStill, isEdged) = (last.isStill, last.isEdged)
+    (isStill, isEdged, hour) = (last.isStill, last.isEdged, last.hour)
+    land = Land(after: last.land)
   }
 
   /// All that stands still along the way the car is on.
@@ -277,9 +292,19 @@ public struct World: Sendable {
     case .edge, .leap, .fall: motion.wait(isReady: false, step: step, isStill: isStill)
     }
     moment.stance = motion.stance
+    if moment.stance.lift > 0 { moment.game.put(at: moment.game.car + [0, Double(moment.stance.lift), 0]) }
+    if shot == .driving { trail.follow(game, step: step, isStill: isStill) } else { trail = Trail() }
+    moment.trail = trail
     moment.bench = bench
     if let hold { (moment.twist, moment.part, moment.page, moment.ledges) = hold }
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
+    moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized
+    moment.hour = game.track.hasOwnDaytime ? sun.azimuth / 15 : hour
+    land.follow(
+      game, step: step, shot: shot, isDay: sun.altitude > 3, areLampsLit: moment.lamps > 0, untouched: untouched, isHeld: isHeld,
+      isStill: isStill)
+    if land.isSwitching, let window = parts.lazy.compactMap({ $0 as? Blocks }).first?.window(near: game) { land.turn(window) }
+    moment.land = land
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
     if let last, game.tally.falls > last.falls, shot == .driving { splash = Splash(at: last.car, isPart: game.parts < last.parts) }

@@ -33,6 +33,37 @@ public enum Moves {
     return share > 0 && share < 1 ? share : nil
   }
 
+  // MARK: What a tool does
+
+  public static let weldLasts = 0.62
+  /// When what is lost is gone into the other, which is there from then on.
+  public static let weldHits = 0.3
+
+  /// What is lost goes into the other: how much of the way is done, and how far up it is, in points. It is slow at first, since it is
+  /// let go and not thrown.
+  public static func weld(_ time: Double) -> (share: Double, up: Double) {
+    let share = pow(max(0, min(1, time / weldHits)), 2)
+    return (share, 46 * 4 * share * (1 - share))
+  }
+
+  /// The other gives way when it is hit, and is as large as before when it rests.
+  public static func hit(_ time: Double) -> Double { 1 + 0.26 * max(-0.3, swing(time - weldHits, pace: 26, rest: 0.4)) }
+
+  // MARK: Who paid
+
+  /// The signs beside the nut that counts come one after the other, and are away before it falls.
+  public static let paidApart = 0.09
+  public static let paidLasts = 1.1
+
+  /// How far a sign is turned away from the eye, in degrees. At 90 it cannot be seen. 0 is when the count begins.
+  public static func paid(_ time: Double) -> Double {
+    guard time > 0, time < paidLasts else { return 90 }
+    let away = max(0, (time - paidLasts + 0.16) / 0.16)
+    guard away == 0 else { return 90 * away * away }
+    let share = min(1, time / 0.16)
+    return 90 * (1 - share) * (1 - share) - 14 * swing(time - 0.16, pace: 26, rest: 0.38)
+  }
+
   // MARK: A sign by a track
 
   public static let tapLasts = 0.6
