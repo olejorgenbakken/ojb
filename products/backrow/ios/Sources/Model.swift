@@ -49,6 +49,7 @@ final class Model {
   var historyText = ""
 
   @ObservationIgnored let posters = Posters()
+  @ObservationIgnored let finder = Finder()
   /// The pages that have been open since the start, so that they are whole the next time.
   @ObservationIgnored var pages: [Work.ID: More] = [:]
   @ObservationIgnored var listings: [Listing: [Trakt.Listed]] = [:]
@@ -68,6 +69,9 @@ final class Model {
       }
     }
   }
+  /// If Trakt gets the words in what is shared to Backrow without asking first. The share sheet can change it too, so
+  /// it is read again each time the app comes to the front.
+  private(set) var maySearchShared = false
   /// What the person has said that they should follow.
   var following = Model.savedFollowing() {
     didSet {
@@ -129,6 +133,40 @@ final class Model {
     } catch {
       couldNotOpen = Self.reason(error)
     }
+  }
+
+  /// Saves what was chosen in the share sheet since the last time.
+  func takeOver() async {
+    readMaySearchShared()
+    guard isOpen, !isExample, let folder = Handover.folder else { return }
+    for (file, one) in Handover.waiting(in: folder) {
+      // The next time, when it fails.
+      _ = await inTurn(orSay: "What was shared to Backrow is not taken over.") {
+        // Everything can be deleted, or this one taken over, while it waits for its turn.
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        let change =
+          switch one.choice {
+          case .later: self.library.saving(one.work, forLater: true, now: .now)
+          case .seen: self.library.marking(one.work, seen: true, now: .now)
+          }
+        try await self.apply(change)
+        try FileManager.default.removeItem(at: file)
+      }
+    }
+  }
+
+  func setMaySearchShared(_ isAllowed: Bool) {
+    do {
+      guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
+      try Handover.setMaySearch(isAllowed, in: folder)
+    } catch {
+      problem = "Not saved. \(Self.reason(error))"
+    }
+    readMaySearchShared()
+  }
+
+  func readMaySearchShared() {
+    maySearchShared = Handover.folder.map(Handover.maySearch) ?? false
   }
 
   /// Taste itself, and not a page that was left open there.
@@ -268,15 +306,16 @@ final class Model {
 
   /// Saves what the person said. The answer is false when it was not saved.
   private func change(_ say: @escaping (Library) -> Library.Change) async -> Bool {
-    await inTurn(orSay: "Not saved.") {
-      let change = say(self.library)
-      if !change.facts.isEmpty {
-        // The one it is about can be taken away while this is saved, so it is saved once more.
-        let known = change.facts.compactMap { self.works[$0.work] }
-        try await self.keep(change.works + known, change.facts)
-      }
-      try await self.forget(change.gone)
+    await inTurn(orSay: "Not saved.") { try await self.apply(say(self.library)) }
+  }
+
+  private func apply(_ change: Library.Change) async throws {
+    if !change.facts.isEmpty {
+      // The one it is about can be taken away while this is saved, so it is saved once more.
+      let known = change.facts.compactMap { works[$0.work] }
+      try await keep(change.works + known, change.facts)
     }
+    try await forget(change.gone)
   }
 
   /// - Returns: if it was done.
@@ -315,6 +354,9 @@ final class Model {
       self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
+      try await self.finder.delete()
+      if let folder = Handover.folder { try Handover.deleteAll(in: folder) }
+      self.readMaySearchShared()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
@@ -334,7 +376,7 @@ final class Model {
 
   static func reason(_ error: any Error) -> String {
     switch error {
-    case let error as Web.Refused: "Trakt answered \(error.status)."
+    case let error as Web.Refused: "\(error.service) answered \(error.status)."
     case let error as URLError where error.isOffline: "Offline."
     default: error.localizedDescription
     }

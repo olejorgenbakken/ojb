@@ -11,7 +11,7 @@
 
 - {utensils} Food and water
 - {weight} Weight, height, birth date and sex
-- {rotate-ccw-clock} Changes from the last nine weeks
+- {rotate-ccw-clock} Log from the last nine weeks
 
 ### On both iPhone and Apple Watch {watch}
 
@@ -54,7 +54,7 @@ The Apple Watch keeps its own copy of muscle rest times for the Recovery complic
 
 For the Training complication, the watch also keeps a separate copy of the session name, exercise and next set, including weight. This copy is excluded from backup. Others may see it on the watch face. Settings has no switch for this training information.
 
-What was done in the app during the last nine weeks is listed under Changes, so that it can be taken back: sessions, pain, places, food, water, weight, the food plan and choices for a session. The list is on the iPhone only, and is marked to be left out of the backup. It holds no position. A weight read from Health is not in it, and one that was corrected or removed is listed without its number, and cannot be taken back. Something that is removed is kept in the list for nine weeks. Until then it can be taken back, if nothing newer has changed it and, for pain, if it would still count.
+What was done in the app during the last nine weeks is listed in Log, so that it can be taken back: sessions, pain, places, food, water, weight, the food plan and choices for a session. The list is on the iPhone only, and is marked to be left out of the backup. It holds no position. A weight read from Health is not in it, and one that was corrected or removed is listed without its number, and cannot be taken back. Something that is removed is kept in the list for nine weeks. Until then it can be taken back, if nothing newer has changed it and, for pain, if it would still count.
 
 ## Health {heart}
 
@@ -86,7 +86,7 @@ Data is asked for in groups, when something in the group is first needed. Each k
 
 Food corrections replace nutrient samples with the same sync identifiers. Removing food replaces its known nutrient values with zero. An older food version and its nutrient samples saved by this device are removed only for food in its log, after a newer version is in Health or is saved successfully. A replacement missing nutrient types or write access keeps the older data and shows the cause. Loose legacy samples are not searched for or automatically removed; they can be removed in Health.
 
-A weighing made in the app can be corrected or removed there, and is then corrected or removed in Health too. When the app can see that Health does not allow it, it says so. While Weight is off, nothing is changed or removed there. A weighing the app reads back after it was installed again is kept by the app once it is corrected. Until it is removed in Health, the app keeps its identifier, so that it is not read again. Changes also lists it for nine weeks, as described above. Weight from other apps is never changed.
+A weighing made in the app can be corrected or removed there, and is then corrected or removed in Health too. When the app can see that Health does not allow it, it says so. While Weight is off, nothing is changed or removed there. A weighing the app reads back after it was installed again is kept by the app once it is corrected. Until it is removed in Health, the app keeps its identifier, so that it is not read again. Log also lists it for nine weeks, as described above. Weight from other apps is never changed.
 
 When food, weight, or sleep and pulse is turned off under Settings, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
 
@@ -193,7 +193,7 @@ E-mail, the website and crash reports all rest on a legitimate interest, article
 
 ### The full text {file-text}
 
-Reset, under Settings, deletes training, food and weight, or everything. It is deleted on the iPhone at once, and on the Apple Watch when the two next connect, with what is listed under Changes about it. An Apple Watch with an older version of the app keeps its copy until the app is updated. The date of the reset is kept, so that older training does not come back from the Apple Watch, or older food and weight from Health. So are the numbers that sessions have in the app, which say nothing about them. Sleep, steps, pulse and cardio are still read from Health when that is allowed. A backup made earlier keeps what was in it until that backup is replaced or deleted. What was saved in Health stays there, and can be removed in the Health app.
+Reset, under Settings, deletes training, food and weight, or everything. It is deleted on the iPhone at once, and on the Apple Watch when the two next connect, with what is listed in Log about it. An Apple Watch with an older version of the app keeps its copy until the app is updated. The date of the reset is kept, so that older training does not come back from the Apple Watch, or older food and weight from Health. So are the numbers that sessions have in the app, which say nothing about them. Sleep, steps, pulse and cardio are still read from Health when that is allowed. A backup made earlier keeps what was in it until that backup is replaced or deleted. What was saved in Health stays there, and can be removed in the Health app.
 
 ## Change a choice {sliders-horizontal}
 

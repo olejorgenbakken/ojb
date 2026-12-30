@@ -4,12 +4,14 @@ A roguelike with a small car on a road in pieces, for iPhone, Mac and Apple TV. 
 rules, the drawing, the sound and both apps are in `products/klippe`, and what is decided is in
 `docs/superpowers/specs/2026-12-28-klippe-design.md`. `VOCABULARY.md` has every word that is shown.
 
-The first session, `session_01Y4CEwYYKYt4xX9wQeza9QZ`, ended on 2026-12-30. Its drawings, the approved boards and the number
-plates are in `products/klippe/design` on the branch `claude/kart-sketch`, and `README.md` there says what each is.
+The drawings, the approved boards, the number plates and the program that draws the films are in `products/klippe/design` on
+the branch `claude/kart-sketch`, which is an archive. `README.md` there says what each is.
+
+**No session works here all the time.** What is left is the issues with the label `area:klippe`, and `coordination` starts a
+session for one of them.
 
 ## Where it is
 
-- **The next build is https://github.com/olejorgenbakken/ojb/pull/465.** Its text says what is left.
 - **One build for iPhone, iPad and Mac in TestFlight**, chosen by the repo owner on 2026-12-29, since it makes no upload
   longer. `ios/store/testflight.md` says what is turned on for a Mac. From the code it is run as `README.md` says. The identifier is `ojb.klippe`, and cannot be changed after the first upload.
 - **The game is for two thumbs, upright and on its side**, also chosen then: the first steers, and the other jumps with a tap
@@ -53,23 +55,16 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
 
-**After the build**
-
-1. The number plates with Game Center: all 79 are approved, drawn and written. The daily run has one leaderboard. Nothing is
-   made at Apple before the repo owner has seen the IDs, the points and the hour a new day starts.
-2. The privacy page in Settings, hidden while `ios/store/privacy.md` has square brackets.
-3. Forced tracks: one on track 3, 4 or 5, and always on 8. The half-finished bridge, the power cut, the toll road and the big one
-   are drawn and tried first, and not a torn windsock. The tunnel gives way to one.
-4. The crate, and shorter stretches without a jump.
-5. All eight pictures for the App Store, with the new car.
+**After this build**, in issues: the number plates (#487), the privacy page (#488), forced tracks (#489), the crate (#490) and
+the pictures for the App Store (#491).
 
 ## How it is built
 
 - `Driving` has the rules and `World` what is drawn. Both are plain Swift, and are tested on Linux.
 - `Sources/Klippe` is the app. It is a program in the package on a Mac, and `ios/Klippe.xcodeproj` on an iPhone.
-- **Swift on Linux** is 6.2, unpacked from `download.swift.org` for Ubuntu 24.04. `swift test` in `products/klippe`, with a
-  `--scratch-path` outside the repo. SwiftUI and Metal are not compiled there, so `ci` builds each new commit on a Mac.
+- **Swift on Linux** is the Docker image `swift:6.4`. `swift test -c release -Xswiftc -enable-testing` in `products/klippe`, with a
+  `--scratch-path` outside the repo. SwiftUI and Metal are not compiled there, so a new commit is built on a Mac too.
 - `Preview` draws the game without a phone, as pictures and frames of a film.
-- `klippe.yml` builds and tests both on a Mac, for a push to `claude/kart-sketch` whose newest commit has the
-  line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
+- `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
+  commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.

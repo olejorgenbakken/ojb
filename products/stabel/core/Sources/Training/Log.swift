@@ -306,6 +306,27 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       !$0.isEasy && $0.date > now - Self.shown && $0.way == lift.way
     }.comparable
   }
+  /// The exercises that say how strength went over eight weeks, the one done most first. Three times
+  /// are the least, and one that is only known from repetitions done says too little.
+  func climbs(of groups: [Set<String>], until now: Date) -> [(lift: Lift, times: [Exposure])] {
+    var seen: Set<String> = []
+    return groups.compactMap(mainLift(of:)).filter { seen.insert($0.id).inserted }
+      .map { ($0, progress(of: $0, until: now).filter { !$0.isFromRepsDone }) }
+      .filter { $0.1.count > 2 }
+      .sorted { ($1.1.count, $0.0.id) < ($0.1.count, $1.0.id) }
+  }
+  /// How many sessions were done over the same eight weeks, and how many the plan has in as long.
+  /// Somebody who began or chose another plan later is not behind for the weeks before.
+  func kept(until now: Date) -> (done: Int, planned: Int)? {
+    guard let first = workouts.first?.began, first <= now else { return nil }
+    let from = max(first, aim.since, now - Self.shown)
+    let done = workouts.count { $0.began >= from && $0.began <= now }
+    guard done > 0 else { return nil }
+    let weeks = now.timeIntervalSince(from) / Self.day / 7
+    // The week that is on counts for as much of it as has gone.
+    let planned = max(plans.count, Int((weeks * Double(plans.count)).rounded()))
+    return (done, planned)
+  }
   /// The months with a session, the last one first.
   func months(in calendar: Calendar = .current) -> [Month] {
     let all = Dictionary(grouping: workouts) {

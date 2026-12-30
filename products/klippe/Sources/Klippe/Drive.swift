@@ -354,7 +354,7 @@ final class Drive: NSObject, MTKViewDelegate {
     return Stand(size: page, across: Float(room.minX)...Float(room.maxX), down: Float(room.minY)...Float(room.maxY), edge: edge)
   }
 
-  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { menu.purse = nil }
 
   func draw(in view: MTKView) {
     let now = CACurrentMediaTime()
@@ -434,6 +434,9 @@ final class Drive: NSObject, MTKViewDelegate {
     world.hour = Double(clock.hour ?? 0) + Double(clock.minute ?? 0) / 60
     untouched = touched == menu.counter ? untouched + time : 0
     touched = menu.counter
+    let page = Stand(size: SIMD2(Float(view.bounds.width), Float(view.bounds.height)))
+    // The nut is at the left of the sum, and as wide as that is high.
+    world.purse = menu.purse.map { page.purse(at: [Float($0.minX + $0.height / 2), Float($0.midY)]) } ?? page.purse
     (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
     seen = (drawn, shot)

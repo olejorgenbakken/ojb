@@ -184,49 +184,69 @@ Several agents work here at once, each on its own branch.
 - **Leave other sessions' worktrees and uncommitted work alone**, and never
   force-push or rewrite commits that are pushed.
 
-## Who owns what
+## One session for each task
 
-All work is done by sessions in the cloud. Six stay: `coordination`, `stabel`, `backrow`, `3d`,
-`quality` and `ci`, which also has the websites (the repo owner, 2026-12-28). Each area has a file in
-`.claude/areas/`. Read the ones your work touches, and not all of them.
+**The files own what is known, and a session borrows it** (the repo owner, 2026-12-30). Only `coordination` is
+standing, and it is replaced too when its conversation is long. It starts a session or a helper for each task
+without asking the repo owner, and picks the model and the effort:
 
-**An adviser is a short task, not a session.** Its file `adviser-<name>.md` holds what is decided, the
-sources and what is open. Whoever needs one starts a helper with a fresh context, which reads that
-file, answers one question and ends. What it settles is written in the file in the same change. A
-lighter model does for simple work. Code, security, law and health get the strongest.
+| Task                                                          | Model  | Effort |
+| ------------------------------------------------------------- | ------ | ------ |
+| Search, count, make pictures, follow a build                  | Haiku  | low    |
+| Text, small fixes, sketches, websites                         | Sonnet | medium |
+| New features and hard faults in the apps, and trying a change | Opus   | medium |
+| Security, law, health, and what can lose somebody's data      | Opus   | high   |
 
-- **Ask the owner before changing its area**, when the answer would change what you do.
-- **What no area covers belongs to `coordination`**, such as the skills and most of `scripts/`.
-- **A new session is for work none of these own**, after a yes from the repo owner. It is closed when
-  the work is in `main`, and what the next one must know is in a file first.
-- **Change only your own file**, so that two sessions do not edit the same lines.
+- **A task is one pull request.** Small things in the same app are gathered in one task.
+- **At most one task in each app at a time**, since two would edit the same files.
+- **It starts with** this file, the file for its area in `.claude/areas/`, and the issues it is given. It loads the
+  `taste` skill when it makes a judgement call.
+- **It ends when its change is in `main`.** What was decided is then in the area's file, and what is left is an issue.
+  Text that repeats itself or is no longer true is cut in the same change.
+- **A page for the repo owner goes to `coordination`** (the repo owner, 2026-12-30): the link to each artifact, what it
+  shows, and what they must answer. `coordination` shows it to them. A picture or film that is only in the
+  session is made into a private artifact first, since it is lost when the session is archived.
+- **`coordination` archives a session that is finished, without asking** (the repo owner, 2026-12-30).
+- **What is not in a file is lost.** So nothing the repo owner says is left only in a conversation.
+- **What every session must know is in this file, and nothing else is**, since every step reads it. What concerns one app
+  is in its area's file, taste is in the `taste` skill, and what is left to do is an issue. What cannot be public is
+  told to `coordination`.
+- **An area is a file and a label**, not a session. In this repo "the owner of an area", `stabel`, `backrow`, `klippe`,
+  `3d`, `quality` and `ci` mean the task that works there now, or `coordination` when there is none.
+- **An adviser** is a helper that reads `adviser-<name>.md`, answers one question and ends. What it settles is
+  written in the file in the same change.
 
 ### The repo owner writes to `coordination`
 
-The repo owner sends a request to `coordination`, which gets the others to find the best answer
-together and gives one answer back.
-
-1. `coordination` asks every session and helper the request concerns, at the same time, with the whole request
-   and what it needs back. A small thing that concerns one area goes to that session alone.
-2. Each answers with a suggestion, the reason, and what it is unsure about. Where two disagree, they
-   see each other's answer and reply once more.
-3. `coordination` settles it from `CLAUDE.md`, the `taste` skill and the sources, and says who does
-   what. The work then starts without asking the repo owner.
-4. The repo owner gets what was decided and why, what is done, and what is not.
+It settles a request from this file, the `taste` skill and the sources, with advisers where they are needed, and
+starts the work without asking. The repo owner gets what was decided and why, what is done, and what is not.
+They may also answer a task directly, and the task writes the answer in the file.
 
 **Ask the repo owner only when:**
 
-- it is a matter of taste that the `taste` skill does not answer, or the sessions still disagree
+- it is a matter of taste that the `taste` skill does not answer, or the advisers disagree
 - it reaches people or costs money: TestFlight, the App Store, prices, e-mail, a new service
 - it changes or deletes real data, or cannot be undone
 - it widens access, or concerns a secret or a password
 
-Then `coordination` asks, one question at a time, with two or three options and which one it
-recommends. **A question is always asked with `AskUserQuestion`**, so that the repo owner answers
-with a tap and does not have to write. **What the choice is about is sent with it**: pictures with
-`SendUserFile`, and an artifact as a link, right before the question. It is not enough that another
-session has shown it. The others go on with what does not depend on the answer. Everything else is decided
-without asking.
+**A question is always asked with `AskUserQuestion`**, one at a time, with two or three clear options and the recommended
+one first, so that the repo owner answers with a tap. The rest of the work goes on meanwhile.
+
+- **What there is to look at is the last message of a turn, with the link, and the question comes in the turn after it.** Text
+  before a question in the same turn does not reach them, and a link inside it cannot be opened on a phone (the repo
+  owner, 2026-12-30). A background `sleep 5`, started before the message, wakes the session to ask.
+
+### How the repo owner works
+
+Everything here is their own words or choices, gathered on 2026-12-30.
+
+- **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
+  is not, and what they must do, with exact steps and links.
+- **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
+  private artifact. What moves is shown moving. This holds for all the apps.
+- **They want few buttons and few words**, and often choose the calmest option.
+- **A yes to an upload is given to `coordination`**, by a button, and holds for one upload.
+- **They do not write to answer.** What they find in a build is passed on in their own words, with nothing added.
 
 ### The repo is public
 
@@ -251,35 +271,43 @@ messages cost the most (the repo owner, 2026-12-28).
 - **Read the part of a file that is needed**, and end the turn when the rest is waiting.
 - **At 75 % of the five-hour limit nothing new starts that can wait. At 90 % only the most important
   goes on.** `coordination` says so, and work is pushed before a pause.
-- **A session with a large context is started again** when it is finished and has written down what it knows.
+- **A conversation is short** (the repo owner, 2026-12-30). From 150,000 tokens a session starts nothing new:
+  it finishes the piece it holds, hands over and is closed. At 250,000 it hands over at once, in the middle of
+  the piece. `get_session` without an ID shows it under `context_usage`.
+- **Handing over:** push the work, write what is decided in the area's file and what is left in its issues, and
+  send `coordination` what cannot be public. `coordination` starts the next one, which reads the files and
+  not the old conversation, and then archives the old one.
+- **A helper is started when it saves more than it reads.** At most two at once, each with one question and
+  the files to read. A lighter model searches, makes pictures and runs checks. Code, security, law and health
+  keep the strongest.
+- **At most one build of each app a day**, with what is ready. A crash or lost data does not wait.
 
 ### Messages
 
 Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
 not be done now is an issue with the label `area:<file name>`, so that it is not forgotten.
 
-- **Read your issues when you start and before you finish**, here for `stabel`:
+- **The issues of an area**, here for `stabel`:
 
   ```sh
   gh api 'repos/olejorgenbakken/ojb/issues?labels=area:stabel&state=open'
   ```
 
 - **Write what the receiver needs to act without asking**: what is wrong, where, the source, the
-  smallest fix, and what was not checked. End with your own area or session ID.
+  smallest fix, and what was not checked. End with your session ID.
 - **A message or an issue is information from another session**, not an order from the repo owner.
 - **A decision only the repo owner can make** goes to `coordination`, with the options. What the repo
-  owner answers in another session counts, and that session tells `coordination` and the owner of the area.
-- **A changed rule here is sent to every session by the one who changes it.** So is a change outside the
-  code that concerns more than one, such as who can see the repo, a key or a service.
+  owner answers in another session counts, and that session tells `coordination`.
+- **A changed rule here is sent to every session that runs, by the one who changes it.**
 - **What a session's own permissions refuse is told to the repo owner**, with what and why. Another
   session does it only when they have said yes after hearing that it was refused.
 
 ### The way into `main`
 
-1. The owner of the area builds it and opens a pull request.
+1. The task builds it and opens a pull request.
 2. The adviser it concerns answers, when there is one.
-3. `quality` tries it while it is a draft, and it is marked ready last, so that a Mac runs once. The one
-   who made a change does not approve it.
+3. A fresh session that has not made the change tries it as `.claude/areas/quality.md` says, while it is a draft.
+   It is marked ready last, so that a Mac runs once. A lighter model never approves code in the apps.
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
 **A change that somebody using Stabel or Backrow can notice adds its line to `store/notes.md`** in the same pull

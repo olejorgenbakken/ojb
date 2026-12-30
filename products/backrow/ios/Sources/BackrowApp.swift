@@ -11,7 +11,12 @@ struct BackrowApp: App {
       Pages().environment(model).tint(.primary)
     }
     .onChange(of: phase, initial: true) { _, phase in
-      if phase == .active { Task { await model.open() } }
+      if phase == .active {
+        Task {
+          await model.open()
+          await model.takeOver()
+        }
+      }
     }
   }
 }
@@ -115,6 +120,7 @@ nonisolated enum Route: Hashable {
   case people([Trakt.Credit])
   case shelf(Shelf)
   case choose
+  case describe
   case likes
   case names(NameGroup)
   /// What a title is made of, each with a thumb.
@@ -139,6 +145,7 @@ extension View {
       case .people(let people): PeoplePage(people: people)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
+      case .describe: DescribePage()
       case .likes: LikesPage()
       case .names(let group): NamesPage(group: group)
       case .stoodOut(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: true)

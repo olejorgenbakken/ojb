@@ -66,8 +66,8 @@ public struct Library: Sendable {
   public var unanswered: [Title] { titles.filter { $0.isSeen && $0.opinion == nil } }
 
   public func marking(_ work: Work, seen isSeen: Bool, now: Date) -> Change {
-    // What was said of it stays, so that a slip does not cost an answer.
-    say(isSeen ? .seen(times: 1) : .notSeen, of: work, now: now)
+    // What was said of it stays, so that a slip does not cost an answer, and so does how many times it is seen.
+    say(isSeen ? .seen(times: known(work)?.times ?? 1) : .notSeen, of: work, now: now)
   }
 
   public func saving(_ work: Work, forLater isSaved: Bool, now: Date) -> Change {

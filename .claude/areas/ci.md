@@ -3,20 +3,56 @@
 What decides when something is built, tested and deployed, how fast and how cheaply: `.github/`, the
 `vercel.json` files, and what is used of the free plans at GitHub, Vercel, Cloudflare and Supabase.
 The tests themselves, and whether a change is good enough, belong to `quality`, and merging to
-`coordination`. It also owns both websites, and `websites.md` has what is decided there. It changes no settings at a service without a yes from the repo owner, and starts
-`stabel.yml` only when asked. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`, and owns its
-script, `scripts/stabel-crashes.mjs`.
+`coordination`. It also owns the websites, and `websites.md` has what is decided there. Whoever works here changes no settings at a service without a yes from the repo owner, and starts
+`stabel.yml` only when asked. No session can read a bill or a budget. The area also has the
+crash job, `stabel-crashes.yml` and `scripts/stabel-crashes.mjs`, which is turned off.
 
-Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
+## A Mac build, step by step
+
+No session has a Mac. Whoever makes a change to an app sends its own build, and reads the answer.
+
+1. **Get the whole diff read by somebody who did not write it.** It runs inside the Apple account. They look for network,
+   programs that are started, files outside the app, keys, build scripts and new packages.
+2. **Final build of Stabel or Backrow,** after the yes from `quality` on that commit and a green `check`. In a worktree of the
+   branch, with nothing uncommitted: `scripts/ready.sh <number>`. It merges `main`, sends the files and marks the pull request ready.
+   Push nothing to the branch while it builds.
+3. **A first try, while it is a draft.** Klippe: `scripts/try-klippe.sh <commit>`, which also prints the answer. Stabel and
+   Backrow have no script for it. This sends the files and marks nothing ready:
+
+   ```sh
+   commit=$(git commit-tree "HEAD^{tree}" -p origin/main -m "test: the files of pull request <number>, for xcode cloud")
+   git push origin "$commit:refs/heads/mac/<number>-draft"
+   ```
+
+   When nothing shows in step 4 after 75 seconds, Xcode Cloud dropped it. Make a new commit in the same way with `-p $commit`, and push again.
+
+4. **Read the answer** after some 5 minutes, on the newest commit of the branch under `mac/`:
+
+   ```sh
+   commit=$(git ls-remote -q origin refs/heads/mac/<number> | cut -f1)
+   gh api "repos/olejorgenbakken/ojb/commits/$commit/check-runs" --jq '.check_runs[] | .status, .conclusion, .output.text'
+   ```
+
+   `success` is green. `action_required` is red, and the text has the lines that do not compile. Klippe is always red, and there
+   `[0]` before a line means that it went well. Five warnings are in each build and mean nothing: `Package.swift:175`, and "not stripping
+   binary".
+
+5. **Green:** wait for `check`, `app` and `test` on the pull request too, and tell `coordination`, who merges. Say the commit, which
+   answers from advisers were not seen, and that nobody has seen it on a screen. **Red, or a fault after "ready":** make it a draft
+   again, fix it, and start at 1 with what is new.
+
+A later commit with only text or files under `store/` needs no new build and no new yes, unless the app shows the text, as
+`privacy.md`. Neither does `main` merged in without a conflict, unless it has something new that the build reads. An upload is started
+by `coordination`, after a yes from the repo owner.
 
 ## What to watch
 
-| What                     | Limit                                                                                 | Where                                    |
-| ------------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------- |
-| GitHub Actions           | Free on standard machines while the repo is public                                    | <https://github.com/settings/billing>    |
-| Files kept by a workflow | 500 MB in all                                                                         | The run that made them                   |
-| Token for Cloudflare     | Made on 2026-12-28 to last a year                                                     | `Websites` turns red, and the sites stay |
-| Xcode Cloud              | 25 hours a month, for `app` of Stabel. "OJBTokens \| Default" is off since 2026-12-29 | App Store Connect, the tab Xcode Cloud   |
+| What                     | Limit                                                | Where                                    |
+| ------------------------ | ---------------------------------------------------- | ---------------------------------------- |
+| GitHub Actions           | Free on standard machines while the repo is public   | <https://github.com/settings/billing>    |
+| Files kept by a workflow | 500 MB in all                                        | The run that made them                   |
+| Token for Cloudflare     | Made on 2026-12-28 to last a year                    | `Websites` turns red, and the sites stay |
+| Xcode Cloud              | 25 hours a month, for all three apps. Keep 6 of them | App Store Connect, the tab Xcode Cloud   |
 
 - **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
   `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
@@ -25,14 +61,15 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
 - **There is no queue for a Mac at GitHub.** A job looks for one when it is created, after 5 minutes and after 10, and is
-  dropped after 15. 88 of the 95 jobs that got one from 27 to 29 December 2026 did so within a minute of those. Macs come in
-  periods: from 15:52 to 16:26 UTC on the 29th none came, also not to an upload that was started again 20 times. So starting
-  one again more often does not help.
+  dropped after 15. Macs come in periods, so starting one again more often does not help.
+- **From 15 to 18 UTC a job finds a Mac least often:** in 8 % of the times it looked, against 18 to 26 % the rest of the day,
+  best from 21 to 03. Counted on all 315 Mac jobs from 28 to 30 December 2026. An upload that can wait starts after 18. GitHub
+  said on the 30th that they look into it: <https://github.com/actions/runner-images/issues/15616>.
 - **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
   the code, so `app` is not a required check. `restart-macs.yml` starts it again, six attempts in all, for the newest commit of an open pull request.
   It leaves alone a run where something else is red too, and an upload. Start those by hand:
   `gh api -X POST repos/olejorgenbakken/ojb/actions/runs/<run>/rerun-failed-jobs`. If the repo is made
-  private, delete the workflow, since it waits on a Linux machine. Others have seen dropped jobs since 22 December 2026: <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>.
+  private, delete the workflow, since it waits on a Linux machine.
 - **A green Mac build counts until something it reads changes.** What it reads is under `paths` in `swift.yml`
   and `subscriptions-core.yml`. GitHub looks at the whole pull request, so a new commit with only text starts a Mac
   again. To see the newest green commit, and what it has not seen, here for Stabel:
@@ -92,8 +129,9 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   against `main`, by the choice of `quality`, since Linux runs all but four of them each time. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
   Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
   is only in one of them gets green without being built.
-- **It uploads nothing, and cannot without a Mac.** An app needs a product of its own there, and the first setup is only made in
-  Xcode. The work for it rests in #386. Two ways around were looked at on 2026-12-29 and left: Apple's API makes a
+- **It uploads nothing.** Apple's own way needs a product for each app, and the first setup is only made in Xcode, on a Mac with
+  administrator rights. The work for it rests in #386. A way without that Mac was found on 2026-12-30, and `coordination`
+  decided the same day to wait. It has what was found. Two ways around were looked at on 2026-12-29 and left: Apple's API makes a
   workflow only for a product that exists, and building there and signing on Linux needs a tool that was last released
   in 2024, with nothing found that shows it works for an app with a watch app and widgets.
 - **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none

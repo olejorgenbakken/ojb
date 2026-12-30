@@ -38,7 +38,6 @@ struct AdviceRow: View {
       IconRow {
         Icon(mark, size: 44, status: status)
         VStack(alignment: .leading, spacing: 1) {
-          Text("Helps most now").font(.sans(13, .caption)).foregroundStyle(.secondary)
           Text(name).fontWeight(.medium)
           Text(why).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
         }

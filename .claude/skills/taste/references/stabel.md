@@ -88,5 +88,9 @@ barcode is looked up when it is typed there.
 | Weight   | Blue   |
 | Pain     | Red    |
 
+Protein, carbohydrate and fat have a colour each, in the ring and the bars on Food: green, orange and magenta. Decided
+on 2026-12-30: "gi makroene hver sin farge". Provisional: the hues, which are told apart also with the common kinds of
+colour blindness. They are never text, and the name stands beside each.
+
 **A colour is never the only thing that says something.** A state has a symbol too: a
 check when it is fine and an exclamation mark when it is near the limit.

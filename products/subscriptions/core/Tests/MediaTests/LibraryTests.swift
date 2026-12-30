@@ -46,6 +46,15 @@ struct LibraryTests {
     #expect(Saved().library.marking(film, seen: false, now: now) == Library.Change())
   }
 
+  @Test func `marking one that is seen again does not lose how many times`() {
+    let three = Fact(.seen(times: 3), film.id, source: .person, changed: now)
+    var saved = Saved(works: [film], facts: [three.id: three])
+    saved.make(saved.library.saving(film, forLater: true, now: now + 1))
+    saved.make(saved.library.marking(film, seen: true, now: now + 2))
+    #expect(saved.library.known(film)?.times == 3)
+    #expect(saved.library.known(film)?.isSavedForLater == false)
+  }
+
   @Test func `a slip does not cost the opinion`() {
     var saved = Saved()
     saved.make(saved.library.marking(film, seen: true, now: now))

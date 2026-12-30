@@ -64,13 +64,13 @@ private struct RemovedSession: View {
       Told("This session is removed.")
     } footer: {
       Text(
-        "Its sets no longer count in strength, recovery or the plan. It can be brought back under Changes. A workout in Apple Health stays there."
+        "Its sets no longer count in strength, recovery or the plan. It can be brought back in Log. A workout in Apple Health stays there."
       )
     }
   }
 }
 
-/// Sets that were just removed from the session that is on. It is not in Changes before it is over.
+/// Sets that were just removed from the session that is on. It is not in Log before it is over.
 struct RemovedSets: View {
   var workout: Workout
   private let store = Store.shared

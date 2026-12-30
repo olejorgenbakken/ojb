@@ -382,7 +382,7 @@ import UserNotifications
     }
   #endif
   #if os(iOS)
-    /// Takes back something from Changes, or does it again.
+    /// Takes back something from Log, or does it again.
     func undo(_ deed: Deed) {
       guard !isUnread else { return }
       let before = log
@@ -825,7 +825,7 @@ import UserNotifications
   struct Pained {
     var pain: Pain, old: Pain?, before: Workout?
     /// The session before it was told the first time, and when. Told again within ten minutes it is
-    /// one row in Changes, which takes back all of it.
+    /// one row in Log, which takes back all of it.
     var first: Workout?, since: Date
     /// How many exercises it took out of the session, and whether it made some lighter.
     var out: Int, isLighter: Bool

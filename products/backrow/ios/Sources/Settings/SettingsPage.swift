@@ -11,6 +11,8 @@ struct SettingsPage: View {
   var body: some View {
     ScrollViewReader { rows in
       form.onAppear {
+        // The share sheet can have changed it beside the app.
+        model.readMaySearchShared()
         guard let row = model.rowInSettings else { return }
         model.rowInSettings = nil
         rows.scrollTo(row)
@@ -40,6 +42,26 @@ struct SettingsPage: View {
         }
       } footer: {
         Text(about).foregroundStyle(Color.grey)
+      }
+      Section {
+        Toggle(
+          "Search at once for what is shared", systemImage: "magnifyingglass",
+          isOn: Binding {
+            model.maySearchShared
+          } set: {
+            model.setMaySearchShared($0)
+          }
+        )
+        .tint(.green)
+        .id("backrow:shared")
+      } footer: {
+        Text(
+          """
+          When it is on, words from pictures, texts and articles shared to Backrow are sent to Trakt. \
+          They can be private.
+          """
+        )
+        .foregroundStyle(Color.grey)
       }
       Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
@@ -74,7 +96,11 @@ struct SettingsPage: View {
         Text(
           """
           Backrow uses Trakt but is not endorsed or certified by Trakt. Places, subjects, \
-          sources, awards, times and the pages of studios are from Wikidata.
+          sources, awards, times and the pages of studios are from Wikidata. "Describe a film or series" \
+          is made from Wikipedia articles by their contributors, \
+          [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The text was changed into \
+          numbers and word counts. Its language model is bge-small-en-v1.5 by BAAI, MIT. The articles \
+          and licences are [listed at GitHub](https://github.com/olejorgenbakken/ojb/releases/tag/stories-1).
           """
         )
         .foregroundStyle(Color.grey)

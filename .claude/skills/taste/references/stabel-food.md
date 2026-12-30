@@ -18,7 +18,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Food that is eaten again is one list, called Again**, in place of Favourites and Eat next on Food and
   Saved meals and Usual now in Add food. Favourites are pinned at the top, saved meals are in it, and
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
-  after the favourites, Food shows five until all are asked for, Plan has one, or two after a session, under Eat next, and a
+  after the favourites, Food shows five until all are asked for, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
 - **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
   used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
@@ -26,10 +26,12 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Several foods are logged in a row**: Log goes back to the search, with "Logged" on top. Decided on
   2026-12-29. Provisional: the search is empty then, and it is the same for a saved meal and
   for a day that has been.
-- **Food is grouped by what explains what**: the numbers of today with water in the same card, then what was
-  eaten today in the order it came, Again, a row to the week, and the plan. What the app changed is the first row of the
-  plan. Before the first food, "Set up food" is on top and there are no zeros. Decided on 2026-12-30 from a
-  drawing he said yes to. Again has a plus on each row there, and the swipe is kept. Provisional: the plus is
+- **Food is about today**: what is left, Log food, water, what was eaten in the order it came, and Again. The week and
+  the food plan are on Plan. Decided on 2026-12-30 from a drawing, after he found the card on top messy and the card for the
+  food plan not needed. What is left is a ring and three bars. The ring has a part for the energy from each macro.
+  Provisional: energy from something else is grey, over the target the ring is full, and a tap opens all nutrients with
+  the way to the targets. Before the first food, "Set up food" is on top and there are no zeros. Decided on 2026-12-30 from an earlier
+  drawing. Again has a plus on each row there, and the swipe is kept. Provisional: the plus is
   on Again in Add food and Search too when nothing is reviewed first, "Logged" stands under the row that was
   logged, and the meals of an earlier day come in the same order.
 - **Log food is the main button of the Food page**, right under the numbers, and not in the bar. Decided on
@@ -51,7 +53,7 @@ He was asked about these and approved them:
   at most 250 kcal.
 - Three tabs and Search: Plan, Training and Food, or Plan and Training with food off. Training and
   Recovery are one page, since rest and strength belong together. Decided on 2026-12-29.
-- Food is logged from Search, Food and Eat next. Plan has no plus. Decided on 2026-12-29.
+- Food is logged from Search and Food. Plan has no plus. Decided on 2026-12-29.
 - Correcting a food changes earlier meals too, unless he turns that off.
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.
@@ -70,8 +72,8 @@ He was asked about these and approved them:
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
-  the swipe, and the log can be undone in Changes. Provisional, chosen by `coordination` on 2026-12-29: this
-  holds for usual meals too, in Again. Eat next has a plus in place of it. The row names the foods and grams, so
+  the swipe, and the log can be undone in Log. Provisional, chosen by `coordination` on 2026-12-29: this
+  holds for usual meals too, in Again. The row names the foods and grams, so
   the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
   starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or

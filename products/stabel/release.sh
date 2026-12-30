@@ -57,6 +57,7 @@ if [ "$to" = preview ]; then
     ARCHS=arm64 SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG build >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
   app=build/xcode/Build/Products/Debug-iphonesimulator/$product.app
   [ "$product" != Stabel ] || [ -d "$app/Watch/StabelWatch.app" ] || stop "The watch app is not in the iPhone app."
+  [ "$product" != Backrow ] || [ -d "$app/PlugIns/Share.appex" ] || stop "The share sheet is not in the app."
   # Packed here, since GitHub drops the right to run a file.
   ditto -c -k --keepParent "$app" "$out/$product.zip"
   echo "Ready: $here/$out/$product.zip"
@@ -79,6 +80,7 @@ xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Relea
 app=$archive/Products/Applications/$product.app
 watch=$app/Watch/StabelWatch.app
 [ "$product" != Stabel ] || [ -d "$watch" ] || say "The watch app is not in the iPhone app."
+[ "$product" != Backrow ] || [ -d "$app/PlugIns/Share.appex" ] || say "The share sheet is not in the app."
 [ "$(find "$app/Watch" -maxdepth 1 -name '*.app' 2>/dev/null | wc -l)" -le 1 ] ||
   say "There is more than one watch app, and Apple takes one."
 

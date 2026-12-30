@@ -315,7 +315,14 @@ private func read(_ batches: [Batch]) -> String {
     if hanging.paying.map({ $0 > 1 && $0 < 1.1 }) ?? false { #expect(read(hanging.drawn(camera)).hasPrefix("26")) }
   }
   #expect(abs((began ?? 0) - Hanging.wait) < 0.05)
-  #expect(counts.contains(13) && counts.last == 26 && counts == counts.sorted() && hanging.isPaid && hanging.drawn(camera).isEmpty)
+  #expect(counts.contains(13) && counts.last == 26 && counts == counts.sorted() && hanging.isPaid)
+  // It lies where the workshop has its own until that has come, and the other falls out of the picture.
+  func places() -> [SIMD3<Float>] { hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w.xyz) }
+  let landed = places()
+  for _ in 0..<84 { hanging.follow(game, isDriving: false, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(!landed.isEmpty && read(hanging.drawn(camera)).hasPrefix("26") && places().contains { ($0 - landed[0]).length < 0.001 })
+  for _ in 0..<12 { hanging.follow(game, isDriving: false, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.drawn(camera).isEmpty)
   // With Reduce Motion the sum is there, and nothing turns.
   hanging = Hanging()
   hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: true)

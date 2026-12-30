@@ -11,7 +11,8 @@ nothing. The map of every place the brand is met is #148.
 
 **Backrow**, 2026-12-28 and 29:
 
-- The name, with `backrow.download` as the only address. Both product names stay.
+- The name, with `backrow.download` as the only address. The names Stabel and Backrow are settled, and are not
+  raised again (2026-12-30).
 - The mark: a square, a disc and a slanted plate, always whole and in one colour.
 - Coral `#FF7955` with near black `#121212` on it, final when seen on a real screen. If text cannot be
   read on it in Apple's glass, the lighter `#FF8A6B` is the way back.

@@ -7,6 +7,18 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
+- Share a link, a text or a picture to Backrow from another app to save a film or series for later, or to mark it as seen
+
+### Try first
+
+- Share a film from IMDb to Backrow, and then a picture of a poster. Is the right one found?
+- Open Search, choose "Describe a film or series", download the files and describe a film from memory, in English. Is the right one among the first?
+
+## 202612301752
+
+### New
+
 - Suggestions stay within the limits for films and series in Screen Time. With a limit, titles without an age rating are left out
 - "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, the official page, Instagram or Trakt
 - Paste an address from IMDb, TMDB, Trakt, Letterboxd or Wikipedia in Search to find the title

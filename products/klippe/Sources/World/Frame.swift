@@ -123,6 +123,8 @@ public struct Moment: Sendable {
   /// What the clocks show.
   var hour = 3.0
   var bench = Bench()
+  /// How far up its windsock is, from 0 to 1.
+  var risen: Float = 1
   var doing = Car.Doing()
   var splash: Splash?
   /// Only while driving.
@@ -241,6 +243,8 @@ public struct World: Sendable {
   /// The nuts the track paid, before and after they were multiplied. It is set when the car has come down at the finish, and
   /// then they are counted.
   public var paid: (before: Int, after: Int)?
+  /// Where they go then. `Stand` says how it is measured.
+  public var purse = Stand.phone.purse
   /// Seconds since they began to be counted, or nothing when they are not.
   public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
   /// How far down from the top edge the pause button is, on a screen of so many points: below the windsock, however it blows.
@@ -365,6 +369,7 @@ public struct World: Sendable {
     if shot == .driving { trail.follow(game, step: step, isStill: isStill) } else { trail = Trail() }
     moment.trail = trail
     moment.bench = bench
+    moment.risen = move?.risen ?? 1
     (moment.twist, moment.page, moment.ledges) = hold
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized
@@ -383,7 +388,9 @@ public struct World: Sendable {
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
     hanging.follow(game, isDriving: shot == .driving, paid: paid, step: step, isStill: isStill)
-    if shot == .driving { moment.hanging = hanging }
+    hanging.aim(at: purse, step: step)
+    // The nut has fallen to where the page has its own, and waits for it.
+    if shot == .driving || shot == .workshop && hanging.hasLanded { moment.hanging = hanging }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)

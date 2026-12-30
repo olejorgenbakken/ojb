@@ -5,6 +5,30 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612301950
+
+### New
+
+- Plan has a graph of the last eight weeks and where they lead, with the weight or the strength
+- The week shows training, food, sleep and steps for each day, and begins with today
+- Protein, carbohydrate and fat have a colour each, and the ring on Food shows the energy from each
+
+### Better
+
+- Each tab has one job: Plan for how it goes, Training for the session, and Food for today
+- The session is on Training, with fewer things on the card. A tap on the picture shows all exercises
+- Changes is now Log, at the bottom of Plan
+- Pain is on Training, at the bottom, under Something hurts
+- Weight is in The week on Plan
+
+### Try first
+
+1. Open Plan, and tap a day in The week
+2. Open Log at the bottom of Plan
+3. Start the session from Training, and change the time, the place or the session first
+4. Log food, and see that the ring gets the colours of what was eaten
+5. Tap Something hurts at the bottom of Training, and close it without an answer
+
 ## 202612301719
 
 ### New
