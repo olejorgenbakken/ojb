@@ -27,46 +27,38 @@ struct Forest: Setting {
   }
 
   func surround(_ site: inout Site) {
-    let palette = site.palette
-    let leaves = [palette.cap, SIMD3(hex: 0x4A6B44), SIMD3(hex: 0x7C8A4C)]
+    let woods = Woods.of(site.track)
+    for tree in woods.planted(on: site) { grow(tree, on: &site) }
     for z in site.places(every: 4.5) {
-      var random = site.random(z, 23)
-      for side in [-1.0, 1] {
-        for (near, share) in [(9.5, 0.6), (18, 0.75), (30, 0.75)] {
-          let x = side * (near + .random(in: 0...9, using: &random))
-          let isThere = Double.random(in: 0...1, using: &random) < share
-          let (high, wide) = (Double.random(in: 24...38, using: &random), Double.random(in: 1.1...2.4, using: &random))
-          let kind = Double.random(in: 0...1, using: &random)
-          let shade = Float.random(in: 0.75...1.1, using: &random)
-          let turn = Double.random(in: 0...3, using: &random)
-          guard isThere, site.isEmpty(x, z, 6) else { continue }
-          let ground = site.floor(x, z)
-          // Every sixth is a birch, two of six have leaves too, and the others are spruces.
-          let isBirch = kind < 0.17
-          let bark = isBirch ? Self.birch * shade : palette.strata[1] * shade
-          let across = isBirch ? 0.9 : wide
-          site.put(Scenery.trunk.mesh, [x, ground + high / 2 - 0.5, z], [across, high, across], bark)
-          if kind < 0.5 {
-            let crown = 9 + 4 * kind * 2
-            site.put(
-              Scenery.crown.mesh, [x, ground + high * 0.92, z], [crown, crown * 0.8, crown],
-              (isBirch ? SIMD3(hex: 0x8E9A4A) : SIMD3(hex: 0x5A8248)) * shade, turn: turn)
-          } else {
-            for (up, size) in [(0.63, 11.0), (0.93, 7.4)] {
-              site.put(
-                Scenery.spruce.mesh, [x, ground + high * up, z], [size, high * 0.42, size], SIMD3(hex: 0x3F6A4C) * shade, turn: turn)
-            }
-          }
-        }
-        // Bushes and stones with moss.
-        let x = side * .random(in: 6...24, using: &random)
-        let wide = Double.random(in: 2...4.8, using: &random)
-        let colour = leaves.randomElement(using: &random)! * Float.random(in: 0.86...1.1, using: &random)
-        if site.isEmpty(x, z + 2, 3) {
-          site.put(Scenery.bush.mesh, [x, site.floor(x, z + 2) + wide * 0.12, z + 2], [wide, wide * 0.62, wide], colour)
-        }
-      }
+      var random = site.random(z, 24)
+      for side in [-1.0, 1] { lay(woods.low(using: &random), beside: side, z, on: &site, &random) }
     }
   }
-  private static let birch = SIMD3<Float>(hex: 0xA59D88)
+
+  /// Until each kind has a shape of its own, it has the nearest there is.
+  private func grow(_ tree: Woods.Planted, on site: inout Site) {
+    var random = tree.random
+    let shade = Float.random(in: 0.8...1.12, using: &random)
+    let turn = Double.random(in: 0...3, using: &random)
+    let (from, wide) = (tree.kind.crown.from * tree.high, tree.kind.crown.wide * tree.high)
+    let ground = site.floor(tree.x, tree.z)
+    let look = tree.kind.colours
+    // The trunk goes a little up into the crown.
+    let bole = from + 0.2 * (tree.high - from)
+    site.put(Scenery.trunk.mesh, [tree.x, ground + bole / 2 - 0.5, tree.z], [tree.trunk, bole + 1, tree.trunk], SIMD3(hex: look.bark) * shade)
+    // The two meshes do not fill the metre they are in from top to bottom in the same way.
+    let long = tree.high - from
+    let (mesh, up, size) = tree.kind == .spruce
+      ? (Scenery.spruce.mesh, tree.high - long / 4, SIMD3(wide, long * 2, wide)) : (Scenery.crown.mesh, from + long / 2, SIMD3(wide, long, wide))
+    site.put(mesh, [tree.x, ground + up, tree.z], size, SIMD3(hex: look.leaves) * shade, turn: turn)
+  }
+
+  private func lay(_ low: Woods.Low, beside side: Double, _ z: Double, on site: inout Site, _ random: inout SeededRandom) {
+    let x = side * .random(in: 6...24, using: &random)
+    let wide = Double.random(in: low.wide, using: &random)
+    let shade = Float.random(in: 0.86...1.1, using: &random)
+    guard site.isEmpty(x, z, wide / 2 + Woods.beside) else { return }
+    let high = wide * low.kind.high
+    site.put(Scenery.bush.mesh, [x, site.floor(x, z) + high * 0.3, z], [wide, high, wide], SIMD3(hex: low.colour) * shade)
+  }
 }

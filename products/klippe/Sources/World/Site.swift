@@ -43,8 +43,10 @@ struct Site {
   let from: Double
   let last: Double
   private let ground: Ground
-  /// Where the other ways go.
-  private let taken: [SIMD3<Float>]
+  /// Where the other ways go, seen from above.
+  let taken: [SIMD2<Double>]
+  /// Of the ways that part at one place, it has what is as near to all of them.
+  let isFirst: Bool
   private let roads: [(place: SIMD3<Float>, side: Double)]
 
   private(set) var solids: [Rock.Solid] = []
@@ -59,8 +61,10 @@ struct Site {
     kept = [Rock.approach(stretch.track)] + [before, after].compactMap { $0 }.map { edge in
       Box(centre: edge - [0, 0.5, Ledge.deep / 2], size: [Ledge.wide, 1, Ledge.deep])
     }
-    taken = others.flatMap(\.middle)
+    taken = others.flatMap(\.middle).map { [Double($0.x), Double($0.z)] }
     roads = others.flatMap(\.road)
+    func order(_ one: Stretch) -> [Int] { one.track.ways.map { [Side.left, .middle, .right].firstIndex(of: $0)! } }
+    isFirst = !others.contains { $0.from == stretch.from && order($0).lexicographicallyPrecedes(order(stretch)) }
     // As high as the ground that is drawn, for what stands on it.
     for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: last, by: 16) {
       for x in stride(from: -80.0, to: 80, by: 16) {
@@ -95,22 +99,34 @@ struct Site {
 
   /// Whether no other way goes within so many metres.
   func isFree(_ x: Double, _ z: Double, _ room: Double) -> Bool {
-    let middle = path.place([x, 0, z])
-    return !taken.contains { (($0 - middle) * [1, 0, 1]).length < Float(room) }
+    let place = path.place([x, 0, z])
+    let middle = SIMD2(Double(place.x), Double(place.z))
+    return !taken.contains { (($0 - middle) * ($0 - middle)).sum() < room * room }
   }
 
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
     let place = path.place([x, 0, z])
+    return isFree(x, z, room + 5) && isEmpty(x, z, room, [Double(place.x), Double(place.z)])
+  }
+
+  /// Whether no road, on this way or another, is within so many metres. `at` is the same place seen from above.
+  func isEmpty(_ x: Double, _ z: Double, _ room: Double, _ at: SIMD2<Double>) -> Bool {
+    let place = SIMD3(Float(at.x), 0, Float(at.y))
     return !(track.platforms + kept + track.below).contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
-    } && isFree(x, z, room + 5) && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
+    } && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
+  }
+
+  /// Where what stands beside the road ends.
+  var end: Double {
+    let opens = track.nextChoice == nil && !track.horizon.isEmpty && biome.setting.isClose
+    return opens ? min(last, track.length + Horizon.opens) : last
   }
 
   /// Along the part that is built here, at the same places also when more is built later.
   func places(from first: Double = -60, every step: Double) -> [Double] {
-    let opens = track.nextChoice == nil && !track.horizon.isEmpty && biome.setting.isClose
-    return stride(from: first, to: opens ? min(last, track.length + Horizon.opens) : last, by: step).filter { $0 >= from }
+    stride(from: first, to: end, by: step).filter { $0 >= from }
   }
 
   // MARK: What is put there

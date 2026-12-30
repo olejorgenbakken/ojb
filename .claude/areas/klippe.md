@@ -64,6 +64,14 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: the number plates (#487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+## The forest
+
+- **The seed picks one type for a track** (`Woods.swift`), from a draw of its own, so that nothing else on the track changes. A
+  type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
+- **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
+- No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
+- `ground`, `depth` and `haze` in a type are not drawn yet. `Blocks.swift` must read them, and the repo owner chooses the haze.
+
 ## How it is built
 
 - `Driving` has the rules and `World` what is drawn. Both are plain Swift, and are tested on Linux.
