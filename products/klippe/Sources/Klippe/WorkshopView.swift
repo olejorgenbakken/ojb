@@ -200,19 +200,9 @@ struct WorkshopView: View {
   }
 
   private var nuts: some View {
-    HStack(spacing: -8) {
-      NutView(size: 34).zIndex(1)
-      Text("\(run.nuts)")
-        .displayFont(17)
-        .foregroundStyle(Color.paleStone)
-        .padding(.leading, 14)
-        .padding(.trailing, 10)
-        .padding(.vertical, 2)
-        .background(Color.deepWater, in: .capsule)
-        .overlay { Capsule().strokeBorder(Color.paleStone, lineWidth: 1.5) }
-        .contentTransition(.numericText(value: Double(run.nuts)))
-        .animation(isStill ? nil : .smooth, value: run.nuts)
-    }
+    NutPill(words: "\(run.nuts)")
+      .contentTransition(.numericText(value: Double(run.nuts)))
+      .animation(isStill ? nil : .smooth, value: run.nuts)
     .accessibilityElement()
     .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
     .accessibilitySortPriority(7)
@@ -556,17 +546,6 @@ private struct DealButton: View {
 
     func body(content: Content) -> some View {
       if isThere { content.modifier(Filled(isMain: isMain)) } else { content.foregroundStyle(Color.paleStone) }
-    }
-  }
-
-  /// Tells when the finger comes down, since a touch counts only for what the button said then.
-  private struct Held: ButtonStyle {
-    let began: @MainActor () -> Void
-
-    func makeBody(configuration: Configuration) -> some View {
-      configuration.label
-        .opacity(configuration.isPressed ? 0.8 : 1)
-        .onChange(of: configuration.isPressed) { if configuration.isPressed { began() } }
     }
   }
 }

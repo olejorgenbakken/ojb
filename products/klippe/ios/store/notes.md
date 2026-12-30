@@ -25,6 +25,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Most buttons have an icon
+- The tracks to choose from fill the screen. Touch one to see its name and its signs, and then go
+- Put a sign up at a track by touching both in any order, or by dragging it there
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
 - There are fewer upgrades, and none that do the same. Camper and Brink now give ×, and Towing takes × in place of a part
@@ -40,7 +42,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Buy something for the wheels or the roof twice. Is it clear what came off?
 - Touch the large button many times fast in the workshop. Does it ever do more than you meant?
 - Turn the car in the workshop. Do the signs come back at places you understand?
-- Put a sign up at a track before you choose one. Is it clear what it did?
+- Put a sign up at a track, move it and take it back. Is it clear when it is used up?
+- Drag a sign from the lower edge. Does the iPhone take the swipe?
 
 ## 202612300100
 

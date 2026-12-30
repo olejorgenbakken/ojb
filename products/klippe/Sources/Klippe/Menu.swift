@@ -34,6 +34,8 @@ final class Menu {
   private(set) var selected: Run.Option?
   /// What is touched in the workshop.
   private(set) var counter = Counter()
+  /// What is touched where the next track is chosen.
+  private(set) var crossing = Crossing()
   @ObservationIgnored private var press = Press()
   /// The large button has just bought or removed something, and is away for a moment.
   private(set) var isEmptied = false
@@ -95,7 +97,8 @@ final class Menu {
     }
   }
 
-  private var first: Run.Option? { run.options.first }
+  /// Where a track is chosen nothing is, so that all are seen as they are.
+  private var first: Run.Option? { run.stage == .tracks ? nil : run.options.first }
 
   /// Only when it changes, so that nothing is drawn again for no reason.
   func show(isNight: Bool) { if isNight != self.isNight { self.isNight = isNight } }
@@ -116,6 +119,7 @@ final class Menu {
     self.run = run
     // What was chosen is done, or is not there any more.
     counter.clear()
+    if hasMoved { crossing = Crossing() } else { crossing.settle(in: run) }
     isOnward = false
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1 { fresh = [] }
@@ -146,7 +150,7 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isPaused { resume() } else { pause() }
+    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack() } } else if isPaused { resume() } else { pause() }
   }
 
   // MARK: The front page
@@ -212,6 +216,8 @@ final class Menu {
       if doesIt { question == .newRun ? restart() : go() }
     } else if isInWorkshop {
       pressInWorkshop(key)
+    } else if isAtTracks {
+      pressAtTracks(key)
     } else {
       switch key {
       case .up, .left: move(by: -1)
@@ -223,7 +229,7 @@ final class Menu {
   }
 
   private func move(by step: Int) {
-    let options = run.options.filter { $0.item == nil }
+    let options = run.options
     guard !options.isEmpty else { return }
     let now = selected.flatMap { options.firstIndex(of: $0) } ?? (step > 0 ? -1 : 0)
     selected = options[(now + step + options.count) % options.count]
@@ -269,19 +275,22 @@ final class Menu {
     moved()
   }
 
+  /// What the large button does, in the workshop and where a track is chosen.
+  private var action: Run.Option? { isAtTracks ? crossing.act(in: run) : deal.option }
+
   func beginPress() {
-    press.begin(on: deal, at: Self.now)
+    press.begin(on: action, at: Self.now)
     if isEmptied { rest() }
   }
 
-  func endPress() { if let option = press.end(on: deal) { act(option) } }
+  func endPress() { if let option = press.end(on: action) { act(option) } }
 
   private func act(_ option: Run.Option) {
     let before = run
     choose(option)
     guard run != before else { return }
     press.acted(at: Self.now)
-    isEmptied = option != .newOffers
+    isEmptied = isInWorkshop && option != .newOffers
     if isEmptied { rest() }
   }
 
@@ -290,6 +299,44 @@ final class Menu {
     Task {
       try? await Task.sleep(for: .seconds(max(0, press.restsUntil - Self.now)))
       if Self.now >= press.restsUntil { isEmptied = false }
+    }
+  }
+
+  // MARK: The choice of track
+
+  private var isAtTracks: Bool { run.stage == .tracks && !isBack }
+
+  func touch(track: Int) { cross { $0.touch(track: track, in: run) } }
+  func touch(sign: Int) { cross { $0.touch(sign: sign, in: run) } }
+  /// A sign was let go over a track.
+  func put(_ sign: Int, at track: Int) { cross { $0.put(sign, at: track, in: run) } }
+
+  /// Some of it the run must know, such as a sign that stands at a track.
+  private func cross(_ how: (inout Crossing) -> Run.Option?) {
+    let before = crossing
+    let option = how(&crossing)
+    if crossing != before || option != nil { press.chose(at: Self.now) }
+    if let option { choose(option) } else if crossing != before { moved() }
+  }
+
+  /// What only moves among them.
+  private func atTracks(_ how: (inout Crossing) -> Void) {
+    cross {
+      how(&$0)
+      return nil
+    }
+  }
+
+  private func pressAtTracks(_ key: Key) {
+    switch key {
+    case .left, .up: atTracks { $0.move(by: -1, in: run) }
+    case .right, .down: atTracks { $0.move(by: 1, in: run) }
+    case .tab: atTracks { $0.moveFocus(in: run) }
+    case .space, .enter:
+      if let sign = crossing.focus { return touch(sign: sign) }
+      beginPress()
+      endPress()
+    default: break
     }
   }
 
@@ -457,173 +504,38 @@ private struct PauseView: View {
   }
 }
 
-// MARK: The tracks
-
-/// A list of two or three tracks. Nothing says what fits the car, and there is no way back to the workshop.
-private struct TracksView: View {
-  let menu: Menu
-  @Environment(\.fit) private var fit
-
-  private var run: Run { menu.run }
-
-  var body: some View {
-    ViewThatFits(in: .vertical) {
-      content
-      ScrollView { content }
-    }
-    .textFont()
-    .monospacedDigit()
-    .foregroundStyle(.words)
-    .frame(maxWidth: fit.isWide ? .infinity : CGFloat(640 * fit.scale))
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(.page)
-  }
-
-  private var content: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(run.title).displayFont(32, .largeTitle)
-      ItemsView(menu: menu)
-      if fit.isWide {
-        HStack(spacing: 12) { tracks }
-      } else {
-        tracks
-      }
-    }
-    .padding(16)
-  }
-
-  private var tracks: some View { ForEach(run.plans.indices, id: \.self) { track($0) } }
-
-  /// The track itself is behind what is said about it. A touch drives it.
-  private func track(_ index: Int) -> some View {
-    let plan = run.plans[index]
-    return Button {
-      menu.choose(.track(index))
-    } label: {
-      Group {
-        if fit.isWide {
-          VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-              name(index)
-              Spacer(minLength: 8)
-              sock(index)
-            }
-            Spacer(minLength: 16)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: fact, maximum: fact), spacing: 6)], alignment: .leading, spacing: 6) {
-              facts(index)
-              weather(index)
-            }
-          }
-        } else {
-          HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 0) {
-              name(index)
-              Spacer(minLength: 16)
-              VStack(alignment: .leading, spacing: 8) {
-                sock(index)
-                HStack(spacing: 6) { weather(index) }
-              }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            LazyVGrid(columns: [GridItem(.fixed(fact), spacing: 6), GridItem(.fixed(fact))], spacing: 6) { facts(index) }
-              .frame(width: fact * 2 + 6)
-          }
-        }
-      }
-      .padding(12)
-      .frame(maxWidth: .infinity, maxHeight: fit.isWide ? .infinity : nil, alignment: .leading)
-      .background { picture(index) }
-      .clipShape(corners)
-      .contentShape(corners)
-      .modifier(Ring(isShown: menu.selected == .track(index)))
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .accessibilityAddTraits(menu.selected == .track(index) ? .isSelected : [])
-  }
-
-  private func game(_ index: Int) -> Game? { menu.games.indices.contains(index) ? menu.games[index] : nil }
-
-  /// The biome and the nuts for finishing it, right on the sky.
-  private func name(_ index: Int) -> some View {
-    let plan = run.plans[index]
-    let ink = menu.previews.indices.contains(index) ? menu.previews[index].ink : .light
-    return VStack(alignment: .leading, spacing: 10) {
-      Text(plan.biome.title).lineLimit(1).minimumScaleFactor(0.7)
-      NutView(size: 36, gain: run.pay(for: plan))
-      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").textFont(16, .callout, isStrong: true) }
-    }
-    .displayFont(20, .title2)
-    .foregroundStyle(ink == .light ? Color.paleStone : Color.deepWater)
-  }
-
-  /// The windsock by itself. It has room for the sock on the side it blows to, when that is out of the card.
-  @ViewBuilder private func sock(_ index: Int) -> some View {
-    if let wind = game(index)?.strongestWind {
-      let size = 54 * fit.scale
-      let room = size * (Windsock.reach - 0.5)
-      WindsockView(size: size) { wind } around: { EmptyView() }
-        .padding(.leading, wind < 0 ? room : 0)
-        .padding(.trailing, wind > 0 && fit.isWide ? room : 0)
-        .padding(.bottom, size * 0.5)
-        .accessibilityElement()
-        .accessibilityLabel("Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second")
-    }
-  }
-
-  private func weather(_ index: Int) -> some View {
-    let plan = run.plans[index]
-    return ForEach(run.weather(of: plan).parts, id: \.rawValue) { part in
-      FactCard(name: part.title(in: plan.biome)) { SignView(weather: part, in: plan.biome, size: factSign) }
-    }
-  }
-
-  private var fact: Double { factWidth * fit.scale }
-
-  /// What each does is learned on the way.
-  @ViewBuilder private func facts(_ index: Int) -> some View {
-    let plan = run.plans[index]
-    FactCard(name: plan.trait?.title ?? RoadType.road.title) { SignView(road: plan.trait?.roadType ?? .road, size: factSign) }
-    if let daytime = game(index)?.track.daytime {
-      FactCard(name: daytime.title) { SignView(daytime: daytime, size: factSign) }
-    }
-    if let burden = plan.burden { FactCard(name: burden.title) { SignView(burden: burden, size: factSign) } }
-  }
-
-  @ViewBuilder private func picture(_ index: Int) -> some View {
-    if menu.previews.indices.contains(index) {
-      // The sky is at the top, and is never cut.
-      Color.clear.overlay(alignment: .top) {
-        Image(decorative: menu.previews[index].image, scale: 2).resizable().scaledToFill()
-      }
-    } else {
-      Color(white: 0.3)
-    }
-  }
-}
-
-private let factSign = 28.0
-private let factWidth = 84.0
-
-/// One thing about a track: its sign and its name, on pale stone as the cards in the workshop.
-private struct FactCard<Sign: View>: View {
-  let name: String
-  @ViewBuilder let sign: Sign
-  @Environment(\.fit) private var fit
-
-  var body: some View {
-    VStack(spacing: 4) {
-      sign.accessibilityHidden(true)
-      Text(name).textFont(12, .caption, isStrong: true).lineLimit(1).minimumScaleFactor(0.8)
-    }
-    .foregroundStyle(Color.deepWater)
-    .padding(6)
-    .frame(width: factWidth * fit.scale, height: 58 * fit.scale)
-    .background(Color.paleStone, in: corners)
-  }
-}
-
 // MARK: Pieces
+
+/// The nut and a number, over any picture.
+struct NutPill: View {
+  let words: String
+
+  var body: some View {
+    HStack(spacing: -8) {
+      NutView(size: 34).zIndex(1)
+      Text(words)
+        .displayFont(17)
+        .foregroundStyle(Color.paleStone)
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .padding(.vertical, 2)
+        .background(Color.deepWater, in: .capsule)
+        .overlay { Capsule().strokeBorder(Color.paleStone, lineWidth: 1.5) }
+    }
+    .fixedSize()
+  }
+}
+
+/// Tells when the finger comes down, since a touch counts only for what the button said then.
+struct Held: ButtonStyle {
+  let began: @MainActor () -> Void
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .opacity(configuration.isPressed ? 0.8 : 1)
+      .onChange(of: configuration.isPressed) { if configuration.isPressed { began() } }
+  }
+}
 
 /// The nut with a number beside it, for prices.
 struct NutsView: View {
@@ -636,52 +548,6 @@ struct NutsView: View {
     }
     .accessibilityElement()
     .accessibilityLabel("\(nuts) nuts")
-  }
-}
-
-/// The signs that are held. Each opens a menu of the tracks it can stand at.
-private struct ItemsView: View {
-  let menu: Menu
-
-  private var run: Run { menu.run }
-  private var shown: [Item] { run.items }
-
-  var body: some View {
-    if !shown.isEmpty {
-      VStack(alignment: .leading, spacing: 8) {
-        ForEach(shown.indices, id: \.self) { index in
-          let item = shown[index]
-          SwiftUI.Menu {
-            choices(for: item)
-          } label: {
-            HStack(spacing: 8) {
-              SignView(item: item, size: 26).accessibilityHidden(true)
-              VStack(alignment: .leading, spacing: 0) {
-                Text(item.title).displayFont(13)
-                Text(item.effect).textFont(12, .caption)
-              }
-              Spacer(minLength: 0)
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .modifier(Chosen(isSelected: false))
-          }
-          .buttonStyle(.plain)
-          .focusable(false)
-          .disabled(!run.options.contains { $0.item == item })
-        }
-      }
-    }
-  }
-
-  @ViewBuilder private func choices(for item: Item) -> some View {
-    ForEach(run.options.filter { $0.item == item }, id: \.self) { option in
-      switch option {
-      case .putUp(_, let index), .use(_, let index): Button(run.plans[index].biome.title) { menu.choose(option) }
-      case .takeBack(_, let index): Button("Take back from \(run.plans[index].biome.title)") { menu.choose(option) }
-      default: EmptyView()
-      }
-    }
   }
 }
 
@@ -855,6 +721,8 @@ struct WideButton<Label: View>: View {
     tracks.games = run.plans.indices.map { run.preview(of: $0) }
     tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun, areHigh: false)) ?? []
     try save(MenuView(menu: tracks), "tracks")
+    tracks.touch(track: 1)
+    try save(MenuView(menu: tracks), "tracks-chosen")
     tracks.show(isNight: true)
     try save(MenuView(menu: tracks), "tracks-night")
 
@@ -902,25 +770,9 @@ extension Run {
   var reached: String { isEndless ? "\(number)" : "\(number)/\(Self.tracks)" }
   var ending: String { "\(title), track \(number)" + (isEndless ? "" : " of \(Self.tracks)") }
 
-  /// The track that is driven next, also when it is not chosen.
-  private var next: Int { stage == .ready ? number : number + 1 }
-  var goesTo: String { "Go to track \(next)" + (isEndless ? "" : "/\(Self.tracks)") }
-  var loss: String { "The run on track \(next) is lost" }
+  var loss: String { "The run on track \(stage == .ready ? number : number + 1) is lost" }
 
   var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
-}
-
-extension Run.Option {
-  /// What is used up by it.
-  var item: Item? {
-    switch self {
-    case .putUp(let item, _), .takeBack(let item, _), .use(let item, _): item
-    case .weld: .weld
-    case .swap: .swap
-    case .copy: .copy
-    default: nil
-    }
-  }
 }
 
 extension Achievement {

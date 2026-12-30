@@ -30,6 +30,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private var game: Game
   private var world: World
   private var arePreviewsHigh = false
+  /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
+  private var drawn: [Plan] = []
   private var lastTime = CACurrentMediaTime()
   /// What the signs around the car were placed for.
   private var placed: Placed?
@@ -98,7 +100,7 @@ final class Drive: NSObject, MTKViewDelegate {
     // Without room for the new track, nothing is chosen.
     if next.stage == .ready, !load(next) { return }
     run = next
-    if option == .tracks { drawPreviews(isWide: arePreviewsHigh) }
+    if run.stage == .tracks, option == .tracks || run.plans != drawn { drawPreviews(isWide: arePreviewsHigh) }
     if run.stage != .driving { save() }
     menu.show(run)
   }
@@ -144,11 +146,20 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// Behind the tracks to choose from. Without them the cards are plain. Cards that stand beside each other are high.
   private func drawPreviews(isWide: Bool) {
+    let isTurned = arePreviewsHigh != isWide
     arePreviewsHigh = isWide
-    guard run.stage == .tracks else { return }
+    guard run.stage == .tracks else { return drawn = [] }
     let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
-    menu.games = run.plans.indices.map { run.preview(of: $0, at: Self.daytime(in: place, hoursAhead: hoursAhead)) }
-    menu.previews = (try? renderer.previews(of: menu.games, sun: sun, areHigh: isWide)) ?? []
+    let isNew = isTurned || drawn.count != run.plans.count || menu.previews.count != run.plans.count
+    let changed = run.plans.indices.filter { isNew || drawn[$0] != run.plans[$0] }
+    let games = changed.map { run.preview(of: $0, at: Self.daytime(in: place, hoursAhead: hoursAhead)) }
+    let previews = (try? renderer.previews(of: games, sun: sun, areHigh: isWide)) ?? []
+    if isNew {
+      (menu.games, menu.previews) = (games, previews)
+    } else if previews.count == changed.count {
+      for (index, one) in zip(changed, zip(games, previews)) { (menu.games[index], menu.previews[index]) = one }
+    }
+    drawn = run.plans
     // The meshes of the track it is on are needed again.
     try? renderer.load(world.meshes)
     lastTime = CACurrentMediaTime()

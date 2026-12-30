@@ -95,11 +95,11 @@ Decided by the repo owner on 2026-12-29.
   likely in the next workshop, where there is also another kind of car for nothing.
 - **Nuts are picked up on the road, and `×` multiplies them** at the finish. A fall takes the multiplier back to where it
   started. This replaces the pay for no falls, bends and boosts. Proposed: how many there are, and at most 5 times.
-- **The tracks to choose from show themselves.** Each has a picture of its own seed behind it, and a touch drives it.
-- **The choice of a track is a list of two or three, with no way back to the workshop.** The title is `Track 4/8`. The biome and
-  the nuts are at the top left without a background, and the sky behind them is always made so that they are read. The windsock
-  stands by itself at the bottom left, with the weather on its own card. All else is a small grid of cards at the right with a
-  sign and a name. What each does is learned on the way.
+- **The tracks to choose from show themselves.** Each has a picture of its own seed behind it.
+- **The choice of a track is two or three pictures to the edges of the screen, with no way back to the workshop**
+  (2026-12-30). Each has only the nuts and the windsock. A touch makes one larger, with its name and its signs, and the button
+  says `Go to track 4/8`. What each does is learned on the way.
+- **A held sign and a track are touched in any order, or the sign is dragged there** (2026-12-30). It is used up at Go.
 - **The windsock is large, in 3D and moving**, also here. Its window holds the pole and never cuts the sock.
 - **The top speed is shown with colours** on the ring around the windsock, from calm to hot.
 - **`Insight` and `Focus` are gone.** One stopped the flow, and what works together must not be easy to see.

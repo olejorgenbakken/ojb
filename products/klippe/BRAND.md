@@ -150,13 +150,14 @@ deep water with a line of pale stone.
 ## Signs and windsock
 
 - Signs are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. It is only at the top while driving and on the cards of the tracks.
+- The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
 
 ## The menus
 
 - The workshop has no cards and no page. Its words are in pale stone on the side of the stone the car stands on, which is
   always dark enough. On a wide screen they are at the right, over a haze of the page of the hour.
 - Above in the workshop only shows what things are. The two buttons at the bottom do something, with one touch.
+- The tracks to choose from are pictures to the edges, with no page and no lines between them. Nuts lie on deep water.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in

@@ -262,7 +262,7 @@ public struct Counter: Equatable, Sendable {
 public struct Press: Sendable {
   public static let afterAct = 0.5
   public static let afterChoice = 0.3
-  private var down: Counter.Deal?
+  private var down: Run.Option?
   /// In seconds, on any clock.
   public private(set) var restsUntil = -Double.infinity
   private var isAfterAct = false
@@ -276,19 +276,19 @@ public struct Press: Sendable {
 
   public mutating func acted(at now: Double) { (down, restsUntil, isAfterAct) = (nil, now + Self.afterAct, true) }
 
-  public mutating func begin(on deal: Counter.Deal, at now: Double) {
+  public mutating func begin(on option: Run.Option?, at now: Double) {
     guard now >= restsUntil else {
       // Half a second from the last touch, and not from the first.
       if isAfterAct { restsUntil = now + Self.afterAct }
       return down = nil
     }
-    down = deal
+    down = option
   }
 
   /// What to do, when it still says the same.
-  public mutating func end(on deal: Counter.Deal) -> Run.Option? {
+  public mutating func end(on option: Run.Option?) -> Run.Option? {
     defer { down = nil }
-    return down == deal ? deal.option : nil
+    return down == option ? option : nil
   }
 }
 

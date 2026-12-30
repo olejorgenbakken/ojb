@@ -144,9 +144,9 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
 @Test func quickTouchesDoOneThing() throws {
   let run = try workshop()
   var counter = Counter()
-  let offers = counter.deal(in: run)
+  let offers = counter.deal(in: run).option
   counter.touch(.good(.change(.radar)), in: run)
-  let buy = counter.deal(in: run)
+  let buy = counter.deal(in: run).option
 
   var press = Press()
   press.begin(on: buy, at: 1)
