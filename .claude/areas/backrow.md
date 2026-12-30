@@ -9,7 +9,7 @@ It owns the product: [the plan](https://github.com/olejorgenbakken/ojb/issues/14
 work, and what is in the first version. The advisers advise, and it decides within what the repo owner
 has said. Taste, cost and release go to the repo owner through `coordination`.
 
-Session: `session_01Y4CEwYbCfzZxd1XbMr1LEW`
+Session: `session_01Y4CEwYcCTe98ReEDmgNR2G`
 
 RO is the repo owner, and all dates are December 2026. **What is called provisional was chosen by a session and can be
 changed.** What RO decided is changed only by RO.
