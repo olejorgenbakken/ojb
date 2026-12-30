@@ -275,7 +275,7 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
     Game(track: road, changes: Set(levels.keys), levels: levels, parts: parts, places: places).tally.times
   }
   #expect((1...3).map { starts([.brink: $0], parts: 1) } == [1.5, 1.75, 2] && starts([.brink: 3], parts: 2) == 1)
-  #expect((1...3).map { starts([.camper: $0], places: 6) } == [1.5, 1.75, 2.5] && starts([.camper: 1], places: 2) == 1)
+  #expect((1...3).map { starts([.camper: $0], places: 6) } == [1.25, 1.5, 1.75] && starts([.camper: 1], places: 3) == 1)
   // Also when the last part but one is lost on the way.
   var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140])], length: 900), changes: [.brink], levels: [.brink: 3], parts: 2)
   while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
@@ -283,7 +283,7 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
 }
 
 @Test func aRadarPaysForFastBoosts() {
-  func nuts(_ levels: [Change: Int]) -> Int { jumping(levels.merging([.piston: 3, .streak: 3, .turbo: 3]) { $1 }, parts: 1, jumps: 30).game.tally.nuts }
+  func nuts(_ levels: [Change: Int]) -> Int { jumping(levels.merging([.piston: 3, .streak: 3, .turbo: 3]) { $1 }, parts: 1, jumps: 120).game.tally.nuts }
   let paid = (1...3).map { nuts([.radar: $0]) }
   #expect(nuts([:]) == 0 && paid[0] > 0 && paid[0] < paid[1] && paid[1] < paid[2], "\(paid)")
   #expect(nuts([.radar: 1, .echo: 3]) > 3 * paid[0])

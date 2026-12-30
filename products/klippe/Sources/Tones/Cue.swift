@@ -262,7 +262,7 @@ public struct Cue: Equatable, Sendable {
     case .buy: act(.buy)
     case .remove: act(.remove)
     case .putUp: act(.choose)
-    case .weld, .swap, .copy: act(.buy)
+    case .rebuild, .weld, .swap, .copy: act(.buy)
     case .repair: act(.repair)
     case .newOffers: act(.newOffers)
     }

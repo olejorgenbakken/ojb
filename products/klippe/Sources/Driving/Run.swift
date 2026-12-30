@@ -14,6 +14,8 @@ public struct Run: Codable, Equatable, Sendable {
   /// How many of 1000 offers are legendary after a burden, on top of the 5 that always are.
   static let burdenLegendary = 40
   private static let standing = Track(seed: 1)
+  /// How often there is a car to rebuild to in a workshop.
+  static let modelShare = 0.25
   /// How many upgrades there is room for, and how many items can be held.
   public static let slots = 6
   public static let held = 2
@@ -40,6 +42,8 @@ public struct Run: Codable, Equatable, Sendable {
     case repair
     case newOffers
     case remove(Change)
+    /// To another car, with the upgrades it has room for.
+    case rebuild(Model)
     /// Puts a notice up at one of the tracks.
     case putUp(Item, at: Int)
     /// One is lost, and another rises two levels.
@@ -69,6 +73,9 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var parts = Feel.parts
   public private(set) var changes: Set<Change> = []
   public private(set) var levels: [Change: Int] = [:]
+  public private(set) var model = Model.rally
+  /// The car there is to rebuild to in this workshop. It costs nothing after an escape.
+  public private(set) var otherModel: Model?
   /// What the ways have given, the oldest first.
   public private(set) var items: [Item] = []
   public private(set) var plan: Plan
@@ -85,7 +92,7 @@ public struct Run: Codable, Equatable, Sendable {
   private var hasBetterOffer = false
   /// Legendary offers come more often in this workshop, for a track with a burden that was finished.
   public private(set) var isLuckier = false
-  /// Half of what would be common in this workshop is better, for an escape that was found.
+  /// An escape was found. There is another car for it, and half of what would be common in this workshop is better.
   public private(set) var isEscaped = false
   /// One of the offers in this workshop is rare or better, for a notice on the track.
   private var hasMarket = false
@@ -135,7 +142,7 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   /// What is random in one part of the run, so that what is bought or renewed does not change the tracks.
-  private enum Part: UInt64 { case tracks = 0x7AC5, offers = 0x0FFE, newRun = 0x4E57, swap = 0x5A4B }
+  private enum Part: UInt64 { case tracks = 0x7AC5, offers = 0x0FFE, newRun = 0x4E57, swap = 0x5A4B, model = 0xCA25 }
   private func random(for part: Part, time: Int = 0) -> SeededRandom {
     var mixer = SeededRandom(state: (seed ?? plan.seed) ^ part.rawValue)
     mixer = SeededRandom(state: mixer.next() ^ UInt64(number))
@@ -150,7 +157,7 @@ public struct Run: Codable, Equatable, Sendable {
           seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, room: room,
           reach: reach, difficulty: difficulty, notices: plan.notices),
         changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden,
-        places: Set(places ?? [plan.biome]).count)
+        places: Set(places ?? [plan.biome]).count, model: model)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
@@ -176,16 +183,28 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// What comes off the car for this one, since there is only room for one in its place.
   public func replaced(by change: Change) -> Change? {
-    changes.contains(change) ? nil : owned.first { $0.place != nil && $0.place == change.place }
+    guard !changes.contains(change), let place = change.place, model.places(place) > 0 else { return nil }
+    let there = owned.filter { $0.place == place }
+    return there.count < model.places(place) ? nil : there.min { level($0) < level($1) }
   }
+
+  /// What comes off when the car is rebuilt, since there is less room for it. The highest levels stay.
+  public func lost(in model: Model) -> [Change] {
+    Change.Place.allCases.flatMap { place in
+      owned.filter { $0.place == place }.sorted { level($0) > level($1) }.dropFirst(model.places(place))
+    }
+  }
+
+  /// Whether this car has such a place at all.
+  private func fits(_ change: Change) -> Bool { change.place.map { model.places($0) > 0 } ?? true }
 
   /// Nothing more is needed for one it has, or for one that takes the place of another.
   public func hasRoom(for change: Change) -> Bool {
-    changes.contains(change) || replaced(by: change) != nil || changes.count < Self.slots
+    changes.contains(change) || replaced(by: change) != nil || fits(change) && changes.count < Self.slots
   }
 
   /// How many parts the car can have.
-  public var mostParts: Int { Game.mostParts(for: levels) }
+  public var mostParts: Int { Game.mostParts(for: levels, on: model) }
 
   /// What a track is like for this car.
   public func weather(of plan: Plan) -> Weather {
@@ -218,8 +237,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .ready: [.go]
     case .driving: []
     case .workshop:
-      offers.map { .buy($0) } + [.newOffers] + (parts < mostParts ? [.repair] : []) + owned.map { .remove($0) }
-        + tools + [.tracks]
+      sale + owned.map { .remove($0) } + tools + [.tracks]
     case .tracks:
       plans.indices.map { .track($0) }
         + items.filter { $0.kind == .notice }.flatMap { item in
@@ -228,6 +246,14 @@ public struct Run: Codable, Equatable, Sendable {
     case .over: [.newRun]
     case .won: [.endless, .newRun]
     }
+  }
+
+  /// What can be had for nuts.
+  private var sale: [Option] {
+    var all = offers.map { Option.buy($0) } + [.newOffers]
+    if let otherModel { all.append(.rebuild(otherModel)) }
+    if parts < mostParts { all.append(.repair) }
+    return all
   }
 
   /// What the tools can be used on. None of them gives a fourth level.
@@ -243,14 +269,14 @@ public struct Run: Codable, Equatable, Sendable {
   /// What it can become: one that is a rarity higher, and not on the car, and with room in its place.
   private func swaps(for change: Change) -> [Change] {
     Change.allCases.filter {
-      $0.rarity.rawValue == change.rarity.rawValue + 1 && !changes.contains($0) && [nil, change].contains(replaced(by: $0))
+      $0.rarity.rawValue == change.rarity.rawValue + 1 && !changes.contains($0) && fits($0) && [nil, change].contains(replaced(by: $0))
     }
   }
 
   /// Whether it makes anything harder for the car as it is now. Or else it would be luck for nothing.
   private func isFelt(_ burden: Burden) -> Bool {
     func turning(_ burden: Burden?) -> Double {
-      Game(track: Self.standing, changes: changes, levels: levels, parts: parts, burden: burden).turning
+      Game(track: Self.standing, changes: changes, levels: levels, parts: parts, burden: burden, model: model).turning
     }
     return switch burden {
     case .trailer: turning(.trailer) < turning(nil)
@@ -264,7 +290,8 @@ public struct Run: Codable, Equatable, Sendable {
     switch option {
     case .buy(let change): change.price(as: rarity(of: change))
     // Dearer for each track after the last one, so that nobody goes on forever.
-    case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
+    case .repair: (Self.repairPrice + 2 * max(0, number - Self.tracks)) * (model == .buggy ? 2 : 1)
+    case .rebuild: isEscaped ? 0 : Model.price
     case .newOffers: Self.newOffersPrice + timesRenewed
     case .go, .tracks, .track, .remove, .putUp, .weld, .swap, .copy, .newRun, .endless: 0
     }
@@ -274,7 +301,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .tracks, .track, .repair, .newOffers, .remove, .putUp, .weld, .swap, .copy, .newRun, .endless: true
+    case .go, .tracks, .track, .repair, .newOffers, .remove, .rebuild, .putUp, .weld, .swap, .copy, .newRun, .endless: true
     }
   }
 
@@ -302,6 +329,11 @@ public struct Run: Codable, Equatable, Sendable {
       timesRenewed += 1
       renewOffers()
     case .remove(let change): remove(change)
+    case .rebuild(let other):
+      lost(in: other).forEach { remove($0) }
+      (model, otherModel) = (other, nil)
+      parts = min(parts, mostParts)
+      shelf = shelf.map { $0.map(fits) == false ? nil : $0 }
     case .putUp(let item, let index):
       use(item)
       putUp(item, at: index)
@@ -392,6 +424,8 @@ public struct Run: Codable, Equatable, Sendable {
     drawPlans()
     timesRenewed = 0
     renewOffers()
+    var random = random(for: .model)
+    otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
     stage = .workshop
   }
 
@@ -449,7 +483,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// Three that can still get better.
   private mutating func renewOffers() {
-    var pool = Change.allCases.filter { !highest.contains($0) }
+    var pool = Change.allCases.filter { !highest.contains($0) && fits($0) }
     var random = random(for: .offers, time: timesRenewed)
     let better = 1 + (commonWorkshops ?? 0)
     shelf = []
@@ -514,6 +548,8 @@ extension Run {
     plans = try saved.decode([Plan].self, forKey: .plans)
     shelf = try saved.decode([SavedChange?].self, forKey: .shelf).map { $0?.change }
     items = try saved.decodeIfPresent([Item].self, forKey: .items) ?? []
+    model = try saved.decodeIfPresent(Model.self, forKey: .model) ?? .rally
+    otherModel = try saved.decodeIfPresent(Model.self, forKey: .otherModel)
     // It is only read, so what cannot be is left out.
     pay = (try? saved.decode([Pay].self, forKey: .pay)) ?? []
     timesRenewed = try saved.decode(Int.self, forKey: .timesRenewed)
@@ -525,8 +561,6 @@ extension Run {
     places = try saved.decodeIfPresent([Biome].self, forKey: .places)
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
     // There is only room for one in each place now.
-    for place in Change.Place.allCases {
-      for change in owned.filter({ $0.place == place }).dropFirst() { remove(change) }
-    }
+    lost(in: model).forEach { remove($0) }
   }
 }

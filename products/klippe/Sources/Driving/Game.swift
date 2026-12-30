@@ -25,6 +25,7 @@ enum Feel {
   static let earlyTouch = 0.12
   /// A landing that misses the side of a platform by less than this is moved in on it.
   static let landingHelp = 0.3
+  static let monsterHelp = 1.2
   /// How much faster upwards the car jumps for each lost part.
   static let jumpGain = 1.0
   /// A jump in the air, and the same with `tripod`.
@@ -75,7 +76,7 @@ enum Feel {
   static let rumbleTime = [0.3, 0.45, 0.6]
   static let rumbleStrips = [1, 0.5, 0.2]
   /// So many boosts that take the car past `skipSpeed` give a nut.
-  static let radarBoosts = [5, 4, 3]
+  static let radarBoosts = [12, 10, 8]
 
   // The weather at its strongest.
   static let rainGrip = 5.0
@@ -131,14 +132,18 @@ enum Feel {
   static let hopperCost = [0.5, 0.25, 0.1]
   /// What there has to be for `towing` to take all of it, down to the least, and not a part.
   static let towingNeeds = [2.0, 1.5, 1]
+  static let soapboxTimes = 0.5
+  static let busTurning = 0.8
+  static let paperAcceleration = 3.0
+  static let paperWind = 2.0
   /// How much more there is with one part left.
   static let brinkTimes = [0.5, 0.75, 1]
   /// How much higher it starts each time the car has been to so many more places.
   static let camperTimes = 0.25
-  static let camperPlaces = [3, 2, 1]
+  static let camperPlaces = [4, 3, 2]
   /// How many of the platforms have one, and how many more for each level of `toll`.
   static let timesShare = 0.06
-  static let tollShare = 0.03
+  static let tollShare = 0.015
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -175,7 +180,7 @@ enum Feel {
   static let magnetAhead = 14.0
   /// How much of the way to the car a pickup can move in a second, so that it never leaps.
   static let magnetPull = 6.0
-  static let priorityTimes = [1.5, 2, 2.5]
+  static let priorityTimes = [1.25, 1.5, 2]
   static let skipBoost = 3.0
   /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
   static let mostAhead = 7.0
@@ -309,6 +314,7 @@ public struct Game: Equatable, Sendable {
   /// How many places it has been to in the run, with this one.
   private let places: Int
   public let burden: Burden?
+  public let model: Model
   /// What the car has driven through on this track.
   public private(set) var phenomena: Set<Phenomenon> = []
   private var weatherTime = 0.0
@@ -329,8 +335,9 @@ public struct Game: Equatable, Sendable {
   /// What has no level yet is at the first. `parts` is what is left from the track before.
   public init(
     track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], parts: Int = 4,
-    nuts: Int = 0, burden: Burden? = nil, places: Int = 1
+    nuts: Int = 0, burden: Burden? = nil, places: Int = 1, model: Model = .rally
   ) {
+    self.model = model
     self.places = places
     self.parts = parts
     self.nuts = nuts
@@ -339,12 +346,17 @@ public struct Game: Equatable, Sendable {
     self.changes = changes
     self.levels = levels
     for change in changes where levels[change] == nil { self.levels[change] = 1 }
-    airJumpsLeft = level(.airjump)
+    airJumpsLeft = airJumps
     tally.times = startTimes
   }
 
   /// The level it works at now, and 0 without it.
   public func level(_ change: Change) -> Int { changes.contains(change) ? levels[change] ?? 1 : 0 }
+  /// How many times it can jump in the air.
+  public var airJumps: Int { level(.airjump) + (model == .buggy ? 1 : 0) }
+  public var canGlide: Bool { changes.contains(.wings) || model == .paper }
+  /// What is left of `gravity` while it glides.
+  private var glide: Double { value(.wings, Feel.glideGravity, without: Feel.glideGravity[0]) }
   /// The level it gets when it is taken.
   public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
 
@@ -401,7 +413,9 @@ public struct Game: Equatable, Sendable {
   }
 
   /// How many parts there is room for.
-  static func mostParts(for levels: [Change: Int]) -> Int { Feel.parts + (levels[.garage] ?? 0) }
+  static func mostParts(for levels: [Change: Int], on model: Model) -> Int {
+    Feel.parts + (levels[.garage] ?? 0) - (model == .trike ? 1 : 0)
+  }
 
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend or a boost gives.
@@ -437,6 +451,7 @@ public struct Game: Equatable, Sendable {
     return min(1, inside / (bend.length / 2))
   }
 
+  private var acceleration: Double { Feel.acceleration * (model == .paper ? Feel.paperAcceleration : 1) }
   private var bendSpeed: Double { value(.spoiler, Feel.spoilerSpeed, without: Feel.bendSpeed) }
   private var jumpSpeed: Double {
     Feel.jump + Feel.jumpGain * lost + value(.tripod, Feel.tripodJump, without: 0)
@@ -477,7 +492,7 @@ public struct Game: Equatable, Sendable {
     // It is still down in the fog.
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
     let isWindy = track.weather.contains(.windy)
-    let wind = track.winds[platform] * track.biome.wind
+    let wind = track.winds[platform] * track.biome.wind * (model == .paper ? Feel.paperWind : 1)
       * (isWindy ? Feel.windyWind : 1) * (burden == .crosswind ? Feel.crosswind : 1)
     // The car can always steer against it, and still cross to the next platform.
     let most = min(isWindy || burden == .crosswind ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
@@ -492,14 +507,15 @@ public struct Game: Equatable, Sendable {
     max(
       Feel.leastTurning,
       (1 - Feel.sideLoss * lost) * value(.tripod, Feel.tripodTurning, without: 1)
-        * value(.steering, Feel.steeringTurning, without: 1) * (burden == .trailer ? Feel.trailerTurning : 1))
+        * value(.steering, Feel.steeringTurning, without: 1) * (burden == .trailer ? Feel.trailerTurning : 1)
+        * (model == .bus ? Feel.busTurning : 1))
   }
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
 
   /// Where `tally.times` starts on this track.
   public var startTimes: Double {
-    Feel.firstTimes - (level(.steering) > 0 ? Feel.steeringCost : 0) - (level(.homing) > 0 ? Feel.homingCost : 0)
+    Feel.firstTimes + (model == .soapbox ? Feel.soapboxTimes : 0) - (level(.steering) > 0 ? Feel.steeringCost : 0) - (level(.homing) > 0 ? Feel.homingCost : 0)
       + (parts == 1 ? value(.brink, Feel.brinkTimes, without: 0) : 0)
       + (level(.camper) == 0 ? 0 : Double(places / Feel.camperPlaces[level(.camper) - 1]) * Feel.camperTimes)
   }
@@ -526,7 +542,7 @@ public struct Game: Equatable, Sendable {
     tally.boosts += times
     if level(.dynamo) > 0 {
       let each = Feel.dynamoBoosts[level(.dynamo) - 1]
-      if tally.boosts / each > before / each, parts < Self.mostParts(for: levels), tally.mended < Feel.mostMended {
+      if tally.boosts / each > before / each, parts < Self.mostParts(for: levels, on: model), tally.mended < Feel.mostMended {
         parts += 1
         tally.mended += 1
       }
@@ -535,10 +551,10 @@ public struct Game: Equatable, Sendable {
 
   /// What it can do for a hard way, with all its jumps and as it is now.
   var reach: Track.Reach {
-    let again = Double(level(.airjump)) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
-    let glide = value(.wings, Feel.glideGravity, without: 1)
+    let again = Double(airJumps) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
+    let glide = canGlide ? glide : 1
     return Track.Reach(
-      up: jumpHeight + again * again / (2 * Feel.gravity) / max(1, Double(level(.airjump))),
+      up: jumpHeight + again * again / (2 * Feel.gravity) / max(1, Double(airJumps)),
       across: topSpeed * (jumpSpeed + again) * 2 / Feel.gravity * Feel.airTime(lift: 1 - glide))
   }
 
@@ -656,18 +672,16 @@ public struct Game: Equatable, Sendable {
     case .outside where speed > Feel.outsideSpeed:
       speed = max(Feel.outsideSpeed, speed - Feel.outsideLoss * time)
     case .outside:
-      speed = min(Feel.outsideSpeed, speed + Feel.acceleration * time)
+      speed = min(Feel.outsideSpeed, speed + acceleration * time)
     default:
       speed =
         speed > steadySpeed
         ? max(steadySpeed, speed - value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss) * time)
-        : min(steadySpeed, speed + Feel.acceleration * time)
+        : min(steadySpeed, speed + acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
-    if input.jump || input.glide, climb < 0, !isOnPlatform, skippingTo == nil, changes.contains(.wings) {
-      gravity =
-        Feel.gravity
-        * value(.wings, Feel.glideGravity, without: 1)
+    if input.jump || input.glide, climb < 0, !isOnPlatform, skippingTo == nil, canGlide {
+      gravity = Feel.gravity * glide
     }
     if climb < 0 { gravity *= 1 - lift }
     climb -= gravity * time
@@ -860,7 +874,7 @@ public struct Game: Equatable, Sendable {
     let wasInAir = !isOnPlatform
     isOnPlatform = false
     for (index, platform) in track.platforms.enumerated() where car.y <= platform.top {
-      let help = wasInAir && before >= platform.top ? Feel.landingHelp : 0
+      let help = wasInAir && before >= platform.top ? (model == .monster ? Feel.monsterHelp : Feel.landingHelp) : 0
       guard isOver(platform, margin: help) else { continue }
       if before >= platform.top {
         guard climb <= 0 else { continue }
@@ -972,7 +986,7 @@ public struct Game: Equatable, Sendable {
     isOnPlatform = true
     sincePlatform = 0
     isHelped = false
-    airJumpsLeft = level(.airjump)
+    airJumpsLeft = airJumps
   }
 
   private mutating func putBack() {
