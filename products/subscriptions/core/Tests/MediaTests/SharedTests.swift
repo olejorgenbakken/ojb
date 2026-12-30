@@ -18,10 +18,10 @@ struct SharedTests {
     ("https://letterboxd.com/somebody/film/the-film/1/", .words("the film")),
     ("https://letterboxd.com/imdb/tt0000007/", .imdb("tt0000007")),
     ("https://letterboxd.com/tmdb/278/", .tmdb(278, .film)),
-    ("https://en.wikipedia.org/wiki/The_Film_(1994_film)#Plot", .words("The Film 1994")),
-    ("https://no.m.wikipedia.org/wiki/Bl%C3%A5b%C3%A6r_(film,_1994)", .words("Blåbær 1994")),
-    ("https://en.wikipedia.org/wiki/The_Series_(TV_series)", .words("The Series")),
-    ("https://en.wikipedia.org/wiki/Day/night_(or_not)_again", .words("Day/night (or not) again")),
+    ("https://en.wikipedia.org/wiki/The_Film_(1994_film)#Plot", .article("The Film 1994")),
+    ("https://no.m.wikipedia.org/wiki/Bl%C3%A5b%C3%A6r_(film,_1994)", .article("Blåbær 1994")),
+    ("https://en.wikipedia.org/wiki/The_Series_(TV_series)", .article("The Series")),
+    ("https://en.wikipedia.org/wiki/Day/night_(or_not)_again", .article("Day/night (or not) again")),
   ])
   func `an address says which title it is`(address: String, title: Shared) {
     #expect(read(address) == title)
@@ -84,6 +84,7 @@ struct SharedTests {
     #expect(asked(.tmdb(1396, .series)) == "search/tmdb/1396?type=show&extended=full")
     #expect(asked(.trakt("the-series", .series)) == "shows/the-series?extended=full")
     #expect(Shared.words("a").request == Trakt.search(for: "a"))
+    #expect(Shared.article("a").request == Trakt.search(for: "a"))
   }
 
   @Test func `the answer is read as titles`() throws {

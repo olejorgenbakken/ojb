@@ -11,7 +11,12 @@ struct BackrowApp: App {
       Pages().environment(model).tint(.primary)
     }
     .onChange(of: phase, initial: true) { _, phase in
-      if phase == .active { Task { await model.open() } }
+      if phase == .active {
+        Task {
+          await model.open()
+          await model.takeOver()
+        }
+      }
     }
   }
 }
