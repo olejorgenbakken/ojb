@@ -105,7 +105,7 @@ final class Menu {
   }
 
   func show(_ run: Run) {
-    let isNew = run.stage != self.run.stage
+    let hasMoved = run.stage != self.run.stage
     self.run = run
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1 { fresh = [] }
@@ -113,8 +113,8 @@ final class Menu {
     isBack = false
     if question == .code { wrote() }
     (question, code) = (nil, "")
-    if isNew { shownAt = .now }
-    if isNew || !(selected.map(run.options.contains) ?? true) { selected = first }
+    if hasMoved { shownAt = .now }
+    if hasMoved || !(selected.map(run.options.contains) ?? true) { selected = first }
   }
 
   // MARK: Pause, settings and giving up
