@@ -10,8 +10,8 @@ struct HandoverTests {
     defer { try? FileManager.default.removeItem(at: folder) }
     #expect(Handover.take(from: folder) == nil)
     try Handover.field("The Film").put(in: folder)
-    try Handover.noTitle(in: "the picture").put(in: folder)
-    #expect(Handover.take(from: folder) == .noTitle(in: "the picture"))
+    try Handover.noTitle(in: "picture").put(in: folder)
+    #expect(Handover.take(from: folder) == .noTitle(in: "picture"))
     #expect(Handover.take(from: folder) == nil)
     // One that cannot be read does not stay.
     try Handover.field("The Film").put(in: folder)
@@ -103,14 +103,10 @@ struct HandoverTests {
     #expect(Shared.name(in: name) == name.trimmingCharacters(in: ["."]))
   }
 
-  @Test(arguments: [
-    (["https://www.example.com/title/80192098?a=b"], "example.com"),
-    (["", "See https://play.example.com/x, and https://example.org"], "play.example.com"),
-    (["https://WWW.Example.com"], "example.com"), (["https://www./x"], nil),
-    (["The Film"], nil), ([], nil),
-  ])
-  func `a link without a title is told by its site alone`(texts: [String], site: String?) {
-    #expect(Shared.site(in: texts) == site)
+  @Test func `a link is told from a text`() {
+    #expect(Shared.hasAddress(in: ["", "See https://example.com/80192098"]))
+    #expect(!Shared.hasAddress(in: ["The Film", "example.com"]))
+    #expect(!Shared.hasAddress(in: []))
   }
 
   @Test func `only the beginning of a very long text is read, and an address that is cut is left`() {

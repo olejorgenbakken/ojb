@@ -43,7 +43,7 @@ struct SettingsPage: View {
       }
       Section {
         Toggle(
-          "Search at once for what is shared", systemImage: "magnifyingglass",
+          "Search Trakt for what you share", systemImage: "magnifyingglass",
           isOn: Binding {
             model.maySearchShared == true
           } set: {
@@ -53,13 +53,8 @@ struct SettingsPage: View {
         .tint(.green)
         .id("backrow:shared")
       } footer: {
-        Text(
-          """
-          When this is on, words from pictures, texts and links are sent to Trakt at once. They can be \
-          private.
-          """
-        )
-        .foregroundStyle(Color.grey)
+        Text("Links to a title, such as from IMDb, are looked up also when this is off.")
+          .foregroundStyle(Color.grey)
       }
       Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)

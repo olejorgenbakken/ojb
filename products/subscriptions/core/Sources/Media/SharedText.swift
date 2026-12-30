@@ -29,11 +29,8 @@ extension Shared {
       ?? addresses.lazy.compactMap(readableName).first
   }
 
-  /// "example.com" from the first address in the texts, to say where no title was found.
-  public static func site(in texts: [String]) -> String? {
-    texts.lazy.flatMap(addresses).compactMap { $0.host()?.lowercased() }
-      .map { String($0.trimmingPrefix("www.")) }.first { !$0.isEmpty }
-  }
+  /// To say where no title was found.
+  public static func hasAddress(in texts: [String]) -> Bool { !texts.allSatisfy { addresses(in: $0).isEmpty } }
 
   /// Without the end of the sentence they stand in. Only the beginning of a very long text is read.
   private static func addresses(in text: String) -> [URL] {

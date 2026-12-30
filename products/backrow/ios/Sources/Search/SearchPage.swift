@@ -8,6 +8,7 @@ struct SearchPage: View {
   @State private var subgenres: [Trakt.Genre] = []
   @State private var found = Found.nothing
   @State private var answered: Question?
+  @State private var isAsking = false
 
   private enum Found {
     case nothing
@@ -32,20 +33,19 @@ struct SearchPage: View {
 
   var body: some View {
     List {
-      if let origin = model.sharedWithoutTitle {
-        Text(verbatim: "No title in \(origin)")
-        describe
-      } else if name.isEmpty {
-        describe
+      if name.isEmpty {
+        Section {
+          describe
+        } header: {
+          if let origin = model.sharedWithoutTitle {
+            Text("No title found in the \(origin)")
+              .font(.body).foregroundStyle(Color.primary).textCase(nil)
+          }
+        }
         groups("Genres", genres.map { Lead(.genre, $0.slug, $0.name) })
         groups("Decades", decades)
       } else if isWaiting {
-        if model.maySearchShared == nil {
-          permission
-        } else {
-          Text("Trakt gets the words when they are changed or search is tapped.")
-          describe
-        }
+        describe
       } else {
         let known = matching
         groups("Genres, places and more", known)
@@ -70,31 +70,18 @@ struct SearchPage: View {
       }
     }
     .navigationTitle("Search")
+    .alert("Search Trakt for what you share?", isPresented: $isAsking) {
+      Button("Allow") { model.maySearchShared = true }
+      Button("Don't Allow", role: .cancel) { model.maySearchShared = false }
+    } message: {
+      Text("Backrow sends the words to Trakt to find the film or series, each time you share.")
+    }
     .onDisappear { model.sharedWithoutTitle = nil }
     .task(id: question) { await search() }
     .task(id: model.isOnline) { await fetchGenres() }
     .onChange(of: model.isOnline) {
       if model.isOnline, case .failed = found { model.searchTurn += 1 }
     }
-  }
-
-  /// In the list, so that the largest text can be scrolled.
-  private var permission: some View {
-    ContentUnavailableView {
-      Text("Search at once for what is shared?").font(.body)
-    } description: {
-      Text(
-        """
-        Trakt gets the words found, every time, and the internet address of the device. The words \
-        can be private.
-        """
-      )
-      .foregroundStyle(Color.grey)
-    } actions: {
-      MainButton("Allow") { model.maySearchShared = true }
-      Button("No") { model.maySearchShared = false }.buttonStyle(.glass).controlSize(.large)
-    }
-    .listRowBackground(Color.clear)
   }
 
   private var describe: some View {
@@ -210,7 +197,13 @@ struct SearchPage: View {
       answered = nil
       return
     }
-    if isWaiting { return }
+    if isWaiting {
+      guard model.maySearchShared == nil else { return }
+      // A page that lay over the tabs is on its way out, and nothing can be shown over it.
+      try? await Task.sleep(for: .milliseconds(700))
+      if !Task.isCancelled { isAsking = true }
+      return
+    }
     // What was asked, since something else can be shared or written before the answer.
     let question = question
     let isAddress = Shared.isAddress(question.name)

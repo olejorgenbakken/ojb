@@ -30,6 +30,8 @@ final class Model {
   var problem: String?
   /// While one title at a time lies over the tabs.
   var isAnswering = false
+  /// While the filters of History lie over the tabs.
+  var isFiltering = false
   /// Where the network starts, while it lies over the tabs.
   var networkStart: NetworkStart?
   var networkZoom: NetworkZoom?
@@ -156,7 +158,7 @@ final class Model {
   /// Shows what was shared to the app since the last time. Another app can ask for this too, so nothing is saved.
   func takeOver() {
     guard isOpen, !isExample, let shared = Handover.folder.flatMap(Handover.take) else { return }
-    (isAnswering, networkStart, networkZoom) = (false, nil, nil)
+    (isAnswering, isFiltering, networkStart, networkZoom) = (false, false, nil, nil)
     searchPath = []
     (tab, isSearching) = (.search, true)
     switch shared {

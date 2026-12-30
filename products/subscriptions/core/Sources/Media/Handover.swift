@@ -5,7 +5,7 @@ public import Foundation
 public enum Handover: Codable, Equatable, Sendable {
   /// The address of one title or person, or words.
   case field(String)
-  /// "the link from example.com", "the picture" or "the text".
+  /// "link", "text" or "picture".
   case noTitle(in: String)
 
   /// Takes the place of what waits there, since there is one field.

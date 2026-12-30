@@ -37,8 +37,7 @@ final class ShareController: UIViewController {
     var field = Shared.field(for: texts)
     if field == nil, let picture = await picture() { field = try? await Self.name(in: picture) }
     let hasText = texts.contains { $0.contains { !$0.isWhitespace } }
-    let origin =
-      Shared.site(in: texts).map { "the link from \($0)" } ?? (hasText ? "the text" : "the picture")
+    let origin = Shared.hasAddress(in: texts) ? "link" : hasText ? "text" : "picture"
     guard !isClosed else { throw CancellationError() }
     try (field.map(Handover.field) ?? .noTitle(in: origin)).put(in: folder)
   }

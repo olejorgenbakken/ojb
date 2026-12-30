@@ -5,7 +5,6 @@ import SwiftUI
 struct HistoryPage: View {
   @Environment(Model.self) private var model
   @State private var order = Library.Order.lastChanged
-  @State private var isFiltering = false
 
   private var isFiltered: Bool { model.chosen != Narrowing() }
 
@@ -22,7 +21,7 @@ struct HistoryPage: View {
             // Without it the list looks whole.
             Text("\(counted(left, "title", "titles")) not looked up yet")
               .foregroundStyle(Color.grey)
-            Button("Open filter") { isFiltering = true }
+            Button("Open filter") { model.isFiltering = true }
           }
           ForEach(titles, content: row)
           if titles.isEmpty {
@@ -53,7 +52,7 @@ struct HistoryPage: View {
         }
       }
     }
-    .sheet(isPresented: $isFiltering) { HistoryFilter() }
+    .sheet(isPresented: $model.isFiltering) { HistoryFilter() }
   }
 
   /// Titles that can be missing, since their genres, countries and the like are not known.
@@ -113,7 +112,7 @@ struct HistoryPage: View {
   @ViewBuilder private var filter: some View {
     if isFiltered {
       Button {
-        isFiltering = true
+        model.isFiltering = true
       } label: {
         // White on the white of dark mode otherwise.
         Label("Filter", systemImage: "line.3.horizontal.decrease")
@@ -122,7 +121,7 @@ struct HistoryPage: View {
       .buttonStyle(.glassProminent)
       .accessibilityValue("On")
     } else {
-      Button("Filter", systemImage: "line.3.horizontal.decrease") { isFiltering = true }
+      Button("Filter", systemImage: "line.3.horizontal.decrease") { model.isFiltering = true }
         .accessibilityValue("Off")
     }
   }
