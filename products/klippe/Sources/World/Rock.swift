@@ -14,8 +14,9 @@ struct Rock {
       low.x < at.x && high.x > at.x && low.y < at.y && high.y > at.y && low.z < at.z && high.z > at.z
     }
   }
-  /// `mesh` is which of the meshes of `Blocks` it is drawn with, and `life` what it does by itself.
-  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?)
+  /// `mesh` is which of the meshes of `Blocks` it is drawn with, and `life` what it does by itself. What `isSecret`
+  /// glints for good lamps.
+  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?, isSecret: Bool)
   let solids: [Solid]
   let still: [Still]
 
@@ -29,20 +30,20 @@ struct Rock {
   /// `beside` is where others go, and nothing stands in their way.
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground) {
     let track = stretch.track
-    let (palette, setting) = (Palette(track.biome), track.biome.setting)
+    let (palette, setting) = (Palette(stretch.biome), stretch.biome.setting)
     var site = Site(stretch, beside: others, on: ground, palette)
     let last = stretch.last
 
     let approach = Self.approach(track)
-    var roads = track.platforms.enumerated().map { (index: $0.offset, box: $0.element, isJumped: true) }
+    var roads = (track.platforms + track.below).enumerated().map { (index: $0.offset, box: $0.element, isJumped: true) }
     // The last one ends where the ledge begins, and there is nothing to jump over.
     if let end = track.after?.edge.z, let last = track.platforms.last {
       let long = last.size.z - Ledge.deep
       let box = Box(centre: [last.centre.x, last.centre.y, end - Ledge.deep - long / 2], size: [last.size.x, last.size.y, long])
-      roads[roads.count - 1] = (roads.count - 1, box, false)
+      roads[track.platforms.count - 1] = (track.platforms.count - 1, box, false)
     }
     if stretch.from == -.infinity { roads.append((0, approach, false)) }
-    for (index, platform, isJumped) in roads where platform.start >= stretch.from && platform.start < last {
+    for (index, platform, isJumped) in roads where platform.end > stretch.from && platform.start < last && platform.start < stretch.roadEnds {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let turns = track.bends.contains { $0.start < platform.end && $0.end > platform.start }
         || track.slopes.contains { $0.overlaps(platform.start...platform.end) }
@@ -55,33 +56,50 @@ struct Rock {
         let from = platform.start + Double(piece) * length
         // Into the next, or there is a crack between them on the outside of a bend.
         let to = min(platform.end, from + length + 0.35)
-        site.add([left, platform.top - thick, from], [right, platform.top, to], palette.road, casts: false)
+        let isInside = track.tunnel?.range.contains((from + to) / 2) ?? false
+        let (low, high): (SIMD3, SIMD3) = ([left, platform.top - thick, from], [right, platform.top, to])
+        // One and a half centimetres between two that are not equally lit, or they flicker where they meet.
+        if isInside { Mountain.pave(low, high + [0, piece.isMultiple(of: 2) ? 0 : 0.015, 0], in: track.tunnel!, on: &site) } else { site.add(low, high, palette.road, casts: false) }
         // Thin, on the side in the shade. The edge where to jump lies over it.
         if track.isIcy(platform) {
           site.add([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4), casts: false)
         }
       }
       for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) {
-        site.add(
-          [platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6],
-          palette.strata[0], casts: false)
+        let (low, high): (SIMD3, SIMD3) = ([platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6])
+        if let tunnel = track.tunnel, tunnel.range.contains(z) {
+          Mountain.pave(low, high, isLine: true, in: tunnel, on: &site)
+        } else {
+          site.add(low, high, palette.strata[0], casts: false, isSecret: platform == track.below.first)
+        }
       }
-      setting.carry(Platform(box: platform, index: index, under: platform.top - thick), on: &site)
+      // Above another road it stands on the half that is not over it.
+      var held = platform
+      if let low = track.below.first(where: { $0.top < platform.top && $0.start < platform.end && $0.end > platform.start }) {
+        held.centre.x += (low.centre.x > platform.centre.x ? -0.25 : 0.25) * platform.size.x
+        held.size.x /= 2
+      }
+      setting.carry(Platform(box: held, index: index, under: platform.top - thick, isAside: held != platform), on: &site)
       // The last metre is dark: this is where to jump.
       if isJumped {
         site.add(
           [left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge, casts: false)
       }
+      if platform == track.below.last { Self.ramp(at: platform, on: &site) }
       for x in [left, right] {
         site.add([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], palette.road)
       }
     }
 
-    // The finish: squares across the road, and a beam on two posts above it. The first ledge has one behind it too, since it
+    if track.hasMarks, let first = track.below.first, let edge = track.platforms.last(where: { $0.end < first.start }) {
+      Self.marks(on: edge, towards: first, on: &site)
+    }
+
+    // The finish: squares across the road, and a crossbar on two posts above it. The first ledge has one behind it too, since it
     // is where another track ended.
     var gates = [(z: track.before.finish, platform: approach)]
     if track.nextChoice == nil, let end = track.platforms.last { gates.append((track.length, end)) }
-    for (z, platform) in gates where z >= stretch.from && z < last {
+    for (z, platform) in gates where z >= stretch.from && z < min(last, stretch.roadEnds) {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let top = platform.top
       for x in [left, right - 0.3] {
@@ -101,13 +119,13 @@ struct Rock {
     }
 
     // Between two ways, for the signs to stand on.
-    for choice in track.choices where choice.end > stretch.from && choice.end <= last {
-      // Three hang from a beam over the road, on a post at each side.
+    for choice in track.choices where choice.end > stretch.from && choice.end <= min(last, stretch.roadEnds) {
+      // Three hang from a crossbar over the road, on a post at each side.
       if choice.isHard {
         let approach = track.platforms[choice.approach]
-        let (z, up) = (approach.end - Signs.beam.back, approach.top + Signs.beam.up)
-        for x in [-Signs.beam.half, Signs.beam.half - 0.35] { site.pole(x...(x + 0.35), z...(z + 0.35), top: up, Palette.metal) }
-        site.add([-Signs.beam.half, up, z], [Signs.beam.half, up + 0.4, z + 0.35], Palette.metal)
+        let (z, up) = (approach.end - Signs.crossbar.back, approach.top + Signs.crossbar.up)
+        for x in [-Signs.crossbar.half, Signs.crossbar.half - 0.35] { site.pole(x...(x + 0.35), z...(z + 0.35), top: up, Palette.metal) }
+        site.add([-Signs.crossbar.half, up, z], [Signs.crossbar.half, up + 0.4, z + 0.35], Palette.metal)
         continue
       }
       let platform = track.platforms[choice.leftPlatform]
@@ -118,7 +136,42 @@ struct Rock {
         top: platform.top - Signs.rock.down, under, uneven: 0.1, &random)
     }
 
+    if let tunnel = track.tunnel, stretch.from < tunnel.range.upperBound { Mountain.build(tunnel, on: &site) }
     setting.surround(&site)
+    if track.nextChoice == nil, stretch.to == .infinity, stretch.roadEnds == .infinity { Horizon.build(on: &site) }
     (solids, still) = (site.solids, site.still)
+  }
+
+  /// Boards that lean up over the end of the road below.
+  private static func ramp(at platform: Box, on site: inout Site) {
+    let (long, wide, colour) = (4.4, platform.size.x / 6, site.palette.strata[0])
+    for board in 0..<6 {
+      let x = platform.centre.x - platform.size.x / 2 + (Double(board) + 0.5) * wide
+      site.put(
+        0, [x, platform.top + 0.62, platform.end - long / 2 + 0.1], [wide * 0.92, 0.16, long], board.isMultiple(of: 2) ? colour : colour * 0.8,
+        pitch: -0.3)
+    }
+    for x in [platform.centre.x - platform.size.x * 0.4, platform.centre.x + platform.size.x * 0.4] {
+      site.put(0, [x, platform.top + 0.5, platform.end - 0.5], [0.3, 1, 0.3], site.palette.strata[2])
+    }
+  }
+
+  /// Two tyres that turned over the side, darker the harder they did.
+  private static func marks(on platform: Box, towards low: Box, on site: inout Site) {
+    let (side, steps, long) = (low.centre.x > platform.centre.x ? 1.0 : -1, 20, 24.0)
+    func place(_ step: Int) -> SIMD2<Double> {
+      let share = Double(step) / Double(steps)
+      return [platform.centre.x + side * share * share * (platform.size.x / 2 - 1), platform.end - long * (1 - share)]
+    }
+    for step in 0..<steps {
+      let (from, to) = (place(step), place(step + 1))
+      let (middle, along) = ((from + to) / 2, to - from)
+      let colour = site.palette.road * Float(0.62 - 0.4 * Double(step) / Double(steps))
+      for wheel in [-0.75, 0.75] {
+        site.put(
+          0, [middle.x + wheel, platform.top + 0.035, middle.y], [0.3, 0.02, hypot(along.x, along.y) + 0.05], colour,
+          turn: atan2(along.x, along.y), casts: false)
+      }
+    }
   }
 }

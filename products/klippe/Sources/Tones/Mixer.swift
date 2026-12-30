@@ -139,6 +139,7 @@ struct Mixer {
     if untilJoint < 0, cue.stage == .driving {
       untilJoint = 7 + 4 * chance()
       let level: Float = 1 - 0.6 * duck
+      if cue.isInTunnel { return }
       if cue.biome == .sea { hit(kit.thud.muffled, 175 + 15 * chance(), 0.07 * level) }
       if cue.biome == .roofs { hit(.tile, 760 + 120 * chance(), 0.035 * level, side: 0.3 * chance()) }
     }
@@ -155,8 +156,10 @@ struct Mixer {
 
   /// How a biome sounds: how loud the wheels are, how high they sound, and how much the place answers.
   /// A higher tune is heard better, so it is played softer. `rain` is what it falls on, and `air` what the wind takes.
-  private static func place(_ biome: Biome) -> (wheels: Float, tone: Float, answer: Float, music: Float, rain: Float, air: Float) {
-    switch biome {
+  private static func place(_ cue: Cue) -> (wheels: Float, tone: Float, answer: Float, music: Float, rain: Float, air: Float) {
+    // Walls on both sides and over it: the wheels are loud, and come back from everywhere.
+    if cue.isInTunnel { return (1.5, 0.85, 2, 0.8, 1400, 2100) }
+    return switch cue.biome {
     case .canyon: (1, 1, 1, 1, 1400, 2100)
     // Soft sand, and nothing to answer.
     case .desert: (0.8, 0.6, 0.35, 1, 1300, 2800)
@@ -172,8 +175,8 @@ struct Mixer {
   }
 
   private mutating func level(_ cue: Cue) {
-    let place = Self.place(cue.biome)
-    answering += (0.3 * place.answer - answering) * 0.02
+    let place = Self.place(cue)
+    answering += (0.3 * place.answer - answering) * (cue.isInTunnel ? 0.06 : 0.02)
     let isMoving = cue.stage == .driving || cue.stage == .finished
     let speed = isMoving ? cue.speed : 0
     let lost = Float(max(0, 4 - cue.parts))
@@ -203,7 +206,7 @@ struct Mixer {
     // Snow falls almost without a sound.
     wanted[Level.rain] = wet * (cue.biome == .peaks ? 0.3 : 1) * (isMoving ? 0.05 + 0.03 * onRoad * speed : 0.035)
     // The sea laps against the piles by itself.
-    wanted[Level.air] = cue.biome == .sea ? 0.022 + 0.016 * sin(clock * 0.8) : 0
+    wanted[Level.air] = cue.biome == .sea && !cue.isInTunnel ? 0.022 + 0.016 * sin(clock * 0.8) : 0
     if isWindy { wanted[Level.air] += 0.03 * (1 + 0.8 * gust) }
     if cue.weather.contains(.dust) { wanted[Level.air] += 0.02 + 0.03 * speed }
     wanted[Level.skid] = max(0, -cue.bend) * 0.2 * speed
@@ -218,7 +221,7 @@ struct Mixer {
 
   private mutating func tune(_ cue: Cue) {
     let speed = cue.speed
-    let place = Self.place(cue.biome)
+    let place = Self.place(cue)
     let wet = cue.weather.contains(.rain) ? cue.strength : 0
     let note = Self.hertz(root + 12)
     let edge = kit.scale[3]

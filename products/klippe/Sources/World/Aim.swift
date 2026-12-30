@@ -135,7 +135,7 @@ struct Fall: Sendable {
     wall = max(car.z, front - Self.long)
     let end = min(wall, car.z + 12) + Self.long
     let ground = under.filter { !isHigh($0) && $0.low.z < end && $0.high.z > car.z - Self.long }.map(\.high.y).max() ?? -.infinity
-    lowest = max(game.track.lowest(near: car.z) - 0.6 * game.track.biome.setting.depth, ground + 1.2)
+    lowest = max(game.track.lowest(near: car.z) - 0.6 * game.place.setting.depth, ground + 1.2)
 
     var there = self
     there.advance(by: Self.settled)

@@ -187,7 +187,9 @@ extension Car {
       let glow: Float = doing.isTowed ? 0.25 : 0
       put(.box, from + [0, 0, 0.04], [0.14, 0.1, 0.18], dark, own: true)
       // It hangs right under the bumper, where the eye behind still sees all of it.
-      group(Transform(at: from, pitch: 0.4, roll: 0.14 * sin(clock * 3) * doing.speed)) { car in
+      // While the car is let down in it, it is pulled up over the back, and then it falls down again.
+      let pulled = stance.hook.map { max(0, 1 - $0 / 3.6) } ?? 0
+      group(Transform(at: from, pitch: 0.4 + (.pi - 0.4) * pulled, roll: 0.14 * sin(clock * 3) * doing.speed * (1 - pulled))) { car in
         for link in 0..<level {
           let y = -0.05 - 0.085 * Float(link)
           if link.isMultiple(of: 2) { car.put(.ring, [0, y, 0], [0.11, 0.12, 0.05], stone) } else { car.put(.box, [0, y, 0], [0.04, 0.12, 0.1], stone) }

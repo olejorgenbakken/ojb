@@ -168,7 +168,6 @@ struct TracksView: View {
     return VStack(alignment: .leading, spacing: 7) {
       if isChosen { Text(plan.biome.title).displayFont(24, .title2).fixedSize() }
       NutPill(words: "+\(run.pay(for: plan))").scaleEffect(isPale ? 0.85 : 1, anchor: .topLeading)
-      if isChosen, let choices = run.choices(on: plan) { Text("Choices: \(choices)").textFont(16, .callout, isStrong: true) }
     }
     .foregroundStyle(ink == .light ? Color.paleStone : Color.deepWater)
   }

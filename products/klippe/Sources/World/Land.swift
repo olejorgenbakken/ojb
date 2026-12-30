@@ -105,7 +105,7 @@ struct Land: Sendable {
     if fish?.since ?? 0 > Self.leap + Self.rings { fish = nil }
     (untilGust, untilWindow, sinceFish) = (untilGust - step, untilWindow - step, sinceFish + step)
 
-    let biome = game.track.biome
+    let biome = game.place
     if shot == .driving { choose(game, isDay: isDay) }
     receive(untouched: untouched, isDay: isDay, shot: shot, step: step)
     // They are there already, so what they do is not put off.
@@ -113,7 +113,7 @@ struct Land: Sendable {
       flock = Flock(at: there.at, since: 0, push: game.wind < -0.5 ? -1 : 1)
       isFlockUp = true
     }
-    guard !isHeld, !matters(game, shot) else { return }
+    guard !isHeld, !game.isInTunnel, !matters(game, shot) else { return }
     let wind = shot == .driving ? game.wind : way * 2.5
     if wind * way < 0, abs(wind) > 0.5 { untilGust = min(untilGust, 0) }
     if untilGust <= 0, abs(wind) > 0.5, !gusts.contains(where: { $0.since < 2.5 }), seen(on: biome) < 2 {
@@ -135,7 +135,7 @@ struct Land: Sendable {
 
   /// The next landing is on a choice or a narrow road, or with the last part, and is close.
   func matters(_ game: Game, _ shot: Shot) -> Bool {
-    guard shot == .driving, game.status == .driving, let next = game.track.platforms.first(where: { $0.start > game.car.z }) else { return false }
+    guard shot == .driving, game.status == .driving, let next = game.road.first(where: { $0.start > game.car.z }) else { return false }
     let isChoice = game.track.nextChoice.map { game.track.platforms[$0.leftPlatform].start <= next.start } ?? false
     guard isChoice || next.size.x < 5 || game.parts == 1 else { return false }
     return (next.start - game.car.z) / max(game.speed, 10) < Self.quiet
@@ -154,7 +154,7 @@ struct Land: Sendable {
     let all = track.platforms.indices.dropFirst(2).filter { index in
       let platform = track.platforms[index], from = platform.start...min(platform.end, platform.start + 26)
       return platform.start > game.car.z + 90 && platform.size.x >= 5 && platform.size.z > 26 && !ways.contains(index)
-        && !(track.bends.map { $0.start...$0.end } + track.fog + track.slopes).contains { $0.overlaps(from) }
+        && !(track.bends.map { $0.start...$0.end } + track.fog + track.slopes + [track.tunnel?.range].compactMap { $0 }).contains { $0.overlaps(from) }
         && !track.pickups.contains { from.contains($0.place.z) }
     }
     guard let index = all.randomElement(using: &random) else { return }
@@ -226,7 +226,7 @@ extension Blocks {
 
   /// One that is near enough to be seen, and far enough that nobody looks at it.
   func window(near game: Game) -> Int? {
-    let all = rocks[0].still.compactMap { one -> Int? in
+    let all = (sides[game.place]?.rocks[0].still ?? []).compactMap { one -> Int? in
       guard case .window(let key) = one.life, one.z > game.car.z + 25, one.z < game.car.z + 110 else { return nil }
       return key
     }
@@ -234,7 +234,9 @@ extension Blocks {
   }
 
   /// How high the ground is, as the rules count height.
-  private func floor(_ x: Double, _ z: Double) -> Double { ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z)) }
+  private func floor(_ x: Double, _ z: Double, in place: Biome) -> Double {
+    sides[place]!.ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
+  }
 
   /// What a gust carries, the birds and the fish. `seat` is the highest place on the car.
   func alive(_ moment: Moment, seat: SIMD3<Float>?) -> (boxes: [Instance], rings: [Instance]) {
@@ -268,7 +270,7 @@ extension Blocks {
 
   private func jumped(_ fish: Land.Leap, _ moment: Moment) -> (boxes: [Instance], rings: [Instance]) {
     let (x, share) = (fish.at.x, fish.since / Land.leap)
-    let at: SIMD3<Double> = [x, floor(x, fish.at.z), fish.at.z], way = x > 0 ? -1.0 : 1
+    let at: SIMD3<Double> = [x, floor(x, fish.at.z, in: .sea), fish.at.z], way = x > 0 ? -1.0 : 1
     guard share < 1 else {
       let spread = Float((share - 1) * Land.leap / Land.rings), water = Palette(.sea).ground, wide = 0.6 + 5 * spread.squareRoot()
       let place = path.transform(at: at + [1.2 * way, 0.15, 0], scale: [wide, 1, wide])
@@ -289,7 +291,7 @@ extension Blocks {
   private func carried(_ gust: Land.Gust, _ moment: Moment) -> [Instance] {
     let (game, time, way) = (moment.game, gust.since, gust.push > 0 ? 1.0 : -1)
     guard time < 4 else { return [] }
-    let (carried, isPage) = (game.track.biome.setting.carried, moment.shot != .driving)
+    let (carried, isPage) = (game.place.setting.carried, moment.shot != .driving)
     let blown = (0..<22).compactMap { index -> Instance? in
       var random = SeededRandom(state: UInt64(index) &* 131 &+ 17)
       func r(_ range: ClosedRange<Double>) -> Double { .random(in: range, using: &random) }
@@ -306,7 +308,7 @@ extension Blocks {
       let own = path.transform(at: place, turn: turn, roll: roll, scale: carried.size * 0.9)
       return Instance(own, grey: 1, colour: carried.colour, castsShadow: false)
     }
-    guard game.track.biome == .sea else { return blown }
+    guard game.place == .sea else { return blown }
     let water = Palette.atNight(Palette(.sea).ground, dark: moment.dark) * 0.78
     return blown + (0..<8).map { index in
       var random = SeededRandom(state: UInt64(index) &* 57 &+ 9)
@@ -314,7 +316,7 @@ extension Blocks {
       let z: Double = gust.from + Land.gustSpeed * time + r(-26...6), side: Double = index.isMultiple(of: 2) ? 1 : -1
       let x: Double = side * r(9...46) + way * 4 * time
       let size: SIMD3<Float> = [Float(r(9...16)), 0.04, Float(r(1.6...3))]
-      return Instance(path.transform(at: [x, floor(x, z) + 0.06, z], turn: Float(way * 0.3), scale: size), grey: 1, colour: water, castsShadow: false)
+      return Instance(path.transform(at: [x, floor(x, z, in: .sea) + 0.06, z], turn: Float(way * 0.3), scale: size), grey: 1, colour: water, castsShadow: false)
     }
   }
 

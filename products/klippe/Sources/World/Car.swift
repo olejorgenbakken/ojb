@@ -64,7 +64,7 @@ struct Car {
       airJumpsLeft = game.level(.airjump) == 0 ? nil : game.isOnPlatform ? game.level(.airjump) : min(game.level(.airjump), game.airJumpsLeft)
       (strips, isTowed, isInside) = (game.rumble, game.isTowed, game.inside > 0)
       (isHurt, saved) = (game.parts < game.model.parts, Float(min(1, Double(game.tally.nuts) / 30)))
-      isWeather = !game.track.weather.isEmpty
+      isWeather = !game.weather.isEmpty
       let tally = game.tally
       defer { last = (tally, game.row, game.isOnPlatform, game.impact, game.airJumpsLeft, game.share(of: .streak)) }
       guard let last else { return }

@@ -34,7 +34,7 @@ private struct Watch {
     (self.track, self.game, self.shape) = (track, game, shape)
     world = World(track: track)
     path = Path(track)
-    solids = Blocks(track: track, path: path).rocks[0].solids.filter { !$0.isGround }
+    solids = Blocks(track: track, path: path).sides[track.biome]!.rocks[0].solids.filter { !$0.isGround }
       + [track.before, track.after].compactMap { $0 }.map { ledge in
         let (edge, half) = (ledge.edge, Ledge.wide / 2)
         return Rock.Solid(low: [edge.x - half, edge.y - 20, edge.z - Ledge.deep], high: [edge.x + half, edge.y, edge.z])

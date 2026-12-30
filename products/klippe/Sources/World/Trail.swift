@@ -53,7 +53,7 @@ struct Trail: Sendable {
 
   /// The end of the road that the car was on, where it left it.
   private func edge(behind game: Game) -> SIMD3<Double>? {
-    let road = game.track.platforms.filter { $0.start < game.car.z && $0.end < game.car.z + Self.left }.max { $0.end < $1.end }
+    let road = game.road.filter { $0.start < game.car.z && $0.end < game.car.z + Self.left }.max { $0.end < $1.end }
     return road.map { [game.car.x, $0.top, $0.end] }
   }
 }
@@ -61,13 +61,13 @@ struct Trail: Sendable {
 extension Blocks {
   /// Painted stones along the inside of each bend, pale and dark by turns. They lie where the car goes faster.
   static func kerbs(_ stretch: Stretch) -> [(z: Double, block: Instance)] {
-    let track = stretch.track, dark = Palette(track.biome).edge
+    let track = stretch.track
     return track.bends.filter { $0.start >= stretch.from && $0.start < stretch.to }.flatMap { bend in
       stride(from: bend.start + 1.5, to: bend.end - 1, by: 3).enumerated().compactMap { index, z in
         guard let road = track.platforms.first(where: { $0.start < z - 1.4 && $0.end > z + 1.4 }) else { return nil }
         let x = road.centre.x + (bend.sharpest > 0 ? 1 : -1) * (road.size.x / 2 - 0.24)
         let place = stretch.path.transform(at: [x, road.top + 0.07, z], scale: [0.42, 0.16, 2.9])
-        return (z, Instance(place, grey: 1, colour: index.isMultiple(of: 2) ? Palette.stone : dark, castsShadow: false))
+        return (z, Instance(place, grey: 1, colour: index.isMultiple(of: 2) ? Palette.stone : Palette(track.place(at: z)).edge, castsShadow: false))
       }
     }
   }
@@ -85,7 +85,7 @@ extension Blocks {
   /// What comes loose at an edge. Landing it is thrown out from under the wheels, along with the car and over the sides, and leaving
   /// it falls from the edge. None of it is ahead of the car.
   func stones(_ moment: Moment) -> [Instance] {
-    let loose = Loose(moment.game.track.biome)
+    let loose = Loose(moment.game.place)
     return moment.trail.hits.flatMap { hit -> [Instance] in
       let count = Int((3 + 9 * hit.near).rounded())
       return (0..<count).map { index -> Instance in
@@ -110,12 +110,13 @@ extension Blocks {
     }
   }
 
-  /// The one that Towing let the car down in, up and out of the picture.
-  func chain(from hook: SIMD3<Float>) -> [Instance] {
-    (0..<30).map { link in
-      let size: SIMD3<Float> = link.isMultiple(of: 2) ? [0.16, 0.26, 0.05] : [0.05, 0.26, 0.16]
-      let place = Transform(at: hook + [0, 0.13 + 0.24 * Float(link), 0], scale: size)
-      return Instance(place, grey: 1, glow: 0.2, colour: Alloy.gold.colour, castsShadow: false)
+  /// The one that Towing let the car down in, from the hook of the car and up out of the picture. Every other link is turned a quarter,
+  /// and all of them an eighth, so that each is seen as a ring.
+  static func chain(from hook: SIMD3<Float>) -> [Instance] {
+    (0..<22).map { link in
+      let place = Transform(
+        at: hook + [0, 0.14 + 0.31 * Float(link), 0], turn: link.isMultiple(of: 2) ? .pi / 4 : -.pi / 4, scale: [0.26, 0.42, 0.09])
+      return Instance(place, metal: .gold, glow: 0.2)
     }
   }
 
