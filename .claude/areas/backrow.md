@@ -129,7 +129,8 @@ second step. No upload is made without a yes.
   title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a
   like, since 130 of the 300 most watched films have it, and two of the ten names can be subgenres. The question for the
-  details is called `details` and not `groups`, so that what was kept without subgenres is asked for again.
+  details is called `details` and not `groups`, so that what was kept without subgenres is asked for again. Those about love between two of the same sex, sex and politics are followed
+  only with a like too, so that the app says nothing private that somebody has not said (`adviser-legal`).
 - **Writers and cinematographers are the second** (the same day). Films only, since the 20 series that were counted had
   none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
   Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the

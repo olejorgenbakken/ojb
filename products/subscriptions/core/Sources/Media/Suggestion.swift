@@ -24,6 +24,14 @@ public struct Taste: Equatable, Sendable {
 }
 
 extension Library {
+  /// Subgenres that are followed only with a like. Trakt has "epic" on almost half of the most
+  /// watched films, so it says little. The rest could be read as something private about somebody.
+  private static let onlyWhenLiked: Set = [
+    "epic", "boys-love-bl", "yuri", "gay-romance", "erotic-thriller", "ecchi", "harem",
+    "reverse-harem", "pink-film", "sex-comedy", "sexploitation", "political-documentary",
+    "political-drama", "political-humor", "political-satire", "political-thriller",
+  ]
+
   // MARK: What to ask
 
   /// What to ask Trakt next: about seven titles that are liked and four that are not, and then for
@@ -203,8 +211,7 @@ extension Library {
       // One title says little of a whole genre or of who wrote it, and most of what everybody has seen is from there.
       case .genre, .decade, .actor, .writer, .cinematographer: followed.from.count > 1
       case .country: followed.from.count > 1 && followed.lead.number != "us"
-      // Trakt has it on almost half of the most watched films, so it says as little.
-      case .subgenre: followed.from.count > 1 && followed.lead.number != "epic"
+      case .subgenre: followed.from.count > 1 && !Self.onlyWhenLiked.contains(followed.lead.number)
       default: true
       }
     }

@@ -203,11 +203,13 @@ struct SuggestionTests {
     #expect(suggest(library, answers, following).map(\.id) == ["f10", "f11"])
   }
 
-  @Test func `two with the same subgenre are followed, and what almost all have is not`() {
+  @Test
+  func `some subgenres are followed only with a like`() {
     let (heist, epic) = (Lead(.subgenre, "heist", "heist"), Lead(.subgenre, "epic", "epic"))
+    let love = Lead(.subgenre, "gay-romance", "gay-romance")
     let answers = [
-      "details f1": leads(heist, epic, Lead(.subgenre, "spy", "spy")),
-      "details f2": leads(heist, epic),
+      "details f1": leads(heist, epic, love, Lead(.subgenre, "spy", "spy")),
+      "details f2": leads(heist, epic, love),
     ]
     #expect(library(liked: [1, 2]).follow(answers, Following()).map(\.lead) == [heist])
     var following = Following()
