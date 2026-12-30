@@ -30,28 +30,34 @@ nonisolated enum Web {
 
   /// The answer from the last time, so that a page is there at once and without a connection. When
   /// it is more than a day old, a new one is fetched for the next time, and nothing moves on a page
-  /// that is being read.
-  @concurrent static func keptData(for request: URLRequest) async throws -> Data {
-    guard let old = answers.cachedResponse(for: request) else {
-      return try await fetchToKeep(request)
+  /// that is being read. One that can no longer be read is fetched again at once.
+  @concurrent static func kept<Answer: Sendable>(
+    _ request: URLRequest, _ read: @escaping @Sendable (Data) throws -> Answer
+  ) async throws -> Answer {
+    guard let old = answers.cachedResponse(for: request), let answer = try? read(old.data) else {
+      return try await fetchToKeep(request, read)
     }
     let date = (old.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Date")
       .flatMap { try? Date($0, strategy: .http) }
     if date.map({ $0.timeIntervalSinceNow < -86_400 }) ?? true {
-      Task { try? await fetchToKeep(request) }
+      Task { try? await fetchToKeep(request, read) }
     }
-    return old.data
+    return answer
   }
 
+  /// Keeps only what could be read, so that a bad answer never takes the place of a good one.
   @discardableResult
-  private static func fetchToKeep(_ request: URLRequest) async throws -> Data {
+  private static func fetchToKeep<Answer: Sendable>(
+    _ request: URLRequest, _ read: @Sendable (Data) throws -> Answer
+  ) async throws -> Answer {
     let before = deletions.withLock { $0 }
-    let (body, answer) = try await answer(to: request)
+    let (body, response) = try await answer(to: request)
+    let answer = try read(body)
     deletions.withLock {
       guard $0 == before else { return }
-      answers.storeCachedResponse(CachedURLResponse(response: answer, data: body), for: request)
+      answers.storeCachedResponse(CachedURLResponse(response: response, data: body), for: request)
     }
-    return body
+    return answer
   }
 
   /// Only a good answer.

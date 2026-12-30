@@ -58,25 +58,26 @@ struct More {
 nonisolated extension Web {
   /// - Returns: nothing when there is nothing to ask, or when Trakt does not have it.
   @concurrent static func ask<Answer: Sendable>(
-    _ request: URLRequest?, isKept: Bool = false, _ read: @Sendable (Data) throws -> Answer
+    _ request: URLRequest?, isKept: Bool = false,
+    _ read: @escaping @Sendable (Data) throws -> Answer
   ) async throws -> Answer? {
     guard let request else { return nil }
     do {
-      return try read(await isKept ? keptData(for: request) : data(for: request))
+      return try await isKept ? kept(request, read) : read(data(for: request))
     } catch let error as Refused where error.status == 404 {
       return nil
     }
   }
 
   static func part<Answer: Sendable>(
-    _ request: URLRequest?, _ read: @Sendable (Data) throws -> Answer
+    _ request: URLRequest?, _ read: @escaping @Sendable (Data) throws -> Answer
   ) async -> Result<Answer?, any Error> {
     do { return .success(try await ask(request, read)) } catch { return .failure(error) }
   }
 
   /// A part of a page, from the last time when it is there.
   static func page<Answer: Sendable>(
-    _ request: URLRequest?, _ read: @Sendable (Data) throws -> Answer
+    _ request: URLRequest?, _ read: @escaping @Sendable (Data) throws -> Answer
   ) async -> Result<Answer?, any Error> {
     do { return .success(try await ask(request, isKept: true, read)) } catch {
       return .failure(error)

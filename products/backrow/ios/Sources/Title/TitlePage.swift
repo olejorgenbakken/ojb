@@ -47,8 +47,9 @@ struct TitlePage: View {
             name
             answer
           }
-          if let failure { missing(failure) }
           if more != nil || details != nil { about(more ?? More(details: details)) }
+          // Under what is being read, where the still shapes were.
+          if let failure { missing(failure) }
           if isWaiting { waiting }
           if !isWaiting {
             groups(more?.details)
