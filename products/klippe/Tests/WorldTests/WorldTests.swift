@@ -345,7 +345,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   for change in Change.allCases {
     for level in 0...3 {
       let game = Game(track: Track(seed: 3), changes: level == 0 ? [] : [change], levels: [change: level])
-      check(way(change), game, Pictures.mesh(of: change), "\(change.title) \(min(3, level + 1))")
+      check(way(change), game, Pictures.mesh(of: change, level: min(3, level + 1)), "\(change.title) \(min(3, level + 1))")
     }
   }
   let game = Game(track: Track(seed: 3))
@@ -395,10 +395,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect((1...400).contains(picture.triangles), "\(name)")
   }
   var way = Track(seed: 3).choices[0].left
-  for change in Change.allCases {
-    way.change = change
-    check(way, Pictures.mesh(of: change), change.title)
-  }
   way.change = nil
   for item in Item.allCases {
     way.item = item
@@ -421,6 +417,52 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     way.daytime = daytime
     check(way, Pictures.mesh(of: daytime), daytime.title)
   }
+}
+
+@Test func aLevelIsHowManyThereAre() {
+  for change in Change.allCases {
+    var before: Float = 0
+    for level in 1...(change.hasFourthLevel ? 4 : 3) {
+      let shapes = Pictures.shapes(of: change, level: level)
+      let points = shapes.joined()
+      let (across, up) = (points.map(\.x), points.map(\.y))
+      let (wide, high) = (across.max()! - across.min()!, up.max()! - up.min()!)
+      #expect(max(wide, high) < 0.77 && abs(across.max()! + across.min()!) < 0.01 && abs(up.max()! + up.min()!) < 0.01, "\(change) \(level)")
+      var area: Float = 0
+      for shape in shapes {
+        for (from, to) in zip(shape, shape.dropFirst() + shape.prefix(1)) { area += from.x * to.y - from.y * to.x }
+      }
+      #expect(area != before, "\(change) \(level)")
+      before = area
+      #expect((1...500).contains(Pictures.mesh(of: change, level: level).triangles), "\(change) \(level)")
+    }
+  }
+}
+
+@Test func metalTellsHowRareItIsAndNothingElseIsOfIt() {
+  #expect(Alloy(.turbo, level: 3) == nil && Alloy(.wings, level: 1) == .bronze && Alloy(.echo, level: 2) == .silver && Alloy(.homing, level: 1) == .gold)
+  // A fourth level is legendary, whatever it was.
+  #expect(Alloy(.piston, level: 3) == nil && Alloy(.piston, level: 4) == .gold)
+
+  let shines = [-16.0, 3, 20, 50].map { altitude in
+    Alloy.Shine(light: Light(altitude: altitude), sun: SIMD3(-0.4, Float(max(0.1, altitude / 60)), -0.8).normalized, earth: [0.3, 0.12, 0.08])
+  }
+  for shine in shines {
+    let tones = Alloy.allCases.map { metal -> Float in
+      let field = AlloyBoard(metal).shaded(in: shine, glow: 0.4).field
+      return field.reduce(0) { $0 + $1.dot([0.2126, 0.7152, 0.0722]) } / Float(field.count)
+    }
+    // Bronze is the darkest and silver the lightest, also for those who do not see the colours.
+    #expect(tones[0] < tones[2] * 0.85 && tones[2] < tones[1], "\(tones)")
+    // And the dark picture is clear on all of them.
+    #expect((tones[0] + 0.05) / (0.011 + 0.05) > 3, "\(tones)")
+  }
+}
+
+@Test func theLuggageLeavesAGap() {
+  #expect(Blocks.luggage(4, of: 4) == [0, 1, 2, 3])
+  #expect(Blocks.luggage(3, of: 4) == [0, 2, 3])
+  #expect(Blocks.luggage(1, of: 5) == [4] && Blocks.luggage(0, of: 4) == [])
 }
 
 /// A sign without ground reaches up to its beam, and one with it stands.

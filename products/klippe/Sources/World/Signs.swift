@@ -74,6 +74,9 @@ public struct Signs: Sendable {
     /// The line around.
     public var edge: SIMD3<Float> { self == .warning ? [0.62, 0.015, 0.02] : ink }
 
+    /// The picture on all that is of metal.
+    public static let metalInk: SIMD3<Float> = [0.002, 0.014, 0.013]
+
     /// The picture.
     public var ink: SIMD3<Float> {
       switch self {
@@ -84,8 +87,8 @@ public struct Signs: Sendable {
     }
   }
 
-  /// For each look a board and its panel, the plates, a bar, a marker for a bend and its arrow, the pictures,
-  /// and then a name for each level of each change, each item, each kind of road, the weather
+  /// For each look a board and its panel, the plates, a bar, a marker for a bend and its arrow, a board of each metal, the
+  /// pictures, and then the names. There is one of both for each level of each change, each item, each kind of road, the weather
   /// in each biome, and the times of the day.
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
@@ -93,12 +96,13 @@ public struct Signs: Sendable {
   private static let plates = Look.allCases.count * 2
   private static let bar = plates + plateWidths.count * 2
   private static let marker = bar + 1
-  static let pictures = marker + 2
-  private static let items = Change.allCases.count
+  private static let metals = marker + 2
+  static let pictures = metals + Alloy.allCases.count
+  private static let items = Change.allCases.count * Change.highestLevel
   private static let roads = items + Item.allCases.count
   private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
   private static let names = pictures + roads + RoadType.allCases.count + weathers.count + Daytime.allCases.count
-  private static let itemNames = names + items * Change.highestLevel
+  private static let itemNames = names + items
   private static let roadNames = itemNames + Item.allCases.count
 
   /// As with real plates there are a few sizes. The high one also has room for the bars.
@@ -124,17 +128,17 @@ public struct Signs: Sendable {
       filled([[-0.2, -0.22], [0.12, -0.22], [0.2, 0.22], [-0.12, 0.22]]),
       Pen.sheet(Pen.rounded([0.9, 1.1], radius: 0.06), thick: 0.05), arrow.mesh,
     ]
+    let metals: [Mesh] = Alloy.allCases.map { AlloyBoard($0).mesh }
+    let levels = Change.allCases.flatMap { change in (1...Change.highestLevel).map { (change, $0) } }
     let pictures: [Mesh] =
-      Change.allCases.map { Pictures.mesh(of: $0) } + Item.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
+      levels.map { Pictures.mesh(of: $0.0, level: $0.1) } + Item.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
       + Self.weathers.map { Pictures.mesh(of: $0.1, in: $0.0) }
       + Daytime.allCases.map { Pictures.mesh(of: $0) }
-    let changeNames: [Mesh] = Change.allCases.flatMap { change in
-      (1...Change.highestLevel).map { Letters.mesh("\(change.title) \($0)") }
-    }
+    let changeNames: [Mesh] = levels.map { Letters.mesh("\($0.0.title) \($0.1)") }
     let otherNames: [Mesh] =
       Item.allCases.map { Letters.mesh($0.title) } + RoadType.allCases.map { Letters.mesh($0.title) } + Self.weathers.map { Letters.mesh($0.1.title(in: $0.0)) }
       + Daytime.allCases.map { Letters.mesh($0.title) }
-    meshes = boards + plates + others + pictures + changeNames + otherNames
+    meshes = boards + plates + others + metals + pictures + changeNames + otherNames
     plateOf = (changeNames + otherNames).map { name in
       let half = name.vertices.map(\.position.x).max() ?? 0
       return Self.plateWidths.firstIndex { half * 2 * Self.letters < $0 - 0.4 } ?? Self.plateWidths.count - 1
@@ -144,8 +148,8 @@ public struct Signs: Sendable {
   /// Which picture and which name.
   static func indices(of way: Way, in game: Game) -> (picture: Int, name: Int) {
     if let change = way.change {
-      let index = Change.allCases.firstIndex(of: change)!
-      return (pictures + index, names + index * Change.highestLevel + game.nextLevel(change) - 1)
+      let index = Change.allCases.firstIndex(of: change)! * Change.highestLevel + game.nextLevel(change) - 1
+      return (pictures + index, names + index)
     }
     if let item = way.item {
       let index = Item.allCases.firstIndex(of: item)!
@@ -226,9 +230,18 @@ public struct Signs: Sendable {
         at: middle + [right * size, up * size, -layer * 0.06], pitch: -.pi / 2, scale: SIMD3(repeating: scale * Float(size)))
       drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark)]))
     }
-    add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
-    add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
-    add(indices.picture, layer: 2, scale: Self.size, look.ink)
+    if let change = way.change, let metal = Alloy(change, level: game.nextLevel(change)) {
+      add(Self.metals + metal.rawValue - Alloy.bronze.rawValue, layer: 0, scale: Self.size, metal.colour)
+      let last = drawn.signs.count - 1
+      let place = drawn.signs[last].instances[0].transform
+      // With more light of its own at night, as the others.
+      drawn.signs[last].instances = [Instance(place, metal: metal, glow: 0.22 + 0.38 * dark)]
+      add(indices.picture, layer: 2, scale: Self.size * AlloyBoard(metal).share, Look.metalInk)
+    } else {
+      add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
+      add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
+      add(indices.picture, layer: 2, scale: Self.size, look.ink)
+    }
     add(plate, up: name, layer: 0, Self.white)
     let row = bars > 0 ? 0.28 : 0
     add(indices.name, up: name + row, layer: 1, scale: Self.letters, Self.black)

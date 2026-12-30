@@ -45,6 +45,21 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 - Signs keep the colours of real road signs, and are the only strong red, blue and green.
 
+### Brass and metal
+
+**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. Bronze,
+silver and gold are polished, and are only the sign of an upgrade and its part on the car. A metal sign always has a dark
+picture. Never a price, a times sign or a button.
+
+- **How rare an upgrade is, is what it is made of** (the repo owner, 2026-12-30): matt green as painted for a common one,
+  bronze as light as copper for an uncommon, silver for a rare and gold for a legendary. All of the sign is of it, and so is
+  the part on the car. Cloth and tyres keep their own colour.
+- They reflect the sky, the edge of the sky and the ground of the place and the hour. `Alloy.reflected` does it.
+- Colour is not all that tells. Bronze is the darkest and has round corners. Silver is the lightest and has cut ones. Gold
+  is the most polished, and has a groove too.
+- **The level is how many there are of one simple thing** in the picture, never a number on it. What is tall stands in a row,
+  and what is wide lies on top of each other. A fourth level turns the sign to gold.
+
 ## Type
 
 - **Dela Gothic One** for the name, titles, names of parts and places, prices, results and main buttons. Never for a
@@ -122,9 +137,10 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 - Lichen green, a low box with an open deck, and four large dark wheels with a nut of brass.
 - Few parts, each a simple shape that is known from behind and at the size it has on a phone.
-- What is bought is seen on the car, where it sits. **(proposed)** Parts are pale stone or grey metal, so that they
-  stand out from the body, and what is lost leaves a hole, a stump or a bolt.
-- **(proposed)** The four blocks on the deck are the parts that are left.
+- What is bought is seen on the car, where it sits. A part of a common upgrade is pale stone or grey metal, and one
+  of a rarer upgrade is of the metal of its sign.
+- The blocks on the deck are the parts that are left. They keep their places, so that one that is lost leaves a gap (the repo
+  owner, 2026-12-30).
 
 ## The nut
 

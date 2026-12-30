@@ -421,6 +421,7 @@ public struct Game: Equatable, Sendable {
   }
 
   /// How many parts there is room for.
+  public var mostParts: Int { Self.mostParts(for: levels) }
   static func mostParts(for levels: [Change: Int]) -> Int { Feel.parts + (levels[.garage] ?? 0) }
 
   private var lost: Double { Double(max(0, Feel.parts - parts)) }

@@ -124,6 +124,8 @@ public struct Frame: Sendable {
   public var haze: Float
   /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
   public var fog: SIMD2<Float>
+  /// The ground nearby, lit as it is now, as metal reflects it.
+  public var earth: SIMD3<Float>
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -269,10 +271,12 @@ public struct World: Sendable {
       water = Palette.atNight(water, dark: moment.dark)
       water *= light.ambient + light.sun * max(0, towards.y).squareRoot()
     }
+    let earth = isWorkshop
+      ? Palette.stone * 0.35 : Palette.atNight(palette.cap, dark: moment.dark) * (light.ambient + light.sun * max(0, towards.y).squareRoot())
     return Frame(
       camera: camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock), water: water, dark: isWorkshop ? 0 : moment.dark,
-      haze: air.x, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
+      haze: air.x, fog: isWorkshop ? .zero : fog, earth: earth, edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.

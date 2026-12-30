@@ -9,14 +9,16 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes + [Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner] + Scenery.meshes
+  ] + signs.meshes + [Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner, .cut()] + Scenery.meshes
   /// Where each of the last ones is.
   private static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
   static let ring = nut + 2
   static let soft = nut + 3
   private static let floor = nut + 4
-  static let scenery = nut + 5
+  /// Of metal: flat all over, with its edges cut, so that each side catches its own light.
+  static let cut = nut + 5
+  static let scenery = nut + 6
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
   /// Half a square of the ground, one metre along two of its sides.
@@ -270,11 +272,13 @@ struct Blocks: Part {
     var mesh = Blocks.soft
     /// A part of another piece, which has the frame.
     var isTrim = false
+    /// Cloth is not made of metal, whatever it costs.
+    var isCloth = false
     var block: Instance
   }
 
   private static func batches(of pieces: [Piece]) -> [Batch] {
-    [soft, 1, nut].map { mesh in Batch(mesh: mesh, instances: pieces.filter { $0.mesh == mesh }.map(\.block)) }
+    [soft, 1, nut, cut].map { mesh in Batch(mesh: mesh, instances: pieces.filter { $0.mesh == mesh }.map(\.block)) }
   }
 
   /// Around what is selected, and around what is on its way until it is in its place. A frame says where it belongs, and
@@ -323,10 +327,10 @@ struct Blocks: Part {
     func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * 6 * (change.flatMap { arriving[$0] } ?? 0) }
     func box(
       _ at: SIMD3<Float>, _ size: SIMD3<Float>, _ colour: SIMD3<Float>, glow: Float = 0, of change: Change? = nil,
-      from side: SIMD3<Float> = .zero
+      from side: SIMD3<Float> = .zero, isCloth: Bool = false
     ) {
       let block = Instance(place * Transform(at: at + off(change, side), scale: size), grey: 1, glow: max(glow, 0.2 * dark), colour: colour)
-      pieces.append(Piece(change: change, block: block))
+      pieces.append(Piece(change: change, isCloth: isCloth, block: block))
     }
     func round(_ change: Change, _ at: Transform, _ colour: SIMD3<Float>, mesh: Int = 1, isTrim: Bool = false) {
       let block = Instance(place * at, grey: 1, glow: 0.2 * dark, colour: colour)
@@ -372,10 +376,13 @@ struct Blocks: Part {
       box([across, 0.6 + up + high, 0.75], [0.2, 0.2, 0.12], stone, glow: 0.7, of: .lamps, from: front)
     }
     if game.changes.contains(.sail) {
-      box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], stone, of: .sail, from: top)
+      let mast = 1.1 + 0.35 * Float(game.level(.sail))
+      box([0, 1.4 + up + high, -0.6], [0.06, mast - 0.1, 1], stone, of: .sail, from: top, isCloth: true)
+      box([0, 0.85 + up + high + mast / 2, -0.06], [0.12, mast, 0.12], metal, of: .sail, from: top)
+      box([0, 0.84 + up + high, -0.6], [0.12, 0.1, 1.1], metal, of: .sail, from: top)
     }
     if game.changes.contains(.camper) {
-      box([0, 0.58 + up + high, 0.25], [1.1, 0.3, 0.6], stone, of: .camper, from: top)
+      box([0, 0.58 + up + high, 0.25], [1.1, 0.3, 0.6], stone, of: .camper, from: top, isCloth: true)
       box([0, 0.76 + up + high, 0.25], [0.8, 0.1, 0.6], green, of: .camper, from: top)
     }
     // One small machine on the bonnet for each that works on what the others do.
@@ -410,9 +417,10 @@ struct Blocks: Part {
         box([side * (1.2 + 0.3 * level), 1.1, 0], [1 + 0.6 * level, 0.08, 0.9], stone, of: .wings, from: [side, 0, 0])
       }
     }
-    // The luggage on the roof is one for each part that is left.
-    for part in 0..<game.parts {
-      let across = (Float(part) - Float(game.parts - 1) / 2) * min(0.32, 1.3 / Float(game.parts))
+    // The luggage on the roof is one for each part that is left. They keep their places, so that a gap is seen.
+    let all = max(game.parts, game.mostParts)
+    for part in Self.luggage(game.parts, of: all) {
+      let across = (Float(part) - Float(all - 1) / 2) * min(0.32, 1.3 / Float(all))
       box([across, 0.5 + up + high, 0], [0.24, 0.24, 0.9], stone)
     }
     // A barrel at the back for each that is for a fall.
@@ -421,7 +429,18 @@ struct Blocks: Part {
       let across = (Float(index) - Float(barrels.count - 1) / 2) * 0.5
       round(barrel, Transform(at: [across, 0.8 + up, -1.7] + off(barrel, back), scale: [0.4, 0.6, 0.4]), metal)
     }
+    for index in pieces.indices {
+      guard let change = pieces[index].change, let metal = Alloy(change, level: game.level(change)), !pieces[index].isCloth else { continue }
+      pieces[index].block = Instance(pieces[index].block.transform, metal: metal, glow: 0.12 + 0.18 * dark)
+      if pieces[index].mesh == Self.soft { pieces[index].mesh = Self.cut }
+    }
     return pieces
+  }
+
+  /// Which places on the roof still have a part. The first that is lost leaves a gap between the others.
+  static func luggage(_ parts: Int, of all: Int) -> [Int] {
+    let order = Array(stride(from: 1, to: all, by: 2)) + Array(stride(from: 0, to: all, by: 2))
+    return order.dropFirst(all - parts).sorted()
   }
 
   /// What the weather is made of, blowing or falling through the air around the car.

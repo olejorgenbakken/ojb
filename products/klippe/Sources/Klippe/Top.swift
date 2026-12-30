@@ -25,6 +25,7 @@ final class Top {
   private(set) var areLostPartsShown = false
   /// What began to work on the speed just now.
   private(set) var effects: [SpeedEffect] = []
+  private(set) var levels: [Change: Int] = [:]
   /// Of the choices ahead, for a car with lamps.
   private(set) var scouted = ""
   private(set) var news = ""
@@ -65,6 +66,8 @@ final class Top {
     begun = begun.filter { working.contains($0.key) }
     for effect in working where begun[effect] == nil { begun[effect] = now }
     set(\.effects, Array(working.filter { now - (begun[$0] ?? now) < Self.time }.prefix(3)))
+
+    set(\.levels, game.levels)
 
     let left = game.choicesLeft.map { "Choices left: \($0)" }
     let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
@@ -155,7 +158,7 @@ struct TopView: View {
         HStack(spacing: 10) {
           ForEach(top.effects, id: \.self) { effect in
             if case .change(let change) = effect {
-              SignView(change: change, size: 40)
+              SignView(change: change, level: top.levels[change] ?? 1, size: 40)
             } else if let symbol = effect.symbol {
               Image(systemName: symbol).textFont(22, nil, isStrong: true).plate().accessibilityLabel(effect.title)
             }
@@ -245,71 +248,6 @@ struct PartsView: View {
     .accessibilityElement()
     .accessibilityLabel("Parts left")
     .accessibilityValue("\(parts)")
-  }
-}
-
-/// A small sign, with the shape, the colours and the picture it has on the road.
-struct SignView: View {
-  let look: Signs.Look
-  let shapes: [[SIMD2<Float>]]
-  /// Before it is scaled.
-  let size: Double
-  let name: String
-  @Environment(\.fit) private var fit
-
-  init(change: Change, size: Double) {
-    (look, shapes, self.size, name) = (Signs.Look(change), Pictures.shapes(of: change), size, change.title)
-  }
-
-  init(item: Item, size: Double) {
-    (look, shapes, self.size, name) = (Signs.Look(item), Pictures.shapes(of: item), size, item.title)
-  }
-
-  init(road: RoadType, size: Double) {
-    look = [.road, .easy].contains(road) ? .guide : .warning
-    (shapes, self.size, name) = (Pictures.shapes(of: road), size, road.title)
-  }
-
-  init(weather: Weather, in biome: Biome, size: Double) {
-    look = weather.isEmpty ? .guide : .warning
-    (shapes, self.size, name) = (Pictures.shapes(of: weather, in: biome), size, weather.title(in: biome))
-  }
-
-  init(biome: Biome, size: Double) {
-    (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: biome), size, biome.title)
-  }
-
-  init(daytime: Daytime, size: Double) {
-    (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: daytime), size, daytime.title)
-  }
-
-  init(burden: Burden, size: Double) {
-    (look, shapes, self.size, name) = (.loss, Pictures.shapes(of: burden), size, burden.title)
-  }
-
-  /// A sign that shows the way is wider than it is high, and so is a triangle.
-  private var share: Double { look == .guide ? 1.3 : look == .warning ? 1.38 : 1 }
-
-  var body: some View {
-    let size = self.size * fit.scale
-    Canvas { context, area in
-      func fill(_ shapes: [[SIMD2<Float>]], _ colour: SIMD3<Float>) {
-        var path = SwiftUI.Path()
-        for shape in shapes {
-          path.addLines(shape.map { point in
-            CGPoint(x: area.width / 2 + Double(point.x) * size, y: area.height / 2 - Double(point.y) * size)
-          })
-          path.closeSubpath()
-        }
-        context.fill(path, with: .color(Color(linear: colour)))
-      }
-      fill([look.outline], look.edge)
-      fill([look.panel], look.board)
-      fill(shapes, look.ink)
-    }
-    .frame(width: size * share, height: size)
-    .accessibilityElement()
-    .accessibilityLabel(name)
   }
 }
 

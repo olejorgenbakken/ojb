@@ -328,48 +328,49 @@ Upgrades stay when the car is rebuilt, but what the new car has no place for com
 
 ## Rarities
 
-A sign shows the rarity as bars, not as a word. In the workshop the word stands beside them.
+A sign shows the rarity as what it is made of, and so does the part on the car. A sign on the road also has bars on its plate.
 
-| Name      | Bars | Swift name  |
-| --------- | ---- | ----------- |
-| common    | 1    | `common`    |
-| uncommon  | 2    | `uncommon`  |
-| rare      | 3    | `rare`      |
-| legendary | 4    | `legendary` |
+| Name      | Made of     | Bars | Swift name           |
+| --------- | ----------- | ---- | -------------------- |
+| common    | Green paint | 1    | `common`             |
+| uncommon  | Bronze      | 2    | `uncommon`, `bronze` |
+| rare      | Silver      | 3    | `rare`, `silver`     |
+| legendary | Gold        | 4    | `legendary`, `gold`  |
 
 ## On the screen
 
-| Name           | What it is                                                                                                                     | Swift name         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| menu           | All that is shown when the player is not driving.                                                                              | `Menu`             |
-| front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose. | `FrontView`        |
-| end page       | The car in the air when all tracks are done, and the same car falling when the last part is lost.                              | `EndView`          |
-| shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.        | `Shot`, `Pose`     |
-| record         | The best of a run: the longest jump, the highest `×` and all nuts that were earned.                                            | `Run.Record`       |
-| shared picture | The car, how far it came, the record, the signs, the logo and the code. Made on the device.                                    | `SharedPicture`    |
-| veil           | What makes the sky lighter or darker under the words on the front page and the end page.                                       | `Veil`             |
-| pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                      | `Menu.isPaused`    |
-| settings       | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                         | `PlayerSettings`   |
-| dark edges     | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                             | `isEdged`          |
-| haptic         | A tap in the hand for a chosen track, a part that is bought and something legendary for sale, the last one heaviest.           | `Haptic`           |
-| fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.           | `Fit`              |
-| plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`            |
-| top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`              |
-| speed ring     | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost.  | `SpeedRing`        |
-| speed effect   | A symbol for each thing that works on the speed right now.                                                                     | `SpeedEffect`      |
-| Turning        | 100% is a whole car without upgrades.                                                                                          | "Turning"          |
-| Jump height    | Metres.                                                                                                                        | "Jump height"      |
-| Parts left     | How many parts the car has.                                                                                                    | "Parts left"       |
-| windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`         |
-| ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`              |
-| brand          | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                    | `Brand`            |
-| ring           | A line in lichen around the card that is selected.                                                                             | `Ring`             |
-| small sign     | A sign at the top or in the workshop, as it is on the road.                                                                    | `SignView`         |
-| On the car     | Every upgrade with its level: with its name in the pause, and as a sign on the end page.                                       | `owned`, `CarSign` |
+| Name           | What it is                                                                                                                     | Swift name       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| menu           | All that is shown when the player is not driving.                                                                              | `Menu`           |
+| front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose. | `FrontView`      |
+| end page       | The car in the air when all tracks are done, and the same car falling when the last part is lost.                              | `EndView`        |
+| shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.        | `Shot`, `Pose`   |
+| record         | The best of a run: the longest jump, the highest `×` and all nuts that were earned.                                            | `Run.Record`     |
+| shared picture | The car, how far it came, the record, the signs, the logo and the code. Made on the device.                                    | `SharedPicture`  |
+| veil           | What makes the sky lighter or darker under the words on the front page and the end page.                                       | `Veil`           |
+| pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                      | `Menu.isPaused`  |
+| settings       | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                         | `PlayerSettings` |
+| dark edges     | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                             | `isEdged`        |
+| haptic         | A tap in the hand for a chosen track, a part that is bought and something legendary for sale, the last one heaviest.           | `Haptic`         |
+| fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.           | `Fit`            |
+| plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`          |
+| top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`            |
+| speed ring     | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost.  | `SpeedRing`      |
+| speed effect   | A symbol for each thing that works on the speed right now.                                                                     | `SpeedEffect`    |
+| Turning        | 100% is a whole car without upgrades.                                                                                          | "Turning"        |
+| Jump height    | Metres.                                                                                                                        | "Jump height"    |
+| Parts left     | How many parts the car has.                                                                                                    | "Parts left"     |
+| windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`       |
+| ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`            |
+| brand          | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                    | `Brand`          |
+| ring           | A line in lichen around the card that is selected.                                                                             | `Ring`           |
+| alloy          | What an uncommon, a rare or a legendary upgrade is made of. It reflects the place and the hour.                                | `Alloy`, `Shine` |
+| small sign     | A sign at the top or in the workshop, as it is on the road.                                                                    | `SignView`       |
+| On the car     | Every upgrade with its level: with its name in the pause, and as a sign on the end page.                                       | `owned`          |
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
-The picture is the same on the road, at the top and in the workshop. A white plate under it has the name, the
+The picture is the same on the road, at the top and in the workshop, and shows the level as how many there are. A white plate under it has the name, the
 level and the bars.
 
 | Sign                         | What it is for                                                               | Swift name   |

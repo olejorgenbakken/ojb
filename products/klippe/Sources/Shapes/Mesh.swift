@@ -100,6 +100,47 @@ public struct Mesh: Equatable, Sendable {
     return mesh
   }
 
+  /// A box of one metre with each edge and corner cut straight off. Every side is flat.
+  public static func cut(_ edge: Float = 0.08) -> Mesh {
+    let (half, inner) = (Float(0.5), 0.5 - edge)
+    var mesh = Mesh()
+    func square(_ corners: [SIMD3<Float>]) {
+      let normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized
+      let out = normal.dot(corners[0]) < 0 ? -normal : normal
+      // Bent a little, so that a light runs over a side when the car is turned.
+      func bent(_ at: SIMD3<Float>) -> SIMD3<Float> { (out + (at - out * at.dot(out)) * 0.55).normalized }
+      for index in 2..<corners.count {
+        let first = UInt32(mesh.vertices.count)
+        mesh.vertices += [corners[0], corners[index - 1], corners[index]].map { Vertex($0, bent($0)) }
+        mesh.indices += [first, first + 1, first + 2]
+      }
+    }
+    func point(_ axis: Int, _ far: Float, _ one: Float, _ two: Float) -> SIMD3<Float> {
+      var at = SIMD3<Float>.zero
+      at[axis] = far
+      at[(axis + 1) % 3] = one
+      at[(axis + 2) % 3] = two
+      return at
+    }
+    for axis in 0..<3 {
+      for side in [Float(-1), 1] {
+        square([(-1, -1), (1, -1), (1, 1), (-1, 1)].map { point(axis, side * half, $0.0 * inner, $0.1 * inner) })
+        for other in [Float(-1), 1] {
+          square([
+            point(axis, side * half, other * inner, -inner), point(axis, side * half, other * inner, inner),
+            point(axis, side * inner, other * half, inner), point(axis, side * inner, other * half, -inner),
+          ])
+          for last in [Float(-1), 1] where axis == 0 {
+            square([
+              [side * half, other * inner, last * inner], [side * inner, other * half, last * inner], [side * inner, other * inner, last * half],
+            ])
+          }
+        }
+      }
+    }
+    return mesh
+  }
+
   /// A shape turned about the y axis. Each point is (how far out, how high), from the bottom and up. A
   /// point given twice makes a sharp edge there.
   public static func turned(_ outline: [SIMD2<Float>], sides: Int = 12) -> Mesh {

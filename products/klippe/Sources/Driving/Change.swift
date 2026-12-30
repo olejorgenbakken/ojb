@@ -105,10 +105,13 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
     }
   }
 
+  /// The level that only some have is legendary, whatever they were.
+  public func rarity(at level: Int) -> Rarity { level > Self.highestLevel ? .legendary : rarity }
+
   /// Taking the same one again raises it by one, up to here.
   public static let highestLevel = 3
   /// Some have one more level, which is seldom offered and is legendary.
-  var hasFourthLevel: Bool { [.piston, .streak, .spoiler, .scrap, .toll].contains(self) }
+  public var hasFourthLevel: Bool { [.piston, .streak, .spoiler, .scrap, .toll].contains(self) }
 
   public var isLoss: Bool { self == .tripod }
 

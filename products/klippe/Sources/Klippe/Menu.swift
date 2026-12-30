@@ -33,6 +33,8 @@ final class Menu {
   var hasHands = false
   private(set) var selected: Run.Option?
   private(set) var isNight = false
+  /// What the signs of metal reflect, or nothing before anything is drawn.
+  private(set) var shine: Alloy.Shine?
   /// The tracks to choose from as they will be, and the pictures of them.
   var games: [Game] = []
   var previews: [Preview] = []
@@ -98,6 +100,12 @@ final class Menu {
 
   /// Only when it changes, so that nothing is drawn again for no reason.
   func show(isNight: Bool) { if isNight != self.isNight { self.isNight = isNight } }
+
+  /// The light changes a little all the time, and is only shown when it can be seen.
+  func show(_ shine: Alloy.Shine) {
+    if let old = self.shine, old.isLike(shine) { return }
+    self.shine = shine
+  }
 
   func see(_ achievement: Achievement) {
     seen.insert(achievement)
@@ -304,7 +312,14 @@ struct MenuView: View {
     .sensoryFeedback(trigger: hapticsPlayed) { _, _ in haptic?.feedback }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
+    .modifier(Lit(shine: menu.shine))
   }
+}
+
+private struct Lit: ViewModifier {
+  let shine: Alloy.Shine?
+
+  func body(content: Content) -> some View { content.transformEnvironment(\.shine) { if let shine { $0 = shine } } }
 }
 
 // MARK: The pause
@@ -366,7 +381,7 @@ private struct PauseView: View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120 * fit.scale), alignment: .leading)], alignment: .leading, spacing: 4) {
       ForEach(menu.run.owned, id: \.self) { change in
         HStack(spacing: 6) {
-          SignView(change: change, size: 22).accessibilityHidden(true)
+          SignView(change: change, level: menu.run.level(change), size: 22).accessibilityHidden(true)
           Text("\(change.title) \(menu.run.level(change))").textFont(16, .callout)
         }
       }
@@ -986,7 +1001,7 @@ struct ChangeCard: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      SignView(change: change, size: 44).accessibilityHidden(true)
+      SignView(change: change, level: level, size: 44).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
           Text("\(change.title) \(level)")
@@ -1031,7 +1046,7 @@ private struct OwnedCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 6) {
-        SignView(change: change, size: 26).accessibilityHidden(true)
+        SignView(change: change, level: level, size: 26).accessibilityHidden(true)
         Text("\(change.title) \(level)").displayFont(13).lineLimit(1).minimumScaleFactor(0.8)
       }
       Text(change.effect(at: level)).textFont(12, .caption).lineLimit(2, reservesSpace: true)
