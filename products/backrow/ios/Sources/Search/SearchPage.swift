@@ -2,14 +2,12 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
-  let text: String
   @Environment(Model.self) private var model
   @State private var genres: [Trakt.Genre] = []
   /// More than two hundred, so they are only searched in.
   @State private var subgenres: [Trakt.Genre] = []
   @State private var found = Found.nothing
   @State private var answered: Question?
-  @State private var tries = 0
 
   private enum Found {
     case nothing
@@ -18,12 +16,15 @@ struct SearchPage: View {
   }
 
   private nonisolated struct Question: Equatable {
-    let name: String, tries: Int
+    let name: String, turn: Int
   }
 
-  private var name: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var name: String { model.searched.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  private var question: Question { Question(name: name, tries: tries) }
+  private var question: Question { Question(name: name, turn: model.searchTurn) }
+
+  /// Words from another app are for the person to read first.
+  private var isWaiting: Bool { model.isFromSharing && !Shared.isAddress(name) }
 
   var body: some View {
     List {
@@ -35,6 +36,8 @@ struct SearchPage: View {
         let known = matching
         groups("Genres, places and more", known)
         switch found {
+        case _ where isWaiting:
+          Button("Search Trakt", systemImage: "magnifyingglass") { model.searchShared() }
         case .all(let leads, let works) where !(leads.isEmpty && works.isEmpty):
           groups("People", leads.filter { $0.kind == .person })
           groups("Series of films", leads.filter { $0.kind == .series })
@@ -49,7 +52,7 @@ struct SearchPage: View {
           Text("Search failed. \(reason)")
           // Without a connection it is searched for again when it is back.
           if model.isOnline {
-            Button("Retry", systemImage: "arrow.clockwise") { tries += 1 }
+            Button("Retry", systemImage: "arrow.clockwise") { model.searchTurn += 1 }
           }
         }
       }
@@ -58,7 +61,7 @@ struct SearchPage: View {
     .task(id: question) { await search() }
     .task(id: model.isOnline) { await fetchGenres() }
     .onChange(of: model.isOnline) {
-      if model.isOnline, case .failed = found { tries += 1 }
+      if model.isOnline, case .failed = found { model.searchTurn += 1 }
     }
   }
 
@@ -175,6 +178,7 @@ struct SearchPage: View {
       answered = nil
       return
     }
+    if isWaiting { return }
     let question = question
     do {
       // Not for each letter. A new letter ends this and begins again.
@@ -189,6 +193,10 @@ struct SearchPage: View {
         model.remember(titles)
         found = .all(leads: [], works: titles.map(\.work))
         answered = question
+        if model.isFromSharing {
+          model.isFromSharing = false
+          if titles.count == 1 { model.searchPath = [.title(titles[0].work)] }
+        }
         return
       }
       async let people = Web.part(Trakt.searchPeople(name)) {

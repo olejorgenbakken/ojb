@@ -47,6 +47,13 @@ final class Model {
   var chosen = Narrowing()
   /// What is searched for in History.
   var historyText = ""
+  /// What is searched for in Search.
+  var searched = "" { didSet { if searched.isEmpty { isFromSharing = false } } }
+  /// While what is searched for was shared from another app and nobody has tapped search. It can be private, so words
+  /// are not sent, also not when some of them are changed.
+  var isFromSharing = false
+  /// Changes when the same is to be searched for again.
+  var searchTurn = 0
 
   @ObservationIgnored let posters = Posters()
   @ObservationIgnored let finder = Finder()
@@ -69,9 +76,6 @@ final class Model {
       }
     }
   }
-  /// If Trakt gets the words in what is shared to Backrow without asking first. The share sheet can change it too, so
-  /// it is read again each time the app comes to the front.
-  private(set) var maySearchShared = false
   /// What the person has said that they should follow.
   var following = Model.savedFollowing() {
     didSet {
@@ -135,38 +139,22 @@ final class Model {
     }
   }
 
-  /// Saves what was chosen in the share sheet since the last time.
-  func takeOver() async {
-    readMaySearchShared()
-    guard isOpen, !isExample, let folder = Handover.folder else { return }
-    for (file, one) in Handover.waiting(in: folder) {
-      // The next time, when it fails.
-      _ = await inTurn(orSay: "What was shared to Backrow is not taken over.") {
-        // Everything can be deleted, or this one taken over, while it waits for its turn.
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
-        let change =
-          switch one.choice {
-          case .later: self.library.saving(one.work, forLater: true, now: .now)
-          case .seen: self.library.marking(one.work, seen: true, now: .now)
-          }
-        try await self.apply(change)
-        try FileManager.default.removeItem(at: file)
-      }
-    }
+  /// Shows what was shared to the app since the last time. Another app can ask for this too, so nothing is saved, and only
+  /// the number of a known title is looked up.
+  func takeOver() {
+    guard isOpen, !isExample, let shared = Handover.folder.flatMap(Handover.take) else { return }
+    (isAnswering, networkStart, networkZoom) = (false, nil, nil)
+    searchPath = []
+    tab = .search
+    searched = shared
+    isFromSharing = !shared.isEmpty
+    searchTurn += 1
   }
 
-  func setMaySearchShared(_ isAllowed: Bool) {
-    do {
-      guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
-      try Handover.setMaySearch(isAllowed, in: folder)
-    } catch {
-      problem = "Not saved. \(Self.reason(error))"
-    }
-    readMaySearchShared()
-  }
-
-  func readMaySearchShared() {
-    maySearchShared = Handover.folder.map(Handover.maySearch) ?? false
+  func searchShared() {
+    guard isFromSharing else { return }
+    isFromSharing = false
+    searchTurn += 1
   }
 
   /// Taste itself, and not a page that was left open there.
@@ -355,8 +343,7 @@ final class Model {
       try self.forgetAnswers()
       try self.forgetGroups()
       try await self.finder.delete()
-      if let folder = Handover.folder { try Handover.deleteAll(in: folder) }
-      self.readMaySearchShared()
+      _ = Handover.folder.flatMap(Handover.take)
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
@@ -368,6 +355,7 @@ final class Model {
     if isDone {
       chosen = Narrowing()
       historyText = ""
+      searched = ""
       historyPath = []
       searchPath = []
       showTaste()

@@ -4,59 +4,54 @@ import Testing
 @testable import Media
 
 struct HandoverTests {
-  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-  let work = Work(id: "a", kind: .film, title: "The Film", year: 1994, numbers: [.trakt: "7"])
-
-  @Test func `what was chosen waits in the order it was chosen, and one that is broken is left`()
-    throws
-  {
+  @Test func `what was shared last is given once, and nothing else is`() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
-    #expect(Handover.waiting(in: folder).isEmpty)
-    let new = Handover(.seen, work, date: Date(timeIntervalSince1970: 20))
-    let old = Handover(.later, work, date: Date(timeIntervalSince1970: 10))
-    try new.put(in: folder)
-    try old.put(in: folder)
-    let broken = folder.appending(path: "broken.json")
-    try Data("{".utf8).write(to: broken)
-    let waiting = Handover.waiting(in: folder)
-    #expect(waiting.map(\.handover) == [old, new])
-    #expect(FileManager.default.fileExists(atPath: broken.path))
-    try FileManager.default.removeItem(at: waiting[0].file)
-    #expect(Handover.waiting(in: folder).map(\.handover) == [new])
-    try Handover.deleteAll(in: folder)
-    try Handover.deleteAll(in: folder)
-    #expect(Handover.waiting(in: folder).isEmpty)
-  }
-
-  @Test func `permission to search at once is not a title, and goes with the rest`() throws {
-    defer { try? FileManager.default.removeItem(at: folder) }
-    #expect(!Handover.maySearch(in: folder))
-    try Handover.setMaySearch(false, in: folder)
-    try Handover.setMaySearch(true, in: folder)
-    #expect(Handover.maySearch(in: folder))
-    #expect(Handover.waiting(in: folder).isEmpty)
-    try Handover.setMaySearch(false, in: folder)
-    #expect(!Handover.maySearch(in: folder))
-    try Handover.setMaySearch(true, in: folder)
-    try Handover.deleteAll(in: folder)
-    #expect(!Handover.maySearch(in: folder))
+    #expect(Handover.take(from: folder) == nil)
+    try Handover.put("The Film", in: folder)
+    try Handover.put("", in: folder)
+    #expect(Handover.take(from: folder) == "")
+    #expect(Handover.take(from: folder) == nil)
+    // One that cannot be read does not stay.
+    try Handover.put("The Film", in: folder)
+    let file = try #require(try FileManager.default.contentsOfDirectory(atPath: folder.path).first)
+    try Data([0xff]).write(to: folder.appending(path: file))
+    #expect(Handover.take(from: folder) == nil)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
   }
 
   @Test(arguments: [
-    ("The Film https://www.imdb.com/title/tt0000007/", Shared.imdb("tt0000007")),
-    ("https://example.com/a https://trakt.tv/shows/the-series", .trakt("the-series", .series)),
-    ("See https://www.imdb.com/title/tt0000007.", .imdb("tt0000007")),
-    ("The Film (https://www.imdb.com/title/tt0000007)", .imdb("tt0000007")),
-    ("https://en.wikipedia.org/wiki/The_Film_(1994_film).", .article("The Film 1994")),
+    // A number is one title, also when it stands after something else.
+    (["The Film https://www.imdb.com/title/tt0000007/"], "https://www.imdb.com/title/tt0000007/"),
+    (["https://example.com/a-film https://trakt.tv/shows/the-series"], "https://trakt.tv/shows/the-series"),
+    (["See https://www.imdb.com/title/tt0000007."], "https://www.imdb.com/title/tt0000007"),
+    (["The Film (https://www.imdb.com/title/tt0000007)"], "https://www.imdb.com/title/tt0000007"),
     (
-      "https://en.wikipedia.org/wiki/Oslo https://www.imdb.com/title/tt0000007/",
-      .imdb("tt0000007")
+      ["https://en.wikipedia.org/wiki/Oslo", "https://www.imdb.com/title/tt0000007/"],
+      "https://www.imdb.com/title/tt0000007/"
     ),
-    ("The Film https://example.com/watch", nil),
-    ("The Film", nil),
+    // A name can be several titles.
+    (["https://en.wikipedia.org/wiki/The_Film_(1994_film)."], "The Film 1994"),
+    (["https://letterboxd.com/film/the-film/"], "the film"),
+    // The title of the page goes before the address, and only the path of the address is read.
+    (["https://example.com/watch/other-words", "The Film | A Shop"], "The Film"),
+    (["https://example.com/watch/other-words", " "], "other words"),
+    (["https://example.com/us/movie/The-Film-1994/umc.cmc.4x9?name=ida-falk#ida-falk"], "The Film 1994"),
+    (["https://example.com/m/the_film_2.html"], "the film 2"),
+    (["https://example.com/film/bl%C3%A5b%C3%A6r-og-is"], "blåbær og is"),
+    (["The Film"], "The Film"),
+    (["https://boxd.it/a1b2"], nil), (["https://example.com/title/80192098"], nil),
+    (["https://example.com/watch?v=the-film"], nil),
+    (["https://example.com/550e8400-e29b-41d4-a716-446655440000"], nil),
+    (["https://example.com/s/aBcDe-fGhIj_kLmNo"], nil), (["https://example.com/2024-05-12"], nil),
+    (["https://ida-falk:a-secret@example.com/"], nil),
+    ([], nil),
   ])
-  func `only an address of a title says by itself what to look for`(text: String, found: Shared?) {
-    #expect(Shared(text: text) == found)
+  func `an address of a title is looked up, and other things are words to read first`(
+    texts: [String], field: String?
+  ) {
+    #expect(Shared.field(for: texts) == field)
   }
 
   @Test(arguments: [
@@ -100,17 +95,17 @@ struct HandoverTests {
   @Test func `only the beginning of a very long text is read, and an address that is cut is left`() {
     let address = "https://www.imdb.com/title/tt0000007"
     let before = String(repeating: " ", count: 100_000 - address.count)
-    #expect(Shared(text: before + address) == .imdb("tt0000007"))
-    #expect(Shared(text: before + address + "1") == nil)
-    #expect(Shared(text: before + before + address) == nil)
+    #expect(Shared.field(for: [before + address]) == address)
+    #expect(Shared.field(for: [before + address + "1"]) == nil)
+    #expect(Shared.field(for: [before + before + address]) == nil)
     #expect(Shared.name(in: "The Film" + before) == "The Film")
     #expect(Shared.name(in: "The Film" + before + before) == nil)
   }
 
   @Test func `an address followed by many brackets does not hold the sheet`() {
     let start = ContinuousClock.now
-    let brackets = String(repeating: ")", count: 90_000)
-    #expect(Shared(text: "https://www.imdb.com/title/tt0000007" + brackets) == .imdb("tt0000007"))
+    let address = "https://www.imdb.com/title/tt0000007"
+    #expect(Shared.field(for: [address + String(repeating: ")", count: 90_000)]) == address)
     // It took half a minute, and takes less than one second.
     #expect(ContinuousClock.now - start < .seconds(10))
   }

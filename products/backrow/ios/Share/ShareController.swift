@@ -1,14 +1,22 @@
+import Media
 import SwiftUI
 import UniformTypeIdentifiers
+import Vision
 
-/// What the system opens when something is shared to Backrow.
+/// What the system opens when something is shared to Backrow. It finds what to look for, puts it where the app can
+/// take it, and opens the app. Nothing is sent from here.
 final class ShareController: UIViewController {
+  private var items: [NSExtensionItem] {
+    (extensionContext?.inputItems ?? []).compactMap { $0 as? NSExtensionItem }
+  }
+
   override func viewDidLoad() {
     super.viewDidLoad()
-    let items = (extensionContext?.inputItems ?? []).compactMap { $0 as? NSExtensionItem }
     let page = UIHostingController(
-      rootView: SharePage {
-        await Self.read(items)
+      rootView: SharePage { [weak self] in
+        try await self?.handOver()
+      } openApp: { [weak self] in
+        await self?.openApp() ?? false
       } close: { [weak self] in
         self?.extensionContext?.completeRequest(returningItems: nil)
       })
@@ -19,8 +27,27 @@ final class ShareController: UIViewController {
     page.didMove(toParent: self)
   }
 
-  /// An address first, then text, and a picture last. An app can send all three about the same title.
-  private static func read(_ items: [NSExtensionItem]) async -> Given {
+  private func handOver() async throws {
+    guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
+    var field = Shared.field(for: await texts())
+    if field == nil, let picture = await picture() { field = try? await Self.name(in: picture) }
+    try Handover.put(field ?? "", in: folder)
+  }
+
+  /// Apple has no supported way to open the app from here. This is public, and has worked for others on iOS 26 and 27.
+  /// The address says nothing of what was shared, since another app can have the same one.
+  private func openApp() async -> Bool {
+    guard let address = URL(string: "backrow://search") else { return false }
+    var responder: UIResponder? = self
+    while let one = responder {
+      if let app = one as? UIApplication { return await app.open(address) }
+      responder = one.next
+    }
+    return false
+  }
+
+  /// Addresses first, then the title of the page, and then other texts.
+  private func texts() async -> [String] {
     let providers = items.flatMap { $0.attachments ?? [] }
     var texts: [String] = []
     for provider in providers where provider.canLoadObject(ofClass: URL.self) {
@@ -31,26 +58,74 @@ final class ShareController: UIViewController {
       }
       if let address, !address.isFileURL { texts.append(address.absoluteString) }
     }
-    // With an address it is the title of the page, which can be private and which nobody chose to share.
-    if texts.isEmpty { texts = items.compactMap { $0.attributedContentText?.string } }
+    texts += items.compactMap { $0.attributedContentText?.string }
     for provider in providers where provider.canLoadObject(ofClass: String.self) {
       let text = await withCheckedContinuation { done in
         _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in
           done.resume(returning: text)
         }
       }
-      if let text, !texts.contains(text) { texts.append(text) }
+      if let text { texts.append(text) }
     }
-    var picture: Data?
-    if let provider = providers.first(where: {
+    return texts
+  }
+
+  private func picture() async -> Data? {
+    let provider = items.flatMap { $0.attachments ?? [] }.first {
       $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
-    }) {
-      picture = await withCheckedContinuation { done in
-        _ = provider.loadDataRepresentation(for: .image) { @Sendable data, _ in
-          done.resume(returning: data)
-        }
+    }
+    guard let provider else { return nil }
+    return await withCheckedContinuation { done in
+      _ = provider.loadDataRepresentation(for: .image) { @Sendable data, _ in
+        done.resume(returning: data)
       }
     }
-    return Given(texts: texts, picture: picture)
+  }
+
+  /// The picture is read on the device, and never sent.
+  @concurrent private static func name(in picture: Data) async throws -> String? {
+    let lines = try await RecognizeTextRequest().perform(on: picture)
+      .sorted { $0.boundingBox.origin.y > $1.boundingBox.origin.y }
+      .compactMap { line in
+        line.topCandidates(1).first.map {
+          (text: $0.string, height: Double(line.boundingBox.height))
+        }
+      }
+    return Shared.name(in: lines)
+  }
+}
+
+/// Is gone at once when the app opens. When it does not, what was shared waits for it.
+private struct SharePage: View {
+  let handOver: () async throws -> Void
+  let openApp: () async -> Bool
+  let close: () -> Void
+  @State private var line = "Reading"
+
+  var body: some View {
+    NavigationStack {
+      Text(line)
+        .multilineTextAlignment(.center)
+        .padding()
+        .navigationTitle("Backrow")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: "xmark", action: close)
+          }
+        }
+    }
+    .tint(.primary)
+    .task {
+      do {
+        try await handOver()
+      } catch {
+        line = "Not saved. \(error.localizedDescription)"
+        return
+      }
+      // Before it is tried, since nobody promises that there is an answer.
+      line = "Open Backrow to find the title."
+      if await openApp() { close() }
+    }
   }
 }

@@ -4,33 +4,56 @@ extension Shared {
   /// So that a text of several megabytes does not hold the share sheet.
   private static let longest = 100_000
 
-  /// The first address in a text that is about a title, and otherwise the first of an article. Only the
-  /// beginning of a very long text is read.
-  public init?(text: String) {
-    let beginning = text.prefix(Self.longest)
-    var article: Shared?
-    for match in beginning.matches(of: /https?:\/\/[^\s<>"]+/.ignoresCase()) {
-      // One that is cut can be the address of another title.
-      if match.range.upperBound == beginning.endIndex, beginning.endIndex < text.endIndex { break }
-      var address = match.0
-      let hasBracket = address.contains("(")
-      // The end of a sentence is not a part of it, and neither is a bracket that began before it.
-      while let last = address.last,
-        ".,;:!?]".contains(last) || last == ")" && !hasBracket
-      { address.removeLast() }
-      switch URL(string: String(address)).flatMap({ Shared($0) }) {
-      case .article(let name)?: article = article ?? .article(name)
-      case let title?:
-        self = title
-        return
+  /// What to put in the field in Search for what another app shared: the address of one title, which can be
+  /// looked up, and otherwise words for a person to read before they are searched for.
+  ///
+  /// - Parameter texts: addresses, and the title of the page or the text that came with them.
+  public static func field(for texts: [String]) -> String? {
+    let addresses = texts.flatMap(addresses)
+    var words: String?
+    for address in addresses {
+      switch Shared(address) {
+      case .imdb, .tmdb, .trakt: return address.absoluteString
+      // A name can be several titles.
+      case .words(let name), .article(let name): words = words ?? name
       case nil: continue
       }
     }
-    guard let article else { return nil }
-    self = article
+    return words ?? texts.lazy.compactMap { name(in: $0) }.first
+      ?? addresses.lazy.compactMap(readableName).first
   }
 
-  /// A name to suggest from a text without such an address, for a person to read before it is searched for. A
+  /// Without the end of the sentence they stand in. Only the beginning of a very long text is read.
+  private static func addresses(in text: String) -> [URL] {
+    let beginning = text.prefix(longest)
+    return beginning.matches(of: /https?:\/\/[^\s<>"]+/.ignoresCase()).compactMap { match in
+      // One that is cut can be the address of another title.
+      if match.range.upperBound == beginning.endIndex, beginning.endIndex < text.endIndex {
+        return nil
+      }
+      var address = match.0
+      // A bracket that began before the address is not a part of it.
+      let hasBracket = address.contains("(")
+      while let last = address.last, ".,;:!?]".contains(last) || last == ")" && !hasBracket {
+        address.removeLast()
+      }
+      return URL(string: String(address))
+    }
+  }
+
+  /// "the film" from "/film/the-film/80192098?a=b": the last part of the path with two words or more. A number and a
+  /// token are not words, and what stands after the path is never read. The page is not opened.
+  private static func readableName(in address: URL) -> String? {
+    address.pathComponents.reversed().lazy.compactMap { part in
+      let words = part.prefix { $0 != "." }.split { "-_+ ".contains($0) }
+      guard words.count > 1, words.contains(where: { $0.contains(where: \.isLetter) }),
+        words.allSatisfy({ $0.wholeMatch(of: /\p{Lu}?[\p{Ll}\p{Lo}]*|[0-9]{1,4}/) != nil })
+      else { return nil }
+      return name(in: words.joined(separator: " "))
+    }.first
+  }
+
+  /// A name to suggest from a text without its addresses, for a person to read before it is searched for. A
   /// long text is not a name, and what looks like an address is left out, since it can say something private.
   ///
   /// "The Film" from "The Film | A Shop", since the name of the site stands last in the title of a page.
