@@ -139,8 +139,7 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 - Few parts, each a simple shape that is known from behind and at the size it has on a phone.
 - What is bought is seen on the car, where it sits. A part of a common upgrade is pale stone or grey metal, and one
   of a rarer upgrade is of the metal of its sign.
-- The blocks on the deck are the parts that are left. They keep their places, so that one that is lost leaves a gap (the repo
-  owner, 2026-12-30).
+- Only what is bought is on the roof. The parts that are left are on the windsock (the repo owner, 2026-12-30).
 
 ## The nut
 
@@ -151,6 +150,8 @@ deep water with a line of pale stone.
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
 - The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
+- While driving it is a thing in the world with the light of the hour, and has one band for each part that is left. A fall
+  tears one off. It hangs quite still when there is no wind.
 
 ## The menus
 
@@ -161,9 +162,9 @@ deep water with a line of pale stone.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
-  pale stone on a plate of deep water, as `+6` and `×` on the nut.
+  pale stone on a plate of deep water, as `+6` and `×` on the nut. The `×` on the road is such a plate.
 - An empty place in the shop is only empty, and nothing moves up.
-- There are at most three things for sale, and one window at the top while driving.
+- There are at most three things for sale, and nothing in front of the road while driving.
 
 ### Buttons
 

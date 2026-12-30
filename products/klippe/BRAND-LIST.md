@@ -37,19 +37,16 @@ written, and drawn in a browser with the same sizes. A Mac has to build them and
 | Day and night     | The page changes with the hour of the game, and the logo with it               | `Look.swift`, `Menu.swift` |
 | Cards of tracks   | Title and nuts can be read on each sky                                         | `Menu.swift`, `Ink.swift`  |
 | Top while driving | Text can be read over rock and in fog. It has no help there now                | `Top.swift`                |
-| Speed ring        | Its five colours are not from here. Keep calm to hot, in fewer                 | `Top.swift`                |
-| Windsock window   | Evening behind it, from the branch                                             | `WindsockView.swift`       |
 
 ## 4. The rest of the game
 
-| What           | Now                                       | Should be                                                    | Files                          |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
-| Signs          | Real signs, that look like guests in rock | The same signs. Footings of stone, and the light of the hour | `Signs.swift`                  |
-| Nut            | One model, with a rim of its own brown    | Brass `#E3A733` in the light of the workshop                 | `Nut.swift`                    |
-| Finish         | Black and white squares                   | Deep water and pale stone                                    | `Blocks.swift`                 |
-| Fall           | A part is counted down                    | The part is seen to come off, fall and make a ring           | `Blocks.swift`, `Frame.swift`  |
-| Shimmer, burst | White at the edges of the screen          | Lichen or pale stone                                         | `Edges.swift`, `Effects.swift` |
-| Sound          | `toybox`                                  | The same. One new sound for what hits the water              | `Cue.swift`, `Hits.swift`      |
+| What   | Now                                       | Should be                                                    | Files                         |
+| ------ | ----------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| Signs  | Real signs, that look like guests in rock | The same signs. Footings of stone, and the light of the hour | `Signs.swift`                 |
+| Nut    | One model, with a rim of its own brown    | Brass `#E3A733` in the light of the workshop                 | `Nut.swift`                   |
+| Finish | Black and white squares                   | Deep water and pale stone                                    | `Blocks.swift`                |
+| Fall   | A part is counted down                    | The part is seen to come off, fall and make a ring           | `Blocks.swift`, `Frame.swift` |
+| Sound  | `toybox`                                  | The same. One new sound for what hits the water              | `Cue.swift`, `Hits.swift`     |
 
 ## 5. Icon and store
 

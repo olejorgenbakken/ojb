@@ -21,7 +21,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - In the workshop the car stands in the place you came to, with the signs of what is on it around it
 - Uncommon, rare and legendary upgrades are of bronze, silver and gold, on the sign and on the car
 - The picture on a sign shows the level as how many there are, also on the road, so the plate below has only the name
-- The luggage has a gap for each part that is lost
+- A large windsock at the top shows the wind in the next jump, with a band for each part that is left. A fall tears one off
+- The first three times, two thumbs show where to hold
 - The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
 - The workshop now and then has a tool that is used at once: Weld, Swap or Copy
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
@@ -48,7 +49,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
 - Names have a capital only first
 - No symbols, levels or new achievements come up while you drive. The end page shows what you achieved
-- The light at the edges when you get a boost is half as wide
+- There is less on the screen while you drive: no speed, no light at the edges and no row of parts
+- The pause button is there when no finger is on the screen
+- The × on the road is pale on a dark plate, so that only nuts look like nuts
+- Lamps only make dust hide less
 - With the phone in silent mode, change the volume to hear the game until you leave it
 - Rain, dust and wind are softer to listen to, and thunder is far away
 - A track with wind pays 2 nuts more, since it is the hardest weather
