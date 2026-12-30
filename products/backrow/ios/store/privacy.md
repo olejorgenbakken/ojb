@@ -28,7 +28,7 @@ Whether suggestions and haptics are on is also kept, and stays after "Delete eve
 
 Trakt is a service for films and series. Posters, pictures of people, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is kept in the cache of the device. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
 
-- the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films. An address that is pasted there is read on the device. Trakt gets the number or the words in one from IMDb, TMDB, Trakt, Letterboxd or Wikipedia, and nothing from any other
+- the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films. An address that starts with "https://" or "http://", with nothing before it, is read on the device. Any other text is sent as a search. From such an address, Trakt gets the number or the words in one from IMDb, TMDB, Trakt, Letterboxd or Wikipedia, and nothing from any other
 - a question for the names of the genres and subgenres, when Search is opened or posters are chosen from
 - the genre, decade and country that posters are chosen from. When no filter is chosen and suggestions are on, the app sometimes asks for a genre or a decade that much is marked in
 - up to 60 questions at a time to find suggestions, without a page being opened: the numbers of films and series that are liked, lately or long ago, or seen without an opinion, of up to four that were not liked, and of unseen titles marked "More like this", to find what is like them, who made them and who is in them, their studios, genres, subgenres, countries, languages and channels and which official lists they are in, and then the directors, creators, writers, cinematographers, composers, actors, studios, genres, subgenres, decades, countries, languages, channels and lists that come out of it. A person, a studio or a series of films that is disliked is asked about too, so that the titles can be placed lower. Trakt is not told about the like or the dislike. This happens when Taste is shown, usually at most once a month about each, and only when suggestions are on
@@ -59,7 +59,7 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 ## Links
 
-"Trailer" on the page of a title opens the address Trakt has for it in the browser or in the app of that service, often YouTube. "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, Instagram, Trakt or an official page in the same way. Nothing is sent before a link is tapped. That service then sees which title or person it was, and the internet address of the device.
+"Trailer" on the page of a title opens the address Trakt has for it in the browser or in the app of that service, often YouTube. "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, Instagram, Trakt or an official page in the same way. Apart from Trakt, none of them is sent anything before a link is tapped. That service then sees which title or person it was, and the internet address of the device.
 
 ## Crash reports and testing
 
