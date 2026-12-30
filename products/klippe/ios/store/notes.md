@@ -12,7 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Eight have new names: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav
 - Uncommon, rare and legendary are of bronze, silver and gold
 - At the top hang two nuts, with the nuts of the track and ×, and a windsock with a band for each part left
-- What a fall took hangs on a post further on, and an old car beside the road may have a part
+- What a fall took can hang on a post further on, and an old car beside the road may have a part
 - Choose a track and its world is built around the car. Touch it again to go back
 - The road has rhythms, such as short hops, stairs, islands and one long leap. A way may lead into a tunnel
 - The ways give signs that change the next track. Two are kept
@@ -31,7 +31,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - You feel a fall, a higher ×, a landing at the very edge and a part that is bought
 - × starts at 1 and multiplies all that the track pays
 - Repairs are no longer sold, and things in the workshop cost more
-- There are fewer upgrades, and none that do the same. Many have changed, so read them again
+- There are fewer upgrades, and none that do the same. A run under way loses those that are gone. Many have changed, so read them again
 - There is one place on the wheels and one on the roof
 - Lamps light up what is hard to see
 - Touch a thing in the workshop to see what it is. The button at the bottom buys, removes or gets new offers
