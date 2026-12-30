@@ -14,7 +14,9 @@ extension Key {
     case 15: self = .r
     case 17: self = .t
     case 36, 76: self = .enter
+    case 45: self = .n
     case 46: self = .m
+    case 48: self = .tab
     case 49: self = .space
     case 51: self = .delete
     case 53: self = .escape

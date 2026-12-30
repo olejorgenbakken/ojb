@@ -776,6 +776,11 @@ import simd
         if holdsBar, wide.1 - wide.0 > slip + ease {
           wrong.append("the hands slide \(say(wide.1 - wide.0)) along the bar")
         }
+        for (i, part) in move.pieces.enumerated() {
+          // Its ends are round, so SceneKit makes one that is too short thinner. It has to be a wheel.
+          guard case .roll(let radius, let long) = part.form, long < radius * 2 else { continue }
+          wrong.append("part \(i) is rounded and shorter than it is thick")
+        }
         for (i, part) in move.pieces.enumerated() where part.look == .pad {
           guard let (_, most) = near.first(where: { $0.key.hasPrefix("part \(i) ") })?.value
           else { continue }

@@ -37,21 +37,27 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
 /// A track to choose, with a sky that words can stand on in this ink.
 struct Preview {
   let image: CGImage
+  /// For the one that is chosen, which is higher when they lie over each other.
+  let large: CGImage
   let ink: Ink
 }
 
 extension Renderer {
   /// Tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
   func previews(of games: [Game], sun: Sun, areHigh: Bool) throws -> [Preview] {
-    // As wide as the widest card and as high as the highest, in points of two pixels.
-    let (width, height) = areHigh ? (960, 1440) : (1280, 960)
     return try games.map { game in
       var world = World(track: game.track)
       try load(world.meshes)
-      let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)
       let ink = Ink(isNight: world.isNight)
-      let image = try image(of: frame, width: width, height: height) { ink.prepare(&$0, width: width, height: height) }
-      return Preview(image: image, ink: ink)
+      func picture(_ width: Int, _ height: Int) throws -> CGImage {
+        let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)
+        return try image(of: frame, width: width, height: height) { ink.prepare(&$0, width: width, height: height) }
+      }
+      if areHigh {
+        let image = try picture(1500, 1800)
+        return Preview(image: image, large: image, ink: ink)
+      }
+      return try Preview(image: picture(1200, 960), large: picture(1200, 1600), ink: ink)
     }
   }
 

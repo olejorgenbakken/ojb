@@ -226,10 +226,6 @@ extension Mixer {
     case .remove:
       hit(.bucket, 300, 0.25)
       hit(kit.scrap, 520, 0.2, wait: 0.12)
-    case .repair:
-      // A spanner that turns three times.
-      for turn in 0..<3 { hit(kit.scrap, 700 + 90 * Float(turn), 0.24, wait: 0.11 * Float(turn)) }
-      ring(5, 0.25, wait: 0.36)
     case .newOffers:
       for step in 0..<3 {
         let turn = Float(step)

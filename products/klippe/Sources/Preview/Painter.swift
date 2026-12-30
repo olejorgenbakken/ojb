@@ -224,6 +224,12 @@ struct Painter {
     let light = frame.light
     let away = place - eye
     let ray = away.normalized
+    // Below -1 it is metal, and tells how rough.
+    if look.z < -1 {
+      let open = frame.hasSun ? openness(place, flat, max(0.05, flat.dot(frame.sun)), 1) : 0
+      let seen = Alloy.reflected(flat, ray, rough: -look.z - 1, colour: tint.xyz, glow: look.y, open: open, in: frame.shine)
+      return fogged(mix(seen, air(ray), haze(place, away.length, tint.w)), ray, away.length)
+    }
     let snow = max(0, look.z)
     let wet = flat.y > 0.9 ? max(0, -look.z) : 0
     // Sides have neither waves nor glitter, since the light only brushes them.
