@@ -96,10 +96,11 @@ second step. No upload is made without a yes.
   of the sketch, to the same sides as a swipe. Taps on them do not count for half a second, since they come where
   "Mark as seen" was. Provisional: that half second, four people before "All people", and genres in one row to scroll.
 - **Taste is a short front page** (the repo owner, 2026-12-30, option C of three sketches): what to see next, and one
-  line each for people, films and series, genres, decades and countries (`NameGroup`), with "Likes and dislikes" last. A
+  line each for people, films and series, genres, decades and countries (`NameGroup`). A
   line opens the rows of posters. The rows have no thumbs, only a small filled one when there is an answer. A hold, or
   the page of the name, has them. The page ends with one card that opens the swiping, which is the main way to answer
-  many titles. "From history" is taken away (the repo owner, the same day, option 1 of three). The card of the network
+  many titles, and "Likes and dislikes" under it. That line is not in the list of names, where there is nothing to see
+  (the repo owner). "From history" is taken away (the repo owner, the same day, option 1 of three). The card of the network
   goes above that one.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a

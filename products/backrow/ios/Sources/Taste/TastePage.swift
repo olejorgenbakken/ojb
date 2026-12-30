@@ -144,20 +144,11 @@ struct TastePage: View {
 
   @ViewBuilder private var names: some View {
     let groups = NameGroup.allCases.filter { !model.taste.rows(in: $0).isEmpty }
-    // All that is on the page it opens.
-    let answers =
-      model.library.counting(model.following).changes.count
-      + Shelf.notInterested.works(in: model.library).count
-    if !groups.isEmpty || answers > 0 {
+    if !groups.isEmpty {
       Section {
         ForEach(groups, id: \.self) { group in
           NavigationLink(value: Route.names(group)) {
             NameGroupLine(group: group, rows: model.taste.rows(in: group))
-          }
-        }
-        if answers > 0 {
-          NavigationLink(value: Route.likes) {
-            ValueRow("Likes and dislikes", answers.formatted(), symbol: "hand.thumbsup")
           }
         }
       } header: {
@@ -168,28 +159,39 @@ struct TastePage: View {
 
   // MARK: Like or dislike
 
-  /// The way to answer many: one title at a time.
+  /// The way to answer many, one title at a time, and what is answered.
   @ViewBuilder private var answering: some View {
     let titles = model.library.unanswered
-    if !titles.isEmpty {
+    // All that is on the page it opens.
+    let answers =
+      model.library.counting(model.following).changes.count
+      + Shelf.notInterested.works(in: model.library).count
+    if !titles.isEmpty || answers > 0 {
       Section {
-        Button {
-          model.isAnswering = true
-        } label: {
-          HStack(spacing: 16) {
-            if !size.isAccessibilitySize { pile(titles.prefix(3).map(\.work)) }
-            VStack(alignment: .leading) {
-              Text("Like or dislike titles")
-              Text("\(titles.count.formatted()) seen without an opinion")
-                .font(.subheadline).foregroundStyle(Color.grey)
+        if !titles.isEmpty {
+          Button {
+            model.isAnswering = true
+          } label: {
+            HStack(spacing: 16) {
+              if !size.isAccessibilitySize { pile(titles.prefix(3).map(\.work)) }
+              VStack(alignment: .leading) {
+                Text("Like or dislike titles")
+                Text("\(titles.count.formatted()) seen without an opinion")
+                  .font(.subheadline).foregroundStyle(Color.grey)
+              }
+              Spacer(minLength: 0)
+              Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Color.grey)
+                .accessibilityHidden(true)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Color.grey)
-              .accessibilityHidden(true)
+            .contentShape(.rect)
           }
-          .contentShape(.rect)
+          .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        if answers > 0 {
+          NavigationLink(value: Route.likes) {
+            ValueRow("Likes and dislikes", answers.formatted(), symbol: "hand.thumbsup")
+          }
+        }
       }
     }
   }
