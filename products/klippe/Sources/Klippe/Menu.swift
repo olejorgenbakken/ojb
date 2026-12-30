@@ -84,7 +84,7 @@ final class Menu {
   /// Nothing is written any more, so the keys are for the game again.
   @ObservationIgnored var wrote: () -> Void = {}
   /// The words are there. After the road the picture turns to the page first, and nothing lies over the car.
-  private(set) var isOpen = true { didSet { if isOpen, !oldValue { opened() } } }
+  private(set) var isOpen = true { didSet { if isOpen, !oldValue { feelPlates() } } }
   /// Where the nuts are counted in the workshop, for what is paid at the finish.
   @ObservationIgnored var purse = CGRect.zero
   /// A touch does not wait for the camera.
@@ -148,7 +148,7 @@ final class Menu {
     takesFrom = .now + .seconds(delay + (isFromRoad ? 0.35 : 0.15))
     isOpen = delay == 0
     openedAt = .now
-    guard !isOpen else { return opened() }
+    guard !isOpen else { return feelPlates() }
     let stage = run.stage
     Task {
       try? await Task.sleep(for: .seconds(delay))
@@ -157,7 +157,7 @@ final class Menu {
   }
 
   /// The plates of what was achieved are on the page of a run that is over.
-  private func opened() { if [.over, .won].contains(run.stage), !fresh.isEmpty { felt(.newPlate) } }
+  private func feelPlates() { if [.over, .won].contains(run.stage), !fresh.isEmpty { felt(.newPlate) } }
 
   /// Where a track is chosen nothing is, so that all are seen as they are.
   private var first: Run.Option? { run.stage == .tracks ? nil : run.options.first }

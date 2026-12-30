@@ -8,12 +8,13 @@ struct PaidView: View {
   let game: Game
   /// Seconds since the count began.
   let time: Double
-  @Environment(\.fit) private var fit
+  /// What there is room for beside the nut.
+  let width: Double
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   static let most = 6
-  /// Three in a row where it is narrow, and all of them on a wide screen.
-  private var columns: Int { fit.isWide ? Self.most : 3 }
+  /// Three in a row where it is narrow, and all of them where there is room for the widest share under each.
+  private var columns: Int { width >= 94 * Double(Self.most) ? Self.most : 3 }
 
   var body: some View {
     let shares = Array(game.shares.prefix(Self.most))
