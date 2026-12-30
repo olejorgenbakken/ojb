@@ -104,18 +104,24 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 ## Read on the device {eye}
 
-Limits in Screen Time, and facts from Wikidata.
+Limits in Screen Time, facts from Wikidata, and the search by description.
 
 ### In short {eye}
 
 - {hourglass} Limits for films and series in Screen Time: Read so that suggestions stay within them. Not kept and not sent.
 - {globe} Facts from Wikidata: They are in a file in the app, the same for everybody. Nothing is sent to Wikidata.
+- {sparkle.magnifyingglass} "Describe a film or series": What is written is read on the device, and is not kept and not sent. Trakt is then asked about the ten titles that fit best, and can guess the description from them.
+- {arrow.down.circle} The files for it come from GitHub: Once, when "Download" is tapped. GitHub gets the internet address of the device. The files are the same for everybody.
 
 ### The full text {doc.text}
 
 The limits for films and series in Screen Time are read each time the app comes to the front, so that suggestions stay within them. They are not kept and not sent. The first time there is a limit, Trakt can be asked again for lists that were kept without age ratings. It is not told why.
 
 Where a title is set, what it is about, what it is based on, its awards and when it is set come from a file from Wikidata that is in the app and is the same for everybody. So do the official pages of studios. Nothing is sent to Wikidata.
+
+"Describe a film or series" in Search finds titles from what is remembered of them. It uses a language model and a file made from Wikipedia, which are fetched from GitHub when "Download" is tapped, and only then. GitHub is a service in the US, and gets the internet address of the device, the version of the app and the system, and the language. It handles them under its own privacy policy, docs.github.com/site-policy/privacy-policies. Fetching the files rests on a legitimate interest, article 6 (1) f of the GDPR: to give the search that was asked for. The files stay on the device, outside the backup, until "Delete everything" is chosen or the app is deleted.
+
+What is written there never leaves the device, and is gone when the page is closed. Trakt gets the numbers at IMDb of the ten titles that fit best, to show their names and posters. It is not told what was written, but can guess it from the titles. The ordinary search is another field, and what is written in that one is sent to Trakt.
 
 ## Links and trailers {arrow.up.forward}
 
@@ -158,7 +164,7 @@ What goes, and what stays.
 ### In short {trash}
 
 - {square.and.arrow.up} Export makes a file with everything in the library: It goes only where it is saved.
-- {trash} "Delete everything": Deletes the library, the pictures and what Trakt answered. Deleting the app does the same. If suggestions and haptics are on is still kept after "Delete everything".
+- {trash} "Delete everything": Deletes the library, the pictures, the files for the search by description and what Trakt answered. Deleting the app does the same. If suggestions and haptics are on is still kept after "Delete everything".
 - {externaldrive} An earlier backup keeps what was in it: Until it is replaced or deleted.
 - {questionmark.circle} Nothing is deleted at Trakt: To have something deleted there, ask Trakt.
 
@@ -166,7 +172,7 @@ What goes, and what stays.
 
 "Export" under Settings makes a file with everything in the library, also what suggestions follow. The file has no dates. It goes only where it is saved.
 
-"Delete everything" under Settings deletes the library, what suggestions follow, the pictures, and what Trakt answered for suggestions, for pages and for the filters in History. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
+"Delete everything" under Settings deletes the library, what suggestions follow, the pictures, the files for the search by description, and what Trakt answered for suggestions, for pages and for the filters in History. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
 
 ## Change a choice {slider.horizontal.3}
 

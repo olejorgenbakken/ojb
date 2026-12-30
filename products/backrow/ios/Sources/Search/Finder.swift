@@ -1,0 +1,122 @@
+import CoreML
+import CryptoKit
+import Foundation
+import Media
+
+/// Finds films and series from a description, on the device. The files are fetched once, when the person
+/// asks for them, and are the same for everybody.
+@Observable final class Finder {
+  enum State {
+    /// Not known before the disk has been looked at.
+    case unknown
+    case missing
+    case fetching(Progress)
+    case ready(StoryReader)
+  }
+
+  private(set) var state = State.unknown
+  @ObservationIgnored private var fetching: Task<Void, any Error>?
+
+  /// Made by the scripts in `products/subscriptions/open-data`, and in a release at GitHub. The files of
+  /// one release belong together, and a new one gets a new name and new sums here.
+  private nonisolated static let release = "stories-1"
+  private nonisolated static let files: [(name: String, size: Int64, sum: String, place: String)] =
+    [
+      (
+        "stories.bin", 10_767_336,
+        "c36b3505766ff32ae952e16a5c24843014e665a4ebfbe5e1a1e95af7bd1172b3", "stories.bin"
+      ),
+      (
+        "weight.bin", 33_440_256,
+        "a669744b88da9760c05ac62aeb3b6747253f7797aac0382275c928ef22b4f721",
+        "Meaning.mlpackage/Data/com.apple.CoreML/weights/weight.bin"
+      ),
+      (
+        "model.mlmodel", 289_083,
+        "83eb3f52011c63a0836a686a4cd27bcac593b75fdcccda54db143a92e07ea43c",
+        "Meaning.mlpackage/Data/com.apple.CoreML/model.mlmodel"
+      ),
+      (
+        "Manifest.json", 617, "2011a9783d3a21d231245a639f522773774701cab8672214d5b2c649d52aba16",
+        "Meaning.mlpackage/Manifest.json"
+      ),
+    ]
+  static let size = files.reduce(0) { $0 + $1.size }
+
+  struct Changed: LocalizedError {
+    var errorDescription: String? { "The files are not the ones that were expected." }
+  }
+
+  private nonisolated static let all = URL.applicationSupportDirectory.appending(path: "Finder")
+  private nonisolated static let folder = all.appending(path: release)
+
+  func open() async {
+    guard case .unknown = state else { return }
+    let reader = await Self.read()
+    if case .unknown = state { state = reader.map(State.ready) ?? .missing }
+  }
+
+  func fetch() async throws {
+    guard case .missing = state else { return }
+    let progress = Progress(totalUnitCount: Self.size)
+    progress.kind = .file
+    state = .fetching(progress)
+    do {
+      let work = Task { try await Self.fetch(progress) }
+      fetching = work
+      defer { fetching = nil }
+      try await work.value
+      guard let reader = await Self.read() else { throw Changed() }
+      state = .ready(reader)
+    } catch {
+      state = .missing
+      throw error
+    }
+  }
+
+  func delete() throws {
+    fetching?.cancel()
+    if FileManager.default.fileExists(atPath: Self.all.path) {
+      try FileManager.default.removeItem(at: Self.all)
+    }
+    state = .missing
+  }
+
+  @concurrent private static func read() async -> StoryReader? {
+    try? StoryReader(
+      stories: folder.appending(path: "stories.bin"),
+      model: folder.appending(path: "Meaning.mlmodelc"))
+  }
+
+  /// Everything is put in place at once, so that half of it is never read.
+  @concurrent private static func fetch(_ progress: Progress) async throws {
+    let manager = FileManager.default
+    let new = manager.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? manager.removeItem(at: new) }
+    for file in files {
+      let place = new.appending(path: file.place)
+      try manager.createDirectory(
+        at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+      let address =
+        "https://github.com/olejorgenbakken/ojb/releases/download/\(release)/\(file.name)"
+      try await Web.download(URL(string: address)!, to: place, progress, size: file.size)
+      let sum = SHA256.hash(data: try Data(contentsOf: place, options: .mappedIfSafe))
+      guard sum.map({ String(format: "%02x", $0) }).joined() == file.sum else { throw Changed() }
+    }
+    let package = new.appending(path: "Meaning.mlpackage")
+    let model = try await MLModel.compileModel(at: package)
+    try manager.removeItem(at: package)
+    try manager.moveItem(at: model, to: new.appending(path: "Meaning.mlmodelc"))
+    // "Delete everything" can have been chosen meanwhile.
+    try Task.checkCancellation()
+    // One from an older version of the app is not needed.
+    if manager.fileExists(atPath: all.path) { try manager.removeItem(at: all) }
+    try manager.createDirectory(at: all, withIntermediateDirectories: true)
+    try manager.moveItem(at: new, to: folder)
+    // They can be fetched again, so they are not in the backup.
+    var kept = all
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try kept.setResourceValues(values)
+  }
+}
