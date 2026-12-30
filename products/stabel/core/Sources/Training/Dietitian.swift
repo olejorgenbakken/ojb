@@ -180,8 +180,8 @@ nonisolated extension Diary {
     {
       chosen = new
     } else {
-      chosen = isLosing ? nil : plan
-      chosen?.wishes = nil
+      // Nothing can be made from what is known now, and the old figures must not stay.
+      chosen = nil
     }
   }
   /// What the weight is likely to be on the date that was chosen, when that is too soon for the

@@ -1049,6 +1049,13 @@ private func diary(_ person: Person, kg: Double) -> Diary {
       #expect(plan.protein == draft(diary, plan.course, goal: plan.goal)?.protein)
     }
   }
+  @Test func aYesWithoutTheHeightLeavesNoPlan() throws {
+    var diary = diary(person(), kg: 95)
+    diary.chosen = draft(diary, .gain, .init(protein: 2.8), goal: 100)
+    diary.person.height = nil
+    diary.answer(needsCare: true, .low, at: now)
+    #expect(diary.plan == nil)
+  }
   @Test func ownProteinAloneLeavesCarbohydrate() throws {
     for kg in stride(from: 60.0, through: 150, by: 10) {
       var diary = diary(person(), kg: kg)
