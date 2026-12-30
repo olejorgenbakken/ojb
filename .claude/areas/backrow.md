@@ -138,6 +138,8 @@ second step. No upload is made without a yes.
 - **Suggestions are short** (the repo owner, 2026-12-30). The heading is "Suggestions". Under a title stand a small
   picture or the symbol of what it follows, and a few words such as "Written by" and the name. The whole reason is on
   the page of the title. The words are provisional.
+- **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
+  and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
 - **"What stood out" is in groups**, and "More like this" is one button and not a row that scrolls sideways (the same
   day). The button opens the same groups without the people. The names and the order of the groups are provisional.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is

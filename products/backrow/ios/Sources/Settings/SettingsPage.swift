@@ -14,14 +14,24 @@ struct SettingsPage: View {
       Section {
         // The tint of the app is white in dark mode, as the knob is.
         Toggle("Suggestions", systemImage: "movieclapper", isOn: $model.isSuggesting).tint(.green)
-        Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
-          .tint(.green)
+        if model.isSuggesting {
+          Picker("From", systemImage: "clock", selection: $model.following.reach) {
+            ForEach(Following.Reach.allCases, id: \.self) { Text($0.name) }
+          }
+          Picker("How known", systemImage: "star", selection: $model.following.fame) {
+            ForEach(Following.Fame.allCases, id: \.self) { Text($0.name) }
+          }
+        }
         NavigationLink(value: Route.asked) {
           Label("What Trakt is asked", systemImage: "questionmark.circle")
         }
       } footer: {
         Text("To find suggestions, Trakt is asked about titles that are liked, not liked or seen.")
           .foregroundStyle(Color.grey)
+      }
+      Section {
+        Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
+          .tint(.green)
       }
       Section {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
@@ -99,6 +109,26 @@ struct AskedPage: View {
     }
     .navigationTitle("What Trakt is asked")
     .navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+extension Following.Reach {
+  var name: String {
+    switch self {
+    case .lately: "Liked lately"
+    case .mixed: "Old and new"
+    case .whole: "Everything liked"
+    }
+  }
+}
+
+extension Following.Fame {
+  var name: String {
+    switch self {
+    case .wellKnown: "Well known"
+    case .mixed: "Known or not"
+    case .lesserKnown: "Lesser known"
+    }
   }
 }
 
