@@ -60,6 +60,35 @@ func everyFrameCanBeDrawn(biome: Biome) {
   }
 }
 
+/// From the last platform, with nothing close to the road in front of them.
+@Test(arguments: Biome.allCases)
+func theNextPlacesStandBehindTheFinish(biome: Biome) throws {
+  var track = Track(seed: 4, biome: biome)
+  track.horizon = Biome.allCases.filter { $0 != biome }
+  while track.nextChoice != nil { track = track.taking(.left) }
+  let still = Blocks(track: track, path: Path(track)).rocks[0].still
+  let afar = still.filter { $0.z > track.length + Horizon.from }
+  #expect(afar.count > 50)
+  if biome.setting.isClose {
+    #expect(!still.contains { ($0.z > track.length + Horizon.opens + 30) && $0.z < track.length + Horizon.from })
+  }
+  var game = Game(track: track)
+  game.place(on: track.platforms.count - 1)
+  var world = World(track: track)
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = 20
+  let frame = world.frame(game, step: 0, sun: sun, shape: 0.48)
+  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles } <= 100_000)
+  let drawn = frame.batches.flatMap(\.instances).map(\.transform)
+  // The hills do not lean in the wind either.
+  let isDrawn = afar.allSatisfy { drawn.contains($0.block.transform) }
+  #expect(isDrawn)
+  // Not where a track is chosen, which is only about the track.
+  let above = world.frame(game, step: 0, sun: sun, shape: 0.48, shot: .preview).batches.flatMap(\.instances).map(\.transform)
+  let isAbove = above.contains(try #require(afar.first).block.transform)
+  #expect(!isAbove)
+}
+
 /// Also when the car is held against the side of a bend, where the view turns away from it.
 @Test(arguments: [-1, 0, 1] as [Double])
 func theSledStaysInThePicture(steer: Double) {

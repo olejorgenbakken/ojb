@@ -665,6 +665,24 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
 }
 
+@Test func theNextPlacesAreSeenBehindTheFinish() throws {
+  for seed in 1...20 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    while run.stage == .ready {
+      run.choose(.go)
+      let track = run.game().track
+      let (seen, isLast) = (track.horizon, run.number == Run.tracks)
+      #expect(track.choices.isEmpty || track.taking(.left).horizon == seen)
+      run.end(finished())
+      #expect(isLast ? seen.isEmpty : seen == run.plans.map(\.biome), "seed \(seed)")
+      guard run.stage == .workshop else { break }
+      run.choose(.tracks)
+      run.choose(.track(0))
+    }
+    #expect(run.number == Run.tracks)
+  }
+}
+
 @Test func thePlaceItLeavesIsNotAmongTheNext() throws {
   var (seen, canyons): ([Int], Int) = ([], 0)
   for seed in 1...200 as ClosedRange<UInt64> {

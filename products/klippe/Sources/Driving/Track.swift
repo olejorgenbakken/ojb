@@ -144,6 +144,8 @@ public struct Track: Equatable, Sendable {
   /// Prototype: what each platform is part of, and those beside the road that can be left alone.
   public private(set) var phrases: [Int: Phrase] = [:]
   public private(set) var aside: Set<Int> = []
+  /// The places the next tracks go through, which can be seen far behind the finish.
+  public var horizon: [Biome] = []
   /// Where the road is down in the sea of fog, and where it slopes.
   public private(set) var fog: [ClosedRange<Double>] = []
   public private(set) var slopes: [ClosedRange<Double>] = []
@@ -211,15 +213,19 @@ public struct Track: Equatable, Sendable {
 
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
-    Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
+    var next = Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
       reach: reach, rides: rides, difficulty: difficulty)
+    next.horizon = horizon
+    return next
   }
 
   /// The same track, with room for a car that got faster on the last way. Nothing it has reached moves.
   func fitting(_ ride: Ride) -> Track {
     guard !ways.isEmpty, ride.isMore(than: rides[ways.count - 1] ?? rides.max { $0.key < $1.key }?.value ?? reach.ride) else { return self }
-    return Track(seed: seed, ways: ways, weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
+    var next = Track(seed: seed, ways: ways, weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
       reach: reach, rides: rides.merging([ways.count - 1: ride]) { $1 }, difficulty: difficulty)
+    next.horizon = horizon
+    return next
   }
 
   /// The same track before one of its choices was made.

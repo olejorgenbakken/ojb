@@ -154,11 +154,14 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// The track, with the car as it is now.
   public func game(at daytime: Daytime = .midday) -> Game {
+    let horizon = horizon
     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
-      Game(
-        track: Track(
-          seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
-          reach: reach, difficulty: difficulty),
+      var track = Track(
+        seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
+        reach: reach, difficulty: difficulty)
+      track.horizon = horizon
+      return Game(
+        track: track,
         changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden,
         places: Set(places ?? [plan.biome]).count)
     }
@@ -362,8 +365,22 @@ public struct Run: Codable, Equatable, Sendable {
   /// What they are worth at the finish. Half a nut is a whole one.
   public func multiplied(in game: Game) -> Int { Int((Double(collected(in: game)) * game.tally.times).rounded(.up)) }
 
-  /// All other places than the one it is in, those it has not been to for long mostly first.
+  /// The places of the next tracks, before they are drawn. The last track has nothing behind it.
+  var horizon: [Biome] {
+    guard number < Self.tracks || isEndless else { return [] }
+    var random = random(for: .tracks)
+    return nextPlaces(using: &random)
+  }
+
+  /// Two places, and three about every third time.
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
+    let all = allPlaces(using: &random)
+    let hasThree = Int.random(in: 0..<3, using: &random) == 0
+    return Array(all.prefix(hasThree || changes.contains(.junction) ? 3 : 2))
+  }
+
+  /// All other places than the one it is in, those it has not been to for long mostly first.
+  private func allPlaces(using random: inout SeededRandom) -> [Biome] {
     let places = places ?? [plan.biome]
     var tickets = Biome.allCases.filter { $0 != plan.biome }.flatMap { biome in
       [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome) ?? Biome.allCases.count)
@@ -376,18 +393,16 @@ public struct Run: Codable, Equatable, Sendable {
     return next
   }
 
-  /// Two tracks, and three about every third time. No two have the same trait, or go through the same biome.
+  /// No two have the same trait, or go through the same biome.
   private mutating func drawPlans() {
     // A track without a trait is there as often as one of the common ones.
     var tickets: [Trait?] = [nil, nil, nil] + Trait.allCases.flatMap { [Trait?](repeating: $0, count: $0.tickets) }
     var random = random(for: .tracks)
-    var biomes = nextPlaces(using: &random)
+    let biomes = nextPlaces(using: &random)
     plans = []
-    let hasThree = Int.random(in: 0..<3, using: &random) == 0
-    for _ in 0..<(hasThree || changes.contains(.junction) ? 3 : 2) {
+    for biome in biomes {
       let trait = tickets.randomElement(using: &random)!
       tickets.removeAll { $0 == trait }
-      let biome = biomes.removeFirst()
       let weather = biome.weathers.randomElement(using: &random)!
       let seed = random.next()
       // What the car has decides which there are, so they do not take part in what comes after.

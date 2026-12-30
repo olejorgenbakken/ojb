@@ -5,6 +5,7 @@ struct Roofs: Setting {
   let depth = 20.0
   let reach = 120.0
   let isWater = false
+  let isClose = true
   /// Leaves.
   let carried = Carried(size: [0.22, 0.05, 0.16], colour: SIMD3(hex: 0xE0A050), high: 9, tumbles: true)
 

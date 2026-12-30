@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -44,10 +44,11 @@ struct Scenario {
     let kinds: [String: Weather] = ["rain": .rain, "dust": .dust, "windy": .windy]
     let weather = options["weather"].map { Weather($0.split(separator: ",").compactMap { kinds[String($0)] }) }
     let daytime = options["time"].flatMap(Daytime.init) ?? Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
-    let track = Track(
+    var track = Track(
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon,
       difficulty: number("difficulty", 0))
+    track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)

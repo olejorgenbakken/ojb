@@ -95,6 +95,7 @@ struct Rock {
     }
 
     setting.surround(&site)
+    if track.nextChoice == nil, stretch.to == .infinity { Horizon.build(on: &site) }
     (solids, still) = (site.solids, site.still)
   }
 }

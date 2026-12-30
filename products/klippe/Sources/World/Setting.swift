@@ -9,12 +9,18 @@ protocol Setting {
   var reach: Double { get }
   /// Rings spread on it, around what stands in it and what falls into it.
   var isWater: Bool { get }
+  /// It stands so close on both sides that it ends behind the finish, where the next places are seen.
+  var isClose: Bool { get }
   /// What a strong wind takes with it here.
   var carried: Carried { get }
   /// All that holds one platform up, from `under` and down into the ground.
   func carry(_ platform: Platform, on site: inout Site)
   /// What nobody drives on.
   func surround(_ site: inout Site)
+}
+
+extension Setting {
+  var isClose: Bool { false }
 }
 
 /// Something light that blows past: how large, how high up it reaches in metres, and whether it turns over as it goes.

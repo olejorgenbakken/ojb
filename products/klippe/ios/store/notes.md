@@ -14,6 +14,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
 - Three new things to discover, in three of the places
 - Each place has its own weather and its own sound
+- The places you can go next stand far behind the finish
 
 ### Better
 

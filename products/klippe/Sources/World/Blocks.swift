@@ -152,14 +152,18 @@ struct Blocks: Part {
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
-      for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
+      for one in rock.still {
+        let isAfar = one.z > game.track.length + Horizon.from
+        // From above, the choice of track is only about the track.
+        if isAfar, moment.shot == .preview { continue }
+        guard moment.isNear(one.z, behind: 40, ahead: isAfar ? 900 : Self.small.contains(one.mesh) ? 180 : 400) else { continue }
         // The eye can be where the next platform is, and looks back.
         if let pose = moment.pose, pose.looksBack, one.z > game.platform.end + 1 { continue }
         var block = beside(one.block)
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
-        if Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
+        if !isAfar, Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far
         still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)

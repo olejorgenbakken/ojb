@@ -98,7 +98,8 @@ struct Site {
 
   /// Along the part that is built here, at the same places also when more is built later.
   func places(from first: Double = -60, every step: Double) -> [Double] {
-    stride(from: first, to: last, by: step).filter { $0 >= from }
+    let opens = track.nextChoice == nil && !track.horizon.isEmpty && track.biome.setting.isClose
+    return stride(from: first, to: opens ? min(last, track.length + Horizon.opens) : last, by: step).filter { $0 >= from }
   }
 
   // MARK: What is put there

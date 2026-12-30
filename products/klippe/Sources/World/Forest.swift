@@ -5,6 +5,7 @@ struct Forest: Setting {
   let depth = 8.0
   let reach = 160.0
   let isWater = false
+  let isClose = true
   /// Leaves.
   let carried = Carried(size: [0.24, 0.05, 0.16], colour: SIMD3(hex: 0xB9A83C), high: 10, tumbles: true)
 
