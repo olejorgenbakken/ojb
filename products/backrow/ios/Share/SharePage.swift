@@ -197,8 +197,9 @@ private struct Explanation: View {
         Text("Trakt gets the words").font(.title2.bold()).accessibilityAddTraits(.isHeader)
         Text(
           """
-          When a picture, a short text or a Wikipedia article is shared to Backrow, the words found \
-          are sent to Trakt at once, every time. They can be private.
+          When a picture, a Wikipedia article or a short text is shared to Backrow, also a text \
+          beside a link, the words found are sent to Trakt at once, every time. They can be private, \
+          such as the title of a page.
           """)
         Text("The picture stays on this device. More is in the privacy text in Backrow.")
           .padding(.bottom, 12)

@@ -97,7 +97,8 @@ changed.** What RO decided is changed only by RO.
   over when it comes to the front, since Apple names no way for it to open the app. A link to a title is looked up at once. Words from
   a picture, a short text or an article are sent at once too (RO, 30), after "Allow" the first time (RO, 30). `adviser-apple`
   and `adviser-legal` ask for that, since the words can be private. A switch in Settings takes it back. Provisional: a text
-  over 80 characters leaves the field empty. The search by description is not in it: the memory of a share extension is not looked up.
+  over 80 characters without its links leaves the field empty, and words that look like an address are left out, also
+  "Mr.Robot" without the space. The search by description is not in it: the memory of a share extension is not looked up.
 - **Apple's Private Cloud Compute** can be the reserve when nothing on the device fits (RO asked, 30, and has applied to Apple).
   Before it is built, `adviser-legal` and `adviser-security` read what is sent, and RO sees a drawing.
 

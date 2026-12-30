@@ -74,6 +74,47 @@ struct HandoverTests {
     #expect(Shared.name(in: text) == name)
   }
 
+  @Test(arguments: [
+    ("example.com", nil), ("example.com/reset?token=x", nil), ("(www.example.com/secret),", nil),
+    ("Example.com:8080/secret", nil), ("example.com./secret", nil), ("10.0.0.1/secret", nil),
+    ("localhost/reset?token=x", nil), ("app://reset/x", nil), ("ida@example.com", nil),
+    ("The Film example.com/watch?token=x", "The Film"),
+    ("The Film\nida@example.com", "The Film"),
+  ])
+  func `what looks like an address is not in the name, also without http`(
+    text: String, name: String?
+  ) {
+    #expect(Shared.name(in: text) == name)
+    #expect(Shared.name(in: [(text, 0.1)]) == name)
+  }
+
+  @Test(arguments: [
+    "Se7en", "S.W.A.T", "S.W.A.T.: Under Siege", "E.T", "E.T. the Extra-Terrestrial", "Mr. Robot",
+    "Fahrenheit 9/11", "Face/Off", "V/H/S", "Monsters, Inc", "Tick, tick...BOOM!", "Vol.2", "2.0",
+    "Who?", "2+2=5", "If....",
+  ])
+  func `a name with a dot, a slash or a number is not an address`(name: String) {
+    #expect(Shared.name(in: name) == name.trimmingCharacters(in: ["."]))
+  }
+
+  @Test func `only the beginning of a very long text is read, and an address that is cut is left`() {
+    let address = "https://www.imdb.com/title/tt0000007"
+    let before = String(repeating: " ", count: 100_000 - address.count)
+    #expect(Shared(text: before + address) == .imdb("tt0000007"))
+    #expect(Shared(text: before + address + "1") == nil)
+    #expect(Shared(text: before + before + address) == nil)
+    #expect(Shared.name(in: "The Film" + before) == "The Film")
+    #expect(Shared.name(in: "The Film" + before + before) == nil)
+  }
+
+  @Test func `an address followed by many brackets does not hold the sheet`() {
+    let start = ContinuousClock.now
+    let brackets = String(repeating: ")", count: 90_000)
+    #expect(Shared(text: "https://www.imdb.com/title/tt0000007" + brackets) == .imdb("tt0000007"))
+    // It took half a minute, and takes less than one second.
+    #expect(ContinuousClock.now - start < .seconds(10))
+  }
+
   @Test func `the tallest lines of a poster are its title`() {
     #expect(
       Shared.name(in: [
