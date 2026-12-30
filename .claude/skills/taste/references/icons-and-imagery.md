@@ -27,21 +27,27 @@ why each is tightly fenced.
 - **SF Symbols on iPhone and Mac.** Stated. The system draws them to
   match its own buttons, and people know them. Lucide stays on the web, and in the
   app icon of a product without a logo. A symbol in a toolbar always has a label, which is its name to
-  VoiceOver and its help text on a Mac. Stabel uses Apple's food emoji for
-  food items, as stated in `stabel.md`.
+  VoiceOver and its help text on a Mac.
+- **Icons and not emoji, in every app, and only Apple's own SF Symbols** (the repo owner, 2026-12-30). Foods in Stabel,
+  and genres and subgenres in Backrow, get one. SF Giant was looked at and dropped the same day. Where Apple has none,
+  the nearest that is not wrong is used. How Stabel colours them is in `stabel-food.md`.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
   symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an
   icon button has a `title`, because nothing else explains it to a pointer.
 - **A picture of a thing is in full colour**, on every platform. It is there so
   the thing is recognised, and a cover without its colours is a worse cover.
+- **In the network of Backrow, only the chosen node and its connection are in
+  colour and in focus.** Stated. All the rest is in black and white and blurred,
+  covers too, and has no names. With Increase Contrast or Reduce Transparency it
+  has an outline and no blur.
 - **Greyscale at rest and colour on hover is for editorial pages only**, where a
   picture sets a mood. No product here has one yet, so it is not in `base.css`.
 - **Lists are rows with a small picture. Home and the page of a section are made
   of pictures**, in shelves to go through sideways.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
   graphics, no empty-state artwork. The 3D body in Stabel is the one exception,
-  in `stabel.md`.
+  in `stabel-body.md`.
 - **A product is encouraged to have a logo and a brand.** It is whole and checked
   before it ships, never only a wordmark. See [Brand](#brand).
 
@@ -112,11 +118,12 @@ the frame it gets.
   the top of the page, and the cover stands half on it. On iPhone and Mac it goes
   under the clock and the buttons, so its top edge fades towards the page's
   colour. It is the one gradient there is, because they must be readable on any
-  picture. Derived, not stated.
+  picture. The repo owner chose the wide picture for the page of a title in Backrow on
+  2026-12-29, a third of the screen high. The fade is derived.
 - **A person is a round picture.** Everything else has the corners of its voice.
   The button beside him on the web is round too. Stated.
-- **A missing picture is an empty frame**, so names stay in line. No drawn
-  placeholder: that would be an illustration.
+- **A missing picture is the frame with the name in it**, so names stay in line.
+  Stated. No drawn placeholder: that would be an illustration.
 - **The name beside a picture is its text**, so its `alt` is empty. An `alt`
   would say the name twice.
 - **A list gets the small version**, about 300 pixels, from `small_image` in the
@@ -155,8 +162,8 @@ other rows and the ways to check are derived from "everything".
 - **One drawing is the source of every size and format.** Nothing is redrawn by hand.
 - **The colour of the logo is the colour of the product.** Stated for Stabel: it must
   work everywhere, and not only on the icon and in the store. It is `--brand` in the
-  voice, and is adjusted until it is AAA as text in both modes. The icon then uses that
-  same value. A product with a grey voice keeps its colour in the logo.
+  voice, a fill with near black on it at AAA. As text the brand is `--brand-text`; see
+  `voices.md`. The icon uses `--brand`.
 - **Until its brand is approved, a product has one Lucide glyph** as favicon and app
   icon. Subscriptions has `library`, which is stated. Do not make a quick logo to fill
   the gap.

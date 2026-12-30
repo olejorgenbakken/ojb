@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// What a person wants to see. The rest is gone from every page, and nothing mentions it.
+/// What a person wants to see and feel. The rest is gone from every page, and nothing mentions it.
 /// Each has a name that is also a launch argument, such as `-weight NO`. Phone and watch share them.
 enum Shown: String, CaseIterable, Identifiable {
-  case food, calories, nutrients, weight, recovery, body, repsLeft, poses
+  case food, calories, nutrients, weight, recovery, body, repsLeft, counting, haptics
   var id: Self { self }
   private static let all = Choices()
   static var off: Set<Self> { all.off }
@@ -13,7 +13,7 @@ enum Shown: String, CaseIterable, Identifiable {
     nonmutating set {
       set(newValue)
       // The other device's clock may be ahead, and this choice is still the newest.
-      Self.chosen = max(.now, (Self.chosen ?? .distantPast).addingTimeInterval(0.001))
+      changed = max(.now, (changed ?? .distantPast).addingTimeInterval(0.001))
       Self.onChoice()
     }
   }
@@ -25,15 +25,29 @@ enum Shown: String, CaseIterable, Identifiable {
   private var whole: Shown? {
     switch self {
     case .calories, .nutrients: .food
-    case .poses: .body
     default: nil
     }
   }
 
-  /// When something was last turned on or off, on either device. The newest wins.
-  static var chosen: Date? {
-    get { UserDefaults.standard.object(forKey: "shownChosen") as? Date }
-    set { UserDefaults.standard.set(newValue, forKey: "shownChosen") }
+  /// When this was last turned on or off, on either device. The newest wins. Before each had its own
+  /// date there was one for all.
+  private(set) var changed: Date? {
+    get {
+      let all = UserDefaults.standard.dictionary(forKey: "shownDates")
+      return all?[rawValue] as? Date
+        ?? UserDefaults.standard.object(forKey: "shownChosen") as? Date
+    }
+    nonmutating set {
+      var all = UserDefaults.standard.dictionary(forKey: "shownDates") ?? [:]
+      all[rawValue] = newValue
+      UserDefaults.standard.set(all, forKey: "shownDates")
+    }
+  }
+  /// The choice from the other device, when it is the newest.
+  func hear(_ on: Bool, at date: Date) {
+    guard date > changed ?? .distantPast else { return }
+    set(on)
+    changed = date
   }
   /// Tells the other device, once `connect` is called.
   static var onChoice: () -> Void = {}
@@ -55,21 +69,21 @@ enum Shown: String, CaseIterable, Identifiable {
     case .recovery: "Sleep and pulse"
     case .body: "Body"
     case .repsLeft: "Reps left"
-    case .poses: "Poses and clothes"
+    case .counting: "Count reps"
+    case .haptics: "Haptics"
     }
   }
-  /// What a person goes without when it is off.
-  var without: String {
+  /// What it is, in a few words.
+  var about: String {
     switch self {
-    case .food: "Off: no food log, no food plan and no calories"
-    case .calories: "Off: the food plan is still made, without showing calories"
-    case .nutrients: "Off: the food plan is still made, without showing grams"
-    case .weight: "Off: no weighing, and food can only aim to keep the weight"
-    case .recovery: "Off: no advice on sleep, no link to strength, and no pulse in workouts"
-    case .body: "Off: muscles are named, not drawn. Exercises still show how they are done"
-    case .repsLeft:
-      "Off: no reps-left question. Sets without an answer use completed reps for weight suggestions"
-    case .poses: "Off: the body under Recovery stands still, without clothes, anywhere and any time"
+    case .food: "Log and food plan"
+    case .calories, .nutrients: "In food and food plans"
+    case .weight: "Weighing and weight goals"
+    case .recovery: "Sleep advice and pulse"
+    case .body: "Muscles drawn on a body"
+    case .repsLeft: "Asked after hard sets"
+    case .counting: "With Apple Watch"
+    case .haptics: "On iPhone and Apple Watch"
     }
   }
   var mark: Mark {
@@ -81,39 +95,49 @@ enum Shown: String, CaseIterable, Identifiable {
     case .recovery: .topic(.sleep)
     case .body: .symbol("figure.arms.open", .brand)
     case .repsLeft: .symbol("gauge.with.dots.needle.50percent", .brand)
-    case .poses: .symbol("tshirt.fill", .brand)
+    case .counting: .symbol("applewatch.radiowaves.left.and.right", .brand)
+    case .haptics: .symbol("hand.tap.fill", .brand)
     }
   }
 
-  /// One switch for each.
-  struct Switches: View {
-    var of: [Shown]
-    @Environment(\.dynamicTypeSize) private var textSize
-    init(_ of: [Shown] = Shown.allCases) { self.of = of }
+  #if os(iOS)
+    /// One switch for each. They are on the phone only, and count on the watch too.
+    struct Switches: View {
+      var of: [Shown]
+      init(_ of: [Shown] = Shown.allCases) { self.of = of }
+      var body: some View {
+        ForEach(of.filter { $0.whole?.isOn != false }) { one in
+          Toggle(
+            isOn: Binding {
+              one.isOn
+            } set: { on in
+              withAnimation { one.isOn = on }
+            }
+          ) {
+            // What is part of the one above stands under its name, without an icon.
+            SettingRow(one.mark, one.name, one.about, isPart: one.whole.map(of.contains) == true)
+          }.tint(.brandText)
+        }
+      }
+    }
+  #endif
+}
+#if os(iOS)
+  /// A row in Settings: an icon, a name and a few words. The largest text gets the room of the icon.
+  struct SettingRow: View {
+    var mark: Mark, name: String, about: String, isPart: Bool
+    @Environment(\.dynamicTypeSize) private var size
+    init(_ mark: Mark, _ name: String, _ about: String, isPart: Bool = false) {
+      (self.mark, self.name, self.about, self.isPart) = (mark, name, about, isPart)
+    }
     var body: some View {
-      ForEach(of.filter { $0.whole?.isOn != false }) { one in
-        Toggle(
-          isOn: Binding {
-            one.isOn
-          } set: { on in
-            withAnimation { one.isOn = on }
-          }
-        ) {
-          HStack(spacing: 14) {
-            #if os(iOS)
-              Icon(one.mark)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(one.name).fontWeight(.medium)
-                Text(one.without).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              }
-            #else
-              // It grows with the text, and would leave too little width for the name.
-              Icon(one.mark, size: textSize.isAccessibilitySize ? 22 : 40)
-              Text(one.name).fontWeight(.medium)
-            #endif
-          }
-        }.tint(.brandText)
+      HStack(spacing: 14) {
+        if !size.isAccessibilitySize { Icon(mark, size: 30).opacity(isPart ? 0 : 1) }
+        VStack(alignment: .leading, spacing: 1) {
+          Text(name).fontWeight(.medium)
+          Text(about).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
       }
     }
   }
-}
+#endif

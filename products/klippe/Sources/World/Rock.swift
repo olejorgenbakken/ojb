@@ -1,0 +1,100 @@
+import Driving
+import Foundation
+import Shapes
+
+/// All that stands still along one way: the road, what carries it, and the rock and the water around it.
+struct Rock {
+  /// One block that stands still, on the track: how far right, how high and how far along.
+  struct Solid {
+    var low: SIMD3<Double>
+    var high: SIMD3<Double>
+    var isGround = false
+  }
+  let solids: [Solid]
+  /// `mesh` is which of the meshes of `Blocks` it is drawn with.
+  let still: [(z: Double, mesh: Int, block: Instance)]
+
+  /// `beside` is where others go, and nothing stands in their way.
+  init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground) {
+    let track = stretch.track
+    let (palette, setting) = (Palette(track.biome), track.biome.setting)
+    var site = Site(stretch, beside: others, on: ground, palette)
+    let last = stretch.last
+
+    for (index, platform) in track.platforms.enumerated() where platform.start >= stretch.from && platform.start < last {
+      let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
+      let turns = track.bends.contains { $0.start < platform.end && $0.end > platform.start }
+        || track.slopes.contains { $0.overlaps(platform.start...platform.end) }
+      // The stone that is driven on is just as large as the platform of the rules, and what is under it casts its shadow.
+      // Where it turns it is in short pieces.
+      let thick = 0.45
+      let count = max(1, Int((platform.size.z / (turns ? 3 : 24)).rounded(.up)))
+      let length = platform.size.z / Double(count)
+      for piece in 0..<count {
+        let from = platform.start + Double(piece) * length
+        // Into the next, or there is a crack between them on the outside of a bend.
+        let to = min(platform.end, from + length + 0.35)
+        site.add([left, platform.top - thick, from], [right, platform.top, to], palette.road, casts: false)
+        // Thin, on the side in the shade. The edge where to jump lies over it.
+        if track.isIcy(platform) {
+          site.add([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4), casts: false)
+        }
+      }
+      for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) {
+        site.add(
+          [platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6],
+          palette.strata[0], casts: false)
+      }
+      setting.carry(Platform(box: platform, index: index, under: platform.top - thick), on: &site)
+      // The last metre is dark: this is where to jump.
+      site.add(
+        [left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge, casts: false)
+      for x in [left, right] {
+        site.add([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], palette.road)
+      }
+    }
+
+    // The start and the finish: squares across the road, and a beam on two posts above it.
+    var gates = [(z: 6.0, platform: track.platforms[0])]
+    if track.nextChoice == nil, let end = track.platforms.last { gates.append((track.length, end)) }
+    for (z, platform) in gates where z >= stretch.from && z < last {
+      let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
+      let top = platform.top
+      for x in [left, right - 0.3] {
+        site.add([x, top - 0.5, z], [x + 0.3, top + 8.4, z + 0.3], Palette.tyre)
+      }
+      let wide = platform.size.x / 8
+      for row in 0..<2 {
+        for column in 0..<8 {
+          let x = left + Double(column) * wide
+          let colour = (row + column).isMultiple(of: 2) ? Palette.stone : Palette.tyre
+          let up = top + 7 + Double(row) * 0.7
+          site.add([x, up, z + 0.05], [x + wide, up + 0.7, z + 0.25], colour)
+          let along = z + Double(row) * wide
+          site.add([x, top - 0.1, along], [x + wide, top + 0.03, along + wide], colour, casts: false)
+        }
+      }
+    }
+
+    // Between two ways, for the signs to stand on.
+    for choice in track.choices where choice.end > stretch.from && choice.end <= last {
+      // Three hang from a beam over the road, on a post at each side.
+      if choice.isHard {
+        let approach = track.platforms[choice.approach]
+        let (z, up) = (approach.end - Signs.beam.back, approach.top + Signs.beam.up)
+        for x in [-Signs.beam.half, Signs.beam.half - 0.35] { site.pole(x...(x + 0.35), z...(z + 0.35), top: up, Palette.metal) }
+        site.add([-Signs.beam.half, up, z], [Signs.beam.half, up + 0.4, z + 0.35], Palette.metal)
+        continue
+      }
+      let platform = track.platforms[choice.leftPlatform]
+      var random = site.random(platform.start, 5)
+      let under = site.bands(&random, 1.2...2.4, out: -0.1...0.3)
+      site.stack(
+        -Signs.rock.half...Signs.rock.half, (platform.start + Signs.rock.from)...(platform.start + Signs.rock.to),
+        top: platform.top - Signs.rock.down, under, uneven: 0.1, &random)
+    }
+
+    setting.surround(&site)
+    (solids, still) = (site.solids, site.still)
+  }
+}

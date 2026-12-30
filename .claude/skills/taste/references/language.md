@@ -12,7 +12,13 @@ removed — the same subtraction that governs the visual system.
   explaining them. Cuts connective filler.
 - **Error messages are technically precise.** Exact cause, error code, stack
   trace where useful. Failures are not translated into plain language.
-- **Impersonal.** No pronouns at all.
+- **Impersonal.** Labels, buttons and errors have no pronouns.
+- **"You" and "your" are allowed where they make the text clearer**: in exercise
+  instructions, on websites, in the App Store and in what Siri says. Stated. "We" is
+  never used.
+- **Backrow sounds like a friend when it suggests something:** "You keep coming back to
+  Tomas Ekvall. Try this one." Stated on 2026-12-28. The reason is true and comes from what is
+  logged. Its labels, buttons and errors are as above.
 - **No middle dot between facts, and no em dash in UI text.** Each fact is its
   own element: `kr 1 200 per month` and `kr 14 400 per year` are two lines, not
   one line joined by `·`. A clause that wants an em dash is a new sentence. Both
@@ -63,6 +69,48 @@ unique constraint "invoices_number_key" (23505) on invoices.number
 
 No suggested next step unless one is known with certainty. "Please try again" is
 filler; `Retry after 30s (rate limit: 2 req/s)` is information.
+
+## Release notes
+
+What somebody reads in TestFlight and the App Store when an app is updated. **Every change, divided in
+groups**, chosen by the repo owner on 2026-12-29 over a short list and running text.
+
+- **`New`, `Better`, `Fixed`, in that order.** A group with nothing in it is left out. TestFlight also has
+  `Try first`: at most five things to do, for what nobody has seen on a screen.
+- **Every change a person can notice has a line, and nothing else has one.** Code, tests, builds and words
+  only the makers know are left out. The largest change is first in its group.
+- **A line says what is possible now**, or what went wrong and no longer does, in the names the app has on
+  the screen. One change, one line, no full stop: `Filters for genre, country and decade`.
+- **Never `Bug fixes and improvements`.** A fault nobody met is left out, and one somebody met is named:
+  `The timer stopped when the phone was locked`.
+- **What needs an act comes with it, and first**: `Titles are now marked as seen without dates. Use Export
+before updating to keep them`.
+- **It is held against the code**, like the rest of the App Store, and what it says about health or training
+  is read by the adviser it concerns.
+- No version, date, greeting, thanks, link or issue number. The language is English.
+
+They are in `store/notes.md` of the app, with the coming build under `Next`:
+
+1. **The pull request that makes the change adds its line** under `Next`. `quality` looks for it.
+2. **An upload stops when `Next` is empty**, repeats what the last build said, or has the wrong groups, a link
+   or an emoji. Whether a line is true and clear is read by a person. The text goes to `What to Test` by itself.
+3. **After the upload, `Next` gets the number of the build as its heading**, and a new `Next` is put above it.
+   Whoever started the upload does it.
+4. **A mistake is corrected under the number**, and `notes` in the workflow `App release` sends it again
+   without a new build.
+
+**In the App Store**, `What's New` is all the builds since the last version there, put together to one text
+without `Try first`. What came and went between them is left out. Apple has no such field for a first version.
+It is pasted in by hand, like the rest of `listing.md`.
+
+## Privacy text
+
+Every app has one that is very easy to understand (the repo owner, 2026-12-30):
+
+- in good groups, with an icon where it helps
+- with links to the places where a choice is changed, and to more information
+
+What is true and required stays in it. `stabel` makes the form, and the other apps follow it.
 
 ## Commits and documentation
 

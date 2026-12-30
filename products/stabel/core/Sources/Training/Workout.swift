@@ -16,24 +16,32 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       working.filter { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
     }
     var isDone: Bool { working.count >= sets }
+    /// It is to be lighter, and there is nothing lighter, so there is less of it.
+    var cannotBeLighter: Bool { start.most.map { $0 <= lift.lightest } ?? false }
   }
   struct Start: Codable, Hashable, Sendable {
     var kg: Double, reps: Int, isFirst: Bool, warmups: Int, gain: Double
     /// The weight was worked out from the same exercise done in another way.
     var isNewWay: Bool?
     var tooHeavy: Bool?
+    /// Not more than this today. It is forgotten when the session is over.
+    var most: Double?
+    /// Lighter since it is long ago.
+    var isAway: Bool?
+    /// The first time on this cable, after another one.
+    var isNewCable: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date
   var ended: Date?
   var isEasy = false
+  /// How it is done, when that was chosen.
+  var options: Options?
   var entries: [Entry]
   /// The one being done.
   var at = 0
   var restUntil: Date?
   var restFrom: Date?
-  var finishConflict: Bool?
-  var acceptedFinish: [String]?
 
   var isOver: Bool { entries.allSatisfy(\.isDone) }
   var current: Entry { entries[at] }
@@ -59,8 +67,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       return entry.start.warmups > count && warmups.indices.contains(done)
         ? warmups[done] : first
     }
+    if let most = entry.start.most.map({ min($0, last.kg) }) {
+      let next = Coach.next(lift, after: last)
+      return next.kg <= most && last.kg <= most
+        ? next : Target(kg: most, reps: lift.reps.lowerBound, reason: .easy)
+    }
     if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
-    return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
+    return Coach.next(
+      lift, after: last, isFirst: entry.start.isFirst,
+      isHalf: entry.start.isNewCable == true && entry.currentWorking.count == 1)
   }
 
   mutating func log(kg: Double, reps: Int, left: Int?, felt: Felt? = nil, at now: Date) {
@@ -68,7 +83,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var set = Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming, felt: felt)
     set.id = UUID()
     set.revision = UUID()
-    set.machine = current.lift.machine
+    (set.machine, set.place) = (current.lift.machine, current.lift.place)
     set.unit = current.lift.unit
     set.enteredWeight = current.lift.unit.value(kg)
     entries[at].done.append(set)
@@ -77,19 +92,20 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     // The other in the pair is ready while this one rests.
     if !warming, let next = partner() {
       at = next
-      rest(entries[next].working.count == current.working.count ? 20 : lift.rest, from: now)
+      rest(entries[next].working.count == current.working.count ? 20 : rest(after: lift), from: now)
       return
     }
     if current.isDone { moveOn() }
     if isOver {
       (restFrom, restUntil) = (nil, nil)
     } else {
-      rest(warming ? 60 : lift.rest, from: now)
+      rest(warming ? 60 : rest(after: lift), from: now)
     }
   }
   private mutating func rest(_ seconds: TimeInterval, from now: Date) {
     (restFrom, restUntil) = (now, now + seconds)
   }
+  private func rest(after lift: Lift) -> TimeInterval { (options ?? Options()).rest(after: lift) }
   private func partner() -> Int? {
     guard let letter = current.together else { return nil }
     return entries.indices.filter {
@@ -116,23 +132,66 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let last = entries.indices.filter({ !entries[$0].done.isEmpty })
         .max(by: { entries[$0].done.last!.at < entries[$1].done.last!.at })
     else { return }
-    var removed = entries[last].done.removeLast()
-    removed.ancestors = Array(Set((removed.ancestors ?? []) + [removed.version]))
-    removed.revision = UUID()
-    removed.isRemoved = true
-    entries[last].removed = (entries[last].removed ?? []) + [removed]
+    entries[last].removed =
+      (entries[last].removed ?? []) + [entries[last].done.removeLast().gone]
     at = last
     skipRest(at: now)
   }
+  /// Takes sets out, wherever they are. What is being done now stays, unless it is done.
+  mutating func remove(_ keys: Set<String>, at now: Date) {
+    for index in entries.indices {
+      let gone = entries[index].done.filter { keys.contains($0.key) }.map(\.gone)
+      guard !gone.isEmpty else { continue }
+      entries[index].done.removeAll { keys.contains($0.key) }
+      entries[index].removed = (entries[index].removed ?? []) + gone
+    }
+    if entries.indices.contains(at), current.isDone { moveOn() }
+    changed = now
+  }
   /// The equipment is taken, so the rest of the session comes first.
   mutating func later(at now: Date) {
-    guard let next = entries.indices.first(where: { $0 > at && !entries[$0].isDone }) else {
-      return
-    }
+    // A later one can be on while an earlier one is left.
+    let left = entries.indices.filter { $0 != at && !entries[$0].isDone }
+    guard let next = left.first(where: { $0 > at }) ?? left.first else { return }
     let entry = entries.remove(at: at)
     entries.append(entry)
-    at = next - 1
+    at = next > at ? next - 1 : next
     changed = now
+  }
+  /// The exercises with something left to do.
+  var undoneCount: Int { entries.count { !$0.isDone } }
+  /// Another exercise comes now. The first that is not done comes after it.
+  mutating func go(to entry: Entry, at now: Date) {
+    guard let index = index(of: entry), index != at, !entries[index].isDone else { return }
+    at = index
+    skipRest(at: now)
+  }
+  /// Leaves one out of this session. The last one is not, since that is to end the session.
+  mutating func leaveOut(_ entry: Entry, at now: Date) {
+    guard let index = index(of: entry), !entries[index].isDone, undoneCount > 1 else { return }
+    leaveOut(at: now) { $0 == entry.lift }
+  }
+  /// Takes one back that was left out, with as many sets as it had.
+  mutating func bringBack(_ entry: Entry, to place: Int, at now: Date) {
+    let wasOver = isOver
+    if let index = index(of: entry) {
+      entries[index].sets = max(entries[index].sets, entry.sets)
+    } else {
+      var entry = entry
+      // What was undone in it is with the first exercise now.
+      entry.removed = nil
+      let index = min(place, entries.count)
+      entries.insert(entry, at: index)
+      if index <= at, entries.count > 1 { at += 1 }
+    }
+    changed = now
+    if wasOver { moveOn() }
+  }
+  private func index(of entry: Entry) -> Int? {
+    let same = entries.indices.filter {
+      entries[$0].lift == entry.lift && entries[$0].replaced == entry.replaced
+    }
+    return same.first { !entries[$0].isDone } ?? same.first
   }
   /// Ends what is left of the exercises that are not to be done. The sets that are done stay.
   mutating func leaveOut(at now: Date, _ isOut: (Lift) -> Bool) {
@@ -140,12 +199,70 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     for index in entries.indices where isOut(entries[index].lift) && !entries[index].isDone {
       entries[index].sets = entries[index].working.count
     }
+    let removed = entries.filter { $0.sets == 0 }.flatMap { $0.removed ?? [] }
     entries.removeAll { $0.sets == 0 }
+    if !removed.isEmpty, !entries.isEmpty {
+      entries[0].removed = (entries[0].removed ?? []) + removed
+    }
     at =
       entries.firstIndex { $0.lift == doing && !$0.isDone }
       ?? entries.firstIndex { !$0.isDone } ?? 0
     changed = now
     if isOver || current.lift != doing { skipRest(at: now) }
+  }
+  /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
+  /// start with the pain.
+  mutating func lighten(_ lift: Lift, to start: Start) {
+    // What is fast is not steered between sets, so only one that has not begun is changed.
+    guard lift.isHard else {
+      for index in entries.indices where entries[index].lift == lift && entries[index].done.isEmpty
+      {
+        let warmups = min(entries[index].start.warmups, start.warmups)
+        entries[index].start = start
+        entries[index].start.warmups = warmups
+      }
+      return
+    }
+    for index in entries.indices
+    where entries[index].lift == lift && !entries[index].isDone && entries[index].start.most == nil
+    {
+      let old = entries[index].start
+      if let last = entries[index].currentWorking.last {
+        entries[index].start.most = min(last.kg, lift.lighter(last.kg * 0.9))
+      } else {
+        entries[index].start = start
+        entries[index].start.warmups = min(old.warmups, start.warmups)
+        if start.kg > old.kg {
+          (entries[index].start.kg, entries[index].start.most) = (old.kg, old.kg)
+        }
+      }
+      if entries[index].cannotBeLighter {
+        entries[index].sets = max(1, entries[index].working.count, entries[index].sets - 1)
+      }
+    }
+    if entries.indices.contains(at), current.isDone { moveOn() }
+  }
+  /// The exercises, sets and weights as they were. What was done since stays, and so does another
+  /// exercise that was chosen since.
+  mutating func restore(_ old: Workout, at now: Date) {
+    for (place, entry) in old.entries.enumerated() {
+      let mine = entries.firstIndex {
+        $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
+          && $0.replaced == entry.replaced
+      }
+      if let mine {
+        entries[mine].sets = max(entries[mine].sets, entry.sets)
+        entries[mine].start = entry.start
+      } else if !entries.contains(where: { $0.replaced == entry.lift.id }) {
+        var entry = entry
+        entry.removed = nil
+        entries.insert(entry, at: min(place, entries.count))
+        if place <= at, entries.count > 1 { at += 1 }
+      }
+    }
+    if let index = index(of: old.current), !entries[index].isDone { at = index }
+    if current.isDone { moveOn() }
+    changed = now
   }
   /// Sets that are done stay with the exercise they were done on.
   mutating func swap(to lift: Lift, start: Start, at now: Date) {
@@ -154,6 +271,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       lift: lift, sets: max(1, old.sets - old.working.count), together: old.together, start: start)
     new.replaced = old.lift.id
     if old.done.isEmpty {
+      new.removed = old.removed
       entries[at] = new
     } else {
       entries[at].sets = old.working.count
@@ -168,7 +286,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   func gains(after log: Log) -> [(lift: Lift, gain: Gain)] {
     guard !isEasy else { return [] }
     return entries.filter(\.lift.isHard).compactMap { entry in
-      let last = log.history(for: entry.lift, includeConflicts: false).last {
+      let last = log.strong(for: entry.lift).last {
         $0.date < began && !$0.isEasy && $0.way == entry.lift.way
       }
       let sets = entry.currentWorking.filter { $0.alternatives == nil }
@@ -178,60 +296,134 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   /// About how long it takes: the sets, the rests, and finding the next equipment.
   var minutes: Int { Int((seconds / 60).rounded()) }
+  /// The same for what is left.
+  var minutesLeft: Int {
+    var left = self
+    for index in left.entries.indices {
+      let entry = entries[index]
+      left.entries[index].sets = max(0, entry.sets - entry.working.count)
+      left.entries[index].start.warmups =
+        entry.working.isEmpty
+        ? max(0, entry.start.warmups - entry.done.count) : 0
+    }
+    return left.minutes
+  }
   var seconds: TimeInterval {
     let kept = entries.filter { $0.sets > 0 }
     return kept.reduce(0) { sum, entry in
       let isPaired = entry.together != nil && kept.count { $0.together == entry.together } > 1
-      let rest = isPaired ? (20 + entry.lift.rest) / 2 : entry.lift.rest
+      let alone = rest(after: entry.lift)
+      let rest = isPaired ? (20 + alone) / 2 : alone
       return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
         + 60
     }
   }
 
+  var hasSets: Bool { entries.contains { !$0.working.isEmpty } }
+  var undone: [Done] { entries.flatMap { $0.removed ?? [] } }
+
+  /// Stretches are not counted as sets.
+  var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
+  /// When it was over, if nobody ended it: twelve hours after something was last done in it.
+  func forgotten(at now: Date) -> Date? {
+    let last = entries.flatMap(\.done).map(\.at).max() ?? began
+    return now.timeIntervalSince(max(last, changed)) >= 12 * 3600 ? last : nil
+  }
+  private var lastDone: Date { entries.flatMap(\.working).map(\.at).max() ?? began }
+  /// Whether this is the one to go on with, of two that were started apart. It is the one with the
+  /// most sets, unless nothing was done in it for three hours before the last in the other. The time
+  /// is not read from the clock, so both devices choose the same.
+  func isAhead(of other: Workout) -> Bool {
+    let (mine, theirs) = (lastDone, other.lastDone)
+    guard abs(mine.timeIntervalSince(theirs)) <= 3 * 3600 else { return mine > theirs }
+    return (sets, mine, id.uuidString) > (other.sets, theirs, other.id.uuidString)
+  }
+
+  /// The order and the place in the session are from the one that was changed last. Every set from
+  /// both is in it, once.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
-    let mine = self
-    if other.changed > changed { self = other }
-    for incoming in (other.changed > mine.changed ? mine : other).entries {
-      if ended != nil, incoming.done.isEmpty, (incoming.removed ?? []).isEmpty { continue }
-      guard
-        let index = entries.firstIndex(where: {
-          $0.lift.id == incoming.lift.id && $0.lift.way == incoming.lift.way
-            && $0.replaced == incoming.replaced
-        })
-      else {
-        if !incoming.done.isEmpty || !(incoming.removed ?? []).isEmpty { entries.append(incoming) }
-        continue
+    func rank(_ workout: Workout) -> (Date, String, Int) {
+      (workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at)
+    }
+    let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
+    let ends = [new.ended, old.ended].compactMap { $0 }
+    self = new
+    // An older app leaves out the place.
+    for index in entries.indices where entries[index].lift.place == nil {
+      let entry = entries[index]
+      entries[index].lift.place =
+        old.entries.first {
+          $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
+            && $0.replaced == entry.replaced
+        }?.lift.place
+    }
+    var homes: [String: Int] = [:]
+    for (index, entry) in entries.enumerated() {
+      for set in entry.done { homes[set.key] = index }
+    }
+    for entry in old.entries {
+      let more = entry.done.map(\.key).filter { homes[$0] == nil }
+      if more.isEmpty { continue }
+      let index = entries.firstIndex {
+        $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
+          && $0.replaced == entry.replaced
       }
-      let all =
-        entries[index].done + (entries[index].removed ?? [])
-        + incoming.done + (incoming.removed ?? [])
-      var sets: [String: Done] = [:]
-      for set in all {
-        sets[set.key] = sets[set.key].map { $0.merged(with: set, body: incoming.lift.body) } ?? set
+      if index == nil {
+        // One with only a warm-up was left out or swapped, so it is kept with nothing left to do.
+        var entry = entry
+        if entry.working.isEmpty { entry.sets = 0 }
+        entries.append(entry)
       }
-      entries[index].done = sets.values.filter { $0.isRemoved != true || $0.alternatives != nil }
-        .sorted { $0.at == $1.at ? $0.key < $1.key : $0.at < $1.at }
-      let removed = sets.values.filter { $0.isRemoved == true && $0.alternatives == nil }
-        .sorted { $0.key < $1.key }
+      for key in more { homes[key] = index ?? entries.count - 1 }
+    }
+    // Pain can leave every exercise out. What was undone still needs one to be with, with nothing
+    // left to do.
+    if entries.isEmpty, var home = old.entries.first(where: { $0.removed != nil }) {
+      home.sets = 0
+      entries = [home]
+    }
+    var sets: [String: Done] = [:]
+    for set in (new.entries + old.entries).flatMap({ $0.done + ($0.removed ?? []) }) {
+      let body = entries[homes[set.key] ?? 0].lift.body
+      sets[set.key] = sets[set.key]?.merged(with: set, body: body) ?? set
+    }
+    // What was undone has no place of its own, so it is with the first exercise.
+    for index in entries.indices {
+      let all = sets.values.filter { (homes[$0.key] ?? 0) == index }
+      let isGone = { (set: Done) in set.isRemoved == true && set.alternatives == nil }
+      let place = entries[index].lift.separatesMachines ? entries[index].lift.place : nil
+      entries[index].done = all.filter { !isGone($0) }
+        .sorted { ($0.at, $0.key) < ($1.at, $1.key) }
+        .map {
+          var set = $0
+          set.place = set.place ?? place
+          return set
+        }
+      let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
-    if (mine.ended == nil) != (other.ended == nil) {
-      let finished = mine.ended == nil ? other : mine
-      let live = mine.ended == nil ? mine : other
-      let keys = Set(finished.entries.flatMap(\.done).map(\.key))
-      let accepted = Set((mine.acceptedFinish ?? []) + (other.acceptedFinish ?? []))
-      if live.entries.flatMap(\.done).contains(where: {
-        !keys.contains($0.key) && !accepted.contains($0.key)
-      }) {
-        finishConflict = true
-      }
+    if let end = ends.max() {
+      ended = max(end, entries.flatMap(\.done).map(\.at).max() ?? end)
+      tidy()
+    } else if isOver {
+      (restFrom, restUntil) = (nil, nil)
+    } else if current.isDone {
+      moveOn()
     }
-    ended = mine.ended ?? other.ended
-    let accepted = Array(Set((mine.acceptedFinish ?? []) + (other.acceptedFinish ?? []))).sorted()
-    acceptedFinish = accepted.isEmpty ? nil : accepted
-    changed = max(mine.changed, other.changed)
-    if !entries.indices.contains(at) { at = 0 }
+  }
+  /// Leaves out the exercises without a set. The sets that were undone are still known, so an older
+  /// copy does not bring them back.
+  mutating func tidy() {
+    guard hasSets else { return }
+    let removed = undone.sorted { $0.key < $1.key }
+    entries.removeAll { $0.working.isEmpty }
+    for index in entries.indices {
+      (entries[index].removed, entries[index].start.most) = (nil, nil)
+    }
+    if !removed.isEmpty { entries[0].removed = removed }
+    at = 0
+    (restFrom, restUntil) = (nil, nil)
   }
 }
 
@@ -257,5 +449,18 @@ nonisolated enum Gain: Equatable, Sendable {
     let reps = new.reduce(0) { $0 + $1.reps } - old.reduce(0) { $0 + $1.reps }
     guard reps > 0 else { return nil }
     self = new.count > old.count ? .sets(new.count - old.count) : .reps(reps)
+  }
+}
+nonisolated extension Workout {
+  /// What was done in it after a date, or nothing when it had been left by then.
+  func after(_ date: Date) -> Workout? {
+    if began > date { return self }
+    guard changed > date, ended.map({ $0 > date }) ?? true else { return nil }
+    var rest = self
+    for index in rest.entries.indices {
+      rest.entries[index].done.removeAll { $0.at <= date }
+      rest.entries[index].removed?.removeAll { $0.at <= date }
+    }
+    return ended == nil || rest.hasSets ? rest : nil
   }
 }

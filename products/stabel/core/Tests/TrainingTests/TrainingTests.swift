@@ -14,6 +14,8 @@ private let byID = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
 private let bench = Lift(byID["barbell-bench-press"]!)
 private let raise = Lift(byID["dumbbell-lateral-raise"]!)
 
+/// Once a week for 16 weeks and a day, the last three days ago.
+private let weekly = (0...16).map { 115 - 7 * Double($0) }
 private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure {
   let date = now - daysAgo * day
   return Exposure(date: date, sets: sets.map { Done(kg: $0.0, reps: $0.1, left: $0.2, at: date) })
@@ -36,9 +38,9 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Coach.start(push, [did(high, kg: 10, daysAgo: 3)], now: now).kg > 10)
   }
   @Test func standingStillAndTirednessAreSeen() {
-    #expect(Coach.standsStill([30, 22, 15, 3].map { did(15, daysAgo: $0) }))
+    #expect(Coach.standsStill(weekly.map { did(15, daysAgo: $0) }))
     #expect(
-      !Coach.standsStill([(12, 30), (13, 22), (14, 15), (15, 3)].map { did($0, daysAgo: $1) }))
+      !Coach.standsStill(weekly.enumerated().map { did(8 + $0 / 3, daysAgo: $1) }))
     let tired = [did(15, daysAgo: 10), did(15, daysAgo: 6), did(12, daysAgo: 2)]
     #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 4), now: now))
   }
@@ -103,9 +105,15 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let weaker = times([10, 10, 8], left: [3, 3, nil], daysAgo: [10, 6, 2])
     #expect(Coach.needsEasyWeek(Array(repeating: weaker, count: 4), now: now))
     #expect(tired.comparable.gain == 0)
-    let days: [Double] = [30, 22, 15, 3]
-    #expect(!Coach.standsStill(times([8, 9, 10, 11], left: [4, nil, nil, nil], daysAgo: days)))
-    #expect(Coach.standsStill(times([8, 8, 8, 8], left: [nil, 3, 3, 3], daysAgo: days)))
+    let count = weekly.count
+    let one = times(
+      (0..<count).map { 8 + $0 / 4 }, left: [4] + Array(repeating: nil, count: count - 1),
+      daysAgo: weekly)
+    #expect(!Coach.standsStill(one))
+    let two = times(
+      Array(repeating: 8, count: count), left: [nil] + Array(repeating: 3, count: count - 1),
+      daysAgo: weekly)
+    #expect(Coach.standsStill(two))
   }
   @Test func itIsKeptInTheFileAndAnOlderVersionStillReadsIt() throws {
     struct Older: Decodable { var left: Int }
@@ -277,6 +285,32 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.history(for: lift).last?.sets.count == 1)
     #expect(log.workouts[0].current.done.last?.machine == nil)
   }
+  @Test func aRemovedMachineIsGoneOnBothDevicesAndItsSetsAreKept() {
+    let exercise = library.first { $0.load == "machine" }!
+    let machine = Apparatus(
+      name: "A", exercise: exercise.id, unit: .lb,
+      weights: .init(from: 10, to: 100, step: 10), changed: now)
+    var spot = Spot.gym
+    (spot.machines, spot.selectedMachines) = ([machine], [exercise.id: machine.id])
+    let lift = spot.lift(exercise)
+    var trained = workout(set)
+    trained.entries[0].lift = lift
+    trained.entries[0].done = [Done(kg: 20, reps: 10, left: 2, at: now, machine: machine)]
+    var log = Log(workouts: [trained], places: [spot])
+    let other = log
+    spot.remove(machine, at: now + 1)
+    log.save(spot, at: now + 1)
+    #expect(log.spot.machinery.isEmpty && log.spot.lift(exercise).machine == nil)
+    #expect(log.history(for: lift).last?.sets.count == 1)
+    var synced = other
+    synced.merge(log)
+    #expect(synced.spot.machinery.isEmpty)
+    // Undo comes last, and is what counts.
+    spot.put(machine, at: now + 2)
+    log.save(spot, at: now + 2)
+    synced.merge(log)
+    #expect(synced.spot.machinery.map(\.name) == ["A"])
+  }
   @Test func anotherMachineIsLighterAfterABreakAndWithPain() {
     let exercise = byID["machine-chest-press"]!
     let machines = ["A", "B"].map {
@@ -344,7 +378,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Set(warmups.map(\.kg)).count == warmups.count)
     #expect(warmups.allSatisfy { $0.kg < start.kg && $0.kg >= lift.lightest })
   }
-  @Test func aLateSetIsRetainedAndAcceptingFinishSurvivesReplay() {
+  @Test func aLateSetIsRetainedAndReplayChangesNothing() {
     var live = workout(set)
     var finished = live
     finished.ended = now + 10
@@ -352,12 +386,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     live.log(kg: 80, reps: 8, left: 2, at: now + 11)
     var log = Log(workouts: [finished])
     log.merge(Log(active: live))
-    #expect(log.active == nil && log.workouts[0].finishConflict == true)
+    #expect(log.active == nil && log.workouts[0].ended == now + 11)
     #expect(log.workouts[0].current.done.count == 2)
-    let accepted = log.acceptFinish(finished.id, now: now + 12)
-    #expect(accepted)
+    let first = log
     log.merge(Log(active: live))
-    #expect(log.workouts[0].finishConflict == false && log.workouts[0].current.done.count == 2)
+    #expect(log == first)
   }
   @Test func finishedCorrectionDoesNotDecideAgain() {
     let original = set
@@ -381,20 +414,136 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     corrected.revise(kg: 85, reps: 8, left: 2, value: 85, unit: .kg)
     #expect(corrected.key == set.key && corrected.merged(with: set) == corrected)
   }
-  @Test func differentActiveSessionsNeverEndEachOther() {
+  @Test func ofTwoSessionsTheOneWithMostSetsGoesOnAndTheOtherWaits() throws {
     var phone = Log(active: workout(set))
     var watch = Log(active: workout(set))
-    let phoneID = phone.active!.id
-    let watchID = watch.active!.id
-    for _ in 0..<4 {
+    phone.active?.log(kg: 80, reps: 8, left: 2, at: now + 90)
+    let phoneID = try #require(phone.active?.id)
+    let watchID = try #require(watch.active?.id)
+    func meet() {
       let sent = phone
       phone.merge(watch)
       watch.merge(sent)
     }
-    #expect(phone.active?.id == phoneID && watch.active?.id == watchID)
-    #expect(
-      phone.otherSessions?.map(\.id) == [watchID] && watch.otherSessions?.map(\.id) == [phoneID])
-    #expect(phone.workouts.isEmpty && watch.workouts.isEmpty)
+    meet()
+    for log in [phone, watch] {
+      #expect(log.active?.id == phoneID && log.otherSessions?.map(\.id) == [watchID])
+      #expect(log.active?.sets == 2 && log.otherSessions?.first?.sets == 1 && log.workouts.isEmpty)
+    }
+    // The one that waits is not lost when the other ends, and does not start by itself.
+    phone.end(at: now + 200, in: [])
+    meet()
+    for log in [phone, watch] {
+      #expect(log.active == nil && log.otherSessions?.map(\.id) == [watchID])
+    }
+  }
+  @Test func setsAreKeptWhenTheSessionEndsWhereTheyHadNotCome() throws {
+    // The one that was away has the session going on, or has started another since.
+    for isWaiting in [false, true] {
+      let logged = set
+      var watch = Log(active: workout(logged))
+      var phone = watch
+      phone.active?.entries[0].done = []
+      phone.end(at: now + 60, in: [])
+      #expect(phone.workouts.isEmpty)
+      if isWaiting {
+        watch.otherSessions = [try #require(watch.active)]
+        watch.active = nil
+      }
+      let sent = phone
+      phone.merge(watch)
+      watch.merge(sent)
+      for log in [phone, watch] {
+        #expect(log.active == nil && log.otherSessions == nil)
+        #expect(log.workouts.flatMap(\.entries).flatMap(\.done).map(\.key) == [logged.key])
+        #expect(log.workouts.allSatisfy { $0.ended != nil })
+      }
+      #expect(phone.workouts == watch.workouts)
+      let first = phone
+      phone.merge(watch)
+      #expect(phone == first)
+    }
+  }
+  /// Three exercises without a set.
+  private var three: Workout {
+    var workout = workout(set)
+    workout.entries[0].done = []
+    for lift in [raise, Lift(library.first { ![bench.id, raise.id].contains($0.id) }!)] {
+      var entry = workout.entries[0]
+      entry.lift = lift
+      workout.entries.append(entry)
+    }
+    workout.at = 0
+    return workout
+  }
+  @Test func anotherExerciseCanComeFirst() {
+    var workout = three
+    workout.go(to: workout.entries[2], at: now + 1)
+    #expect(workout.at == 2)
+    for _ in 0..<workout.entries[2].sets {
+      workout.log(kg: 10, reps: 8, left: 2, at: now + 2)
+    }
+    #expect(workout.entries[2].isDone && workout.at == 0)
+    workout.go(to: workout.entries[2], at: now + 3)
+    #expect(workout.at == 0)
+  }
+  @Test func anExerciseThatWasLeftOutStaysOutAndCanComeBack() {
+    let old = three
+    var workout = old
+    workout.leaveOut(old.entries[1], at: now + 1)
+    #expect(workout.entries.map(\.lift) == [old.entries[0].lift, old.entries[2].lift])
+    workout.merge(old)
+    #expect(workout.entries.count == 2)
+    var back = workout
+    back.bringBack(old.entries[1], to: 1, at: now + 2)
+    back.merge(workout)
+    #expect(back.entries == old.entries && back.at == 0)
+    // The last one with something left is not left out.
+    workout.leaveOut(old.entries[0], at: now + 3)
+    #expect(workout.current.lift == old.entries[2].lift)
+    workout.leaveOut(old.entries[2], at: now + 4)
+    #expect(workout.entries.count == 1 && workout.minutesLeft == workout.minutes)
+  }
+  @Test func aWarmupDoesNotBringBackWhatWasLeftOut() {
+    var old = three
+    var warmup = set
+    warmup.isWarmup = true
+    old.entries[1].done = [warmup]
+    var workout = old
+    workout.leaveOut(old.entries[1], at: now + 1)
+    workout.merge(old)
+    #expect(workout.entries.allSatisfy { $0.lift != old.entries[1].lift || $0.sets == 0 })
+    #expect(workout.undoneCount == 2)
+  }
+  @Test func aForgottenSessionEndsAtTheLastSet() throws {
+    let last = try #require(workout(set).entries[0].done.last?.at)
+    var log = Log(active: workout(set))
+    log.active?.changed = last
+    let unended = log
+    let early = log.endForgotten(at: last + 11 * 3600, in: [])
+    #expect(!early && log.active != nil)
+    let late = log.endForgotten(at: last + 13 * 3600, in: [])
+    #expect(late && log.active == nil)
+    #expect(log.workouts.map(\.ended) == [last])
+    // The other ends it too, and it is still one.
+    var other = unended
+    _ = other.endForgotten(at: last + 20 * 3600, in: [])
+    other.merge(log)
+    log.merge(unended)
+    #expect(other.workouts == log.workouts && log.workouts.count == 1 && log.active == nil)
+    // A new one was started where the forgotten one had ended. It does not come back to wait.
+    var ahead = log
+    ahead.active = three
+    ahead.active?.id = UUID()
+    ahead.active?.began = last + 14 * 3600
+    var behind = unended
+    behind.merge(ahead)
+    #expect(behind.active?.id == ahead.active?.id && behind.otherSessions == nil)
+    #expect(behind.workouts.count == 1)
+    // One without a set leaves nothing.
+    var empty = Log(active: three)
+    _ = empty.endForgotten(at: now + 13 * 3600, in: [])
+    #expect(empty.active == nil && empty.workouts.isEmpty)
   }
   @Test func aNewApparatusMinimumDoesNotKeepImpossiblePlannedReps() {
     let exercise = library.first { $0.load == "machine" }!
@@ -521,13 +670,12 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 5), now: now))
   }
   @Test func aBreakIsNotStandingStill() {
-    let before =
-      [did([(80, 8, 2)], daysAgo: 50), did([(80, 8, 2)], daysAgo: 45)]
-      + [did([(80, 8, 2)], daysAgo: 40)]
-    #expect(!Coach.standsStill(before + [did([(70, 8, 2)], daysAgo: 8)]))
-    #expect(!Coach.standsStill(before + [17.0, 10, 4].map { did([(70, 8, 2)], daysAgo: $0) }))
-    let after = [28.0, 20, 12, 4].map { did([(70, 8, 2)], daysAgo: $0) }
-    #expect(Coach.standsStill([did([(80, 8, 2)], daysAgo: 60)] + after))
+    let flat = weekly.map { did([(80, 8, 2)], daysAgo: $0) }
+    #expect(Coach.standsStill(flat))
+    // Four weeks away in the middle.
+    #expect(
+      !Coach.standsStill(flat.filter { !(40...62).contains(now.timeIntervalSince($0.date) / day) }))
+    #expect(Coach.standsStill([did([(90, 8, 2)], daysAgo: 160)] + flat))
   }
   @Test func anEasyWeekIsNotWhatTheNextOneIsBuiltOn() {
     var easy = did([(72.5, 5, 4)], daysAgo: 2)
@@ -622,11 +770,14 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       workout.log(kg: target.kg, reps: target.reps, left: 2, at: clock)
     }
     #expect(workout.isOver && workout.restUntil == nil)
-    let pair = order.filter { ["dumbbell-curl", "cable-rope-pushdown"].contains($0) }
+    let pair = order.filter {
+      ["dumbbell-curl", "cable-rope-overhead-triceps-extension"].contains($0)
+    }
     #expect(
       pair == [
-        "dumbbell-curl", "cable-rope-pushdown", "dumbbell-curl", "cable-rope-pushdown",
-        "dumbbell-curl", "cable-rope-pushdown",
+        "dumbbell-curl", "cable-rope-overhead-triceps-extension", "dumbbell-curl",
+        "cable-rope-overhead-triceps-extension", "dumbbell-curl",
+        "cable-rope-overhead-triceps-extension",
       ])
   }
   @Test func undoTakesBackTheLastSetEvenInAnotherExercise() {
@@ -639,6 +790,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
   @Test func laterKeepsTheExerciseAndGoesToTheNext() {
     var workout = Log().next(in: byID, now: now)
+    var last = workout
+    last.go(to: workout.entries.last!, at: now)
+    let chosen = last.current.lift
+    last.later(at: now)
+    #expect(last.current.lift == workout.current.lift && last.entries.last?.lift == chosen)
     workout.later(at: now)
     #expect(workout.current.lift.id == "dumbbell-incline-bench-press")
     #expect(workout.entries.last?.lift.id == "barbell-bench-press")
@@ -678,7 +834,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     log.end(at: now, in: library)
     #expect(!log.next(in: byID, now: now).entries.contains { $0.lift.main.contains("quadriceps") })
   }
-  @Test func sayingItIsGoneTakesNothingOutAndBringsTheWeightBack() throws {
+  @Test func sayingItIsGoneTakesNothingOutAndLeavesTheWeightToday() throws {
     var log = Log.example(in: byID, until: now)
     log.active = log.next(in: byID, now: now)
     let before = try #require(log.active)
@@ -686,7 +842,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     log.hurts(Pain(part: part, level: .mild, at: now))
     #expect(log.active!.entries[0].start.kg < before.entries[0].start.kg)
     log.hurts(Pain(part: part, level: .mild, at: now, isGone: true))
-    #expect(log.active!.entries.map(\.start.kg) == before.entries.map(\.start.kg))
+    #expect(log.active!.entries[0].start.kg < before.entries[0].start.kg)
     #expect(log.active!.entries.count == before.entries.count)
   }
   @Test func painInTheMiddleOfASessionKeepsTheSetsThatAreDone() {
@@ -728,7 +884,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(next.isEasy && next.entries[0].sets == 2)
   }
   @Test func swapsWhatStandsStillAndCanBeUndone() throws {
-    var log = trained([80, 80, 80, 80, 80, 80])
+    var log = trained(Array(repeating: 80, count: 18))
     let index = try #require(
       log.changes.firstIndex { if case .swap = $0.kind { true } else { false } })
     guard case .swap(let plan, let from, let to) = log.changes[index].kind else { return }
@@ -740,28 +896,154 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       #expect(Set(ids).count == ids.count)
     }
   }
+  /// Sessions of the first plan, a week apart, where an exercise is swapped by hand or not.
+  private func swapping(_ swaps: [Bool], pain: Date? = nil, in places: Log = Log())
+    -> (log: Log, from: String, to: String)?
+  {
+    var log = places
+    let plan = 0
+    for part in log.parts(of: plan).dropFirst() where part.way == nil {
+      guard let old = byID[part.id] else { continue }
+      let known = Set(log.plans.flatMap(\.parts).map(\.id))
+      let others = Swap.others(for: old, in: library, without: known, at: .gym)
+      // The most alike keeps the week as good.
+      guard let new = others.first(where: { Set($0.exercise.main) == Set(old.main) })?.exercise
+      else { continue }
+      if let pain {
+        log.pains = [Pain(part: old.main[0], isLeft: nil, level: .mild, at: pain, isGone: true)]
+      }
+      for (week, isSwapped) in swaps.enumerated() {
+        let date = now - Double(swaps.count - 1 - week) * 7 * day
+        log.active = log.session(plan, in: byID, now: date)
+        for index in log.active!.entries.indices {
+          if isSwapped, log.active!.entries[index].lift.id == old.id {
+            log.active!.at = index
+            log.active!.swap(to: Lift(new), start: log.start(Lift(new), now: date), at: date)
+          }
+          log.active!.entries[index].done = [Done(kg: 20, reps: 8, left: 2, at: date)]
+        }
+        log.end(at: date, in: library)
+      }
+      return (log, old.id, new.id)
+    }
+    return nil
+  }
+  /// Goal can be opened while a session is on, and the new week can be shorter than the old one.
+  @Test func theLastSessionOfAWeekEndsAfterAGoalWithFewerSessions() throws {
+    var log = Log()
+    log.follow(log.fitted(Aim(goal: .size, days: 5), in: byID, now: now), at: now)
+    let plan = log.plans.count - 1
+    log.active = log.session(plan, in: byID, now: now)
+    let target = try #require(log.active?.target)
+    log.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + 60)
+    log.follow(log.fitted(Aim(goal: .size, days: 2), in: byID, now: now), at: now + 120)
+    #expect(log.plans.count <= plan)
+    var forgotten = log
+    log.end(at: now + 180, in: library)
+    #expect(log.active == nil && log.workouts.count == 1)
+    let hasEnded = forgotten.endForgotten(at: now + 13 * 3600, in: library)
+    #expect(hasEnded && forgotten.active == nil && forgotten.workouts.count == 1)
+  }
+  /// With more than one place it says something about the place, and the plan stays.
+  @Test func theSameSwapTwiceIsAboutThePlaceWhenThereAreMore() throws {
+    var places = Log()
+    places.save(.gym, at: now - 100 * day)
+    places.save(.usual(.hotel), at: now - 100 * day)
+    places.choose(Spot.gym.id, at: now - 100 * day)
+    var (log, from, to) = try #require(swapping([false, true, true], in: places))
+    let change = try #require(log.changes.last)
+    #expect(change.place == Spot.gym.id && change.answer == .waiting)
+    func ids() -> [String] { log.session(0, in: byID, now: now).entries.map(\.lift.id) }
+    #expect(ids().contains(from))
+    log.answer(change.id, .yes, at: now)
+    #expect(ids().contains(to) && !ids().contains(from))
+    #expect(log.parts(of: 0).contains { $0.id == from })
+    log.choose(log.spots.first { $0.kind == .hotel }!.id, at: now)
+    #expect(!ids().contains(to))
+    log.choose(Spot.gym.id, at: now)
+    log.answer(change.id, .no, at: now)
+    #expect(ids().contains(from) && !ids().contains(to))
+  }
+  @Test func theSameSwapTwiceIsAskedAbout() throws {
+    var (log, from, to) = try #require(swapping([false, true, true]))
+    let change = try #require(log.changes.last)
+    #expect(log.changes.count == 1 && change.isRepeated == true && change.answer == .waiting)
+    #expect(change.kind == .swap(plan: 0, from: from, to: to))
+    #expect(log.parts(of: 0).contains { $0.id == from })
+    log.answer(change.id, .yes, at: now)
+    #expect(
+      log.parts(of: 0).contains { $0.id == to } && !log.parts(of: 0).contains { $0.id == from })
+    log.answer(change.id, .no, at: now)
+    #expect(log.parts(of: 0).contains { $0.id == from })
+    let file = try JSONEncoder().encode(log)
+    #expect(try JSONDecoder().decode(Log.self, from: file).changes == log.changes)
+  }
+  @Test func oneSwapOrAnotherReasonIsNotAskedAbout() throws {
+    #expect(try #require(swapping([true])).log.changes.isEmpty)
+    #expect(try #require(swapping([true, false, true])).log.changes.isEmpty)
+    #expect(try #require(swapping([true, true], pain: now - 8 * day)).log.changes.isEmpty)
+    #expect(try #require(swapping([true, true], pain: now - 60 * day)).log.changes.count == 1)
+  }
+  @Test func aRepeatedSwapIsDroppedWhenTheOldOneIsDoneAgainAndANoIsRemembered() throws {
+    let dropped = try #require(swapping([true, true, false])).log
+    #expect(dropped.changes.map(\.isGone) == [true])
+    var (log, from, _) = try #require(swapping([true, true]))
+    log.answer(log.changes[0].id, .no, at: now)
+    for week in 1...3 {
+      let date = now + Double(week) * 7 * day
+      var again = log.workouts.last!
+      (again.id, again.began, again.ended) = (UUID(), date, nil)
+      #expect(again.entries.contains { $0.replaced == from })
+      log.active = again
+      log.end(at: date, in: library)
+    }
+    #expect(log.changes.count == 1)
+  }
   @Test func asksOnceAndSwapsNothingBeforeTheAnswer() {
-    let log = trained([80, 80, 80, 80, 80, 80], says: .waiting)
+    let log = trained(Array(repeating: 80, count: 18), says: .waiting)
     #expect(log.changes.map(\.answer) == [.waiting])
     for plan in Program.plans(for: Aim()).indices {
-      #expect(log.parts(of: plan) == Program.plans(for: Aim())[plan].parts)
+      #expect(log.parts(of: plan) == Program.before(for: Aim())[plan].parts)
     }
-    let kept = trained([80, 80, 80, 80, 80, 80], says: .no).changes.map(\.kind)
+    let kept = trained(Array(repeating: 80, count: 30), says: .no).changes.map(\.kind)
     #expect(Set(kept).count == kept.count)
   }
   @Test func aQuestionGoesAwayWhenItGoesUpAgain() {
-    #expect(trained([80, 80, 80, 80, 90, 95], says: .waiting).changes.isEmpty)
+    let log = trained(Array(repeating: 80, count: 17) + [90, 95, 100], says: .waiting)
+    #expect(log.changes.map(\.isGone) == [true] && log.pending.isEmpty)
+  }
+  @Test func aQuestionThatWentAwayStillCountsForWhenToAskAgain() throws {
+    // It turns up a little, and then falls again within the month.
+    var log = trained(Array(repeating: 80, count: 17) + [81, 78, 78], says: .waiting)
+    let first = try #require(log.changes.first)
+    #expect(first.answer == .no && first.isGone == true)
+    let swaps = log.changes.filter { if case .swap = $0.kind { true } else { false } }
+    #expect(swaps == [first], "It stands still again within the month")
+    // The other device had an answer to it, and that is kept both ways.
+    var other = log
+    (other.changes[0].answer, other.changes[0].isGone) = (.yes, nil)
+    var here = log
+    here.merge(other)
+    #expect(here.changes[0].answer == .yes && here.changes[0].isGone == nil)
+    here.merge(log)
+    #expect(here.changes[0].answer == .yes)
+    // One that still waits there does not come back.
+    (other.changes[0].answer, other.changes[0].isGone) = (.waiting, nil)
+    log.merge(other)
+    #expect(log.changes[0].answer == .no && log.changes[0].isGone == true)
+    other.merge(log)
+    #expect(other.changes[0].isGone == true)
   }
   @Test func nothingChangesWhileItGoesUp() {
-    #expect(trained([70, 72.5, 75, 77.5, 80, 82.5]).changes.isEmpty)
+    #expect(trained((0..<20).map { 70 + 2.5 * Double($0) }).changes.isEmpty)
     let log = Log.example(in: byID, until: now)
     #expect(log.changes.isEmpty && log.workouts.count > 35)
   }
   @Test func someoneWhoOnlyKeepsTheirStrengthIsNotMovedAround() {
-    let swaps = trained(Array(repeating: 80, count: 10)).changes
-    #expect(swaps.count > 1 && swaps.count <= 7)
+    let swaps = trained(Array(repeating: 80, count: 40)).changes
+    #expect(swaps.count > 1 && swaps.count <= 6)
     for (one, next) in zip(swaps, swaps.dropFirst()) {
-      #expect(next.date.timeIntervalSince(one.date) >= 7 * day)
+      #expect(next.date.timeIntervalSince(one.date) >= 30 * day)
     }
   }
   @Test func bothDevicesEndWithTheSame() {
@@ -821,6 +1103,18 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
 @Suite struct ASetFromTheWatch {
   private let planned = NextSet(set: "1", kg: 20, reps: 10)
   private let counted = NextSet(set: "1", kg: 22, reps: 12, felt: Felt(reps: 11))
+  @Test func whatWasChosenIsShownOutsideTheApp() throws {
+    let workout = Log().next(in: byID, now: now)
+    let planned = try #require(workout.planned)
+    var chosen = planned
+    (chosen.kg, chosen.reps) = (planned.kg + 5, planned.reps - 2)
+    #expect(workout.shown(chosen) == chosen && workout.shown(nil) == planned)
+    // The count of the watch is not the plan, and a set that is over is not the next.
+    chosen.felt = Felt(reps: 3)
+    #expect(workout.shown(chosen)?.kg == chosen.kg && workout.shown(chosen)?.reps == planned.reps)
+    chosen.set = "another"
+    #expect(workout.shown(chosen) == planned)
+  }
   @Test func sharesAnAnswerWithoutOverwritingALocalChoice() {
     var answered = counted
     answered.left = 3
@@ -861,6 +1155,10 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let sent = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(watch.latest))
     phone.merge(sent)
     #expect(phone.active?.planned?.set == watch.active?.planned?.set)
+    // The whole log comes after it as a file, and is then nothing new.
+    let first = phone
+    phone.merge(watch)
+    #expect(phone == first)
     watch.active?.ended = now + 90
     watch.workouts = [try #require(watch.active)]
     watch.active = nil
@@ -878,6 +1176,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     press.set?.set = "0"
     press.base?.set = "0"
     #expect(press.applied(to: watch) == watch)
+  }
+  @Test func aButtonOnlyDoesWhatItSaid() throws {
+    var workout = Workout(
+      name: "A", plan: 0, began: now, changed: now,
+      entries: [
+        .init(
+          lift: bench, sets: 3, together: nil,
+          start: .init(kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0))
+      ])
+    let first = try #require(workout.planned?.set)
+    #expect(workout.allows(Wish(set: first, skips: false), at: now))
+    #expect(!workout.allows(Wish(set: first, skips: true), at: now))
+    workout.log(kg: 20, reps: 8, left: nil, at: now)
+    // It was logged on the watch, so the button on the Lock Screen is an old one.
+    #expect(!workout.allows(Wish(set: first, skips: false), at: now + 1))
+    let next = try #require(workout.planned?.set)
+    let until = try #require(workout.restUntil)
+    #expect(workout.allows(Wish(set: next, skips: true), at: now + 1))
+    #expect(!workout.allows(Wish(set: next, skips: false), at: now + 1))
+    // The rest ended by itself, so skipping it would have logged a set.
+    #expect(!workout.allows(Wish(set: next, skips: true), at: until))
+    #expect(workout.allows(Wish(set: next, skips: false), at: until))
   }
 }
 
@@ -935,19 +1255,24 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
 }
 
-@Suite struct ABest {
-  private func still(_ kilos: [Double]) -> Bool {
+@Suite struct StandingStill {
+  private func still(_ kilos: [Double], every days: Double = 7) -> Bool {
     let last = Double(kilos.count - 1)
     return Coach.standsStill(
-      kilos.enumerated().map { did([($1, 8, 2)], daysAgo: 3 + 8 * (last - Double($0))) })
+      kilos.enumerated().map { did([($1, 8, 2)], daysAgo: 3 + days * (last - Double($0))) })
   }
-  @Test func lessThanHalfAPercentIsNotOne() {
-    #expect(still([100, 100.01, 100.02, 100.03]))
-    #expect(still([100, 100.4, 100.4, 100.4]))
-    #expect(!still([100, 100.6, 100.6, 100.6]))
+  @Test func itTakesSixteenWeeksAndTenSessions() {
+    #expect(still(Array(repeating: 100, count: 17)))
+    #expect(!still(Array(repeating: 100, count: 16)))
+    #expect(still(Array(repeating: 100, count: 10), every: 12.5))
+    #expect(!still(Array(repeating: 100, count: 9), every: 14))
   }
-  @Test func smallStepsAddUp() {
-    #expect(!still([100, 100.3, 100.6, 100.9, 101.2, 101.5]))
+  @Test func theLineDecidesAndNotOneSession() {
+    #expect(!still((0..<17).map { 100 * pow(1.01, Double($0)) }))
+    #expect(still((0..<17).map { 100 * pow(0.995, Double($0)) }))
+    #expect(still((0..<17).map { $0 == 8 ? 110 : 100 }))
+    // What was won before the last 16 weeks does not count.
+    #expect(still((0..<10).map { 80 + 2 * Double($0) } + Array(repeating: 100, count: 18)))
   }
 }
 

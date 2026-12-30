@@ -28,10 +28,14 @@ enum Patterns {
       move.to.other { $0.arm.hand! += V3(0.4, -0.8, 0.9) }
     }
     if let load = kept(move, key) {
-      move.from.clear = load
-      move.to.clear = load
-      for i in move.keys.indices { move.keys[i].1.clear = load }
-      for i in move.back.indices { move.back[i].1.clear = load }
+      let keep = { (pose: inout Pose) in
+        pose.clear = load
+        for i in pose.right.indices { pose.right[i].clear = load }
+      }
+      keep(&move.from)
+      keep(&move.to)
+      for i in move.keys.indices { keep(&move.keys[i].1) }
+      for i in move.back.indices { keep(&move.back[i].1) }
     }
     if held {
       // Nobody is quite still: the back lifts a little with each breath.
@@ -46,7 +50,7 @@ enum Patterns {
     if paused { move.stay = 1.4 }
     return move
   }
-  /// What has to be kept out of the legs. A bar on the hips lies there on purpose.
+  /// What has to be kept out of the legs and the head. A bar on the hips lies there on purpose.
   static func kept(_ move: Move, _ key: String) -> (kit: Kit, size: Float)? {
     guard !move.carries, !["bridge", "thrust"].contains(key.prefix { $0 != " " }) else {
       return nil
@@ -291,15 +295,21 @@ extension Room {
       Part(
         form: .stick(Grip.radius, to: .room, V3(-7.2, y, z)), at: V3(7.2, y, z), look: .steel),
       beam(V3(7.2, low, z), V3(7.2, y + 0.4, z), 0.5, pair: true, far: true),
-      beam(V3(7.2, low, z - 2), V3(7.2, low, z + 2), pair: true, far: true),
+      beam(V3(7.2, low, z - 4.5), V3(7.2, low, z + 4.5), pair: true, far: true),
     ]
   }
   /// The posts of a bar that only goes straight up and down.
-  static func guides(_ z: Float) -> [Part] {
-    [
-      beam(V3(5.6, low, z), V3(5.6, 13, z), 0.3, pair: true, far: true),
-      beam(V3(-5.6, 13, z), V3(5.6, 13, z), 0.3, far: true),
-      beam(V3(5.6, low, z - 2), V3(5.6, low, z + 2), pair: true, far: true),
+  static func guides(_ z: Float, back: Float = -5) -> [Part] {
+    var rod = Part(
+      form: .stick(0.14, to: .room, V3(5.6, 13, z)), at: V3(5.6, low, z), look: .steel, pair: true)
+    rod.far = true
+    return [
+      rod,
+      beam(V3(5.6, 13, z), V3(5.6, 13, z + back), 0.4, pair: true, far: true),
+      beam(V3(5.6, low, z + back), V3(5.6, 13, z + back), 0.5, pair: true, far: true),
+      beam(V3(-5.6, 13, z + back), V3(5.6, 13, z + back), 0.4, far: true),
+      beam(V3(5.6, low, z - 5.5), V3(5.6, low, z + 5.5), 0.5, pair: true, far: true),
+      beam(V3(-5.6, low, z + back), V3(5.6, low, z + back), 0.4, far: true),
     ].map {
       var part = $0
       part.axle = true
@@ -313,11 +323,11 @@ extension Room {
     Part(form: .box(V3(6, 0.08, to - from)), at: V3(0, floor - 0.02, (from + to) / 2))
   }
   /// Two straps from one place above, with a handle in each hand.
-  static func straps(_ z: Float, y: Float = 13) -> [Part] {
+  static func straps(_ z: Float, y: Float = 13, x: Float = 0.35) -> [Part] {
     [
       handles,
       Part(
-        form: .stick(0.07, to: .room, V3(0.35, y, z)), on: .hand, at: .zero, look: .band,
+        form: .stick(0.07, to: .room, V3(x, y, z)), on: .hand, at: .zero, look: .band,
         pair: true),
     ] + rig(y, z: z)
   }

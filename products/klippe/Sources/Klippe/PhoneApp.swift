@@ -1,0 +1,265 @@
+#if os(iOS)
+import AVFoundation
+import Driving
+import MetalKit
+import SwiftUI
+import World
+
+struct Phone: UIViewControllerRepresentable {
+  let menu: Menu
+
+  func makeUIViewController(context: Context) -> PhoneController { PhoneController(menu: menu) }
+  func updateUIViewController(_ controller: PhoneController, context: Context) {}
+}
+
+/// The world, with the numbers and the menus over it, as `Desk` puts them together on a Mac.
+final class PhoneController: UIViewController {
+  private let menu: Menu
+  private var drive: Drive?
+  private var underDial: NSLayoutConstraint?
+  private let silence = Silence()
+
+  init(menu: Menu) {
+    self.menu = menu
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    let world = TouchView(frame: view.bounds, device: MTLCreateSystemDefaultDevice())
+    let drive: Drive
+    do {
+      drive = try Drive(view: world, menu: menu)
+    } catch {
+      let text = Text("The game cannot be drawn on this device: \(String(describing: error))").padding()
+      return cover(with: UIHostingController(rootView: AnyView(text)))
+    }
+    // On a Mac there is only a pointer, which cannot hold two places at once, so it is driven with keys there.
+    if !ProcessInfo.processInfo.isiOSAppOnMac { drive.hands = Hands(controls: menu.settings.controls) }
+    self.drive = drive
+    add(world)
+    let top = Top()
+    let numbers = UIHostingController(rootView: AnyView(TopView(top: top)))
+    let menus = UIHostingController(rootView: AnyView(MenuView(menu: menu)))
+    cover(with: numbers)
+    let pause = pauseButton()
+    cover(with: menus)
+    numbers.view.isUserInteractionEnabled = false
+    drive.announce = { top.announce($0, now: CACurrentMediaTime()) }
+    drive.tellRaised = { top.tellRaised($0, to: $1, now: CACurrentMediaTime()) }
+    drive.show = { [unowned self] game, run in
+      top.show(game, run: run, waitsFor: self.drive?.waitsFor, now: CACurrentMediaTime())
+      let isHidden = self.menu.hidesNumbers(isWide: self.view.bounds.width > self.view.bounds.height)
+      if numbers.view.isHidden != isHidden { numbers.view.isHidden = isHidden }
+      let isDriving = self.menu.isDriving
+      if menus.view.isHidden != isDriving {
+        menus.view.isHidden = isDriving
+        pause.isHidden = !isDriving
+        // The screen does not go dark in a long straight, where nothing is touched.
+        UIApplication.shared.isIdleTimerDisabled = isDriving
+      }
+    }
+    menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
+    menu.wrote = { [unowned self] in self.becomeFirstResponder() }
+    world.drive = drive
+    NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
+  }
+
+  @objc private func rest() { drive?.rest() }
+
+  override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+    super.viewWillTransition(to: size, with: coordinator)
+    rest()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    underDial?.constant = TopView.underDial(in: view.bounds.size)
+  }
+
+  /// Under the dial, at the edge, where neither the numbers nor the sock is.
+  private func pauseButton() -> UIButton {
+    var look = UIButton.Configuration.filled()
+    look.image = UIImage(systemName: "pause.fill")
+    look.baseBackgroundColor = UIColor(Color.deepWater)
+    look.baseForegroundColor = UIColor(Color.paleStone)
+    look.cornerStyle = .fixed
+    look.background.cornerRadius = 12
+    look.background.strokeColor = UIColor(Color.paleStone)
+    look.background.strokeWidth = 1.5
+    let button = UIButton(configuration: look, primaryAction: UIAction { [unowned self] _ in self.menu.pause() })
+    button.accessibilityLabel = "Pause"
+    button.isHidden = true
+    button.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(button)
+    let safe = view.safeAreaLayoutGuide
+    let underDial = button.topAnchor.constraint(equalTo: safe.topAnchor)
+    self.underDial = underDial
+    NSLayoutConstraint.activate([
+      button.widthAnchor.constraint(equalToConstant: 44),
+      button.heightAnchor.constraint(equalToConstant: 44),
+      button.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
+      underDial,
+    ])
+    return button
+  }
+
+  // MARK: Keys
+
+  override var canBecomeFirstResponder: Bool { true }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    becomeFirstResponder()
+  }
+
+  override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+    let keys = presses.compactMap { $0.key }.filter { !$0.modifierFlags.contains(.command) }.compactMap(Key.init)
+    if keys.isEmpty { return super.pressesBegan(presses, with: event) }
+    for key in keys { drive?.press(key) }
+  }
+
+  override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+    for key in presses.compactMap({ $0.key.flatMap(Key.init) }) { drive?.release(key) }
+    super.pressesEnded(presses, with: event)
+  }
+
+  override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+    drive?.held = []
+    super.pressesCancelled(presses, with: event)
+  }
+
+  private func add(_ one: UIView) {
+    one.frame = view.bounds
+    one.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    view.addSubview(one)
+  }
+
+  private func cover(with controller: UIViewController) {
+    addChild(controller)
+    controller.view.backgroundColor = .clear
+    add(controller.view)
+    controller.didMove(toParent: self)
+  }
+}
+
+extension Haptic {
+  /// The more it means, the heavier it is.
+  fileprivate var weight: UIImpactFeedbackGenerator.FeedbackStyle {
+    switch self {
+    case .trackChosen: .light
+    case .bought: .medium
+    case .legendary: .heavy
+    }
+  }
+}
+
+/// The game is silent when the phone is, until the player changes the volume while it is open. Then it is heard until it
+/// is left. It never stops the music of somebody else.
+@MainActor
+private final class Silence {
+  private let session = AVAudioSession.sharedInstance()
+  private var watch: NSKeyValueObservation?
+  /// The volume also changes when headphones come or go, and may be changed in another app. Nil while the game is away.
+  private var heedsAfter: ContinuousClock.Instant?
+
+  init() {
+    keep()
+    // It can be told of on any thread, where a closure on the main actor would stop the app.
+    watch = session.observe(\.outputVolume) { @Sendable [weak self] _, _ in Task { @MainActor in self?.end() } }
+    let centre = NotificationCenter.default
+    centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.wake() }
+    }
+    centre.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.leave() }
+    }
+    // A call can come and go while the game is still on the screen.
+    centre.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      let hasEnded = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.ended.rawValue
+      MainActor.assumeIsolated { hasEnded ? self?.wake() : self?.leave() }
+    }
+    centre.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+      let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
+      // It is also told when the game itself begins to be heard.
+      guard reason == .newDeviceAvailable || reason == .oldDeviceUnavailable else { return }
+      MainActor.assumeIsolated { self?.keep() }
+    }
+  }
+
+  private func keep() {
+    if heedsAfter != nil { heedsAfter = .now + .seconds(1) }
+    try? session.setCategory(.ambient)
+  }
+
+  private func leave() {
+    heedsAfter = nil
+    keep()
+  }
+
+  /// The volume is only told of while the session is active.
+  private func wake() {
+    try? session.setActive(true)
+    heedsAfter = .now + .seconds(1)
+  }
+
+  private func end() {
+    guard let heedsAfter, .now > heedsAfter, session.outputVolume > 0, session.category != .playback else { return }
+    try? session.setCategory(.playback, options: .mixWithOthers)
+  }
+}
+
+extension Key {
+  fileprivate init?(_ key: UIKey) {
+    switch key.keyCode {
+    case .keyboardLeftArrow: self = .left
+    case .keyboardRightArrow: self = .right
+    case .keyboardUpArrow: self = .up
+    case .keyboardDownArrow: self = .down
+    case .keyboardA: self = .a
+    case .keyboardD: self = .d
+    case .keyboardW: self = .w
+    case .keyboardM: self = .m
+    case .keyboardN: self = .n
+    case .keyboardR: self = .r
+    case .keyboardTab: self = .tab
+    case .keyboardSpacebar: self = .space
+    case .keyboardReturnOrEnter: self = .enter
+    case .keyboardDeleteOrBackspace: self = .delete
+    case .keyboardEscape: self = .escape
+    default: return nil
+    }
+  }
+}
+
+/// Takes the fingers that drive. The menus lie over it, so it gets nothing while they are shown.
+private final class TouchView: MTKView {
+  weak var drive: Drive? { didSet { isMultipleTouchEnabled = true } }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+    // Two that land at the same moment come in no order of their own. Then the left one steers.
+    for one in touches.sorted(by: { ($0.timestamp, $0.location(in: self).x) < ($1.timestamp, $1.location(in: self).x) }) {
+      let place = one.location(in: self)
+      drive?.hands?.touch(one.hash, x: place.x, y: place.y, at: one.timestamp)
+    }
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+    for one in touches {
+      // All that the screen has seen since the last frame, so that a quick flick is not cut short.
+      for part in event?.coalescedTouches(for: one) ?? [one] {
+        let place = part.location(in: self)
+        drive?.hands?.move(one.hash, x: place.x, y: place.y, at: part.timestamp)
+      }
+    }
+  }
+
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    for one in touches { drive?.hands?.lift(one.hash, at: one.timestamp) }
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchesEnded(touches, with: event) }
+}
+#endif

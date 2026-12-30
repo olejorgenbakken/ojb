@@ -1,0 +1,174 @@
+import Driving
+import Foundation
+import Shapes
+
+/// A track as far as it is drawn: metres along it.
+struct Stretch {
+  let track: Track
+  let path: Path
+  var from: Double
+  var to: Double
+
+  var last: Double { min(track.nextChoice?.end ?? track.length + 320, to) }
+
+  /// Where its middle goes, every fourth metre.
+  var middle: [SIMD3<Float>] {
+    let first = max(-60, from)
+    let last = min(to, track.nextChoice?.end ?? track.length + 60)
+    return stride(from: first, to: last, by: 4).map { path.place([0, 0, $0]) }
+  }
+
+  /// Where its road is, every fourth metre, and how far it goes to each side. Right after a choice that is far from the middle.
+  var road: [(place: SIMD3<Float>, side: Double)] {
+    track.platforms.flatMap { platform in
+      stride(from: platform.start, to: platform.end + 4, by: 4).map { min($0, platform.end) }.filter { $0 >= from && $0 <= last }
+        .map { (path.place([platform.centre.x, 0, $0]), platform.size.x / 2) }
+    }
+  }
+}
+
+/// Where one way is built: what stands there already, and what can be put there.
+struct Site {
+  let track: Track
+  let path: Path
+  let palette: Palette
+  /// Metres along the track that are built here.
+  let from: Double
+  let last: Double
+  private let ground: Ground
+  /// Where the other ways go.
+  private let taken: [SIMD3<Float>]
+  private let roads: [(place: SIMD3<Float>, side: Double)]
+
+  private(set) var solids: [Rock.Solid] = []
+  private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double)] = []
+  /// What nothing stands on, and nothing is carried by.
+  private var loose: [(z: Double, mesh: Int, block: Instance)] = []
+
+  init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground, _ palette: Palette) {
+    (track, path, from, last) = (stretch.track, stretch.path, stretch.from, stretch.last)
+    (self.ground, self.palette) = (ground, palette)
+    taken = others.flatMap(\.middle)
+    roads = others.flatMap(\.road)
+    // As high as the ground that is drawn, for what stands on it.
+    for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: last, by: 16) {
+      for x in stride(from: -80.0, to: 80, by: 16) {
+        let top = [floor(x, z), floor(x + 16, z), floor(x, z + 16), floor(x + 16, z + 16)].max()!
+        solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + 16, top, z + 16], isGround: true))
+      }
+    }
+  }
+
+  var still: [(z: Double, mesh: Int, block: Instance)] {
+    loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
+      let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
+      let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
+      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts))
+    }
+  }
+
+  // MARK: What is there
+
+  /// The same for the same place, also when more of the track is made later.
+  func random(_ place: Double, _ kind: UInt64) -> SeededRandom {
+    SeededRandom(state: place.bitPattern &* 31 &+ track.platforms[0].size.z.bitPattern &+ kind)
+  }
+
+  /// How high the ground is, as the rules count height.
+  func floor(_ x: Double, _ z: Double) -> Double {
+    ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
+  }
+
+  /// The road that is nearest.
+  func top(_ z: Double) -> Double { track.platforms.min { abs($0.centre.z - z) < abs($1.centre.z - z) }?.top ?? 0 }
+
+  /// Whether no other way goes within so many metres.
+  func isFree(_ x: Double, _ z: Double, _ room: Double) -> Bool {
+    let middle = path.place([x, 0, z])
+    return !taken.contains { (($0 - middle) * [1, 0, 1]).length < Float(room) }
+  }
+
+  /// The same, and nor does this one.
+  func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
+    let place = path.place([x, 0, z])
+    return !track.platforms.contains {
+      $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
+    } && isFree(x, z, room + 5) && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
+  }
+
+  /// Along the part that is built here, at the same places also when more is built later.
+  func places(from first: Double = -60, every step: Double) -> [Double] {
+    stride(from: first, to: last, by: step).filter { $0 >= from }
+  }
+
+  // MARK: What is put there
+
+  /// What carries something. A test sees to it that all of it is held by the ground.
+  mutating func add(
+    _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true
+  ) {
+    solids.append(Rock.Solid(low: low, high: high))
+    looks.append((mesh, casts, colour, turn))
+  }
+
+  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
+  mutating func put(
+    _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
+    glow: Float = 0, casts: Bool = true
+  ) {
+    let place = path.transform(at: at, turn: Float(turn), roll: Float(roll), scale: SIMD3<Float>(size))
+    loose.append((at.z, mesh, Instance(place, grey: 1, glow: glow, colour: colour, castsShadow: casts)))
+  }
+
+  /// Three thin rings on the water around what stands in it.
+  mutating func ring(_ x: Double, _ z: Double, _ radius: Double) {
+    put(Blocks.ring, [x, floor(x, z) + 0.1, z], [radius, 1, radius], palette.ring, casts: false)
+  }
+
+  /// One thin thing from the ground and up.
+  mutating func pole(_ x: ClosedRange<Double>, _ z: ClosedRange<Double>, top: Double, _ colour: SIMD3<Float>, mesh: Int = 0) {
+    let bottom = floor((x.lowerBound + x.upperBound) / 2, (z.lowerBound + z.upperBound) / 2) - 1
+    add([x.lowerBound, bottom, z.lowerBound], [x.upperBound, top, z.upperBound], colour, mesh: mesh)
+  }
+
+  /// One layer of a stack, and how much further out than the top it is.
+  struct Band {
+    var high: Double
+    var out: Double
+    var colour: SIMD3<Float>
+  }
+
+  /// `growth` makes them thicker further down, where they are seen from above. There are enough to reach any ground.
+  func bands(
+    _ random: inout SeededRandom, _ high: ClosedRange<Double>, out: ClosedRange<Double>, growth: Double = 0.09
+  ) -> [Band] {
+    let start = Int.random(in: 0..<4, using: &random)
+    var (bands, down): ([Band], Double) = ([], 0)
+    while down < 120 {
+      let high = Double.random(in: high, using: &random) * (1 + down * growth)
+      let colour = palette.strata[(start + bands.count * 3) % 4] * Float.random(in: 0.88...1.06, using: &random)
+      bands.append(Band(high: high, out: .random(in: out, using: &random), colour: colour))
+      down += high
+    }
+    return bands
+  }
+
+  /// Flat stones on each other, down into the ground. Each layer goes a little further in or out than its place, except for
+  /// the uppermost. `ends` is whether it may do so ahead and behind too.
+  mutating func stack(
+    _ x: ClosedRange<Double>, _ z: ClosedRange<Double>, top: Double, _ bands: [Band], mesh: Int = 0, uneven: Double,
+    ends: Bool = true, _ random: inout SeededRandom
+  ) {
+    let middle = (x.lowerBound + x.upperBound) / 2
+    let bottom = min(floor(middle, z.lowerBound), floor(middle, z.upperBound)) - 1
+    var high = top
+    for (index, band) in bands.enumerated() where high > bottom {
+      // What is left goes into the last one.
+      let low = high - band.high < bottom + 2 ? bottom : high - band.high
+      func out() -> Double { index == 0 ? 0 : band.out + .random(in: -uneven...uneven, using: &random) }
+      let (left, right, back, front) = (out(), out(), ends ? out() : 0, ends ? out() : 0)
+      add([x.lowerBound - left, low, z.lowerBound - back], [x.upperBound + right, high, z.upperBound + front], band.colour, mesh: mesh)
+      high = low
+    }
+  }
+}

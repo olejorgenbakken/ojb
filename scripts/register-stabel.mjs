@@ -1,11 +1,21 @@
 // Registers the identifiers in the Xcode project with Apple, and checks that the app record exists.
+// The word after it is the app: stabel, which is the default, backrow or klippe.
 // Only .github/workflows/stabel.yml runs it, since the key is in the secrets there. Safe to run again.
-import { sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { apple, needed, stop } from "./apple.mjs";
 
-const here = join(import.meta.dirname, "../products/stabel");
-const app = "ojb.stabel";
+const projects = {
+  backrow: "products/backrow/ios/Backrow.xcodeproj",
+  klippe: "products/klippe/ios/Klippe.xcodeproj",
+  stabel: "products/stabel/Stabel.xcodeproj",
+};
+const product = process.argv[2] ?? "stabel";
+if (!Object.hasOwn(projects, product)) {
+  stop("The app is stabel, backrow or klippe.");
+}
+const xcode = join(import.meta.dirname, "..", projects[product]);
+const app = `ojb.${product}`;
 const shared = "com.apple.security.application-groups";
 const capabilities = {
   [shared]: "APP_GROUPS",
@@ -18,16 +28,8 @@ const byPerson = {
   "com.apple.developer.weatherkit": "WeatherKit",
 };
 
-function stop(...lines) {
-  console.error(lines.join("\n"));
-  process.exit(1);
-}
-
 function wanted() {
-  const project = readFileSync(
-    join(here, "Stabel.xcodeproj/project.pbxproj"),
-    "utf8",
-  );
+  const project = readFileSync(join(xcode, "project.pbxproj"), "utf8");
   const found = new Map();
   for (const [, settings] of project.matchAll(
     /buildSettings = \{(.*?)\n\t\t\t\};/gs,
@@ -38,7 +40,7 @@ function wanted() {
       continue;
     }
     const file = settings.match(/CODE_SIGN_ENTITLEMENTS = "?([^";]+)/)?.[1];
-    const text = file ? readFileSync(join(here, file), "utf8") : "";
+    const text = file ? readFileSync(join(xcode, "..", file), "utf8") : "";
     const [, list = ""] =
       text.split(`<key>${shared}</key>`)[1]?.match(/<array>(.*?)<\/array>/s) ??
       [];
@@ -65,73 +67,7 @@ function wanted() {
   return found;
 }
 
-const part = (value) =>
-  Buffer.from(JSON.stringify(value)).toString("base64url");
-
-function token() {
-  const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: key } = process.env;
-  for (const [name, value] of Object.entries({
-    ASC_KEY_ID: kid,
-    ASC_ISSUER_ID: iss,
-    ASC_KEY_P8: key,
-  })) {
-    if (!value) {
-      stop(
-        `${name} is empty. products/stabel/store/testflight.md says where it comes from.`,
-      );
-    }
-  }
-  const now = Math.floor(Date.now() / 1000);
-  const text = `${part({ alg: "ES256", kid, typ: "JWT" })}.${part({ iss, iat: now, exp: now + 300, aud: "appstoreconnect-v1" })}`;
-  try {
-    return `${text}.${sign("sha256", Buffer.from(text), { key, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
-  } catch {
-    stop(
-      "ASC_KEY_P8 is not a key. It is all the text in the .p8 file, with the BEGIN and END lines.",
-    );
-    return;
-  }
-}
-
 const identifiers = wanted();
-const headers = {
-  Authorization: `Bearer ${token()}`,
-  "Content-Type": "application/json",
-};
-
-async function apple(path, data) {
-  const answer = await fetch(
-    `https://api.appstoreconnect.apple.com/v1/${path}`,
-    {
-      headers,
-      ...(data && { method: "POST", body: JSON.stringify({ data }) }),
-    },
-  );
-  const body = await answer.json().catch(() => ({}));
-  if (answer.ok) {
-    return { data: body.data };
-  }
-  const why = (body.errors ?? [])
-    .map(({ code, detail }) => `${String(code)}: ${String(detail)}`)
-    .join("\n");
-  if (answer.status === 401) {
-    stop("Apple does not accept the key. Check the three secrets.", why);
-  }
-  if (answer.status === 403) {
-    stop(
-      "The key is not allowed to do this. It has to be a Team Key with the role Admin, and the agreements",
-      "at https://appstoreconnect.apple.com/business have to be accepted.",
-      why,
-    );
-  }
-  return { error: `${answer.status} ${why}` };
-}
-
-async function needed(what, path, data) {
-  const { data: result, error } = await apple(path, data);
-  return error ? stop(`${what} failed.`, error) : result;
-}
-
 const registered = await needed(
   "Reading the identifiers",
   `bundleIds?filter[identifier]=${app}&limit=200`,

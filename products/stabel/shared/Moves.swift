@@ -99,9 +99,13 @@ struct Pose {
   var right: [Pose] = []
   /// The hips go to where the body and this load, as a share of its weight, are over the feet.
   var load: Float?
+  /// Where on the foot that is, from the ankle to the ball. A squat has it over the middle of the
+  /// whole foot, doi 10.3390/s22186999.
+  var over: Float = 2 / 3
   /// The hips go to the height where the lowest of these bones rests on this.
   var rests: (Float, on: [String])?
-  /// What is held, and how thick it is. It goes around the legs, never through them.
+  /// What is held, and how thick it is. It goes around the legs and the head, never through
+  /// them.
   var clear: (kit: Kit, size: Float)?
 }
 /// A side the exercise is shown from. Close names the bones that have to be seen well.
@@ -155,8 +159,6 @@ struct Move {
   var back: [(Float, Pose)] = []
   /// The places follow a clock of their own, as in a lift with a slow and a quick part.
   var timed = false
-  /// Z rises from the head.
-  var sleeps = false
   /// Times go to 1 at the turn, and on to 2 when the way back is another.
   var last: Float { back.isEmpty ? 1 : 2 }
   var sides: [Side] { [Side(turn: turn, tilt: tilt)] + more }
@@ -214,6 +216,9 @@ extension Body {
     /// How far a hand or foot is from where it should be.
     var miss: Float
   }
+
+  /// How far the seat is drawn in when the hip is bent all the way.
+  private static let seat = V3(0, 0, 1.5)
 
   /// Works out every joint for one pose.
   func solve(_ pose: Pose) -> Set {
@@ -457,16 +462,37 @@ extension Body {
       }
       bars.append(Turn(from: V3(0, 1, 0), to: curl * (curl.x + curl.z < 0 ? -1 : 1)))
     }
+    // The upper arm turns about its own length little by little on the way down to the elbow.
+    var plain: [String: Turn] = [:]
+    for s in ["L", "R"] {
+      let up = world["clav" + s]!
+      let (all, along) = (
+        up.inverse * world["arm" + s]!, unit(rest["fore" + s]! - rest["arm" + s]!)
+      )
+      let roll = wrap(2 * atan2(simd_dot(all.imag, along), all.real))
+      let straight = up * all * Turn(angle: -roll, axis: along)
+      plain["arm" + s] = straight
+      put("armRoll" + s, straight * Turn(angle: roll / 3, axis: along))
+    }
     // Half a joint turns half as far.
     for name in order where name.contains("Half") {
       let bone = name.replacing("Half", with: "")
-      put(name, simd_slerp(world[parent[bone]!]!, world[bone]!, 0.5))
+      put(name, simd_slerp(world[parent[bone]!]!, plain[bone] ?? world[bone]!, 0.5))
       if bone.hasPrefix("arm") {
         // The shoulder gathers above the joint when the arm lifts.
         let up = world[bone]!.act(simd_normalize(rest["fore" + bone.suffix(1)]! - rest[bone]!))
         let t = max(0, min(1, (up.y + 0.6) / 1.1))
         place[name]! += V3(0, 0.3 * t * t * (3 - 2 * t), 0)
       }
+    }
+    // The seat turns half as far as the thigh, and is stretched flat when the hip bends.
+    for s in ["L", "R"] {
+      let (hips, thigh) = (world["hips"]!, world["thigh" + s]!)
+      let down = (hips.inverse * thigh).act(V3(0, -1, 0))
+      let bent = max(0, min(1, atan2(down.z, -down.y) / 1.3))
+      let half = simd_slerp(hips, thigh, 0.5)
+      put("hipsSeat" + s, half)
+      place["hipsSeat" + s]! += half.act(Self.seat * bent * bent * (3 - 2 * bent))
     }
     var turns: [String: Turn] = [:]
     for name in order {
@@ -476,7 +502,7 @@ extension Body {
       hips: place["hips"]!, turns: turns, grips: grips, bars: bars, ends: ends, hands: hands,
       palms: palms, place: place, world: world, miss: miss)
   }
-  /// How far what is held has to move to lie beside the legs.
+  /// How far what is held has to move to lie beside the legs, and a bar to pass the head.
   private func push(
     _ held: (kit: Kit, size: Float), _ grip: V3, _ along: V3, _ world: [String: Turn],
     _ place: [String: V3]
@@ -528,7 +554,23 @@ extension Body {
         }
       }
     }
-    return most
+    return held.kit.isBar
+      ? most + past(V3(0, grip.y, grip.z), world["head"]!, place["head"]!) : most
+  }
+  /// How far a bar has to move to pass in front of the face or behind the head.
+  private func past(_ bar: V3, _ turn: Turn, _ head: V3) -> V3 {
+    let at = turn.inverse.act(bar - head)
+    let room = Grip.radius + 0.08
+    var (front, back) = (-Float.infinity, Float.infinity)
+    for (i, row) in face.enumerated() where row.front >= row.back {
+      // It leaves its way before it is level with the chin, so it goes around in a curve.
+      let off = max(0, abs(at.y - Self.chin - Float(i) * Self.row) - room)
+      front = max(front, row.front + room - off)
+      back = min(back, row.back - room + off)
+    }
+    guard at.z < front, at.z > back else { return .zero }
+    let away = turn.act(V3(0, 0, at.z > (front + back) / 2 ? front - at.z : back - at.z))
+    return V3(0, away.y, away.z)
   }
   private func wrap(_ a: Float) -> Float { a > .pi ? a - 2 * .pi : a < -.pi ? a + 2 * .pi : a }
 
@@ -595,7 +637,7 @@ extension Body {
       }
       guard !feet.isEmpty else { break }
       let under = feet.reduce(Float(0)) {
-        $0 + (set.place["foot" + $1]!.z + 2 * set.place["toe" + $1]!.z) / 3
+        $0 + simd_mix(set.place["foot" + $1]!.z, set.place["toe" + $1]!.z, pose.over)
       }
       pose.hips.z += (under / Float(feet.count) - weight(set, pose.load!)) * 0.9
     }
@@ -683,7 +725,9 @@ extension Body {
     bones["hips"]!.simdPosition = set.hips
     for (name, turn) in set.turns {
       bones[name]!.simdOrientation = turn
-      if name.hasPrefix("arm") || name.contains("Half"), let up = parent[name] {
+      if name.hasPrefix("arm") || name.contains("Half") || name.contains("Seat"),
+        let up = parent[name]
+      {
         bones[name]!.simdPosition = set.world[up]!.inverse.act(set.place[name]! - set.place[up]!)
       }
     }
@@ -713,12 +757,20 @@ extension Body {
       }
       return Float(x * x * x * (10 - 15 * x + 6 * x * x))
     }
+    /// Against the weight it slows a little on the way, about 40 percent up: doi 10.3389/fspor.2020.604177.
+    func strain(_ x: Float) -> Float {
+      move.kg > 0 && !move.timed ? x + 0.03 * sin(2 * .pi * x) * (1.2 - x) : x
+    }
     let turned = move.lower + move.stay
     let gone = ease((t - turned) / move.lift, timed: move.timed && !move.back.isEmpty)
+    // The quick half is the one against the weight.
+    let isLast = move.lift < move.lower
+    let there = ease(t / move.lower, timed: move.timed)
+    let back = isLast ? strain(gone) : gone
     stand(
       move,
       at: t < turned
-        ? ease(t / move.lower, timed: move.timed) : move.back.isEmpty ? 1 - gone : 1 + gone,
+        ? isLast ? there : strain(there) : move.back.isEmpty ? 1 - back : 1 + back,
       gear: gear)
   }
 }
@@ -772,14 +824,46 @@ final class Gear {
   private var ends: [[SCNNode]] = [[], []]
   private var opened: [SCNNode: Float] = [:]
 
-  static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false) -> SCNNode {
-    let m = SCNMaterial()
+  /// Plain is what is not equipment, such as clothes.
+  static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false, plain: Bool = false)
+    -> SCNNode
+  {
+    let m = plain ? SCNMaterial() : Finish.material
     m.lightingModel = .physicallyBased
     m.diffuse.contents = ink
     m.roughness.contents = metal ? 0.32 : 0.5
     m.metalness.contents = metal ? 0.7 : 0
+    if !plain { Finish(g, ink.parts, metal: metal).put(on: m, g) }
     g.materials = [m]
     return SCNNode(geometry: g)
+  }
+  /// Something round with soft edges. Two pieces cross each other, and a ring lies in each corner
+  /// between them, so all of it keeps inside the shape it had with sharp edges.
+  private static func rounded(
+    from inner: CGFloat, to outer: CGFloat, height: CGFloat, _ ink: Ink
+  ) -> [SCNNode] {
+    let soft = min(0.09, height * 0.24)
+    let pieces = [(outer, height - 2 * soft), (outer - soft, height)].map { radius, height in
+      let shape: SCNGeometry
+      if inner > 0 {
+        let tube = SCNTube(innerRadius: inner, outerRadius: radius, height: height)
+        tube.radialSegmentCount = 72
+        shape = tube
+      } else {
+        let rod = SCNCylinder(radius: radius, height: height)
+        rod.radialSegmentCount = 72
+        shape = rod
+      }
+      return Self.shape(shape, ink)
+    }
+    let corners = [Float(-1), 1].map { side in
+      let ring = SCNTorus(ringRadius: outer - soft, pipeRadius: soft)
+      (ring.ringSegmentCount, ring.pipeSegmentCount) = (72, 12)
+      let node = Self.shape(ring, ink)
+      node.simdPosition.y = side * Float(height / 2 - soft)
+      return node
+    }
+    return pieces + corners
   }
   fileprivate static func lying(_ node: SCNNode, _ x: Float) -> SCNNode {
     node.simdOrientation = about(V3(0, 0, 1), 90)
@@ -867,14 +951,13 @@ final class Gear {
         SCNCylinder(radius: CGFloat(Grip.radius), height: 1.8), Self.steel, metal: true))
     for side in [Float(-1), 1] {
       let head = SCNNode()
-      let block = SCNCylinder(radius: 1, height: 1)
-      block.radialSegmentCount = 48
-      let end = Self.opens(Self.shape(block, Self.rubber), 1)
-      end.simdPosition.y = side * 0.5
       let cap = Self.opens(
         Self.shape(SCNCylinder(radius: 0.62, height: 0.04), Self.steel, metal: true), 1)
       cap.simdPosition.y = side * 1.0
-      head.addChildNode(end)
+      for part in rounded(from: 0, to: 1, height: 1, rubber) {
+        part.simdPosition.y += side * 0.5
+        head.addChildNode(opens(part, 1))
+      }
       head.addChildNode(cap)
       head.simdPosition.y = side * 0.8
       heads.append(head)
@@ -918,12 +1001,11 @@ final class Gear {
         let ring = SCNNode()
         let disc = SCNTube(innerRadius: 0.26, outerRadius: plate.radius, height: plate.thick * 0.8)
         disc.radialSegmentCount = 72
-        let rim = SCNTube(
-          innerRadius: plate.radius * 0.82, outerRadius: plate.radius, height: plate.thick)
-        rim.radialSegmentCount = 72
         let hub = SCNTube(innerRadius: 0.26, outerRadius: 0.5, height: plate.thick * 1.02)
         ring.addChildNode(Self.opens(Self.shape(disc, plate.ink), plate.radius))
-        ring.addChildNode(Self.opens(Self.shape(rim, plate.ink), plate.radius))
+        for part in Self.rounded(
+          from: plate.radius * 0.82, to: plate.radius, height: plate.thick, plate.ink)
+        { ring.addChildNode(Self.opens(part, plate.radius)) }
         ring.addChildNode(Self.opens(Self.shape(hub, Self.steel, metal: true), plate.radius))
         bar.addChildNode(Self.lying(ring, side * (seconds > 0 ? place + 3 : place)))
         if seconds > 0 { ring.opacity = 0 }
@@ -948,7 +1030,7 @@ final class Gear {
   ) {
     SCNTransaction.begin()
     SCNTransaction.animationDuration = seconds
-    if let then { SCNTransaction.completionBlock = { Task { @MainActor in then() } } }
+    if let then { SCNTransaction.completionBlock = { @Sendable in Task { @MainActor in then() } } }
     change()
     SCNTransaction.commit()
   }
@@ -1000,8 +1082,20 @@ final class Gear {
   }
   /// Lets a round part open. Reach is where its edge is, and zero makes all of it go away.
   private static func opens(_ node: SCNNode, _ reach: CGFloat) -> SCNNode {
-    let material = node.geometry!.firstMaterial!
-    material.shaderModifiers = [
+    let (old, new) = (node.geometry!.firstMaterial!, opening.copy() as! SCNMaterial)
+    new.diffuse.contents = old.diffuse.contents
+    new.roughness.contents = old.roughness.contents
+    new.metalness.contents = old.metalness.contents
+    for key in Finish.keys { new.setValue(old.value(forKey: key), forKey: key) }
+    new.setValue(Float(0), forKey: "open")
+    new.setValue(Float(reach), forKey: "reach")
+    node.geometry!.materials = [new]
+    return node
+  }
+  /// Made once, as `Finish.material` is.
+  private static let opening: SCNMaterial = {
+    let material = Finish.material
+    material.shaderModifiers!.merge([
       .geometry: """
       #pragma varyings
       float3 local;
@@ -1021,14 +1115,12 @@ final class Gear {
       if (left < 0.004) discard_fragment();
       _output.color *= left;
       """,
-    ]
-    material.setValue(Float(0), forKey: "open")
-    material.setValue(Float(reach), forKey: "reach")
-    return node
-  }
+    ]) { $1 }
+    return material
+  }()
 
   /// How much room it takes. The rope goes up out of the picture and does not count.
-  func outline(in node: SCNNode) -> [V3] {
+  func outline(in node: SCNNode, far: Bool = false) -> [V3] {
     var all: [V3] = []
     // Room for the largest plates, so the camera stays where it is when the weight changes.
     if takesPlates, let bar = nodes.first {
@@ -1042,7 +1134,7 @@ final class Gear {
     }
     root.enumerateChildNodes { part, _ in
       guard let shape = part.geometry, part.name != "rope",
-        part.categoryBitMask & Machine.far == 0
+        far || part.categoryBitMask & Machine.far == 0
       else { return }
       let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
       let round = !(shape is SCNBox)
@@ -1095,7 +1187,7 @@ extension Move {
   static let today: [Move] = [bench, incline, curl, pushdown, raise, hammer]
   /// The movement with this name, or put together from the words in it.
   static func named(_ name: String) -> Move {
-    (all + idle).first { $0.name == name } ?? Patterns.move(name) ?? standing
+    all.first { $0.name == name } ?? Patterns.move(name) ?? standing
   }
   /// At ease, so the arms do not take the width.
   static let standing: Move = {
@@ -1106,15 +1198,35 @@ extension Move {
       grip: V3(0.04, -1, 0.14), palm: V3(-1, -0.1, -0.1))
     return Move(name: "Body", from: p, to: p, main: [], helps: [])
   }()
-  /// What the body goes through on its way down to the floor and up from it.
-  static let crouching: Move = {
-    var p = Pose()
-    (p.foot, p.hips, p.knee) = (V3(2.4, -7.46, 0.2), V3(0, -4.3, -1.7), V3(0.9, 0, 1))
-    (p.lean, p.head, p.fist) = (32, -14, 0.2)
-    p.arm = .near(
-      V3(4.4, 2.6, 5), elbow: V3(1, -0.4, 0), grip: V3(-0.1, 0.1, 1), palm: V3(-0.5, -1, 0))
-    return Move(name: "Crouching", from: p, to: p, main: [], helps: [])
-  }()
+  /// How it stands after so many seconds when it does nothing: it breathes, puts its weight on one
+  /// leg and then the other, looks to the side now and then, and stretches its back. Asleep, from
+  /// nought to one, it only breathes, and slower, with its head down.
+  static func alone(after seconds: Double, asleep: Float = 0) -> Move {
+    var move = standing
+    // From none to all and back, over a while that comes again.
+    func now(_ from: Double, _ long: Double, every whole: Double) -> Float {
+      let x = (seconds.truncatingRemainder(dividingBy: whole) - from) / long
+      guard x > 0, x < 1 else { return 0 }
+      let edge = Float(min(1, min(x, 1 - x) * 3.2))
+      return edge * edge * (3 - 2 * edge)
+    }
+    let awake = 1 - asleep
+    let breathe = { (whole: Double) in Float(1 - cos(seconds * 2 * .pi / whole)) / 2 }
+    let breath = breathe(4.4) * awake + breathe(6.6) * 1.4 * asleep
+    let sway = (now(5, 9, every: 34) - now(20, 9, every: 34)) * awake
+    let glance = (now(9, 3.4, every: 27) - now(21, 3, every: 27) * 0.7) * awake
+    let stretch = now(38, 5.5, every: 61) * awake
+    var p = move.from
+    p.hips.x = 0.2 * sway
+    p.side = -2.2 * sway
+    p.look = 24 * glance
+    p.head = 1.5 * abs(glance) - 7 * stretch + (24 - 1.5 * breath) * asleep
+    p.reach = 0.05 * breath - 0.3 * stretch
+    p.shrug = 0.04 * breath + 0.22 * stretch
+    p.bend = -0.6 * breath - 6 * stretch + 3 * asleep
+    (move.from, move.to) = (p, p)
+    return move
+  }
   static let dumbbells: Move = {
     var m = bench
     m.name = "Dumbbell bench press"
@@ -1180,7 +1292,7 @@ extension Move {
     var low = Pose()
     var top = Pose()
     low.arm = Arm(
-      upper: V3(0.4, -1, 0.02), fore: V3(0.26, -1, 0.22), elbow: V3(0, 0, -1),
+      upper: V3(0.45, -1, 0.02), fore: V3(0.29, -1, 0.22), elbow: V3(0, 0, -1),
       grip: V3(0.1, -1, 0.2), palm: V3(0, 0.2, 1))
     top.arm = Arm(
       upper: V3(0.26, -1, 0.14), fore: V3(0.1, 0.86, 0.5), elbow: V3(0, 0, -1),
@@ -1244,6 +1356,9 @@ extension Move {
     let arm = Arm(
       hand: V3(3, 6.49, -0.67), onChest: true, elbow: V3(0.35, -1, -0.5), grip: V3(0, 1, -0.2),
       palm: V3(0, 0.1, 1), along: Arm.across)
+    // The bar weighs more than most who lift it.
+    (top.load, low.load) = (1.375, 1.375)
+    (top.over, low.over) = (0.5, 0.5)
     top.arm = arm
     low.arm = arm
     low.arm.grip = V3(0, 0.85, 0.5)
@@ -1292,7 +1407,7 @@ extension Move {
       hand: V3(2.75, -3.0, 1.5), elbow: V3(0.4, 0.1, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     top.arm = Arm(
-      hand: V3(2.75, -0.5, -0.12), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
+      hand: V3(2.75, 0.1, 0.9), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],

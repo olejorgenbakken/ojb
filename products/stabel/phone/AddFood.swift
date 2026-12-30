@@ -1,28 +1,26 @@
-import AVFoundation
 import SwiftUI
-import VisionKit
 
 /// What is usually eaten at this hour comes first. Searching and scanning are for the rest.
 struct AddFood: View {
-  enum Start: Identifiable {
+  enum Start: Hashable, Identifiable {
     case search, scan
+    /// A barcode that was typed in.
+    case code(String)
+    /// A food with this name that nobody has.
+    case new(String)
     var id: Self { self }
   }
   private enum Page: Identifiable {
     case scan
-    case package
     case amount(Edible, grams: Double? = nil)
     case form(Draft)
     case dish(Dish)
-    case plate(Serving)
     var id: String {
       switch self {
       case .scan: "scan"
-      case .package: "package"
       case .amount(let food, _): food.id
       case .form(let draft): "form" + draft.id
       case .dish(let dish): dish.id.uuidString
-      case .plate(let plate): plate.id.uuidString
       }
     }
   }
@@ -38,14 +36,18 @@ struct AddFood: View {
   @State private var page: Page?
   @State private var looking = false
   @State private var problem: String?
-  @State private var packageSearch = false
-  @State private var added: [Bite] = []
-  @State private var previousDish: (id: UUID, last: [UUID]?)?
-  @State private var favouriteFood: Edible?
-  @State private var favouriteGrams = ""
-  @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
+  /// What was found from a package. It counts until the search is changed.
+  @State private var package: Package.Match?
+  @FocusState private var isTyping: Bool
+  @AccessibilityFocusState private var focus: String?
+  @State private var added: Logged?
+  /// Barcodes that gave nothing, so that the camera goes on past them.
+  @State private var tried: Set<String> = []
   var body: some View {
-    let found = kitchen.find(search, package: packageSearch)
+    ScrollViewReader { content($0) }
+  }
+  @ViewBuilder private func content(_ list: ScrollViewProxy) -> some View {
+    let found = isFromPackage ? package?.foods ?? [] : kitchen.find(search)
     let code = search.filter { !$0.isWhitespace }
     NavigationStack {
       List {
@@ -59,70 +61,45 @@ struct AddFood: View {
           if let problem = kitchen.problem {
             Label(problem, systemImage: "exclamationmark.triangle.fill")
           }
-          if let change = favouriteChange {
+          if let added, added.isThere {
             Section {
-              LabeledContent(change.wasFavourite ? "Favourite removed" : "Favourite added") {
-                Button("Undo") {
-                  if change.wasFavourite {
-                    kitchen.favourite(change.food)
-                  } else {
-                    kitchen.unfavourite(change.food)
-                  }
-                  if kitchen.diary.favourites.contains(change.food.id) == change.wasFavourite {
-                    favouriteChange = nil
-                  }
-                }
-              }
+              Told("Logged").id("logged")
             }
           }
-          if !added.isEmpty {
-            Section {
-              HStack {
-                Text("Logged").foregroundStyle(.secondary)
-                Spacer()
-                Button("Undo", systemImage: "arrow.uturn.backward") {
-                  kitchen.remove(added)
-                  if let previousDish,
-                    kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
-                      == added.map(\.id)
-                  {
-                    kitchen.remember(previousDish.last, for: previousDish.id)
-                  }
-                  added = []
-                  previousDish = nil
-                }
-              }
-            }
-          }
-          if !packageSearch, Products.url(code) != nil {
+          if !isFromPackage, Products.url(code) != nil {
             Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
               .disabled(looking)
-          } else if search.isEmpty {
-            usual
           } else {
-            Section {
-              if packageSearch {
-                Text("Compare the name and nutrition label with the package.")
-                  .foregroundStyle(.secondary)
-                Button("Search all foods") { packageSearch = false }
-              } else {
-                ForEach(dishes, content: row)
-              }
-              if found.isEmpty, packageSearch || dishes.isEmpty {
-                Text("No food found on this phone. Change the search or add a new food.")
-                  .foregroundStyle(.secondary)
-              }
-              ForEach(found) { food in
-                row(food, kitchen.diary.grams(of: food))
+            if !isFromPackage {
+              AgainSection(
+                at: at, approximate: approximate, search: search, confirms: confirmBeforeLogging,
+                done: next)
+            }
+            if search.isEmpty {
+              suggested
+            } else {
+              Section {
+                if isFromPackage {
+                  Text("Compare the name and nutrition label with the package.")
+                    .foregroundStyle(.secondary)
+                  Button("Search all foods") { package = nil }
+                }
+                if found.isEmpty,
+                  !kitchen.diary.dishes.contains(where: {
+                    $0.name.localizedStandardContains(search)
+                  })
+                {
+                  Text("No food found on this phone. Change the search or add a new food.")
+                    .foregroundStyle(.secondary)
+                }
+                ForEach(found) { food in
+                  row(food, kitchen.diary.grams(of: food)).accessibilityFocused(
+                    $focus, equals: food.id)
+                }
               }
             }
           }
           Section {
-            if Scanner.isSupported {
-              Button("Find from package", systemImage: "text.viewfinder") {
-                page = .package
-              }
-            }
             Button("New food", systemImage: "square.and.pencil") {
               page = .form(.init(id: "own:" + UUID().uuidString, name: code.isNumber ? "" : search))
             }
@@ -135,12 +112,17 @@ struct AddFood: View {
         text: $search, placement: .navigationBarDrawer(displayMode: .always),
         prompt: "Food or barcode"
       )
+      .searchFocused($isTyping)
+      .onChange(of: search) { if search.isEmpty { tried = [] } }
+      .onChange(of: added?.bites.first?.id) {
+        withAnimation { list.scrollTo("logged", anchor: .top) }
+      }
       .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         if Scanner.isSupported, !kitchen.isUnread {
           ToolbarItem(placement: .primaryAction) {
-            Button("Scan", systemImage: "barcode.viewfinder") { page = .scan }.tint(.primary)
+            Button("Scan", systemImage: Scanner.symbol) { page = .scan }.tint(.primary)
           }
         }
       }
@@ -152,27 +134,16 @@ struct AddFood: View {
       ) { page in
         switch page {
         case .scan:
-          Scanner { code in
+          Scanner(known: tried) {
+            scanned($0)
+          } type: {
             self.page = nil
-            Task { await look(up: code) }
-          }
-        case .package:
-          Scanner(mode: .package) { text in
-            search = text
-            packageSearch = true
-            self.page = nil
+            isTyping = true
           }
         case .amount(let food, let grams):
-          AmountSheet(food: food, grams: grams, at: at, approximate: approximate) { dismiss() }
+          AmountSheet(food: food, grams: grams, at: at, approximate: approximate, done: next)
         case .dish(let dish):
-          DishSheet(dish: dish, at: at, approximate: approximate) { dismiss() }
-        case .plate(let plate):
-          DishSheet(
-            dish: Dish(name: kitchen.name(plate), bites: plate.bites), at: at,
-            approximate: approximate, saveNew: false
-          ) {
-            dismiss()
-          }
+          DishSheet(dish: dish, at: at, approximate: approximate, done: next)
         case .form(let draft):
           FoodForm(draft: draft) { food in
             kitchen.keep(food)
@@ -180,36 +151,13 @@ struct AddFood: View {
           }
         }
       }
-      .alert(
-        "Serving for favourite",
-        isPresented: Binding(
-          get: { favouriteFood != nil },
-          set: { if !$0 { favouriteFood = nil } }
-        ),
-        presenting: favouriteFood
-      ) { food in
-        TextField("Grams", text: $favouriteGrams).keyboardType(.decimalPad)
-        Button("Cancel", role: .cancel) {}
-        Button("Save") {
-          if let grams = Double(favouriteGrams.replacingOccurrences(of: ",", with: ".")),
-            grams.isFinite, grams > 0
-          {
-            kitchen.favourite(food, portion: .init(name: "portion", grams: grams))
-            if kitchen.diary.favourites.contains(food.id) {
-              favouriteChange = (food, false)
-            }
-          } else {
-            problem = "Serving was not saved. Enter a weight greater than zero."
-          }
-        }
-      } message: { food in
-        Text("Enter the weight of one serving of \(food.name) in grams.")
-      }
       .onAppear {
-        if start == .scan { page = .scan }
-      }
-      .onChange(of: search) {
-        if search.isEmpty { packageSearch = false }
+        switch start {
+        case .search: break
+        case .scan: page = .scan
+        case .code(let code): Task { await look(up: code) }
+        case .new(let name): page = .form(.init(id: "own:" + UUID().uuidString, name: name))
+        }
       }
       #if DEBUG
         .task {
@@ -225,41 +173,16 @@ struct AddFood: View {
       #endif
     }
   }
+  private var isFromPackage: Bool { package?.words == search }
   private var title: String {
     guard let at else { return "Add food" }
     if approximate != nil { return "Add to meal" }
     return Calendar.current.isDateInToday(at)
       ? "Add at \(at.formatted(date: .omitted, time: .shortened))" : "Add to \(at.day)"
   }
-  private var dishes: [Dish] {
-    kitchen.diary.dishes.filter { search.isEmpty || $0.name.localizedStandardContains(search) }
-      .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-  }
-  @ViewBuilder private var usual: some View {
-    let saved = Set(kitchen.diary.dishes.map(\.foods))
-    let plates = kitchen.diary.usual(at: at ?? .now, 4).filter { !saved.contains($0.foods) }
+  /// What gives protein now, or any food before something is eaten again.
+  @ViewBuilder private var suggested: some View {
     let protein = Shown.nutrients.isOn ? kitchen.protein : []
-    if !dishes.isEmpty {
-      Section {
-        ForEach(dishes, content: row)
-      } header: {
-        Head("bookmark.fill", "Saved meals")
-      }
-    }
-    if !plates.isEmpty {
-      Section {
-        ForEach(plates, id: \.foods) { plate in
-          Button {
-            page = .plate(plate)
-          } label: {
-            meal(plate, name: kitchen.name(plate))
-          }
-          .buttonStyle(.plain)
-        }
-      } header: {
-        Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")
-      }
-    }
     if !protein.isEmpty {
       Section {
         ForEach(protein, id: \.food.id) { row($0.food, $0.grams) }
@@ -267,7 +190,7 @@ struct AddFood: View {
         Head("fish.fill", "Much protein")
       }
     }
-    if plates.isEmpty, protein.isEmpty {
+    if protein.isEmpty, kitchen.diary.usual(at: at ?? .now).isEmpty {
       Section {
         ForEach(kitchen.likely(6)) { food in row(food, kitchen.diary.grams(of: food)) }
       } header: {
@@ -275,42 +198,11 @@ struct AddFood: View {
       }
     }
   }
-  private func row(_ dish: Dish) -> some View {
-    let previous = kitchen.diary.lastBites(of: dish)
-    let shown = previous.isEmpty ? dish.bites : previous
-    return Button {
-      page = .dish(dish)
-    } label: {
-      meal(Serving(bites: shown), name: dish.name, lastTime: !previous.isEmpty)
-    }
-    .buttonStyle(.plain)
-    .swipeActions(edge: .leading) {
-      if at == nil, !previous.isEmpty {
-        Button(confirmBeforeLogging ? "Review" : "Log", systemImage: "plus") {
-          var selected = dish
-          selected.bites = previous
-          if confirmBeforeLogging {
-            page = .dish(selected)
-          } else {
-            previousDish = (dish.id, dish.last)
-            added = kitchen.log(selected)
-          }
-        }.tint(.food)
-      }
-    }
-  }
   private func toggleFavourite(_ food: Edible) {
     if kitchen.diary.favourites.contains(food.id) {
       kitchen.unfavourite(food)
-      if !kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, true) }
-    } else if food.isPlainWater {
-      kitchen.favourite(food)
-    } else if kitchen.diary.favouritePortion(of: food) != nil {
-      kitchen.favourite(food)
-      if kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, false) }
     } else {
-      favouriteGrams = ""
-      favouriteFood = food
+      kitchen.favourite(food)
     }
   }
   private func row(_ food: Edible, _ grams: Double) -> some View {
@@ -320,7 +212,7 @@ struct AddFood: View {
     return Button {
       page = .amount(food)
     } label: {
-      if packageSearch {
+      if isFromPackage {
         let layout =
           dynamicTypeSize.isAccessibilitySize
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -346,8 +238,8 @@ struct AddFood: View {
     .buttonStyle(.plain)
     .swipeActions(edge: .leading) {
       if at == nil, let previous {
-        Button(confirmBeforeLogging || packageSearch ? "Review" : "Log", systemImage: "plus") {
-          if confirmBeforeLogging || packageSearch {
+        Button(confirmBeforeLogging || isFromPackage ? "Review" : "Log", systemImage: "plus") {
+          if confirmBeforeLogging || isFromPackage {
             page = .amount(food, grams: previous.grams)
           } else {
             log(food, previous.grams)
@@ -361,11 +253,9 @@ struct AddFood: View {
         systemImage: kitchen.diary.favourites.contains(food.id) ? "star.slash" : "star"
       ) {
         toggleFavourite(food)
-      }.tint(.food)
+      }.tint(kitchen.diary.favourites.contains(food.id) ? .red : .food)
       if food.source != .table, kitchen.diary.foods.contains(where: { $0.id == food.id }) {
-        Button("Remove", systemImage: "trash", role: .destructive) {
-          withAnimation { kitchen.forget(food) }
-        }
+        RemoveButton { kitchen.forget(food) }
       }
     }
     .accessibilityAction(
@@ -374,65 +264,89 @@ struct AddFood: View {
       toggleFavourite(food)
     }
   }
-  private func meal(_ plate: Serving, name: String, lastTime: Bool = false) -> some View {
-    HStack(alignment: .top, spacing: 12) {
-      Icon(kitchen.mark(plate), size: 52)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(name).fontWeight(.medium)
-        if lastTime {
-          Text("Last time").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        }
-        ForEach(plate.bites) { bite in
-          Text(
-            "\(bite.food.name), \(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
-          )
-          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        }
-        if Shown.calories.isOn {
-          Text("\(Int(plate.nutrients.kcal.rounded())) kcal")
-            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        }
-      }
-    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-  }
   private func log(_ food: Edible, _ grams: Double) {
-    added = [kitchen.log(food, grams)]
-    previousDish = nil
+    next(Logged(bites: [kitchen.log(food, grams)]))
+  }
+  /// Back to an empty search, since a meal is often more than one food.
+  private func next(_ logged: Logged) {
+    (search, package, problem) = ("", nil, nil)
+    withAnimation { added = logged }
   }
   /// What is known here already is not looked up again.
   private func look(up code: String) async {
     if let known = kitchen.diary.foods.first(where: { $0.id == "off:" + code }) {
+      Haptic.done.play()
       page = .amount(known)
       return
     }
-    guard let url = Products.url(code) else {
+    guard Products.url(code) != nil else {
       problem = "\(code) is not the barcode of a food."
+      tried.insert(code)
       return
     }
     (looking, problem) = (true, nil)
     defer { looking = false }
     do {
-      var request = URLRequest(url: url)
-      // They ask every app to say what it is.
-      request.setValue("Stabel/1 (ojb.stabel)", forHTTPHeaderField: "User-Agent")
-      let (data, answer) = try await URLSession.shared.data(for: request)
-      let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
-      guard status == 200 || status == 404 else {
-        problem = "Open Food Facts answered \(status). Try again, or make a new food."
-        return
-      }
-      let found = status == 200 ? try Products.read(data, code: code, kitchen.kinds) : nil
+      let found = try await Products.look(up: code)
+      tried.remove(code)
+      if found?.food != nil { Haptic.done.play() }
       // Anyone can write there, so the figures are shown before anything is logged.
       page = .form(
         found?.food.map { .init($0) } ?? .init(id: "off:" + code, name: found?.name ?? ""))
       if found == nil { problem = "\(code) is not in Open Food Facts." }
     } catch {
-      problem = "Open Food Facts could not be reached. \(error.localizedDescription)"
+      problem = error.localizedDescription
+      // The code stays, with Look up beside it, so it is not scanned again.
+      search = code
+      tried.insert(code)
+    }
+  }
+  private func scanned(_ found: Scanner.Found) {
+    let id = "own:" + UUID().uuidString
+    switch found {
+    case .code(let code):
+      page = nil
+      Task { await look(up: code) }
+    case .package(let match, _):
+      (package, search) = (match, match.words)
+      page = nil
+      focus = match.foods.first?.id
+    case .label(let label):
+      var draft = Draft(id: id, name: "")
+      draft.fill(label)
+      page = .form(draft)
+    case .name(let name): page = .form(.init(id: id, name: name))
     }
   }
 }
+extension Products {
+  nonisolated struct Problem: LocalizedError { var errorDescription: String? }
+  /// Asks Open Food Facts, and gives nothing when it does not have the barcode.
+  @MainActor static func look(up code: String) async throws(Problem) -> (
+    name: String, food: Edible?
+  )? {
+    guard let url = Self.url(code) else { return nil }
+    let status: Int
+    do {
+      var request = URLRequest(url: url)
+      // They ask every app to say what it is.
+      request.setValue("Stabel/1 (help@stabel.app)", forHTTPHeaderField: "User-Agent")
+      let (data, answer) = try await URLSession.shared.data(for: request)
+      status = (answer as? HTTPURLResponse)?.statusCode ?? 0
+      if status == 200 { return try read(data, code: code, Kitchen.shared.kinds) }
+    } catch {
+      throw Problem(
+        errorDescription: "Open Food Facts could not be reached. \(error.localizedDescription)")
+    }
+    guard status == 404 else {
+      throw Problem(
+        errorDescription: "Open Food Facts answered \(status). Try again, or make a new food.")
+    }
+    return nil
+  }
+}
 extension String {
-  fileprivate var isNumber: Bool { !isEmpty && allSatisfy(\.isNumber) }
+  var isNumber: Bool { !isEmpty && allSatisfy(\.isNumber) }
 }
 
 struct FoodTime: View {
@@ -498,6 +412,8 @@ extension Bite.Approximate.Period {
   }
 }
 extension Serving {
+  /// Where it stands in a day. "Morning" is among the others, and one without a time is last.
+  var hasTime: Bool { bites[0].approximate?.period != .unknown }
   var timeLabel: String {
     bites[0].approximate.map { $0.period.label }
       ?? at.formatted(date: .omitted, time: .shortened)
@@ -511,7 +427,7 @@ struct AmountSheet: View {
   var bite: Bite?
   var at: Date?
   var approximate: Bite.Approximate?
-  var done: () -> Void
+  var done: (Logged) -> Void = { _ in }
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
@@ -526,7 +442,7 @@ struct AmountSheet: View {
 /// How much of a food, in grams or in servings, with all that can be changed about it.
 struct AmountPage: View {
   private var bite: Bite?
-  private var done: () -> Void
+  private var done: (Logged) -> Void
   /// Takes the amount instead of the log, for a food in a saved meal.
   private var commit: ((Edible, Double) -> Void)?
   @Environment(\.dismiss) private var dismiss
@@ -544,7 +460,7 @@ struct AmountPage: View {
   init(
     food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
     approximate: Bite.Approximate? = nil,
-    done: @escaping () -> Void = {}, commit: ((Edible, Double) -> Void)? = nil
+    done: @escaping (Logged) -> Void = { _ in }, commit: ((Edible, Double) -> Void)? = nil
   ) {
     let diary = Kitchen.shared.diary
     let grams = grams ?? bite?.grams ?? diary.grams(of: food)
@@ -648,7 +564,6 @@ struct AmountPage: View {
             Button("Remove", systemImage: "trash", role: .destructive) {
               kitchen.remove([bite])
               dismiss()
-              done()
             }
           }
         }
@@ -675,7 +590,6 @@ struct AmountPage: View {
         Button {
           guard save() else { return }
           dismiss()
-          done()
         } label: {
           Label(bite == nil && commit == nil ? "Log" : "Save", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
@@ -725,7 +639,8 @@ struct AmountPage: View {
         )
         kitchen.put([bite])
       } else {
-        kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+        let new = kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+        done(Logged(bites: [new]))
       }
     }
     return true
@@ -779,7 +694,7 @@ struct AmountPage: View {
   }
 }
 extension String {
-  fileprivate var capital: String { prefix(1).uppercased() + dropFirst() }
+  var capital: String { prefix(1).uppercased() + dropFirst() }
 }
 #if DEBUG
   extension View {
@@ -806,124 +721,7 @@ extension Edible.Source {
     switch self {
     case .table: "Matvaretabellen, Norwegian Food Safety Authority"
     case .product: "Open Food Facts, checked by you"
-    case .own: "Typed in by you"
-    }
-  }
-}
-
-/// Reads a barcode or a chosen name on a package.
-struct Scanner: View {
-  enum Mode { case barcode, package }
-  private enum CameraAccess { case checking, available, unavailable }
-  /// A build that does not say why it needs the camera may not open it.
-  static let isSupported =
-    DataScannerViewController.isSupported
-    && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
-  var mode: Mode = .barcode
-  var found: (String) -> Void
-  @Environment(\.dismiss) private var dismiss
-  @State private var access = CameraAccess.checking
-  @State private var failure: String?
-  var body: some View {
-    NavigationStack {
-      Group {
-        if access == .available {
-          Camera(mode: mode, found: found) { failure = $0 }
-            .ignoresSafeArea()
-            .safeAreaInset(edge: .bottom) {
-              if mode == .package {
-                Text("Tap a name on the package. Search uses foods on this phone.")
-                  .padding().frame(maxWidth: .infinity).background(.bar)
-              }
-            }
-        } else if access == .unavailable {
-          ContentUnavailableView(
-            "The camera is off", systemImage: "viewfinder",
-            description: Text(
-              "Turn it on for Stabel in Settings, or search by typing."))
-        } else {
-          Text("Checking camera access").foregroundStyle(.secondary)
-        }
-      }
-      .navigationTitle(mode == .package ? "Find from package" : "Scan")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-      }
-      .task {
-        let allowed = await AVCaptureDevice.requestAccess(for: .video)
-        access = allowed && DataScannerViewController.isAvailable ? .available : .unavailable
-      }
-      .alert(
-        "Could not scan",
-        isPresented: Binding(
-          get: { failure != nil }, set: { if !$0 { failure = nil } }
-        )
-      ) {
-        Button("OK") { failure = nil }
-      } message: {
-        Text(failure ?? "")
-      }
-    }
-  }
-}
-private struct Camera: UIViewControllerRepresentable {
-  var mode: Scanner.Mode
-  var found: (String) -> Void
-  var failed: (String) -> Void
-  func makeCoordinator() -> Finder { Finder(found: found, failed: failed) }
-  func makeUIViewController(context: Context) -> DataScannerViewController {
-    let types: Set<DataScannerViewController.RecognizedDataType> =
-      mode == .package ? [.text()] : [.barcode(symbologies: [.ean13, .ean8, .upce])]
-    let scanner = DataScannerViewController(
-      recognizedDataTypes: types, recognizesMultipleItems: mode == .package,
-      isHighlightingEnabled: true)
-    scanner.delegate = context.coordinator
-    do {
-      try scanner.startScanning()
-    } catch {
-      DispatchQueue.main.async {
-        failed("\(error.localizedDescription) Try again or search by typing.")
-      }
-    }
-    return scanner
-  }
-  func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {}
-  static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Finder) {
-    scanner.stopScanning()
-  }
-  final class Finder: DataScannerViewControllerDelegate {
-    var found: ((String) -> Void)?
-    var failed: (String) -> Void
-    init(found: @escaping (String) -> Void, failed: @escaping (String) -> Void) {
-      self.found = found
-      self.failed = failed
-    }
-    func dataScanner(_ scanner: DataScannerViewController, didTapOn item: RecognizedItem) {
-      guard case .text(let item) = item else { return }
-      let text = item.transcript.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-      guard text.contains(where: \.isLetter) else {
-        failed("Choose a food name on the package, or search by typing.")
-        return
-      }
-      take(text, scanner: scanner)
-    }
-    func dataScanner(
-      _ scanner: DataScannerViewController, didAdd items: [RecognizedItem],
-      allItems: [RecognizedItem]
-    ) {
-      for case .barcode(let code) in items {
-        guard let text = code.payloadStringValue else { continue }
-        take(text, scanner: scanner)
-        return
-      }
-    }
-    private func take(_ text: String, scanner: DataScannerViewController) {
-      guard let found else { return }
-      self.found = nil
-      scanner.stopScanning()
-      UINotificationFeedbackGenerator().notificationOccurred(.success)
-      found(text)
+    case .own: "Added by you"
     }
   }
 }

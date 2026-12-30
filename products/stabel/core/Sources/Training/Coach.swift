@@ -15,13 +15,16 @@ nonisolated struct Done: Codable, Hashable, Sendable {
   var revision: UUID?
   var ancestors: [String]?
   var machine: Apparatus?
+  /// Where it was done, since the same number is another weight on another machine. Only for what is
+  /// done on one, and older files have none.
+  var place: UUID?
   var enteredWeight: Double?
   var unit: WeightUnit?
   var alternatives: [Done]?
   var isRemoved: Bool?
 
   private enum CodingKeys: String, CodingKey {
-    case kg, reps, isLeftUnknown, at, isWarmup, felt, id, revision, ancestors, machine
+    case kg, reps, isLeftUnknown, at, isWarmup, felt, id, revision, ancestors, machine, place
     case enteredWeight, unit, alternatives, isRemoved
     case fileLeft = "left"
   }
@@ -55,11 +58,31 @@ nonisolated struct Done: Codable, Hashable, Sendable {
     func rank(_ set: Done) -> (Double, Int, String) {
       return (set.strength + body * (1 + Double(set.able) / 30), set.able, set.version)
     }
-    let all = (alternatives ?? [self]) + (other.alternatives ?? [other])
-    let unique = Dictionary(all.map { ($0.version, $0) }, uniquingKeysWith: { first, _ in first })
-    let kept = unique.values.filter { candidate in
+    // A set does not move, and an older app on the other device leaves out where it was done.
+    let known = place ?? other.place
+    let all = ((alternatives ?? [self]) + (other.alternatives ?? [other])).map {
+      var set = $0
+      set.place = set.place ?? known
+      return set
+    }
+    func joined(_ set: Done, _ other: Done) -> Done {
+      var set = set
+      let older = Set((set.ancestors ?? []) + (other.ancestors ?? []) + [other.version])
+        .subtracting([set.version])
+      set.ancestors = older.isEmpty ? nil : older.sorted()
+      return set
+    }
+    let unique = Dictionary(all.map { ($0.version, $0) }, uniquingKeysWith: joined)
+    var kept = unique.values.filter { candidate in
       !unique.values.contains { ($0.ancestors ?? []).contains(candidate.version) }
     }.sorted { $0.version < $1.version }
+    // Undone on both is no disagreement.
+    let undone = kept.filter { $0.isRemoved == true }
+    if undone.count > 1 {
+      kept.removeAll { $0.isRemoved == true }
+      kept.append(undone.dropFirst().reduce(undone[0], joined))
+      kept.sort { $0.version < $1.version }
+    }
     guard
       var result = kept.filter({ $0.isRemoved != true }).min(by: { rank($0) < rank($1) })
         ?? kept.first
@@ -74,14 +97,35 @@ nonisolated struct Done: Codable, Hashable, Sendable {
     return result
   }
   mutating func revise(kg: Double, reps: Int, left: Int?, value: Double, unit: WeightUnit) {
-    ancestors = Array(
-      Set(
-        (ancestors ?? []) + [version]
-          + (alternatives ?? []).flatMap { ($0.ancestors ?? []) + [$0.version] })
-    ).sorted()
-    revision = UUID()
+    replace()
     (self.kg, self.reps, self.left, enteredWeight, self.unit) = (kg, reps, left, value, unit)
+  }
+  /// It is a new version, which counts before those it knows of.
+  private mutating func replace(_ others: [Done] = []) {
+    var known = Set(ancestors ?? [])
+    known.insert(version)
+    for set in (alternatives ?? []) + others {
+      known.formUnion((set.ancestors ?? []) + [set.version])
+    }
+    ancestors = known.sorted()
+    revision = UUID()
     alternatives = nil
+  }
+  /// What tells the other device that it was taken away.
+  var gone: Done {
+    var set = self
+    set.replace()
+    set.isRemoved = true
+    return set
+  }
+  /// The same set after it was taken away. Versions that disagreed do so again.
+  func back(after gone: Done) -> Done {
+    let all = (alternatives ?? [self]).map {
+      var set = $0
+      set.replace([gone])
+      return set
+    }
+    return all.dropFirst().reduce(all[0]) { $0.merged(with: $1) }
   }
 
   /// The most that could have been lifted once: Epley's formula, with those left counted as done.
@@ -109,11 +153,14 @@ nonisolated struct Exposure: Sendable {
   var way: Way?
   /// The heaviest there was, when that is what was lifted. It says little about how much is possible.
   var limit: Double?
+  /// All of it was done with pain, or it was the first time after it.
+  var isHurt = false
   /// What is lifted besides the weight, when that is one's own body.
   var body = 0.0
   /// Whether strength is only from the repetitions that were done, as when what was left is unknown.
   /// It is then the least it can be.
   var isFromRepsDone = false
+  var kg: Double { sets.map(\.kg).max() ?? 0 }
   var isLeftUnknown: Bool { sets.contains { $0.left == nil } }
   var strength: Double {
     let isDone = isFromRepsDone || isLeftUnknown
@@ -130,9 +177,6 @@ nonisolated enum Coach {
   static let aim = 2
   /// The share of what can be lifted once that is lifted fast.
   static let speed = 0.5
-  /// How much over the best one that counted a new best must be. Less can come from changing pounds
-  /// to kilos, and small steps add up. The limit is our own.
-  private static let better = 1.005
   private static let day: TimeInterval = 86_400
 
   /// The first set today. `history` is oldest first, and holds only sets that were hard.
@@ -141,10 +185,15 @@ nonisolated enum Coach {
   ) -> Target {
     // Light weights on a journey do not count once there are heavier ones again.
     let free = history.filter { ($0.limit ?? .infinity) >= lift.heaviest }
-    var target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
-    guard lift.way != .stretch, lift.weights != nil, target.kg != lift.round(target.kg) else {
+    let target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
+    return fitted(target, to: lift)
+  }
+  /// The same set with a weight there is.
+  static func fitted(_ target: Target, to lift: Lift) -> Target {
+    guard lift.way != .stretch, lift.heaviest < .infinity, target.kg != lift.round(target.kg) else {
       return target
     }
+    var target = target
     let kg = lift.round(target.kg)
     // What is missing in weight is made up for in repetitions.
     let able = reps(at: kg, target.kg * (1 + Double(target.reps + aim) / 30))
@@ -162,7 +211,8 @@ nonisolated enum Coach {
     if days > 5 * 365 { return min(kg * 0.7, lift.opening) }
     return kg * (days > 365 ? 0.7 : days > long ? 0.8 : isEasy || days > 21 ? 0.9 : 1)
   }
-  /// Days after which a muscle gets as sore as the first time (10.1111/sms.70381).
+  /// Days after which the front of the thigh got as sore as the first time in young men
+  /// (10.1111/sms.70381). That it holds for every muscle is our own judgement.
   static let long = 91.0
   private static func begin(
     _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool, guess: Double?
@@ -232,7 +282,8 @@ nonisolated enum Coach {
     return left >= aim
       ? Target(kg: kg, reps: min(reps + 1, max(high, reps)), reason: .moreReps)
       : Target(
-        kg: kg, reps: min(max(reps, low), lift.growsInReps(at: kg) ? max(high, reps) : high),
+        kg: kg,
+        reps: min(max(reps, low), isStuck(lift, sets[0], strength) ? max(high, reps) : high),
         reason: .same)
   }
 
@@ -276,12 +327,20 @@ nonisolated enum Coach {
       let less = down(lift, from: done.kg)
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
-    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    // As many left as was asked for, since it is not known.
+    let strength = (done.kg + lift.body) * (1 + Double(done.reps + aim) / 30)
+    let top = isStuck(lift, done, strength) ? max(high, done.reps) : high
     return Target(kg: done.kg, reps: min(max(done.reps, low), top), reason: .same)
   }
 
-  /// The next set today, after one that is done.
-  static func next(_ lift: Lift, after done: Done, isFirst: Bool = false) -> Target {
+  /// How much of the weight from another machine to begin with. A cable over two pulleys is half as
+  /// heavy as the number says, so there it can be twice as heavy at the next place. Our own judgement.
+  static func share(_ lift: Lift) -> Double { lift.load == "cable" ? 0.5 : 0.9 }
+
+  /// The next set today, after one that is done. `isHalf` is after half the weight from another cable.
+  static func next(
+    _ lift: Lift, after done: Done, isFirst: Bool = false, isHalf: Bool = false
+  ) -> Target {
     let low = lift.reps.lowerBound
     let high = lift.reps.upperBound
     // Speed and stretching are not driven by how many were left.
@@ -291,7 +350,8 @@ nonisolated enum Coach {
     let able = done.reps + left - aim
     if left >= 4 {
       // Nothing is known the first time, so it goes faster towards what is right.
-      let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
+      let jump = isHalf ? 1.5 : 1.15
+      let kg = lift.round(isFirst ? max(done.kg * jump, done.kg + lift.step) : done.kg + lift.step)
       let more =
         lift.growsInReps(at: done.kg)
         ? done.kg : min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
@@ -299,7 +359,9 @@ nonisolated enum Coach {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       // Four left means four or more, so only a step this large is stopped.
-      if done.kg > 0, more > done.kg * 1.34, reps(at: more + lift.body, lift.strength(done)) < low {
+      if !isHalf, done.kg > 0, more > done.kg * 1.34,
+        reps(at: more + lift.body, lift.strength(done)) < low
+      {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       return Target(
@@ -311,10 +373,16 @@ nonisolated enum Coach {
       let less = down(lift, from: done.kg, able: done.reps + left, lift.strength(done))
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
-    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    let top = isStuck(lift, done, lift.strength(done)) ? max(high, done.reps) : high
     return Target(kg: done.kg, reps: min(max(able, low), top), reason: .same)
   }
 
+  /// There is no weight to go up to, or the next one is too heavy, so repetitions are all there is.
+  private static func isStuck(_ lift: Lift, _ done: Done, _ strength: Double) -> Bool {
+    let more = min(done.kg + lift.step, max(done.kg, lift.heaviest))
+    return lift.growsInReps(at: done.kg) || more <= done.kg
+      || done.kg > 0 && reps(at: more + lift.body, strength) < lift.reps.lowerBound
+  }
   /// One step when it was nearly right, and straight to the right weight when it was far off.
   private static func down(_ lift: Lift, from kg: Double, able: Int, _ strength: Double) -> Double {
     let low = lift.reps.lowerBound
@@ -330,7 +398,8 @@ nonisolated enum Coach {
   static func warmup(_ lift: Lift, to kg: Double) -> [Target] {
     guard lift.isHeavy, kg > lift.lightest * 1.5 else { return [] }
     var sets: [Target] = []
-    for (part, reps) in [(0.5, 8), (0.7, 5), (0.85, 2)] {
+    // What is lifted fast is half of what can be lifted, so it is light in itself.
+    for (part, reps) in lift.way == .fast ? [(0.7, 5)] : [(0.5, 8), (0.7, 5), (0.85, 2)] {
       let light = lift.round(kg * part)
       if light < kg, light > sets.last?.kg ?? 0 {
         sets.append(Target(kg: light, reps: reps, reason: .warmup))
@@ -351,19 +420,19 @@ nonisolated enum Coach {
     return Int((30 * (old * (1 + Double(reps) / 30) / kg - 1)).rounded(.down))
   }
 
-  /// No better for three weeks, and tried at least three times in them. Fewer is only chance, and
-  /// while losing weight it is good to be as strong as before. A break starts it over, since being
-  /// weaker after one is not standing still.
+  /// No stronger over 16 weeks: the line through the strength is flat or falling. Fewer sessions are
+  /// only chance. A break starts it over, since being weaker after one is not standing still.
   static func standsStill(_ history: [Exposure]) -> Bool {
-    let known = sinceBreak(history).filter { !$0.isEasy }
-    guard let last = known.last else { return false }
-    var at = 0
-    for index in known.indices {
-      let two = [known[at], known[index]].comparable
-      if two[1].strength > two[0].strength * better { at = index }
-    }
-    return known[at].strength > 0 && known.count - 1 - at >= 3
-      && last.date.timeIntervalSince(known[at].date) >= 21 * day
+    let all = sinceBreak(history).filter { !$0.isEasy }
+    guard let last = all.last, last.strength > 0 else { return false }
+    let known = all.filter { last.date.timeIntervalSince($0.date) <= 119 * day }
+    guard known.count >= 10, last.date.timeIntervalSince(known[0].date) >= 111 * day
+    else { return false }
+    let days = known.map { $0.date.timeIntervalSince(known[0].date) / day }
+    let middle = days.reduce(0, +) / Double(days.count)
+    let strengths = known.comparable.map(\.strength)
+    // From the first strength, so that what never changed gives exactly nothing.
+    return zip(days, strengths).reduce(0) { $0 + ($1.0 - middle) * ($1.1 - strengths[0]) } <= 0
   }
 
   private static func sinceBreak(_ history: [Exposure]) -> ArraySlice<Exposure> {

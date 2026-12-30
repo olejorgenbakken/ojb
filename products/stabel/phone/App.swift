@@ -1,15 +1,21 @@
 import AppIntents
 import SwiftUI
 
-/// Today, and then what builds muscle: training, food and recovery.
-enum Page: String { case today, training, food, recovery }
+/// The plan, then training with the rest it needs, and food. Search finds exercises and food.
+enum Page: String {
+  case plan, training, food, search
+  /// The tab a sketch is started at.
+  static var first: Page {
+    let name = UserDefaults.standard.string(forKey: "tab")
+    return name == "recovery" ? .training : name.flatMap(Page.init) ?? .plan
+  }
+}
 
 @main struct StabelApp: App {
   @Environment(\.scenePhase) private var phase
   @Environment(\.timeZone) private var timeZone
   @State private var model = Model.shared
-  @State private var tab =
-    UserDefaults.standard.string(forKey: "tab").flatMap(Page.init) ?? .today
+  @State private var tab = Page.first
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
@@ -51,22 +57,33 @@ enum Page: String { case today, training, food, recovery }
     tab = .food
     addsFood = true
   }
+  /// What a widget shows. A session that is going on is put away for food or recovery, and goes on.
+  private func open(_ link: WidgetLink) {
+    guard !welcoming, !needsSession, !showsShortcutProblem else { return }
+    if link == .session, Store.shared.active != nil {
+      model.training = true
+      return
+    }
+    model.training = false
+    switch link {
+    case .session: tab = .plan
+    // The body on Training says what is rested.
+    case .training, .recovery:
+      model.trainingPath = NavigationPath()
+      tab = .training
+    case .food: tab = Shown.food.isOn ? .food : .plan
+    }
+  }
   private var tabs: some View {
     TabView(selection: $tab) {
-      Tab("Today", systemImage: "sun.max", value: .today) { Today() }
+      Tab("Plan", systemImage: "target", value: .plan) { PlanPage() }
       Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
       if Shown.food.isOn {
         Tab("Food", systemImage: "fork.knife", value: .food) {
           NavigationStack { Food().opensPlaces() }
         }
-      } else if Shown.weight.isOn {
-        Tab("Weight", systemImage: "scalemass", value: .food) {
-          NavigationStack { WeightPage() }
-        }
       }
-      Tab("Recovery", systemImage: "bed.double", value: .recovery) {
-        NavigationStack { Recovery().opensPlaces() }
-      }
+      Tab(value: .search, role: .search) { SearchPage() }
     }
   }
   var body: some Scene {
@@ -75,10 +92,28 @@ enum Page: String { case today, training, food, recovery }
       tabs
       // What is turned off, here or on the watch, takes its page with it.
       .onChange(of: Shown.off, initial: true) {
-        if tab == .food, !Shown.food.isOn, !Shown.weight.isOn { tab = .today }
+        if tab == .food, !Shown.food.isOn { tab = .plan }
         if !Shown.food.isOn {
           addsFood = false
           waitsForFood = false
+        }
+      }
+      .onChange(of: model.welcomes) {
+        guard model.welcomes else { return }
+        model.welcomes = false
+        model.trainingPath = NavigationPath()
+        welcoming = true
+      }
+      .onChange(of: model.page) {
+        guard let page = model.page else { return }
+        tab = page
+        model.page = nil
+      }
+      .onOpenURL { url in
+        guard let link = WidgetLink(url) else { return }
+        Task {
+          await Store.shared.whenRead()
+          open(link)
         }
       }
       .onChange(of: model.foodShortcut, initial: true) {
@@ -88,7 +123,7 @@ enum Page: String { case today, training, food, recovery }
       }
       .onChange(of: model.shortcut, initial: true) {
         guard model.shortcut > 0 else { return }
-        tab = .today
+        tab = .plan
         if model.shortcutNeedsWelcome {
           welcoming = true
         } else if welcoming && model.training {
@@ -132,9 +167,6 @@ enum Page: String { case today, training, food, recovery }
         Button("Open Training") { tab = .training }
       } message: { problem in
         Text(problem)
-      }
-      .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
-        IconSheet()
       }
       .sheet(isPresented: $addsFood) { AddFood(confirmBeforeLogging: true) }
       .tabBarMinimizeBehavior(.onScrollDown)
@@ -182,6 +214,12 @@ enum Page: String { case today, training, food, recovery }
       .task {
         await Store.shared.whenRead()
         await Store.shared.open()
+        // What the next session starts with is known when the library is read.
+        Surfaces.shared.update(.current)
+        // The body no longer knows where the office is, so neither does the phone.
+        for old in ["office", "dressesForWeather"] {
+          UserDefaults.standard.removeObject(forKey: old)
+        }
         Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
           Store.shared.start()
@@ -202,7 +240,7 @@ enum Page: String { case today, training, food, recovery }
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
       }
-      .onChange(of: Shown.off.subtracting([.repsLeft])) {
+      .onChange(of: Shown.off.subtracting([.repsLeft, .counting, .haptics])) {
         guard Kitchen.shared.isOpen else { return }
         Task {
           await Kitchen.shared.refresh()
@@ -212,6 +250,7 @@ enum Page: String { case today, training, food, recovery }
       .onChange(of: phase) {
         guard phase == .active else { return }
         Store.shared.read()
+        Pair.shared.retryTraining()
         Surfaces.shared.update(.current)
         Task { await arrive() }
         guard Kitchen.shared.isOpen else { return }
@@ -257,21 +296,22 @@ struct SearchFood: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    guard Shown.food.isOn else { return .result(dialog: "Food is unavailable.") }
+    guard Shown.food.isOn else { return .result(dialog: "Food is turned off in Stabel.") }
     Model.shared.foodShortcut = true
     return .result(dialog: "Opening food search.")
   }
 }
 
 struct StartToday: AppIntent {
-  static let title: LocalizedStringResource = "Start Workout"
+  static let title: LocalizedStringResource = "Start Session"
   static let supportedModes: IntentModes = .foreground(.immediate)
 
   @MainActor
   func perform() async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
     let store = Store.shared
-    store.read()
+    // A forgotten session is ended when it is read with the library, so a new one can start.
     await Library.shared.load()
+    store.read()
     let model = Model.shared
     model.shortcutProblem = store.storageProblem
     guard model.shortcutProblem == nil else {
@@ -316,11 +356,21 @@ struct StartToday: AppIntent {
 }
 
 struct NextWorkoutAction: LiveActivityIntent {
-  static let title: LocalizedStringResource = "Next Workout Action"
+  static let title: LocalizedStringResource = "Next Set or Skip Rest"
   static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    let did = try await press()
+    return .result(dialog: IntentDialog(stringLiteral: did.spoken))
+  }
+}
+
+extension LiveActivityIntent {
+  /// Does what comes next in the session, or only what the button said. That is not done when the set
+  /// was logged or the rest ended in the meantime, and the button is then drawn again.
+  @MainActor
+  func press(_ wish: Wish? = nil) async throws -> Store.Step {
     let store = Store.shared
     store.read()
     if let problem = store.storageProblem { try await openApp(problem) }
@@ -328,7 +378,12 @@ struct NextWorkoutAction: LiveActivityIntent {
     try Task.checkCancellation()
     if let problem = store.storageProblem { try await openApp(problem) }
 
-    let pressed: Pressed<Store.Step> = await store.press()
+    func isAllowed() -> Bool { wish.map { store.active?.allows($0, at: .now) == true } ?? true }
+    guard isAllowed() else {
+      await Surfaces.shared.updateAndWait(.forLog(store.log))
+      return .ignored
+    }
+    let pressed: Pressed<Store.Step> = await store.press(wish)
     let result: Store.Step
     switch pressed {
     case .there(let did):
@@ -339,7 +394,7 @@ struct NextWorkoutAction: LiveActivityIntent {
     case .here:
       if let problem = store.storageProblem { try await openApp(problem) }
       try Task.checkCancellation()
-      result = store.step()
+      result = isAllowed() ? store.step() : .ignored
     case .silent:
       try await openApp("The watch cannot be confirmed. Open Stabel before logging a set.")
     case .away:
@@ -354,8 +409,11 @@ struct NextWorkoutAction: LiveActivityIntent {
     case .failed:
       try await openApp(result.spoken)
     default:
-      if result.wasSaved { await Surfaces.shared.updateAndWait(.forLog(store.log)) }
-      return .result(dialog: IntentDialog(stringLiteral: result.spoken))
+      if wish != nil, result == .logged { store.noteLoggedOutside() }
+      if result.wasSaved || wish != nil {
+        await Surfaces.shared.updateAndWait(.forLog(store.log))
+      }
+      return result
     }
   }
 
@@ -385,14 +443,16 @@ struct StabelShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: StartToday(),
-      phrases: ["Start my workout with \(.applicationName)"],
-      shortTitle: "Start Workout",
+      phrases: [
+        "Start my workout with \(.applicationName)", "Start my session with \(.applicationName)",
+      ],
+      shortTitle: "Start Session",
       systemImageName: "figure.strengthtraining.traditional"
     )
     AppShortcut(
       intent: NextWorkoutAction(),
       phrases: ["Next workout action with \(.applicationName)"],
-      shortTitle: "Next Workout Action",
+      shortTitle: "Next Set or Skip Rest",
       systemImageName: "figure.strengthtraining.traditional"
     )
     AppShortcut(

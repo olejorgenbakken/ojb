@@ -7,14 +7,10 @@ final class Snore {
   private let nodes: [SCNNode]
   private static let count = 3, long: Float = 5
   /// Where it comes out, from the head and in the directions of the room, and how far it goes.
-  private static let out = V3(0.9, 1.5, 0.4), way = V3(1.1, 2.9, 0)
+  /// They go beside the head, since there is little room above it.
+  private static let out = V3(1.3, -0.5, 0.4), way = V3(1.9, 1.3, 0)
   /// A time when all of them are seen, for somebody who does not want motion.
   static let still = long * 1.2
-
-  /// So the picture has room for all of it.
-  static func room(from head: V3) -> [V3] {
-    [V3(-0.6, 0, 0), V3(0.6, 0, 0), V3(0, 0.6, 0)].map { head + out + way + $0 }
-  }
 
   init() {
     nodes = (0..<Self.count).map { _ in
@@ -44,7 +40,7 @@ final class Snore {
       let x = age - age.rounded(.down)
       let sway = sin(x * 2 * .pi)
       node.simdPosition = head + Self.out + Self.way * x + V3(0.25 * sway, 0, 0)
-      node.simdScale = V3(repeating: 0.35 + 0.65 * x)
+      node.simdScale = V3(repeating: 0.25 + 0.47 * x)
       node.childNodes[0].simdOrientation = about(V3(0, 0, 1), 12 * sway)
       node.opacity = age < 0 ? 0 : CGFloat(min(1, x / 0.15, (1 - x) / 0.35))
     }

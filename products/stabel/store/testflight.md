@@ -23,7 +23,8 @@ Account Holder has to request access there.
 
 ## 3. Give the key to GitHub
 
-Add three secrets at <https://github.com/olejorgenbakken/ojb/settings/secrets/actions/new>:
+At <https://github.com/olejorgenbakken/ojb/settings/environments>, make the environment `apple`, let only
+the branch `main` use it, and add three secrets to it:
 
 | Name            | Value                                                            |
 | --------------- | ---------------------------------------------------------------- |
@@ -32,8 +33,7 @@ Add three secrets at <https://github.com/olejorgenbakken/ojb/settings/secrets/ac
 | `ASC_KEY_P8`    | All the text in the `.p8` file, with the `BEGIN` and `END` lines |
 
 Then delete the file, or keep it in a password manager. It never goes in the repo, a chat or on a work
-machine. Whoever can push a workflow to this repo can use the secrets, and that includes agents. The
-key is revoked on the page in step 2.
+machine. Only what is merged into `main` can use the secrets. The key is revoked on the page in step 2.
 
 ## 4. Register the identifiers
 
@@ -51,16 +51,13 @@ lets a person make a group:
    names. Choose Configure beside App Groups, choose the group, and save.
 3. Run `setup` again. It cannot see which group is chosen, so a wrong one is first found when the build is signed.
 
-Two things are not in Apple's interface for this, so they are turned on by hand at
+One thing is not in Apple's interface for this, so it is turned on by hand at
 <https://developer.apple.com/account/resources/identifiers/list>:
 
-1. Open `ojb.stabel`. Choose Time Sensitive Notifications and WeatherKit under Capabilities,
-   choose WeatherKit again under App Services, and save.
+1. Open `ojb.stabel`. Choose Time Sensitive Notifications under Capabilities, and save.
 2. Open `ojb.stabel.watchkitapp`. Choose Time Sensitive Notifications, and save.
 
-A build cannot be signed without the capabilities. Without WeatherKit under App Services there is no
-weather, and the app dresses the body for the season. It can take half an hour before the weather
-answers.
+A build cannot be signed without the capability.
 
 If another team has an identifier, all of them change, and the Xcode project with them.
 
@@ -72,10 +69,21 @@ Store says it is taken, a working name will do, since it can be changed before t
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
+Backrow uses the same membership and key. It needs steps 4 to 7 once, with the app `backrow` in Run
+workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilities to turn on.
+
 ## 6. Upload a build
 
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
 and `testflight`. Apple needs some minutes after it is done before the build can be installed.
+
+A `testflight` build has what is inside `#if OWN`, such as the questions about pain, and only people in the
+team can install it. So nobody but the repo owner is in the group for Internal Testing while there is any.
+Before anyone is added, expire the older builds, since a build works for 90 days. Debug has it too.
+
+The upload stops when `notes.md` has nothing new under `Next`. The job `notes` sends it to TestFlight when Apple
+has the build. Then give `Next` the number of the build as its heading, and start a new one above it. To correct
+the text later, choose `notes`, which sends it again without a build.
 
 ## 7. Install it
 
@@ -89,6 +97,11 @@ The iPhone needs iOS 27, and the watch watchOS 27.
 4. Install the watch app from the app's page in TestFlight on the iPhone, with the watch paired.
 
 A build works for 90 days. Repeat step 6 for a new one, and TestFlight offers the update.
+
+The workflow [Stabel crashes](https://github.com/olejorgenbakken/ojb/actions/workflows/stabel-crashes.yml)
+is turned off, since the repo is public and so are its logs and the list it makes. **It stays off when anyone
+else tests.** Before it is turned on for others, read [#191](https://github.com/olejorgenbakken/ojb/issues/191),
+and either keep the list in a private place or say in `privacy.md` that it is public.
 
 ## 8. Try the widgets on a locked iPhone
 
@@ -105,10 +118,10 @@ The simulator does not show whether the watch app and the watch face share the a
 
 1. Add the Stabel, Training and Recovery complications, and open the app on the watch once.
 2. Log a set, and look at the watch face. Training shows the next set with its weight, and Recovery counts
-   the muscles that are recovering. "Read failed" while the watch is unlocked means that the app group is
+   the muscles that are recovering. "Open Stabel to see recovery" after the app was opened means that the app group is
    wrong for `ojb.stabel.watchkitapp` or `ojb.stabel.watchkitapp.face`. Go back to
    step 4, and upload a new build.
-3. Turn off Sleep and pulse under Shown. Recovery says that it is hidden, and Training stays.
+3. Turn off Sleep and pulse under Settings on the iPhone. Recovery shows only the logo, and Training stays.
 4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.
 5. Look the next morning, before the app is opened. Training shows only the name of the session.
 

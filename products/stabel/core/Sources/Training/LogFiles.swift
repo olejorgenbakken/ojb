@@ -28,10 +28,16 @@ nonisolated struct LogFiles: Sendable {
       }
     }
     log = try decoded(trained, from: training) ?? log
-    // A file from before they were apart. It is only written over once the pain is safe.
-    let isOld = !log.pains.isEmpty
+    // From before pain had its own file, or the position of a removed place was forgotten. It is
+    // only written over once the pain is safe.
+    let isOld = log.forgetPositions() || !log.pains.isEmpty
     if let pains: [Pain] = try decoded(hurt, from: pain) { log.merge(Log(pains: pains)) }
-    if isOld { try? write(log) }
+    log.findBeginnings()
+    log.updatePlaces()
+    // Kept at once, since a later decision counts less than one from the other device.
+    let isDecided = log.findOrigin(at: now)
+    log.forget(at: now)
+    if isOld || isDecided { try? write(log) }
     return (log, problem)
   }
   /// Nothing when there is no such file. It throws when there is one that cannot be opened now.
@@ -66,10 +72,12 @@ nonisolated struct LogFiles: Sendable {
         done.append(file)
       } catch {
         problem = error
-        try setAside(file, at: now)
+        try setAside(file, at: now, as: "training")
       }
     }
     if done.isEmpty { return problem }
+    merged.findOrigin(at: now)
+    merged.forget(at: now)
     try save(merged)
     log = merged
     for file in done { try? FileManager.default.removeItem(at: file) }
@@ -83,9 +91,10 @@ nonisolated struct LogFiles: Sendable {
     try JSONEncoder().encode(kept).write(to: training, options: .atomic)
   }
   /// It may hold pain, so it is left out of the backup too.
-  private func setAside(_ file: URL, at now: Date) throws {
+  private func setAside(_ file: URL, at now: Date, as name: String? = nil) throws {
     try Self.leaveOutOfBackup(hidden)
-    let name = file.deletingPathExtension().lastPathComponent
+    let name = [name, file.deletingPathExtension().lastPathComponent].compactMap(\.self)
+      .joined(separator: "-unread-")
     try FileManager.default.moveItem(
       at: file, to: hidden.appending(path: "\(name)-unread-\(now.timeIntervalSince1970).json"))
   }
@@ -99,6 +108,23 @@ nonisolated struct LogFiles: Sendable {
     for file in old {
       try FileManager.default.moveItem(
         at: file, to: hidden.appending(path: file.lastPathComponent))
+    }
+  }
+  /// Deletes what could not be read and was kept aside. Nothing else does. What came from the other
+  /// device had other names before, so it is all that is not food.
+  func removeUnread() throws {
+    try Self.removeUnread(in: [hidden, inbox]) { name in
+      !FoodFiles.names.contains { name.hasPrefix($0) }
+    }
+  }
+  static func removeUnread(in folders: [URL], _ isOne: (String) -> Bool) throws {
+    for folder in folders where FileManager.default.fileExists(atPath: folder.path) {
+      let files = try FileManager.default.contentsOfDirectory(
+        at: folder, includingPropertiesForKeys: nil)
+      for file in files
+      where file.lastPathComponent.contains("-unread-") && isOne(file.lastPathComponent) {
+        try FileManager.default.removeItem(at: file)
+      }
     }
   }
 

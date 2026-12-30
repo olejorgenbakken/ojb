@@ -1,9 +1,17 @@
-# Builds Stabel, and signs and uploads it when asked. Only by hand, since macOS minutes cost.
-name: Stabel release
+# Builds Stabel, Backrow or Klippe, and signs and uploads it when asked. Only by hand, and uploads only from main.
+name: App release
 
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: The app
+        type: choice
+        default: stabel
+        options:
+          - stabel
+          - backrow
+          - klippe
       to:
         description: Where the build goes
         type: choice
@@ -14,90 +22,133 @@ on:
           - store
           - archive
           - preview
-      from_branch:
-        description: Upload from another branch than main
-        type: boolean
-        default: false
+          - notes
 
 permissions:
   contents: read
 
-# A preview uploads nothing to Apple, so it does not wait for a release or push one out of the queue.
-concurrency: ${{ inputs.to == 'preview' && format('stabel-preview-{0}', github.ref) || 'stabel' }}
+# A preview and notes upload no build, so they do not wait for a release or push one out of the queue.
+concurrency: ${{ (inputs.to == 'preview' || inputs.to == 'notes') && format('{0}-{1}-{2}', inputs.app, inputs.to, github.ref) || inputs.app }}
 
 jobs:
-  # On Linux, which costs a tenth, so that a missing step stops before the build.
+  # On Linux, so that a missing step stops before the build.
   register:
-    if: inputs.to != 'archive' && inputs.to != 'preview'
+    if: inputs.to != 'archive' && inputs.to != 'preview' && inputs.to != 'notes'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Only main can use it, and the keys are only there.
+    environment: apple
     steps:
       # The upload needs this job, so it stops here too.
-      - name: Stop what is started on a branch by mistake
-        if: github.ref != 'refs/heads/main' && !inputs.from_branch
+      - name: Stop what is started on a branch
+        if: github.ref != 'refs/heads/main'
         run: |
-          echo "::error::This is not main. Turn on from_branch if it is meant to come from this branch."
+          echo "::error::An upload only comes from main."
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Register the identifiers
-        run: node scripts/register-stabel.mjs
+      - name: Read the release notes
+        if: inputs.to == 'testflight' || inputs.to == 'store'
+        run: node scripts/release-notes.mjs check "$APP"
         env:
+          APP: ${{ inputs.app }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      - name: Register the identifiers
+        run: node scripts/register-stabel.mjs "$APP"
+        env:
+          APP: ${{ inputs.app }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
 
-  release:
-    needs: register
-    if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
+  # Without the environment, so that a preview can be made of a branch.
+  build:
+    if: inputs.to == 'archive' || inputs.to == 'preview'
     runs-on: xcode-27
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      APP: ${{ inputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build without signing
-        if: inputs.to == 'archive'
-        run: products/stabel/release.sh archive
-      - name: Build for the simulator
-        if: inputs.to == 'preview'
-        run: products/stabel/release.sh preview
+      - name: Build the app
+        run: products/stabel/release.sh "$TO" "$APP"
+        env:
+          TO: ${{ inputs.to }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.to == 'preview'
         with:
-          name: stabel-simulator
-          path: products/stabel/build/release/Stabel.zip
+          name: ${{ inputs.app }}-simulator
+          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || inputs.app == 'klippe' && 'klippe/ios' || 'stabel' }}/build/release/*.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
+
+  release:
+    needs: register
+    if: inputs.to == 'testflight' || inputs.to == 'store'
+    runs-on: xcode-27
+    # The tests and the build take 16, and waiting for an Apple that does not answer took 11.
+    timeout-minutes: 45
+    environment: apple
+    outputs:
+      build: ${{ steps.upload.outputs.build }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      APP: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
       # the upload.
       - name: Test how training is decided
-        if: inputs.to == 'testflight' || inputs.to == 'store'
+        if: inputs.app == 'stabel'
         run: xcrun swift test --package-path products/stabel/core
       - name: Test the widgets and Apple Health
-        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        if: ${{ !cancelled() && inputs.app == 'stabel' }}
         run: xcrun swift test --package-path products/stabel
+      - name: Test the core of Backrow
+        if: inputs.app == 'backrow'
+        run: xcrun swift test --package-path products/subscriptions/core
+      # Optimised, since they drive many tracks.
+      - name: Test the rules of Klippe
+        if: inputs.app == 'klippe'
+        run: xcrun swift test -c release -Xswiftc -enable-testing --package-path products/klippe
       - name: Test the tokens
-        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        if: ${{ !cancelled() }}
         run: xcrun swift test --package-path packages/tokens/apple
       - name: Build, sign and upload
-        if: inputs.to != 'archive' && inputs.to != 'preview'
-        run: products/stabel/release.sh "$TO"
+        id: upload
+        run: products/stabel/release.sh "$TO" "$APP"
         env:
           TO: ${{ inputs.to }}
           APPLE_TEAM_ID: 23JFSYA236
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-      # They turn a crash report into file and line, and cannot be made again. The build is already
-      # with Apple here, so a missing file is a warning.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: inputs.to != 'archive' && inputs.to != 'preview'
+
+  # On Linux, since it waits for Apple. When it fails, the build is uploaded all the same, and only
+  # this job is run again. Started alone, it sends the notes of the newest build once more.
+  notes:
+    needs: release
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.to == 'notes' || needs.release.outputs.build != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: apple
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: stabel-dsyms
-          path: products/stabel/build/release/Stabel.xcarchive/dSYMs
-          if-no-files-found: warn
-          retention-days: 90
+          persist-credentials: false
+      - name: Send the release notes to TestFlight
+        run: node scripts/release-notes.mjs send "$APP" "$BUILD"
+        env:
+          APP: ${{ inputs.app }}
+          BUILD: ${{ needs.release.outputs.build }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

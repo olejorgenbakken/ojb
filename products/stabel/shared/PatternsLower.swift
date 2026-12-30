@@ -83,8 +83,8 @@ extension Patterns {
       l.low = l.top
     case "band":
       let arm = Arm.near(
-        V3(2.9, 6.2, 2.4), elbow: V3(0.5, -1, 0.3), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
-      (l.top, l.low, l.parts, l.share) = (arm, arm, underfoot, 0.2)
+        V3(3.6, 6.2, 2.4), elbow: V3(0.5, -1, 0.3), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
+      (l.top, l.low, l.parts, l.share) = (arm, arm, underfoot(1.2), 0.2)
     default:
       l.share = 0.35
       switch how {
@@ -95,7 +95,7 @@ extension Patterns {
             V3(1.75, 6.05, 1.75), elbow: V3(0.45, -1, 0.35), grip: V3(-0.1, 1, 0),
             palm: V3(-1, 0, 0.35))
           : Arm.near(
-            V3(2.3, 6.9, 2.1), elbow: V3(0.4, -1, 0.5), grip: V3(0, 1, 0), palm: V3(-1, 0, 0))
+            V3(2.45, 6.9, 2.15), elbow: V3(0.4, -1, 0.5), grip: V3(0, 1, 0), palm: V3(-1, 0, 0))
         (l.top, l.low) = (arm, arm)
       case "overhead":
         var arm = overHead
@@ -105,7 +105,7 @@ extension Patterns {
         l.kilos = 10
       default:
         (l.top, l.low) = (hanging, hanging)
-        (l.low.upper.x, l.low.fore) = (0.3, V3(0.14, -1, 0.26))
+        (l.low.upper.x, l.low.fore) = (0.28, V3(0.17, -1, 0.16))
       }
     }
     if how == "one" { l.kit = tool == "kettlebells" ? .kettlebell : .dumbbell }
@@ -584,7 +584,7 @@ extension Patterns {
       }
     case "bell", "cable":
       (arm.palm, arm.along) = (V3(-1, 0, 0), nil)
-      (arm.upper, arm.fore) = (V3(-0.02, -1, 0.18), V3(-0.22, -1, 0.42))
+      (arm.upper, arm.fore) = (V3(-0.02, -1, 0.18), V3(-0.22, -1, tool == "cable" ? 0.55 : 0.42))
       down = arm
       (down.upper, down.fore) = (V3(-0.05, -1, -0.05), V3(-0.2, -1, 0))
     case "trap":
@@ -650,7 +650,7 @@ extension Patterns {
       if tool == "band" {
         l.parts = [
           Part(
-            form: .stick(0.09, to: .joint("foot"), V3(0.5, -0.6, 0.6)), on: .hand, at: .zero,
+            form: .stick(0.09, to: .joint("foot"), V3(0.8, -0.6, 0.6)), on: .hand, at: .zero,
             look: .band, pair: true),
           Room.handles,
         ]
@@ -765,7 +765,7 @@ extension Patterns {
     (m.kit, m.weight) = (.none, 30)
     m.from.arm.fore = V3(-0.12, -1, -0.4)
     m.to.arm.upper = V3(-0.06, -1, 0.47)
-    m.to.arm.fore = V3(-0.24, -1, 0.52)
+    m.to.arm.fore = V3(-0.24, -1, 0.65)
     let (parts, end) = band ? Room.post(ahead: -9, y: -7) : Room.tower(ahead: -9, y: -7)
     m.parts = parts + Room.rope(to: end)
     (m.lower, m.lift, m.stay) = (1.4, 2, 0.4)
@@ -883,10 +883,10 @@ extension Patterns {
     return p
   }()
   /// An elastic loop around both thighs, just above the knees.
-  static let loop = [Float(0.95), -0.75].map { z in
+  static let loop = [Float(1), -0.75].map { z in
     Part(
-      form: .stick(0.13, to: .limb("thighR"), V3(-0.9, -3, z)), on: .limb("thighL"),
-      at: V3(0.9, -3, z), look: .band)
+      form: .stick(0.13, to: .limb("thighR"), V3(0.4, -3, z)), on: .limb("thighL"),
+      at: V3(-0.4, -3, z), look: .band)
   }
   static func legBack(_ w: inout Words) -> Move? {
     let place = w.one(of: ["fours", "cable", "band"], or: "fours")
@@ -1010,9 +1010,9 @@ extension Patterns {
       let far: Float = inward ? 9 : -9
       let (parts, end) = band ? Room.post(left: far, y: -7) : Room.tower(left: far, y: -7)
       m.parts =
-        parts + [
+        shifted(parts, V3(0, 0, 2)) + [
           Part(
-            form: .stick(band ? 0.09 : 0.05, to: .room, end), on: .joint("footL"),
+            form: .stick(band ? 0.09 : 0.05, to: .room, end + V3(0, 0, 2)), on: .joint("footL"),
             at: V3(0, 0.6, 0.3), look: band ? .band : .steel)
         ]
     }
@@ -1095,7 +1095,8 @@ extension Patterns {
     if !floor { m.parts.append(Room.box(V3(5.4, rise, 2), V3(0, 0, 1.75))) }
     l.on(&m)
     copyArms(&m, l)
-    if smith { m.parts += Room.guides(point(m.to, onBack.hand!).z) }
+    // It is seen from behind, so the posts stand in front.
+    if smith { m.parts += Room.guides(point(m.to, onBack.hand!).z, back: 5) }
     return m
   }
   static func shin(_ w: inout Words) -> Move? {

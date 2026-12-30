@@ -34,13 +34,23 @@ import UserNotifications
   /// over.
   private(set) var isUnread = false
   private var reading: Task<Void, Never>?
+  /// What was last said about training that has not reached the other device.
+  private var unsynced: String?
+  private var isUnsaved = false
 
   init() {
     defer {
       Pair.shared.onTrainingError = { [weak self] error in
-        self?.problem = "Training has not synced. Try Sync again. \(error)"
+        guard let self else { return }
+        let new = error.map { "Training has not synced. It is tried again by itself. \($0)" }
+        if new != nil || problem == unsynced { problem = new }
+        unsynced = new
       }
       Pair.shared.hearTraining { [weak self] in self?.read() }
+      Pair.shared.answer("latest") { [weak self] (log: Log) -> Bool? in
+        self?.receive(log)
+        return true
+      }
       #if os(iOS)
         Pair.shared.hear("set") { [weak self] in self?.hear($0) }
         Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
@@ -76,6 +86,9 @@ import UserNotifications
       (log, isUnread) = (read.log, false)
       if problem == storageProblem { problem = nil }
       storageProblem = nil
+      #if os(iOS)
+        Journal.shared.note(log)
+      #endif
       if let error = read.problem {
         problem =
           "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
@@ -84,7 +97,7 @@ import UserNotifications
       prepare()
     } catch {
       problem =
-        "Your training cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
+        "Training could not be read. Retrying. \(error.localizedDescription)"
       storageProblem = problem
     }
   }
@@ -97,7 +110,8 @@ import UserNotifications
     if wasUnread { load() }
     guard !isUnread else { return }
     let hasMore = mergeReceived()
-    guard wasUnread || hasMore else { return }
+    let hasEnded = endForgotten()
+    guard wasUnread || hasMore || hasEnded else { return }
     if wasUnread {
       Bell.set(for: log.active?.restUntil)
       Pair.shared.sendTraining(log)
@@ -108,6 +122,20 @@ import UserNotifications
       publishRecovery()
       publishTraining()
     #endif
+  }
+  /// What comes from the other device is merged first, since it may have gone on there.
+  private func endForgotten() -> Bool {
+    // Without the library it cannot be seen whether an exercise should be swapped.
+    let library = Library.shared.all
+    guard !library.isEmpty, log.endForgotten(at: .now, in: library) else { return false }
+    hold = nil
+    save()
+    Bell.set(for: nil)
+    return true
+  }
+  /// Tries again to save what could not be saved, or to read what could not be read.
+  func retry() {
+    if isUnread { read() } else { save() }
   }
   func whenRead() async {
     if isUnread { await reading?.value }
@@ -126,15 +154,20 @@ import UserNotifications
     do {
       try files.write(log)
       lastSaveSucceeded = true
-      storageProblem = nil
+      // That the file could not be read whole is not solved by saving, so it is still told.
+      if isUnsaved, problem == storageProblem { problem = nil }
+      (isUnsaved, storageProblem) = (false, nil)
       #if os(watchOS)
         publishRecovery()
         publishTraining()
       #endif
       if sync { Pair.shared.sendTraining(log) }
+      #if os(iOS)
+        Journal.shared.note(log)
+      #endif
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
-      storageProblem = problem
+      (isUnsaved, storageProblem) = (true, problem)
       #if os(watchOS)
         publishRecovery()
         publishTraining()
@@ -151,7 +184,8 @@ import UserNotifications
         do {
           try WidgetData.remove()
         } catch {
-          problem = "Training could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Training could not be removed from the watch face. \(error.localizedDescription)"
         }
         WidgetCenter.shared.reloadTimelines(ofKind: "watch-training")
         return
@@ -181,7 +215,8 @@ import UserNotifications
         do {
           try WidgetData.remove()
         } catch {
-          problem = "Training could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Training could not be removed from the watch face. \(error.localizedDescription)"
         }
       }
       WidgetCenter.shared.reloadTimelines(ofKind: "watch-training")
@@ -198,7 +233,8 @@ import UserNotifications
         } catch {
           Logger(subsystem: "ojb.stabel", category: "watch-recovery")
             .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
-          problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Recovery could not be removed from the watch face. \(error.localizedDescription)"
         }
         WidgetCenter.shared.reloadTimelines(ofKind: "muscle-recovery")
         return
@@ -223,7 +259,8 @@ import UserNotifications
         } catch {
           Logger(subsystem: "ojb.stabel", category: "watch-recovery")
             .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
-          problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Recovery could not be removed from the watch face. \(error.localizedDescription)"
         }
       }
       WidgetCenter.shared.reloadTimelines(ofKind: "muscle-recovery")
@@ -236,6 +273,8 @@ import UserNotifications
     guard !isUnread else { return }
     var merged = log
     merged.merge(incoming)
+    merged.forget(at: .now)
+    guard merged != log else { return }
     take(merged)
     save(sync: false)
     #if os(iOS)
@@ -248,17 +287,23 @@ import UserNotifications
     do {
       let damaged = try files.mergeReceived(at: .now, into: &merged, save: files.write)
       if let damaged {
-        problem = "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
+        problem =
+          "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
       }
     } catch {
       problem = "Training from the other device was not saved. \(error.localizedDescription)"
     }
     guard merged != log else { return false }
     take(merged)
+    #if os(iOS)
+      Journal.shared.note(log)
+    #endif
     return true
   }
   private func take(_ merged: Log) {
     let previous = log.active
+    // Everything was deleted on the iPhone, and so is what was kept aside here.
+    if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
     let sameSet =
       previous?.id == log.active?.id && previous?.at == log.active?.at
@@ -270,12 +315,9 @@ import UserNotifications
     Bell.set(for: log.active?.restUntil)
   }
 
-  func select(_ machine: Apparatus, linksOldSets: Bool? = nil) {
+  func select(_ machine: Apparatus) {
     var spot = log.spot
-    var machine = machine
-    if let linksOldSets { machine.linksOldSets = linksOldSets }
-    machine.changed = .now
-    spot.machines = (spot.machines ?? []).filter { $0.id != machine.id } + [machine]
+    spot.put(machine, at: .now)
     spot.selectedMachines = spot.selectedMachines ?? [:]
     spot.selectedMachines?[machine.exercise] = machine.id
     log.save(spot, at: .now)
@@ -285,7 +327,9 @@ import UserNotifications
     {
       let selected = spot.lift(exercise, lift.way)
       log.active?.entries[index].lift = selected
-      log.active?.entries[index].start = log.start(selected, now: .now)
+      // Not in one line, for the same reason as in `hurts`.
+      let start = log.start(selected, now: .now)
+      log.active?.entries[index].start = start
       log.active?.changed = .now
       prepare()
     }
@@ -320,21 +364,78 @@ import UserNotifications
     }
     save()
   }
-  func acceptFinish(_ id: UUID) {
-    guard log.acceptFinish(id, now: .now) else {
-      problem = "The session is no longer available. Reopen All sessions."
-      return
+  /// The session that is on, as it was before a set was removed, until something else is.
+  private(set) var removed: Workout?
+  #if os(iOS)
+    func remove(_ sets: Set<String>? = nil, from workout: Workout) {
+      removed = log.active?.id == workout.id ? workout : nil
+      log.remove(sets, from: workout.id, at: .now)
+      if log.active?.id == workout.id { prepare() }
+      save()
     }
-    save()
-  }
-  func syncTraining() {
-    #if DEBUG
-      guard !isPretending else { return }
-    #endif
-    problem = nil
-    guard !isUnread else { return read() }
-    Pair.shared.sendTraining(log)
-  }
+    func bringBack() {
+      guard let workout = removed else { return }
+      removed = nil
+      log.bringBack(workout, at: .now)
+      if log.active?.id == workout.id { prepare() }
+      save()
+    }
+  #endif
+  #if os(iOS)
+    /// Takes back something from Changes, or does it again.
+    func undo(_ deed: Deed) {
+      guard !isUnread else { return }
+      let before = log
+      var session: Workout?
+      if case .pain(_, let told) = deed.turns.first, let pained, pained.pain.key == told.key {
+        // What the pain took out of the session comes back with it.
+        session = pained.first
+      }
+      log.undo(deed, session, at: .now)
+      guard log != before else { return }
+      if let made, !log.spots.contains(where: { $0.id == made.spot.id }) { log.choose(made.before) }
+      (pained, removed, made) = (nil, nil, nil)
+      if log.active != before.active { prepare() }
+      save()
+      Surfaces.shared.update(.forLog(log))
+    }
+    /// Whether a session is on, here or on the watch.
+    var isTraining: Bool {
+      log.active != nil || onWatch.map { !log.isOver($0) } == true
+    }
+    /// Deletes all training. The other device does the same when it hears of it.
+    func reset() -> Bool {
+      guard !isUnread, !isTraining else { return false }
+      guard Journal.shared.forget(food: false) else {
+        problem = Journal.shared.problem
+        return false
+      }
+      let before = log
+      Pair.shared.cancelTraining()
+      log.clear(at: .now)
+      save()
+      #if DEBUG
+        if isPretending { return true }
+      #endif
+      guard lastSaveSucceeded else {
+        log = before
+        // One of the two files may have been written.
+        try? files.write(before)
+        Journal.shared.remember(before)
+        Pair.shared.sendTraining(before)
+        return false
+      }
+      (pained, removed, made, short) = (nil, nil, nil, nil)
+      for key in ["short", "askedNear"] { UserDefaults.standard.removeObject(forKey: key) }
+      do {
+        try files.removeUnread()
+      } catch {
+        // The rest is deleted, so it is told as done with this beside it.
+        problem = "Some old files were not deleted. \(error.localizedDescription)"
+      }
+      return true
+    }
+  #endif
   private func prepare() {
     left = nil
     if hold != nil {
@@ -360,12 +461,20 @@ import UserNotifications
     told = new
     guard let nextSet, let planned = log.active?.planned else { return }
     let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
-    if next != nextSet { (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left) }
+    guard next != nextSet else { return }
+    #if os(iOS)
+      let before = log.active?.shown(nextSet)
+    #endif
+    (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left)
+    #if os(iOS)
+      // The app may be in the background, where nothing else tells of it.
+      if log.active?.shown(self.nextSet) != before { Surfaces.shared.update(.current) }
+    #endif
   }
 
   #if os(iOS)
     /// Sends a press to the watch when it is running the app. What is done there is seen here too.
-    func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+    func press<Did: Codable & Sendable>(_ wish: Wish? = nil) async -> Pressed<Did> {
       guard !isUnread else { return .silent }
       let watch = await Pair.shared.watch()
       guard !Task.isCancelled else { return .away }
@@ -376,8 +485,10 @@ import UserNotifications
       }
       let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
       let press = Press(
-        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2)
-      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2,
+        wish: wish)
+      // An older app on the watch would not see the wish, and do whatever came next.
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: wish == nil ? "press" : "wish")
       guard let answer else { return .unsure }
       receive(answer.log)
       if let set = answer.set { hear(set) }
@@ -387,26 +498,109 @@ import UserNotifications
     /// `step` is done at once, with nothing in between, on the set that is the newest on both. It is
     /// not done when no session was going on here, also when the iPhone has one.
     func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
-      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+      let answer: (Press) -> Receipt<Did>? = { [self] press in
         read()
         guard !isUnread, .now < press.until else { return nil }
         let mine = log.active?.id
         receive(press.log)
         guard let mine, log.active?.id == mine else { return Receipt(log: log.latest) }
+        // It was done here in the meantime, so the iPhone only needs to know.
+        if let wish = press.wish, log.active?.allows(wish, at: .now) != true {
+          return Receipt(log: log.latest, set: nextSet)
+        }
         if let set = nextSet.map(press.applied) {
           (kg, reps, felt, left) = (set.kg, set.reps, set.felt, set.left)
         }
         let did = step()
         return Receipt(did: did, log: log.latest, set: nextSet)
       }
+      for name in ["press", "wish"] { Pair.shared.answer(name, answer) }
     }
   #endif
 
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
+    guard let whole else { return nil }
+    return lessTime(for: whole).map { log.shortened(whole, to: $0) } ?? whole
+  }
+  /// The next session as it is planned.
+  private var whole: Workout? {
     let library = Library.shared.byID
-    return library.isEmpty || isUnread ? nil : log.next(in: library, now: .now)
+    guard !library.isEmpty, !isUnread else { return nil }
+    if let plan = log.pickedPlan {
+      let workout = log.session(plan, in: library, now: .now)
+      if !workout.entries.isEmpty { return workout }
+    }
+    return log.next(in: library, now: .now)
+  }
+  func pick(_ plan: Int) {
+    log.pick(plan, at: .now)
+    save()
+  }
+  /// Less time for the next session, today only. It is kept, since a widget or a shortcut can start it
+  /// after the app was closed.
+  private nonisolated struct Short: Codable {
+    /// Nothing when all of it was chosen.
+    var minutes: Int?, plan: Int, day: Date, after: UUID?
+  }
+  private var short: Short? = UserDefaults.standard.data(forKey: "short").flatMap {
+    try? JSONDecoder().decode(Short.self, from: $0)
+  }
+  /// The minutes that were chosen, when they still count. After a long pause the session is a short
+  /// one until something else is chosen.
+  private func lessTime(for whole: Workout) -> Int? {
+    guard let short, short.plan == whole.plan, short.after == log.workouts.last?.id,
+      Calendar.current.isDateInToday(short.day)
+    else {
+      #if os(iOS)
+        // Only iPhone can choose the whole session again.
+        return log.daysAway(at: .now) == nil
+          ? nil : log.times(for: whole).min { abs($0 - 30) < abs($1 - 30) }
+      #else
+        return nil
+      #endif
+    }
+    return short.minutes.flatMap { $0 < whole.minutes ? $0 : nil }
+  }
+  func shorten(_ whole: Workout, to minutes: Int?) {
+    short = Short(
+      minutes: minutes, plan: whole.plan, day: .now, after: log.workouts.last?.id)
+    #if DEBUG
+      if isPretending { return }
+    #endif
+    UserDefaults.standard.set(short.flatMap { try? JSONEncoder().encode($0) }, forKey: "short")
+  }
+  /// The time of the next session, and what a shorter one takes away.
+  struct Time {
+    var whole: Workout
+    /// The shorter times it can be done in, and the one that was chosen.
+    var less: [Int], chosen: Int?
+    /// Exercises that are left out, and the sets fewer in those that stay.
+    var out: [String] = [], sets = 0
+  }
+  var time: Time? {
+    guard log.active == nil, let whole else { return nil }
+    var time = Time(whole: whole, less: log.times(for: whole), chosen: lessTime(for: whole))
+    guard let chosen = time.chosen else { return time }
+    let kept = log.shortened(whole, to: chosen).entries
+    for entry in whole.entries {
+      if let same = kept.first(where: { $0.lift.id == entry.lift.id }) {
+        time.sets += entry.sets - same.sets
+      } else {
+        time.out.append(entry.lift.name)
+      }
+    }
+    return time
+  }
+  /// Every session in the round that can be done now, the next one first.
+  var sessions: [Workout] {
+    let library = Library.shared.byID
+    guard !library.isEmpty, !isUnread else { return [] }
+    let count = log.plans.count
+    return (0..<count).map {
+      log.session((log.nextPlan + $0) % count, in: library, now: .now)
+    }.filter { !$0.entries.isEmpty }
   }
   var active: Workout? { log.active }
   /// The rest that is going on. One that is over is no rest.
@@ -420,9 +614,12 @@ import UserNotifications
   func start() {
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    log.keepPlan()
     log.active = next
+    (pained, made) = (nil, nil)
     prepare()
     save()
+    Haptic.go.play()
   }
   nonisolated enum Step: Codable, Sendable, Equatable {
     case started, logged, restSkipped, holdStarted, finished, nothingToStart, ignored
@@ -452,7 +649,7 @@ import UserNotifications
   /// The caller confirms remote state first. This performs and checks the local action.
   @discardableResult func step() -> Step {
     if isUnread { read() }
-    if isUnread { return .failed(storageProblem ?? "Your training cannot be opened now.") }
+    if isUnread { return .failed(storageProblem ?? "Training could not be read.") }
     if let lastStep, lastStep.duration(to: .now) < .seconds(1) { return .ignored }
     let previous = (log, kg, reps, left, felt, hold, told)
     let result: Step
@@ -496,6 +693,17 @@ import UserNotifications
     lastStep = .now
     return result
   }
+  /// How many sets there were after one was logged outside the app. Undo stands until something is
+  /// done after it.
+  private var outside: (session: UUID, sets: Int)?
+  var isLoggedOutside: Bool {
+    guard let outside, let active = log.active else { return false }
+    return active.id == outside.session
+      && active.entries.reduce(0) { $0 + $1.done.count } == outside.sets
+  }
+  func noteLoggedOutside() {
+    outside = log.active.map { ($0.id, $0.entries.reduce(0) { $0 + $1.done.count }) }
+  }
   func resume(_ id: UUID) {
     guard log.active == nil, let pending = log.otherSessions?.first(where: { $0.id == id }) else {
       problem =
@@ -504,15 +712,21 @@ import UserNotifications
     }
     log.otherSessions?.removeAll { $0.id == id }
     log.active = pending
+    // It goes on now, so it is not taken as forgotten.
+    log.active?.changed = .now
     prepare()
     save()
   }
   func done(left: Int?) {
+    #if OWN
+      if pained?.isFromSet == true { pained = nil }
+    #endif
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
   }
   func undo() {
+    outside = nil
     change { $0.undo(at: .now) }
     Bell.set(for: nil)
   }
@@ -535,38 +749,153 @@ import UserNotifications
   func fitted(_ choice: Aim) -> Aim {
     isOptimized(choice) ? log.aim : log.fitted(choice, in: Library.shared.byID, now: .now)
   }
-  func isOptimized(_ choice: Aim) -> Bool {
+  private func isOptimized(_ choice: Aim) -> Bool {
     log.isFitted(choice, in: Library.shared.byID, now: .now)
   }
+  /// What a goal comes to. It is worked out away from the screen, since it can take a second.
+  func proposal(for choice: Aim) async -> Proposal {
+    await Self.proposal(for: choice, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func proposal(
+    for choice: Aim, _ log: Log, _ library: [String: Exercise]
+  ) async -> Proposal { log.proposal(for: choice, in: library, now: .now) }
   /// The next sessions follow the goal. One that is going on is finished as it began.
-  func optimize(to aim: Aim) -> Change? {
+  func optimize(to aim: Aim) {
     log.follow(aim, at: .now)
     save()
-    return log.changes.last
   }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
     Bell.set(for: log.active?.restUntil)
   }
   func later() { change { $0.later(at: .now) } }
-  func swap(to exercise: Exercise) {
+  func go(to entry: Workout.Entry) {
+    guard log.active?.current != entry else { return }
+    change { $0.go(to: entry, at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
+  func leaveOut(_ entry: Workout.Entry) {
+    change(keeps: log.active?.current.lift != entry.lift) { $0.leaveOut(entry, at: .now) }
+    Bell.set(
+      for: hold?.until ?? log.active?.restUntil,
+      saying: hold == nil ? "Rest is over" : "Hold is over"
+    )
+  }
+  func bringBack(_ entry: Workout.Entry, to place: Int) {
+    change(keeps: log.active?.isOver == false) { $0.bringBack(entry, to: place, at: .now) }
+  }
+  /// The exercise that was swapped for the one that is on, when it can be done after all.
+  var swappedOut: Exercise? {
+    guard let workout = log.active, !workout.isOver, let id = workout.current.replaced,
+      !workout.entries.contains(where: { $0.lift.id == id && $0.sets > 0 }),
+      let exercise = Library.shared.byID[id], log.effect(on: Lift(exercise), at: .now) != .out
+    else { return nil }
+    return exercise
+  }
+  /// `isMissing` is when the old one cannot be done at this place, and not only this time.
+  func swap(to exercise: Exercise, isMissing: Bool = false) {
     guard let old = log.active?.current.lift else { return }
+    let library = Library.shared.byID
+    if isMissing {
+      log.lack(old.id, use: exercise.id, library, at: .now)
+    } else {
+      log.unlack(exercise.id, at: .now)
+    }
     let lift = log.spot.lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
     Bell.set(for: nil)
   }
+  /// The heaviest there is here of what the exercise is done with. Nothing takes it back.
+  func cap(at top: Double?) {
+    guard let lift = log.active?.current.lift else { return }
+    log.cap(lift, at: top, Library.shared.byID, now: .now)
+    prepare()
+    if let top { kg = top }
+    save()
+  }
   func end() {
+    pained = nil
     log.end(at: .now, in: Library.shared.all)
     save()
     Bell.set(for: nil)
   }
+  /// What was told last about pain, with what was there before it. Undo stands until something else is
+  /// told, or another session starts or ends.
+  struct Pained {
+    var pain: Pain, old: Pain?, before: Workout?
+    /// The session before it was told the first time, and when. Told again within ten minutes it is
+    /// one row in Changes, which takes back all of it.
+    var first: Workout?, since: Date
+    /// How many exercises it took out of the session, and whether it made some lighter.
+    var out: Int, isLighter: Bool
+    #if OWN
+      /// The session before the pain was told, while it is still being answered.
+      var whole: Workout?
+      /// What an answer did.
+      var note: (title: String?, text: String)?
+      var isFromSet = false
+    #endif
+    var what: String {
+      #if OWN
+        if let note { return note.text }
+      #endif
+      return switch out {
+      case 0: isLighter ? "Lighter today" : "\(pain.name), \(pain.level.name.lowercased())"
+      case 1: "1 exercise left out"
+      default: "\(out) exercises left out"
+      }
+    }
+  }
+  #if OWN
+    var pained: Pained?
+  #else
+    private(set) var pained: Pained?
+  #endif
   func hurts(_ part: String, isLeft: Bool?, _ level: Pain.Level) {
-    log.hurts(Pain(part: part, isLeft: isLeft, level: level, at: .now))
+    let pain = Pain(part: part, isLeft: isLeft, level: level, at: .now)
+    tell(pain) { $0.hurts(pain) }
+    #if OWN
+      // Reading it in the same line that changes it stops the app.
+      let before = pained?.before
+      pained?.whole = before
+    #endif
+  }
+  func tell(_ pain: Pain, _ change: (inout Log) -> Void) {
+    let before = log.active.flatMap { $0.isOver ? nil : $0 }
+    let old = log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
+    let last = pained.flatMap {
+      $0.pain.key == pain.key && $0.first?.id == before?.id && -$0.since.timeIntervalSinceNow < 600
+        ? $0 : nil
+    }
+    change(&log)
+    let (was, now) = (before?.entries ?? [], log.active?.entries ?? [])
+    let left = Set(now.filter { !$0.isDone }.map(\.lift))
+    pained = Pained(
+      pain: log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft } ?? pain,
+      old: old, before: before, first: last?.first ?? before, since: last?.since ?? .now,
+      out: was.count { !$0.isDone && !left.contains($0.lift) },
+      isLighter: now.contains { entry in
+        entry.start.most != nil
+          && was.contains { $0.lift == entry.lift && $0.start.most == nil }
+      })
+    // The session is over when it left nothing to do.
+    if log.active == nil {
+      hold = nil
+      Bell.set(for: nil)
+    }
+    prepare()
+    save()
+  }
+  func undoPain() {
+    guard let last = pained else { return }
+    pained = nil
+    log.undo(last.pain, to: last.old, last.before, at: .now)
     prepare()
     save()
   }
   func healed(_ pain: Pain) {
+    pained = nil
     var pain = pain
     (pain.isGone, pain.at) = (true, .now)
     log.hurts(pain)
@@ -574,6 +903,7 @@ import UserNotifications
     save()
   }
   func choose(_ spot: Spot) {
+    made = nil
     log.choose(spot.id)
     save()
   }
@@ -584,6 +914,10 @@ import UserNotifications
   /// A new place, with a name no other place has. Training is there from now on.
   func added(_ spot: Spot) -> Spot {
     var spot = spot
+    // The gym one began with is a place of its own when there are two.
+    if spot.kind == .gym, let first = log.choices.first, first.id == Spot.gym.id {
+      log.save(first, at: .now)
+    }
     let names = Set(log.spots.map(\.name))
     let name = spot.name
     var number = 2
@@ -595,8 +929,41 @@ import UserNotifications
     choose(spot)
     return spot
   }
+  /// What every exercise of the week is at a place, worked out away from the screen.
+  func week(at spot: Spot, asIs: Bool = false) async -> [There] {
+    await Self.week(at: spot, asIs: asIs, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func week(
+    at spot: Spot, asIs: Bool, _ log: Log, _ library: [String: Exercise]
+  ) async -> [There] { log.week(at: spot, asIs: asIs, in: library, now: .now) }
+  /// How many fewer exercises change with each of these there too. `now` is how many change without.
+  func gains(of kits: [String], at spot: Spot, now: Int) async -> [String: Int] {
+    var gains: [String: Int] = [:]
+    for kit in kits where !Task.isCancelled {
+      var more = spot
+      more.has.insert(kit)
+      gains[kit] = await now - week(at: more).count(where: \.isOther)
+    }
+    return gains
+  }
+  /// The place that was just made, which Plan tells about.
+  private(set) var made: (spot: Spot, count: Int, before: UUID?)?
+  /// One yes to a new place and to what the sessions become there.
+  func use(_ spot: Spot, _ week: [There]) {
+    let before = log.here
+    let spot = added(spot)
+    log.agree(to: week, at: spot, now: .now)
+    made = (spot, week.count(where: \.isOther), before)
+    save()
+  }
+  func agree(to week: [There], at spot: Spot) -> Spot {
+    log.agree(to: week, at: spot, now: .now)
+    save()
+    return log.spots.first { $0.id == spot.id } ?? spot
+  }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)
+    if made?.spot.id == spot.id { made = nil }
     save()
   }
   func arrive(at point: Spot.Point) {
@@ -604,11 +971,22 @@ import UserNotifications
     save()
   }
   /// What the next session needs that is not here, and what would do instead.
-  var missing: [(from: Exercise, to: Exercise)] {
+  var missing: [(from: Exercise, to: Exercise?)] {
     guard log.active == nil, let next else { return [] }
     return log.missing(from: next, in: Library.shared.byID, now: .now)
   }
-  func agree(to swaps: [(from: Exercise, to: Exercise)]) {
+  /// "More sets of" when nothing here does the same, so what the session has gets its sets.
+  func name(
+    of swap: (from: Exercise, to: Exercise?), among swaps: [(from: Exercise, to: Exercise?)]
+  ) -> String {
+    guard let to = swap.to else { return "Left out" }
+    guard let next, log.addsSets(swap, among: swaps, in: next) else { return to.name }
+    return "More sets of \(to.name)"
+  }
+  func question(about count: Int) -> String {
+    "\(count) \(count == 1 ? "exercise has" : "exercises have") no equipment at \(log.spot.name)"
+  }
+  func agree(to swaps: [(from: Exercise, to: Exercise?)]) {
     guard let next else { return }
     log.agree(to: swaps, in: next.plan, at: .now)
     save()
@@ -618,6 +996,16 @@ import UserNotifications
   func answer(_ change: Change, _ answer: Change.Answer) {
     log.answer(change.id, answer, at: .now)
     save()
+  }
+  var options: Options {
+    get { log.options ?? Options() }
+    set {
+      let old = log.active?.planned
+      log.choose(newValue, at: .now)
+      // A weight that was chosen stays, unless a warm-up came or went.
+      if log.active?.planned != old { prepare() }
+      save()
+    }
   }
   /// `keeps` is for what does not touch the next set, so a weight that was chosen stays.
   private func change(keeps: Bool = false, _ body: (inout Workout) -> Void) {
@@ -632,10 +1020,12 @@ import UserNotifications
     guard let workout = log.active, !workout.isOver,
       let exercise = Library.shared.byID[workout.current.lift.id]
     else { return [] }
-    let used = Set(workout.entries.map(\.lift.id))
+    // The one it can go back to has its own row.
+    let used = Set(workout.entries.map(\.lift.id) + [swappedOut?.id].compactMap(\.self))
     return Array(
       Swap.others(
-        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used,
+        for: exercise, workout.current.lift.way,
+        in: Library.shared.all.filter { log.aim.allows($0) }, without: used,
         at: log.spot
       )
       .filter { log.effect(on: Lift($0.exercise), at: .now) != .out }.prefix(count))
@@ -644,6 +1034,8 @@ import UserNotifications
   func open() async {
     read()
     await Library.shared.load()
+    // A forgotten session is ended with the library.
+    read()
     #if DEBUG
       let start = UserDefaults.standard
       if start.bool(forKey: "new") {
@@ -658,7 +1050,7 @@ import UserNotifications
         }
       }
       if let kind = start.string(forKey: "at").flatMap(Spot.Kind.init) {
-        _ = added(.usual(kind))
+        if kind != log.spot.kind { _ = added(.usual(kind)) }
         if start.bool(forKey: "agree") { agree(to: missing) }
       }
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
@@ -687,8 +1079,15 @@ import UserNotifications
     func pretend() {
       isPretending = true
       log = .example(
-        in: Library.shared.byID, until: .now, stuck: "machine-pec-fly",
-        form: Vital.nights(until: .now).form)
+        in: Library.shared.byID, until: .now, form: Vital.nights(until: .now).form)
+      // A question comes after 16 weeks, and the example is shorter.
+      if let plan = log.plans.firstIndex(where: { plan in
+        plan.parts.contains { $0.id == "machine-pec-fly" }
+      }) {
+        log.changes.append(
+          Change(
+            date: .now, kind: .swap(plan: plan, from: "machine-pec-fly", to: "dumbbell-chest-fly")))
+      }
     }
   #endif
 }
@@ -771,13 +1170,43 @@ struct Muscle: Identifiable {
   /// Until it can be trained hard again. Rest comes back at the same pace it is counted with.
   func hours(_ log: Log) -> Int {
     let ready = rested(log)
-    return ready >= 0.8 ? 0 : Int((36 * Foundation.log((1 - ready) / 0.2)).rounded(.up))
+    return ready >= Log.isRested
+      ? 0 : Int((36 * Foundation.log((1 - ready) / (1 - Log.isRested))).rounded(.up))
   }
   func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
   /// What the program gives it in a week, and a little less is still enough.
   func goal(_ log: Log) -> ClosedRange<Int> {
     let planned = log.planned(parts, in: Library.shared.byID)
     return Int(planned * 0.8)...max(1, Int(planned))
+  }
+  func state(_ log: Log) -> MuscleState {
+    log.state(of: parts, goal: goal(log).lowerBound, at: .now)
+  }
+  /// The state in as little room as there is under a picture.
+  func short(_ log: Log) -> String {
+    switch state(log) {
+    case .ready: "\(Int(sets(log))) of \(max(1, goal(log).lowerBound))"
+    case .done: "Done"
+    case .resting: "\(hours(log)) h"
+    case .pain: "Hurts"
+    }
+  }
+  /// The same for VoiceOver.
+  func long(_ log: Log) -> String {
+    switch state(log) {
+    case .ready: "ready, \(Int(sets(log))) of \(max(1, goal(log).lowerBound)) sets"
+    case .done: "done"
+    case .resting: "resting, \(hours(log)) \(hours(log) == 1 ? "hour" : "hours") left"
+    case .pain: "hurts"
+    }
+  }
+  /// Until it has all the sets in the goal.
+  func setsLeft(_ log: Log) -> Int { max(0, max(1, goal(log).lowerBound) - Int(sets(log))) }
+  /// How much of most of the planned sets it has had in the last seven days, from none to all.
+  /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.
+  func filled(_ log: Log) -> Double {
+    let isTrained = Self.trained.contains { $0.name == name }
+    return min(1, sets(log) / Double(max(isTrained ? 1 : 4, goal(log).lowerBound)))
   }
 }
 
@@ -801,6 +1230,11 @@ extension Workout {
     var trained = self
     trained.entries.removeAll(where: \.working.isEmpty)
     return trained
+  }
+  /// Until all it trains can be trained hard again. The muscle that takes longest decides.
+  func hours(_ log: Log) -> Int {
+    Muscle.trained.filter { !Set(entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts) }
+      .map { $0.hours(log) }.max() ?? 0
   }
   func rested(_ log: Log) -> Double {
     let rested = log.rested(at: .now)
@@ -919,7 +1353,7 @@ struct EquipmentPage: View {
   var body: some View {
     List {
       Section {
-        ForEach((store.log.spot.machines ?? []).filter { $0.exercise == lift.id }) { machine in
+        ForEach(store.log.spot.machinery.filter { $0.exercise == lift.id }) { machine in
           Button {
             store.select(machine)
             dismiss()
@@ -932,11 +1366,13 @@ struct EquipmentPage: View {
           }
           #if os(iOS)
             .contextMenu {
-              NavigationLink("Edit equipment") { EquipmentForm(lift: lift, machine: machine) }
+              NavigationLink("Edit equipment") {
+                EquipmentForm(lift: lift, machine: machine) { store.select($0) }
+              }
             }
           #endif
         }
-        NavigationLink("Add equipment") { EquipmentForm(lift: lift) }
+        NavigationLink("Add equipment") { EquipmentForm(lift: lift) { store.select($0) } }
       } header: {
         Text(store.log.spot.name).foregroundStyle(.secondary)
       }
@@ -944,9 +1380,11 @@ struct EquipmentPage: View {
   }
 }
 
-private struct EquipmentForm: View {
+struct EquipmentForm: View {
   var lift: Lift
   var machine: Apparatus?
+  var button = "Use equipment"
+  var save: (Apparatus) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
   @State private var unit = WeightUnit.kg
@@ -955,7 +1393,6 @@ private struct EquipmentForm: View {
   @State private var step = 0.0
   @State private var links = false
   @State private var loaded = false
-  private let store = Store.shared
   var body: some View {
     Form {
       TextField("Name", text: $name)
@@ -971,14 +1408,14 @@ private struct EquipmentForm: View {
       }
       if lift.separatesMachines {
         Section {
-          Toggle("Older unknown-equipment sets belong here", isOn: $links)
+          Toggle("Include older sets without equipment", isOn: $links)
         } footer: {
           Text(
-            "Leave off to keep older sets separate. This can be changed without rewriting any set."
+            "Off keeps them separate. It can be changed later."
           ).foregroundStyle(.secondary)
         }
       }
-      Button("Use equipment") {
+      Button(button) {
         var selected =
           machine
           ?? Apparatus(
@@ -987,7 +1424,8 @@ private struct EquipmentForm: View {
         selected.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         selected.unit = unit
         selected.weights = Weights(from: from, to: to, step: step)
-        store.select(selected, linksOldSets: links)
+        selected.linksOldSets = links
+        save(selected)
         dismiss()
       }.disabled(
         name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1014,6 +1452,7 @@ private struct EquipmentForm: View {
 
 extension Target {
   func why(for lift: Lift) -> (symbol: String, text: String, isUp: Bool)? {
+    if lift.isCapped(self) { return ("arrow.up.right", "Heaviest here, so more reps", true) }
     guard var result = why else { return nil }
     switch reason {
     case .up(let kg): result.text = "+\(lift.weight(kg))"
@@ -1026,7 +1465,7 @@ extension Target {
   /// Why it is this set, as a symbol and as few words as it takes.
   var why: (symbol: String, text: String, isUp: Bool)? {
     switch reason {
-    case .first: ("sparkles", "First time", false)
+    case .first: ("1.circle", "First time", false)
     case .up(let kg): ("arrow.up.right", "+\(kg.formatted()) kg", true)
     case .moreReps: ("arrow.up.right", "+1 rep", true)
     case .same: nil
@@ -1047,6 +1486,25 @@ extension Lift {
     if way == .stretch { return "\(reps) s" }
     return kg == 0 ? "\(reps) reps" : "\(weight(kg)) × \(reps)"
   }
+  /// A set to do. What is done on one side at a time says that the repetitions are for each.
+  func asked(kg: Double, reps: Int) -> String {
+    [text(kg: kg, reps: reps), each].compactMap(\.self).joined(separator: " ")
+  }
+  /// Not "each side" for an arm or a leg, since that is what the plates on a bar are called.
+  var each: String? {
+    guard isOneSided == true, way != .stretch, let main = main.first else { return nil }
+    let name = name.lowercased()
+    if name.contains("arm and leg") { return "each side" }
+    // The legs do most of the work, and one arm holds the weight.
+    if ["single-arm", "snatch", "clean"].contains(where: { name.contains($0) }) {
+      return "each arm"
+    }
+    return switch main {
+    case "quadriceps", "hamstring", "gluteal", "adductors", "calves", "tibialis": "each leg"
+    case "abs", "obliques", "lower-back", "neck": "each side"
+    default: "each arm"
+    }
+  }
   func weight(_ kg: Double) -> String {
     "\(unit.value(kg).formatted(.number.precision(.fractionLength(0...2)))) \(unit.rawValue)"
   }
@@ -1056,6 +1514,18 @@ extension Lift {
       return nil
     }
     return Self.text(sets)
+  }
+  /// What goes on each side of the bar, as the figure has it. Nothing when it is not known what the
+  /// bar weighs, or when the plates do not add up to the weight.
+  func plates(_ kg: Double) -> String? {
+    guard load == "barbell", machine == nil, let bar = weights?.from, kg > bar else { return nil }
+    let each = Plate.each(side: kg, bar: bar).map(\.kg)
+    guard abs(each.reduce(0, +) * 2 + bar - kg) < 0.01 else { return nil }
+    let sizes = Set(each).sorted(by: >)
+    return sizes.map { size in
+      let count = each.count { $0 == size }
+      return count == 1 ? size.formatted() : "\(count) × \(size.formatted())"
+    }.joined(separator: " + ") + " each side"
   }
   static func text(_ sets: [Done]) -> String {
     guard !sets.isEmpty else { return "No sets" }
@@ -1101,10 +1571,8 @@ extension Workout {
   static func side(_ set: Int) -> String { set.isMultiple(of: 2) ? "Left side" : "Right side" }
   var side: String { Self.side(current.working.count) }
   func text(kg: Double, reps: Int) -> String {
-    current.lift.way == .stretch ? side : current.lift.text(kg: kg, reps: reps)
+    current.lift.way == .stretch ? side : current.lift.asked(kg: kg, reps: reps)
   }
-  /// Stretches are not counted as sets.
-  var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
   /// Minutes until the last set, since a session can be put away much later.
   var took: Int {
     let last = entries.flatMap(\.working).map(\.at).max() ?? began
@@ -1135,7 +1603,7 @@ extension Match.Why {
   var text: String {
     switch self {
     case .easierOnBack: "Easier on the back"
-    case .longer: "Longer range"
+    case .longer: "Muscle more stretched"
     case .sameMovement: "Same movement"
     case .sameMuscles: "Same muscles"
     case .easier: "Easier"
@@ -1143,7 +1611,7 @@ extension Match.Why {
   }
 }
 extension Goal {
-  var name: String { Muscle.title(rawValue) }
+  var name: String { self == .size ? "Muscle" : Muscle.title(rawValue) }
   var symbol: String {
     switch self {
     case .size: "figure.strengthtraining.traditional"
@@ -1179,7 +1647,7 @@ private struct HoldEnds: ViewModifier {
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
       guard !Task.isCancelled, Store.shared.hold?.until == until else { return }
       #if os(watchOS)
-        WKInterfaceDevice.current().play(.success)
+        Haptic.done.play()
       #endif
       withAnimation { Store.shared.done(left: 4) }
     }
@@ -1187,17 +1655,61 @@ private struct HoldEnds: ViewModifier {
 }
 private struct RestEnds: ViewModifier {
   var until: Date
+  /// The rest that was said to be nearly over. The page and the bar under it both count.
+  private static var told: Date?
   func body(content: Content) -> some View {
     content.task(id: until) {
+      let soon = until.addingTimeInterval(-10)
+      // In a rest shorter than 20 seconds it would come right after the set.
+      if soon > .now, let rest = Store.shared.rest, soon.timeIntervalSince(rest.from) >= 10 {
+        try? await Task.sleep(for: .seconds(soon.timeIntervalSinceNow))
+        guard !Task.isCancelled, Store.shared.active?.restUntil == until else { return }
+        if Self.told != until, Self.isNow(soon) { Haptic.soon.play() }
+        Self.told = until
+      }
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
       guard !Task.isCancelled, Store.shared.active?.restUntil == until else { return }
-      #if os(watchOS)
-        WKInterfaceDevice.current().play(.notification)
-      #else
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-      #endif
+      if Self.isNow(until) { Haptic.go.play() }
       withAnimation { Store.shared.skipRest() }
     }
+  }
+  /// The app may have slept past the moment, and then it is no longer news.
+  private static func isNow(_ date: Date) -> Bool { Date.now.timeIntervalSince(date) < 2 }
+}
+/// What the app says to the hand. Each feeling has one meaning, and what it says is also on the screen.
+enum Haptic {
+  /// A rest is nearly over.
+  case soon
+  /// Begin: a session has started, or a rest is over.
+  case go
+  /// A set is logged, or a food is found.
+  case done
+
+  func play() {
+    guard Shown.haptics.isOn else { return }
+    #if os(watchOS)
+      let type: WKHapticType =
+        switch self {
+        case .soon: .click
+        case .go: .start
+        case .done: .success
+        }
+      WKInterfaceDevice.current().play(type)
+    #else
+      switch self {
+      case .soon: UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
+      case .go: UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+      case .done: UINotificationFeedbackGenerator().notificationOccurred(.success)
+      }
+    #endif
+  }
+}
+extension View {
+  /// `sensoryFeedback`, unless haptics are off.
+  func haptic<T: Equatable>(
+    _ feedback: SensoryFeedback, trigger: T, when: @escaping (T, T) -> Bool = { _, _ in true }
+  ) -> some View {
+    sensoryFeedback(feedback, trigger: trigger) { Shown.haptics.isOn && when($0, $1) }
   }
 }
 
@@ -1205,11 +1717,17 @@ extension Area {
   var name: String { Muscle.title(rawValue) }
 }
 extension Change {
+  /// The reason, and what a yes to a swap made by hand does.
+  func asks(in log: Log) -> String {
+    guard isRepeated == true else { return why }
+    let place = log.choices.first { $0.id == self.place }?.name
+    return "\(why). \(place.map { "Swap at \($0) every time?" } ?? "Change the plan?")"
+  }
   var why: String {
     switch kind {
-    case .swap: "No stronger in 3 weeks"
+    case .swap: isRepeated == true ? "Swapped twice in a row" : "No clear gain in 16 weeks"
     case .easyWeek: "Weaker in most exercises"
-    case .plan: "You asked for it"
+    case .plan: "Chosen by hand"
     }
   }
 }

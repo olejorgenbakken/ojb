@@ -29,6 +29,9 @@ extension Color {
   /// Yellow and orange are too bright to be read on a white page, so what is drawn beside them is
   /// dark there. The rest are read as they are.
   var isFill: Bool { self == .brand || self == .near }
+  fileprivate init(linear: SIMD3<Double>) {
+    self.init(.sRGBLinear, red: linear.x, green: linear.y, blue: linear.z)
+  }
   /// What stands on this colour.
   var ink: Color { isFill ? .onBrand : .onArea }
 }
@@ -39,21 +42,28 @@ extension View {
   }
 }
 /// Said with a shape as well as a colour.
-enum Status {
+enum Status: Equatable {
   case good, near, less, more
+  case muscle(MuscleState)
   var symbol: String {
     switch self {
     case .good: "checkmark"
     case .near: "exclamationmark"
     case .less: "arrow.down"
     case .more: "arrow.up"
+    case .muscle(.ready): "dumbbell.fill"
+    case .muscle(.done): "checkmark"
+    case .muscle(.resting): "bed.double.fill"
+    case .muscle(.pain): "bandage.fill"
     }
   }
   var color: Color {
     switch self {
-    case .good: .brand
+    case .good, .muscle(.ready): .brand
     case .near: .near
-    case .less, .more: .primary
+    case .less, .more, .muscle(.done): .primary
+    case .muscle(.resting): .recovery
+    case .muscle(.pain): .danger
     }
   }
 }
@@ -75,7 +85,7 @@ enum Mark {
   case meal(Meals)
   case symbol(String, Color)
   /// One food, as in library/kinds.json.
-  case food(String)
+  case food(FoodKind)
   /// A picture of a pack, with what it is until the picture is there.
   case pack(URL)
 }
@@ -86,6 +96,7 @@ struct Icon: View {
   var size: CGFloat = 40
   var solid = false
   var status: Status?
+  @Environment(\.colorScheme) private var scheme
   @ScaledMetric(relativeTo: .body) private var scale = 1.0
   init(_ mark: Mark, size: CGFloat = 40, solid: Bool = false, status: Status? = nil) {
     self.mark = mark
@@ -105,13 +116,15 @@ struct Icon: View {
         Circle().fill(.primary.opacity(0.1))
         if Shown.body.isOn {
           Image(uiImage: Picture.named("muscle-\(name)-\(status == .near ? "near" : "go")"))
-            .resizable().scaledToFit().clipShape(.circle)
+            .resizable().scaledToFit().clipShape(.circle).grayscale(isQuiet ? 1 : 0)
         } else {
           Text(name.prefix(2)).font(.system(size: side * 0.4, weight: .semibold, design: .rounded))
         }
-      case .food(let icon):
-        Circle().fill(.primary.opacity(0.1))
-        Text(icon).font(.system(size: side * 0.55))
+      case .food(let kind):
+        let colors = kind.colors(isDark: scheme == .dark)
+        Circle().fill(Color(linear: colors.disc))
+        Image(systemName: kind.icon).font(.system(size: side * 0.42, weight: .semibold))
+          .foregroundStyle(Color(linear: colors.symbol))
       case .pack(let url):
         AsyncImage(url: url) { image in
           // The whole pack, as the name on it is what is recognised.
@@ -132,6 +145,10 @@ struct Icon: View {
       }
     }
     .accessibilityHidden(true)
+  }
+  /// Yellow is for a muscle that can be trained now.
+  private var isQuiet: Bool {
+    if case .muscle(let state) = status { state != .ready } else { false }
   }
   private func glyph(_ name: String, on color: Color, _ side: CGFloat) -> some View {
     let ink = solid ? color.ink : color.isFill ? .brandText : color

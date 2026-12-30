@@ -16,7 +16,7 @@ What is free in the first release stays free. Which feature could cost something
 
 ## The tip jar
 
-"Tip the developer" is the last thing under Today, Shown (`phone/TipPage.swift`), and is not mentioned elsewhere in
+"Tip the developer" is the last thing under Plan, Settings (`phone/TipPage.swift`), and is not mentioned elsewhere in
 the app. It is hidden when payments are turned off on the device. It uses in-app purchase, since that is how Apple lets a developer be tipped (3.1.1).
 
 The amounts and the place were suggested to him, and he said to build it. They are provisional.
@@ -50,7 +50,7 @@ TestFlight a tip costs nothing.
 
 - A nomination for featuring in App Store Connect, at least three weeks before the release. Apple
   Watch, Health and an app that works without an account are what they look for
-- Accessibility labels on the product page, since large text and VoiceOver are done already
+- Accessibility labels on the product page, once each is tried on a device. `answers.md` has which
 - One product page for each search: gym plan, repetition counter, training at home
 
 ## What it must not do

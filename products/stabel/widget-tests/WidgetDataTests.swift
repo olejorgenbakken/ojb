@@ -4,17 +4,30 @@ import Testing
 
 struct WidgetDataTests {
   #if canImport(ActivityKit)
-  @Test func activityStaysCurrentThroughLongOrExtendedRest() {
+  @Test func activityIsDrawnAgainWhenTheRestIsOver() {
     let now = Date(timeIntervalSinceReferenceDate: 1_000)
     var state = WorkoutActivity.ContentState(
       exercise: "Squat", set: "50 kg", restFrom: now, restUntil: nil)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(900))
     state.restUntil = now.addingTimeInterval(180)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(300))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(180))
     state.restUntil = now.addingTimeInterval(300)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(420))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(300))
     state.restUntil = now.addingTimeInterval(-30)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(900))
+  }
+  #endif
+
+  #if canImport(ActivityKit)
+  @Test func aSetSaysWhereItIsInTheExercise() {
+    var state = WorkoutActivity.ContentState(exercise: "Squat", set: "50 kg")
+    #expect(state.place == nil)
+    state.number = 2
+    #expect(state.place == "Set 2")
+    state.sets = 4
+    #expect(state.place == "Set 2 of 4")
+    state.number = 5
+    #expect(state.place == "Set 5")
   }
   #endif
 
@@ -102,6 +115,41 @@ struct WidgetDataTests {
     #expect(nextDay.food?.loggedToday == false)
     #expect(nextDay.food?.kcal == nil)
     #expect(nextDay.food?.suggestion(at: tomorrow) == "Lunch")
+  }
+
+  @Test func theMuscleThatIsReadyFirstIsNamedWithWhen() throws {
+    let calendar = try osloCalendar()
+    let locale = Locale(identifier: "nb_NO")
+    let now = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 12, day: 30, hour: 14, minute: 10)))
+    var data = snapshot(updated: now)
+    data.muscles = ["Chest", "Back", "Shoulders", "Quads"]
+    data.restedAt = [47, 0, 4, 20].map { now.addingTimeInterval($0 * 3600) }
+    let resting = data.resting(at: now)
+
+    #expect(resting.map(\.muscle) == ["Shoulders", "Quads", "Chest"])
+    #expect(resting.map(\.line).last == "Chest is resting")
+    #expect(resting.first?.line == "Shoulders are resting")
+    #expect(resting.map { $0.ready(at: now, calendar: calendar, locale: locale) }
+      == ["Ready about 19:00", "Ready tomorrow", "Ready fredag"])
+    #expect(data.resting(at: now.addingTimeInterval(20 * 3600)).map(\.muscle) == ["Chest"])
+    data.muscles = nil
+    #expect(data.resting(at: now).isEmpty)
+  }
+
+  @Test func theNextSessionKeepsItsFirstExerciseOverNight() throws {
+    let calendar = try osloCalendar()
+    let evening = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 5, day: 4, hour: 22)))
+    var data = snapshot(updated: evening)
+    data.training = .init(name: "Legs", exercise: "Squat", set: "80 kg", picture: "move-squat")
+    let morning = evening.addingTimeInterval(9 * 3600)
+
+    #expect(data.carried(to: morning, calendar: calendar)?.training
+      == .init(name: "Legs", exercise: "Squat", set: nil, picture: "move-squat"))
+    data.active = true
+    #expect(data.carried(to: morning, calendar: calendar)?.training
+      == .init(name: "Legs", exercise: nil, set: nil))
   }
 
   @Test func timelineChangesAreOrderedAndExcludePastAndNextDay() {

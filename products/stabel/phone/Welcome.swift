@@ -12,15 +12,21 @@ struct Welcome: View {
   @State private var kind = Spot.gym.kind
   @State private var result: FirstSession.Result?
   @State private var path: [Step] = []
+  @State private var isDeciding = false
   var body: some View {
     NavigationStack(path: $path) {
       Opening(next: { path.append(.training) }, skip: { close(false) })
         .navigationDestination(for: Step.self) { page($0) }
     }
-    .sensoryFeedback(.selection, trigger: choice)
-    .sensoryFeedback(.selection, trigger: kind)
+    .haptic(.selection, trigger: choice)
+    .haptic(.selection, trigger: kind)
     // The session on the last page follows what is changed there.
-    .onChange(of: choice) { if result != nil { withAnimation { decide() } } }
+    .task(id: choice) {
+      guard result != nil else { return }
+      // Several taps in a row are one choice.
+      try? await Task.sleep(for: .milliseconds(200))
+      if !Task.isCancelled { await decide() }
+    }
     .onAppear(perform: pretend)
   }
   @ViewBuilder private func page(_ step: Step) -> some View {
@@ -30,7 +36,7 @@ struct Welcome: View {
       Group {
         switch step {
         case .training: scroll { training }
-        case .shown: ShownList(isWelcome: true)
+        case .shown: WelcomeFeatures()
         default: FirstSession(result: $result, choice: $choice) { path.append(.areas) }
         }
       }
@@ -68,21 +74,30 @@ struct Welcome: View {
   private func title(_ step: Step) -> String {
     switch step {
     case .training: "Training"
-    case .shown: "Shown"
+    case .shown: "Features"
     case .session: "First session"
     case .areas: "Comes first"
     }
   }
   private func next(after step: Step) {
     if step == .session { return finish(starts: true) }
-    let next: Step = step == .training ? .shown : .session
-    if next == .session { decide() }
-    path.append(next)
+    guard step != .training else { return path.append(.shown) }
+    guard !isDeciding else { return }
+    isDeciding = true
+    Task {
+      await decide()
+      isDeciding = false
+      // Not when Back or something else was chosen meanwhile, since there is no session to show then.
+      if path.last == .shown, result != nil { path.append(.session) }
+    }
   }
   /// The first session as it would be, before anything is saved.
-  private func decide() {
+  private func decide() async {
     let library = Library.shared.byID
-    let aim = store.fitted(choice)
+    let asked = choice
+    let aim = await store.proposal(for: asked).aim
+    // Something else was chosen meanwhile, and that is worked out by itself.
+    guard choice == asked else { return }
     var log = store.log
     log.follow(aim, at: .now)
     if kind != log.spot.kind {
@@ -93,11 +108,24 @@ struct Welcome: View {
       log.agree(
         to: log.missing(from: first, in: library, now: .now), in: first.plan, at: .now)
     }
-    result = .init(aim: aim, workout: log.next(in: library, now: .now))
+    withAnimation(result == nil ? nil : .default) {
+      result = .init(aim: aim, workout: log.next(in: library, now: .now))
+    }
   }
   private func finish(starts: Bool) {
+    guard !isDeciding else { return }
+    isDeciding = true
+    Task {
+      // What is accepted is the last choice, also when it is pressed at once.
+      if let result, !result.aim.asks(choice) { await decide() }
+      isDeciding = false
+      if let result, !result.aim.asks(choice) { return }
+      accept(starts: starts)
+    }
+  }
+  private func accept(starts: Bool) {
     if let result {
-      _ = store.optimize(to: result.aim)
+      store.optimize(to: result.aim)
       if kind != store.log.spot.kind {
         _ = store.added(.usual(kind))
         // What was shown is what is agreed to.
@@ -144,16 +172,16 @@ struct Welcome: View {
       guard let step = start.string(forKey: "step").flatMap(Int.init), path.isEmpty else { return }
       if let goal = start.string(forKey: "goal").flatMap(Goal.init) { choice.goal = goal }
       if let place = start.string(forKey: "place").flatMap(Spot.Kind.init) { kind = place }
-      if step >= Step.session.rawValue { decide() }
       Task {
+        if step >= Step.session.rawValue { await decide() }
+        switch start.string(forKey: "press") {
+        case "start": finish(starts: true)
+        case "later": finish(starts: false)
+        case "skip": close(false)
+        default: break
+        }
         try? await Task.sleep(for: .seconds(1))
         withAnimation { path = Step.allCases.filter { $0.rawValue <= step } }
-      }
-      switch start.string(forKey: "press") {
-      case "start": finish(starts: true)
-      case "later": finish(starts: false)
-      case "skip": close(false)
-      default: break
       }
     #endif
   }

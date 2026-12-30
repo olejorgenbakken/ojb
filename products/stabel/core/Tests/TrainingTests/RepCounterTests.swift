@@ -19,9 +19,19 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
     var counter = try #require(RepCounter(network: network))
     let start = 190 * 4
     for motion in press[..<start] { counter.add(motion) }
-    #expect(counter.reps == 0)
+    #expect(counter.reps == 0 && counter.felt == nil)
     for motion in press[start...] { counter.add(motion) }
-    #expect(counter.reps == 10)
+    #expect(counter.reps == 10 && counter.felt == Felt(reps: 10))
+  }
+  @Test func anUnevenMovementIsNotShown() throws {
+    var counter = try #require(RepCounter(network: network))
+    let start = 190 * 4
+    // The same press, where the wrist goes at a pace that changes all the time.
+    let uneven = press[start...].enumerated().flatMap { at, motion in
+      repeatElement(motion, count: [0, 1, 1, 3][(at / 60) % 4])
+    }
+    for motion in press[..<start] + uneven { counter.add(motion) }
+    #expect(counter.reps > 1 && counter.felt == nil)
   }
   @Test func aWristAtRestCountsNothing() throws {
     var counter = try #require(RepCounter(network: network))
@@ -29,21 +39,20 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
     #expect(counter.reps == 0)
   }
   @Test @MainActor func sensorFailureDiscardsThePartialCountAndStops() async throws {
-    var counter = try #require(RepCounter(network: network))
-    let (motions, feed) = AsyncStream<(TimeInterval, RepCounter.Motion)?>.makeStream()
-    for (index, motion) in press.enumerated() {
-      feed.yield((Double(index) / RepCounter.rate, motion))
+    func told(_ readings: [(TimeInterval, RepCounter.Motion)?]) async throws -> [Int?] {
+      var counter = try #require(RepCounter(network: network))
+      let (motions, feed) = AsyncStream<(TimeInterval, RepCounter.Motion)?>.makeStream()
+      for one in readings { feed.yield(one) }
+      feed.finish()
+      var counts: [Int?] = []
+      await counter.follow(motions) { counts.append($0?.reps) }
+      return counts
     }
-    feed.yield(nil)
-    for (index, motion) in press.enumerated() {
-      feed.yield((Double(index + press.count) / RepCounter.rate, motion))
-    }
-    feed.finish()
-    var counts: [Int?] = []
-    await counter.follow(motions) { counts.append($0?.reps) }
-    #expect(counts.contains { $0 == 10 })
-    #expect(counts.last.map { $0 == nil } == true)
-    #expect(counts.filter { $0 == nil }.count == 1)
+    let first = press.enumerated().map { (Double($0) / RepCounter.rate, $1) }
+    let second = press.enumerated().map { (Double($0 + press.count) / RepCounter.rate, $1) }
+    let whole = try await told(first)
+    #expect(whole.last == 10)
+    #expect(try await told(first + [nil] + second) == whole + [nil])
   }
   @Test @MainActor func sensorFailureBeforeAnyMotionIsReported() async throws {
     var counter = try #require(RepCounter(network: network))

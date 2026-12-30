@@ -13,6 +13,15 @@ private struct ContextEntry: TimelineEntry {
   var nearAt: Date?
   var locationUnavailable: Bool
   var isLocked = false
+
+  /// What it shows.
+  var link: WidgetLink {
+    switch data?.relevance(at: date, nearby: nearAt != nil) {
+    case .food: .food
+    case .recovery: .recovery
+    default: .session
+    }
+  }
 }
 
 private struct ContextProvider: TimelineProvider {
@@ -151,7 +160,7 @@ private struct ContextWidget: Widget {
             }
           case .food(let suggestion):
             VStack(alignment: .leading) {
-              Label("Eat next", systemImage: "fork.knife").font(.headline)
+              AreaLabel("Eat next", "fork.knife", .food)
               Text(suggestion)
               Text("Logged on this iPhone").font(.caption).foregroundStyle(.secondary)
             }
@@ -161,7 +170,7 @@ private struct ContextWidget: Widget {
               line: data.recoveryTonight(at: entry.date) ?? "The weights are resting too.",
               detail: data.training.map { "Next session: \($0.name)" })
           case .recovery(let recovering):
-            Label("Recovery", systemImage: "figure").font(.headline)
+            AreaLabel("Recovery", "bed.double", .recovery)
             Text(
               recovering == 0 ? "All muscles rested" :
                 "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
@@ -184,6 +193,7 @@ private struct ContextWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(entry.link.url)
     }
     .configurationDisplayName("Stabel")
     .description("Training, food or recovery for the moment.")
@@ -192,7 +202,7 @@ private struct ContextWidget: Widget {
 
   private func trainingView(_ training: WidgetData.Training, title: String) -> some View {
     VStack(alignment: .leading) {
-      Label(title, systemImage: "dumbbell").font(.headline)
+      AreaLabel(title, "dumbbell", .brandText)
       Text(training.name)
       if let exercise = training.exercise { Text(exercise) }
       if let set = training.set { Text(set).privacySensitive() }

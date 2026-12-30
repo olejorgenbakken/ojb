@@ -7,12 +7,19 @@ pnpm-lock.yaml
 !.claude/skills/store-truth
 !.claude/skills/apple-screen-check
 
-# Written by scripts/generate-icons.mjs.
+# Kept as they were drawn or generated.
 products/*/web/public/favicon.svg
 products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
 
+# Written by products/subscriptions/open-data/titles.py.
+products/backrow/ios/Sources/wikidata.json
+
 # Written by products/stabel/library/build.mjs.
 products/stabel/library/exercises.json
+products/stabel/web/public/exercises.json
 products/stabel/library/foods.json
 products/stabel/library/short.json
 products/stabel/watch/icons/AppIcon.icon/icon.json
+
+# Copied by the build of the website.
+products/stabel/web/public/exercises.json

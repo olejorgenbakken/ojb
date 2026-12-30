@@ -18,15 +18,15 @@ private struct StartWorkoutControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "ojb.stabel.start-workout") {
       ControlWidgetButton(action: OpenWorkout()) {
-        Label("Start Workout", systemImage: "figure.strengthtraining.traditional")
+        Label("Start Session", systemImage: "figure.strengthtraining.traditional")
       }
     }
-    .displayName("Start Workout")
+    .displayName("Start Session")
     .description("Start or open the current session.")
   }
 }
 
-private struct TrainingEntry: TimelineEntry {
+nonisolated private struct TrainingEntry: TimelineEntry {
   var date: Date
   var data: WidgetData?
   var isLocked = false
@@ -35,7 +35,7 @@ private struct TrainingEntry: TimelineEntry {
   func missing(_ text: String) -> String { isLocked ? "Unlock iPhone to update." : text }
 }
 
-private struct TrainingProvider: TimelineProvider {
+nonisolated private struct TrainingProvider: TimelineProvider {
   private let logger = Logger(subsystem: "ojb.stabel.widgets", category: "snapshot")
 
   func placeholder(in context: Context) -> TrainingEntry {
@@ -85,6 +85,7 @@ private struct TrainingWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.session.url)
     }
     .configurationDisplayName("Training")
     .description("The next session or current set.")
@@ -92,19 +93,32 @@ private struct TrainingWidget: Widget {
   }
 
   private func training(_ entry: TrainingEntry) -> some View {
-    VStack(alignment: .leading) {
-      Label(entry.data?.active == true ? "Training" : "Next session", systemImage: "dumbbell")
-        .font(.headline)
-      if let data = entry.data, let training = data.training {
-        Text(training.name)
-        if let exercise = training.exercise { Text(exercise) }
-        if let set = training.set { Text(set).privacySensitive() }
+    let isOn = entry.data?.active == true
+    return Pictured(
+      title: isOn ? "Training" : "Next session", symbol: "dumbbell", colour: .brandText,
+      picture: entry.data?.training?.picture
+    ) {
+      if let training = entry.data?.training {
+        if isOn, let exercise = training.exercise {
+          Main(exercise)
+          if let set = training.set { Text(set).privacySensitive() }
+        } else {
+          Main(training.name)
+          if let exercise = training.exercise { Text("First: \(exercise)") }
+        }
+      } else {
+        Text(entry.missing("Open Stabel to update training."))
+      }
+    } more: {
+      if isOn, let training = entry.data?.training, training.exercise != nil {
+        Text(training.name).foregroundStyle(.secondary).lineLimit(1)
+      }
+    } note: {
+      if let data = entry.data, data.training != nil {
         HStack(spacing: 4) {
           Text("Updated")
           Text(data.updated, format: .dateTime.day().month().hour().minute())
         }.font(.caption).foregroundStyle(.secondary)
-      } else {
-        Text(entry.missing("Open Stabel to update training."))
       }
     }
   }
@@ -125,6 +139,7 @@ private struct RecoveryWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.recovery.url)
     }
     .configurationDisplayName("Recovery")
     .description("Muscle rest estimated from training.")
@@ -132,22 +147,55 @@ private struct RecoveryWidget: Widget {
   }
 
   private func recovery(_ entry: TrainingEntry) -> some View {
-    VStack(alignment: .leading) {
-      Label("Recovery", systemImage: "figure").font(.headline)
-      if entry.data == nil {
-        Text(entry.missing("Recovery unavailable. Open Stabel to update."))
-      } else if entry.data?.recoveryHidden == true {
-        Text("Recovery is hidden. Open Stabel to change Shown.")
-      } else if let restedAt = entry.data?.restedAt {
-        let recovering = restedAt.count { $0 > entry.date }
-        Text(
-          recovering == 0 ? "All muscles rested" :
-            "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
-        )
-        Text("An estimate from logged sets.").font(.caption).foregroundStyle(.secondary)
+    let resting = entry.data?.resting(at: entry.date) ?? []
+    return Group {
+      if entry.data?.recoveryHidden == true {
+        Named()
       } else {
-        Text("No training recorded. Open Stabel to start.")
+        Pictured(
+          title: "Recovery", symbol: "bed.double", colour: .recovery,
+          picture: resting.first.map { WidgetPicture.muscle($0.muscle) }
+        ) {
+          if let first = resting.first {
+            Main(first.line)
+            Text(first.ready(at: entry.date))
+          } else if entry.data?.muscles != nil {
+            Main("All muscles are rested")
+          } else if entry.data == nil || entry.data?.restedAt != nil {
+            Text(entry.missing("Recovery unavailable. Open Stabel to update."))
+          } else {
+            Text("No training recorded. Open Stabel to start.")
+          }
+        } more: {
+          if resting.count > 1 {
+            Text("\(resting.count - 1) more resting").foregroundStyle(.secondary)
+          }
+        } note: {
+          if entry.data?.muscles != nil {
+            Text("An estimate from logged sets.").font(.caption).foregroundStyle(.secondary)
+          }
+        }
+        .privacySensitive(!resting.isEmpty)
       }
+    }
+  }
+}
+
+/// The one line a widget is there to say.
+private struct Main: View {
+  var text: String
+  init(_ text: String) { self.text = text }
+  var body: some View {
+    Text(text).font(.title3).fontWeight(.semibold).lineLimit(2).minimumScaleFactor(0.7)
+  }
+}
+
+/// What is turned off is not named, so a widget for it shows only whose it is.
+private struct Named: View {
+  var body: some View {
+    HStack {
+      Logo().fill(Color.brand).frame(width: 24, height: 24).accessibilityHidden(true)
+      Text("Stabel")
     }
   }
 }
@@ -170,6 +218,7 @@ private struct FoodWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.food.url)
     }
     .configurationDisplayName("Food")
     .description("Food logged on this iPhone and a usual meal.")
@@ -178,11 +227,11 @@ private struct FoodWidget: Widget {
 
   private func food(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      Label("Food", systemImage: "fork.knife").font(.headline)
+      if entry.data?.foodHidden != true { AreaLabel("Food", "fork.knife", .food) }
       if entry.data == nil {
         Text(entry.missing("Food unavailable. Open Stabel to update."))
       } else if entry.data?.foodHidden == true {
-        Text("Food is hidden. Open Stabel to change Shown.")
+        Named()
       } else if let food = entry.data?.food {
         ViewThatFits(in: .vertical) {
           details(food, at: entry.date, full: true)
@@ -236,6 +285,7 @@ private struct WeekWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.training.url)
     }
     .configurationDisplayName("7 days")
     .description("Training and food logged over the last seven days.")

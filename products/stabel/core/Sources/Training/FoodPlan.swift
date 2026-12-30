@@ -54,7 +54,8 @@ nonisolated struct Person: Codable, Hashable, Sendable {
     sex.map(value) ?? (value(.female) + value(.male)) / 2
   }
   /// What to drink in a day, in ml: four fifths of the water that is enough for most adults, as the
-  /// rest is in the food (10.2903/j.efsa.2010.1459), and half a litre for each hour of training.
+  /// rest is in the food (10.2903/j.efsa.2010.1459), and half a litre for each hour of training,
+  /// which is our own judgement.
   /// How much is sweated differs much from one to another (10.1249/mss.0b013e31802ca597), so more
   /// than an extra litre is not advised without knowing it.
   func water(trained minutes: Double, needsCare: Bool, at now: Date) -> Int? {
@@ -145,17 +146,57 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
   /// What it counts on being used in a day, and whether that was learned from what was eaten.
   var burned: Int, isLearned: Bool
   var since: Date
+  /// What was chosen instead of what the app suggests. Nothing is as suggested.
+  var wishes: Wishes?
 
-  /// The energy in a kilo of body weight (10.1038/sj.ijo.0803720).
+  /// What someone wants of the plan. Each stays until it is changed, also when the energy changes.
+  struct Wishes: Codable, Hashable, Sendable {
+    enum Tempo: String, Codable, CaseIterable, Sendable { case slower, faster }
+    /// How fast the weight should move. Nothing is what is suggested.
+    var tempo: Tempo?
+    /// Grams of protein for each kg that counts.
+    var protein: Double?
+    /// The part of the energy that comes from fat. Carbohydrate is what is left.
+    var fat: Double?
+    /// Grams.
+    var fibre: Int?
+    /// When the goal should be reached. It never changes the food, only what is said about it.
+    var by: Date?
+    var isEmpty: Bool { self == Self() }
+    /// Whether what the energy is made of was chosen. Fat then has limits, as carbohydrate is what is left.
+    var hasOwn: Bool { protein != nil || fat != nil }
+  }
+  /// What can be chosen, in grams. The limits are our own judgement, near those for people who
+  /// lift (10.1186/s12970-017-0177-8) and the Nordic ones (10.6027/nord2023-003). A diet with next
+  /// to no carbohydrate is not offered, as those who lift lost more fat-free mass on it
+  /// (10.1080/10408398.2021.1890689).
+  struct Room: Hashable, Sendable {
+    var protein: ClosedRange<Int>, fat: ClosedRange<Int>
+    static let fibre = 15...50
+    /// `counted` is the weight that protein is counted for.
+    init(kcal: Double, counted: Double, protein chosen: Int? = nil) {
+      let leastFat = max(kcal * 0.2 / 9, counted * 0.6)
+      let leastCarbs = 50.0
+      let room = (kcal - leastFat * 9 - leastCarbs * 4) / 4
+      let low = Int((counted * 0.8).rounded(.up))
+      protein = low...max(low, Int(min(counted * 3, room)))
+      let taken = Double(min(max(chosen ?? low, protein.lowerBound), protein.upperBound))
+      let most = min(kcal * 0.6, kcal - taken * 4 - leastCarbs * 4) / 9
+      let least = Int(leastFat.rounded(.up))
+      fat = least...max(least, Int(most))
+    }
+  }
+  /// The weight that protein is counted for. What is over a body mass index of 30 is left out, as
+  /// fat needs little protein. Our own judgement.
+  static func counted(_ kg: Double, _ person: Person) -> Double {
+    min(kg, person.kg(index: 30) ?? kg)
+  }
+
+  /// The energy in a kilo of body weight. It fits people with more than about 30 kg of body fat, and
+  /// is too high for lean ones (10.1038/sj.ijo.0803720). The app does not know the body fat.
   static let perKg = 7700.0
   /// How much the weight should move in a week.
   var pace: Double { Double(kcal - burned) * 7 / Self.perKg }
-
-  /// Whether a day went as planned: near enough on energy, and nearly all of the protein. How near
-  /// is our own judgement.
-  func isMet(by eaten: Nutrients) -> Bool {
-    abs(eaten.kcal - Double(kcal)) <= Double(kcal) * 0.1 && eaten.protein >= Double(protein) * 0.9
-  }
 
   var targets: Nutrients {
     Nutrients(
@@ -173,19 +214,31 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
   /// - Carbohydrate: what is left. It has no clear effect on muscle (10.1007/s40279-025-02341-z).
   init(
     _ course: Course, goal: Double?, kcal: Double, burned: Double, isLearned: Bool, kg: Double,
-    person: Person, since: Date
+    person: Person, since: Date, wishes: Wishes? = nil
   ) {
     (self.course, self.goal, self.isLearned, self.since) = (course, goal, isLearned, since)
     self.kcal = Int((kcal / 10).rounded()) * 10
     self.burned = Int((burned / 10).rounded()) * 10
-    // Weight over a body mass index of 30 is left out, as fat needs little protein. Our judgement.
-    let counted = min(kg, person.kg(index: 30) ?? kg)
-    protein = Int((counted * (course == .lose ? 2 : 1.6) / 5).rounded()) * 5
-    (fat, carbs) = Self.rest(of: kcal, protein)
-    fibre = person.sex == .male ? 35 : person.sex == .female ? 25 : 30
+    let counted = Self.counted(kg, person)
+    let grams = counted * (wishes?.protein ?? (course == .lose ? 2 : 1.6))
+    let room = Room(kcal: kcal, counted: counted)
+    protein =
+      wishes?.protein == nil
+      ? Int((grams / 5).rounded()) * 5
+      : min(max(Int(grams.rounded()), room.protein.lowerBound), room.protein.upperBound)
+    (fat, carbs) = Self.rest(
+      of: kcal, protein, fat: wishes?.fat,
+      in: wishes?.hasOwn == true ? Room(kcal: kcal, counted: counted, protein: protein).fat : nil)
+    fibre =
+      wishes?.fibre.map { min(max($0, Room.fibre.lowerBound), Room.fibre.upperBound) }
+      ?? (person.sex == .male ? 35 : person.sex == .female ? 25 : 30)
+    self.wishes = wishes?.isEmpty == false ? wishes : nil
   }
-  private static func rest(of kcal: Double, _ protein: Int) -> (fat: Int, carbs: Int) {
-    let fat = Int((kcal * 0.3 / 9).rounded())
+  private static func rest(
+    of kcal: Double, _ protein: Int, fat share: Double? = nil, in room: ClosedRange<Int>? = nil
+  ) -> (fat: Int, carbs: Int) {
+    var fat = Int((kcal * (share ?? 0.3) / 9).rounded())
+    if let room { fat = min(max(fat, room.lowerBound), room.upperBound) }
     return (fat, max(0, Int(((kcal - Double(protein * 4 + fat * 9)) / 4).rounded())))
   }
   /// The same plan with as much food as is used, for one who does not follow the weight.
@@ -193,8 +246,16 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
     guard course != .keep else { return self }
     var new = self
     (new.course, new.goal, new.kcal) = (.keep, nil, burned)
-    if course == .lose { new.protein = Int((Double(protein) * 0.8 / 5).rounded()) * 5 }
-    (new.fat, new.carbs) = Self.rest(of: Double(burned), new.protein)
+    new.wishes?.by = nil
+    if course == .lose, wishes?.protein == nil {
+      new.protein = Int((Double(protein) * 0.8 / 5).rounded()) * 5
+    }
+    let kcal = Double(burned)
+    let counted = Double(protein) / (wishes?.protein ?? (course == .lose ? 2 : 1.6))
+    (new.fat, new.carbs) = Self.rest(
+      of: kcal, new.protein, fat: wishes?.fat,
+      in: wishes?.hasOwn == true
+        ? Room(kcal: kcal, counted: counted, protein: new.protein).fat : nil)
     return new
   }
 }
@@ -207,8 +268,14 @@ nonisolated struct Shift: Codable, Hashable, Identifiable, Sendable {
     case reached(Double)
     /// Losing weight while most exercises get weaker.
     case weaker
+    /// Losing weight much faster than planned, in kilos a week.
+    case fast(Double)
+    /// The plan was to lose weight, and the weight is under where underweight begins.
+    case underweight
     /// The training got another goal.
     case goal(Goal)
+    /// An earlier weighing was corrected.
+    case corrected
   }
   var id = UUID()
   var date: Date, from: FoodPlan, to: FoodPlan, reason: Reason

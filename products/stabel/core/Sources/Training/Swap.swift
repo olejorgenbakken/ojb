@@ -17,13 +17,36 @@ nonisolated struct Match: Identifiable, Hashable, Sendable {
 /// The score is Gower's similarity (1971): each trait is compared by itself from 0 to 1, and the
 /// score is their weighted mean over the traits that are known. The weights are our own judgement.
 nonisolated enum Swap {
-  /// In the library for those who look for them, but hard on the neck, shoulders or knees, so the
-  /// app never asks for them.
+  /// In the library for those who look for them, but hard on the neck, shoulders, back or knees, or
+  /// a test for a physiotherapist and not training, or need a partner or something to hold the
+  /// feet, or too light or awkward to stand in for another, so the app never asks for them.
   private static let avoided: Set<String> = [
     "barbell-guillotine-bench-press", "neck-press", "behind-the-neck-press",
     "bradford-rocky-presses", "rocky-pull-ups-pulldowns", "wide-grip-pulldown-behind-the-neck",
     "wide-grip-rear-pull-up", "seated-barbell-twist", "seated-head-harness-neck-resistance",
-    "weighted-jump-squat", "frankenstein-squat", "kneeling-jump-squat",
+    "weighted-jump-squat", "frankenstein-squat", "kneeling-jump-squat", "dumbbell-bradford-press",
+    "push-press-behind-the-neck", "weighted-neck-flexion", "lying-face-down-plate-neck-resistance",
+    "lying-face-up-plate-neck-resistance", "barbell-spinal-jefferson-curl",
+    "kettlebell-spinal-jefferson-curl", "dumbbell-spinal-jefferson-curl",
+    "hip-extension-test-thomas-test", "knee-to-wall-test-weight-bearing-ankle-dorsiflexion-lunge",
+    "supine-shoulder-flexion-arms-overhead-to-the-floor",
+    "seated-hip-rotation-internal-external-rotation-range",
+    "seated-knee-extension-with-overpressure", "timed-side-hop-test",
+    "rotator-cuff-endurance-test-internal-rotation-resistance-band",
+    "adductor-slide-slider-adduction-test", "neck-extension-2", "neck-curl",
+    "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
+    "band-terminal-knee-extension", "glute-bridge-single-arm-press", "glute-bridge",
+    "heel-elevated-dumbbell-front-squat", "dumbbell-side-squat",
+    "dumbbell-decline-crunch-behind-head", "freehand-jump-squat",
+    // They need a machine, a bar or a plate that the library does not say.
+    "pendulum-squat-2", "mixed-grip-chin", "braced-squat",
+    "prone-manual-hamstring", "nordic-curl", "nordic-hamstring-curl", "board-press",
+    "weighted-sissy-squat", "wide-grip-barbell-bench-press", "reverse-grip-barbell-bench-press",
+    // The same as dumbbell-leg-curl, and kept for what is saved.
+    "hamstring-curl",
+    // Machines that few gyms have, and that no place can say it has.
+    "belt-squat", "pendulum-squat", "reverse-v-squat", "reverse-hyperextension",
+    "reverse-hyperextension-2", "selectorized-torso-rotation-machine",
   ]
   /// Movements that are near each other.
   private static let near: [Set<String>] = [
@@ -49,8 +72,21 @@ nonisolated enum Swap {
             && !(onlyOtherEquipment && isTaken($0, with: exercise)))
     }
     .map { Match(exercise: $0, score: score($0, for: exercise, way), why: why($0, exercise)) }
-    .sorted { ($1.score, $0.exercise.name) < ($0.score, $1.exercise.name) }
+    .sorted {
+      let (one, two) = (place($0), place($1))
+      return one == two ? $0.exercise.name < $1.exercise.name : one > two
+    }
   }
+  /// What is a good match and says how it is done comes first, and then what is most alike.
+  private static func place(_ match: Match) -> (Int, Double, Double) {
+    (
+      match.exercise.how != nil && match.score >= poor ? 1 : 0, (match.score * 100).rounded(),
+      trust(match.exercise)
+    )
+  }
+  /// Under this it trains the muscle in another way, such as a squat for a leg extension. The limit is
+  /// our own judgement.
+  static let poor = 0.6
 
   /// There is one rack and one row of dumbbells, but each machine and cable stands by itself.
   /// The same family is the same machine, unless it is built for another length of the muscle.
@@ -70,8 +106,8 @@ nonisolated enum Swap {
       all += weight
     }
     trait(4, muscles(other, exercise))
-    // Strength is most of all better at what was trained, so then the movement and what is held
-    // count for more (10.1186/s13102-023-00713-4).
+    // Strength grows most in the kind of equipment that was trained (10.1186/s13102-023-00713-4).
+    // That the movement counts more too is our own judgement.
     let isStrength = way == .heavy || way == .fast
     trait(isStrength ? 4 : 3, movement(other, exercise))
     trait(isStrength ? 2 : 0.5, other.load == exercise.load ? 1 : 0)
@@ -84,7 +120,7 @@ nonisolated enum Swap {
     if exercise.load != "body", ["body", "band", "suspension"].contains(other.load) {
       trait(1.5, 0)
     }
-    trait(1.5, trust(other))
+    trait(1, angle(other, exercise))
     return all > 0 ? sum / all : 0
   }
 
@@ -103,7 +139,17 @@ nonisolated enum Swap {
     guard let a = one.movement, let b = two.movement else { return nil }
     return a == b ? 1 : near.contains { $0.contains(a) && $0.contains(b) } ? 0.5 : 0
   }
-  /// Several sources, a picture and an explanation mean that it is known and can be shown.
+  /// Up, straight ahead or down, for what trains the chest.
+  private static func angle(_ one: Exercise, _ two: Exercise) -> Double? {
+    func slope(_ exercise: Exercise) -> Double? {
+      guard ["press", "chest-fly"].contains(exercise.movement ?? "") else { return nil }
+      return exercise.id.contains("incline") ? 1 : exercise.id.contains("decline") ? -1 : 0
+    }
+    guard let a = slope(one), let b = slope(two) else { return nil }
+    return 1 - abs(a - b) / 2
+  }
+  /// Several sources, a picture and an explanation mean that it is known and can be shown. It only
+  /// says which of two that are as alike comes first.
   private static func trust(_ exercise: Exercise) -> Double {
     (Double(min(exercise.sources.count, 3)) / 3 + (exercise.move == nil ? 0 : 1)
       + (exercise.how == nil ? 0 : 1)) / 3
@@ -185,7 +231,7 @@ nonisolated enum Swap {
     ]
     guard let to = share[lift.load], var from = share[other.load] else { return nil }
     if other.load == "dumbbell", lift.load != "dumbbell" { from = 0.5 }
-    // In a front squat 76 % of a back squat was lifted (10.1080/02640414.2014.984240), and
+    // In a front squat 74 % of a back squat was lifted (10.3389/fphys.2025.1727141), and
     // on an incline 82 % of a flat bench (10.1515/hukin-2017-0047). The margin is our own.
     let isHarder = harder.contains(lift.id) && !harder.contains(other.id)
     return kg * to / from * (isHarder ? 0.7 : 0.85)

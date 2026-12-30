@@ -1,0 +1,31 @@
+# Measures how well open data ties films, series, games and artists together, for the network in
+# Backrow. Asks Wikidata and MusicBrainz about public titles, and ListenBrainz which artists are
+# played most by everybody. Asks nothing about anybody. Keeps no file.
+name: Open data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: open-data
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    # Some half an hour, but hours on a day when Wikidata only answers once a minute.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Measure, and write the numbers in the summary
+        shell: bash
+        run: |
+          {
+            echo '```text'
+            python3 -u products/subscriptions/open-data/discover.py
+            echo '```'
+          } | tee "$GITHUB_STEP_SUMMARY"

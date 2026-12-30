@@ -1,22 +1,27 @@
-# The Swift tests that need nothing from Apple, on Linux, where a minute costs a tenth. All of them
-# run on the Mac before an upload, in stabel.yml.
+# Builds Stabel and runs the Swift tests, at each change to the app. Macs are free while the repo is
+# public. If it is made private, the job `app` goes first, and stabel.yml still tests before an upload.
 name: Swift
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
-      - "products/stabel/Package.swift"
-      - "products/stabel/core/**"
-      - "products/stabel/widget-data/**"
-      - "products/stabel/widget-tests/**"
-      # Read by the tests.
-      - "products/stabel/library/*.json"
-      - "products/stabel/reps/*.bin"
+      - "products/stabel/**"
+      - "!products/stabel/web/**"
+      - "!products/stabel/store/**"
+      - "!products/stabel/**/*.md"
+      # Only for a Mac at home, and for the store.
+      - "!products/stabel/run.sh"
+      - "!products/stabel/fits.sh"
+      # This one is in the app.
+      - "products/stabel/store/privacy.md"
       - "packages/tokens/apple/**"
+      # Read by the tests.
       - "packages/tokens/src/data/examples.json"
       - "packages/tokens/android/src/main/res/font/*.ttf"
       - ".github/workflows/swift.yml"
+      - ".github/workflows/xcode-cloud.yml"
   push:
     branches: [main]
     paths: *paths
@@ -24,12 +29,15 @@ on:
 permissions:
   contents: read
 
+# A run from the draft, where all is skipped, does not cancel the one from "ready".
 concurrency:
-  group: swift-${{ github.ref }}
+  group: swift-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || '' }}
   cancel-in-progress: true
 
 jobs:
   test:
+    # Nothing runs on a draft, which cannot be merged. It costs nothing until it is ready.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,6 +54,14 @@ jobs:
           --skip searchFindsWhatMeansNearlyTheSame
           --skip corruptCareIsSetAsideWithoutAnAnswer
           --skip oldCareIsMovedIntoBackupExcludedFolder
+      # The tests above are of the owner's build. These are of what everyone else gets.
+      - name: Test pain as others get it
+        if: ${{ !cancelled() }}
+        env:
+          OTHERS: 1
+        run: >-
+          swift test --package-path products/stabel/core --scratch-path "$RUNNER_TEMP/others"
+          --filter 'AnswersAboutPain|WeightsWithPain|Undo'
       # One that fails does not hide the others.
       - name: Test the widgets
         if: ${{ !cancelled() }}
@@ -53,3 +69,48 @@ jobs:
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: swift test --package-path packages/tokens/apple
+
+  # Xcode Cloud is asked first, since it finds a Mac at once.
+  cloud:
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    permissions:
+      checks: read
+      contents: read
+    uses: ./.github/workflows/xcode-cloud.yml
+    with:
+      workflow: swift.yml
+
+  app:
+    needs: cloud
+    # Not on main, where it built the same again and stood in the queue for a Mac.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    # Green here too when Xcode Cloud has built the commit, so that "skipped is not green" still holds.
+    runs-on: ${{ needs.cloud.outputs.built == 'true' && 'ubuntu-latest' || 'xcode-27' }}
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      BUILT: ${{ needs.cloud.outputs.built }}
+    steps:
+      - name: Xcode Cloud has tested and built this commit
+        if: env.BUILT == 'true'
+        run: echo "See its check, OJBTokens | Reserve, on the branch mac/${{ github.event.pull_request.number }}, which is the same in all that the build reads."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.BUILT != 'true'
+        with:
+          persist-credentials: false
+      # All of them, also those left out on Linux. Before the build, since the package for Apple Health
+      # reads the whole folder, and finds the files in a finished app twice.
+      - name: Test how training is decided
+        if: env.BUILT != 'true'
+        # Optimised, since they calculate a lot. They are the same tests.
+        run: xcrun swift test --package-path products/stabel/core -Xswiftc -O
+      - name: Test the widgets and Apple Health
+        if: ${{ !cancelled() && env.BUILT != 'true' }}
+        run: xcrun swift test --package-path products/stabel
+      - name: Test the tokens
+        if: ${{ !cancelled() && env.BUILT != 'true' }}
+        run: xcrun swift test --package-path packages/tokens/apple
+      # The release build is made in stabel.yml, which uploads nothing when it fails.
+      - name: Build the app for a simulator
+        if: ${{ !cancelled() && env.BUILT != 'true' }}
+        run: products/stabel/release.sh preview

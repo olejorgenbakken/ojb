@@ -32,7 +32,12 @@ import SwiftUI
     guard plan != nil else { return nil }
     return diary.left(at: date)
   }
-  func arrival(at date: Date) -> Date? {
+  /// What has to be looked at first. Weight is left out when it is not part of the app.
+  func signs(at date: Date) -> [Diary.Sign] {
+    guard !isUnread, !careNeedsAnswer else { return [] }
+    return diary.signs(at: date).filter { $0 == .little ? Shown.food.isOn : Shown.weight.isOn }
+  }
+  func arrival(at date: Date) -> Diary.Arrival? {
     guard plan != nil else { return nil }
     return diary.arrival(at: date)
   }
@@ -41,6 +46,10 @@ import SwiftUI
   private let files = FoodFiles.own
   private var reading: Task<Void, Never>?
   private var storageProblem: String?
+  /// The last thing that was sent to Health about the weight, so that they arrive in order.
+  private var sending: Task<Void, Never>?
+  /// A plan made from only some of the weighings would be wrong, so none is corrected before this.
+  private(set) var isWeightRead = false
 
   init() {
     #if DEBUG
@@ -66,6 +75,9 @@ import SwiftUI
       diary = loaded.diary
       careNeedsAnswer = loaded.careNeedsAnswer
       isUnread = false
+      #if os(iOS)
+        Journal.shared.note(diary)
+      #endif
       if problem == storageProblem { problem = nil }
       storageProblem = nil
       if let error = loaded.problem {
@@ -75,7 +87,7 @@ import SwiftUI
       }
     } catch {
       problem =
-        "Your food cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
+        "Food could not be read. Retrying. \(error.localizedDescription)"
       storageProblem = problem
     }
   }
@@ -90,7 +102,7 @@ import SwiftUI
   func whenRead() async {
     if isUnread { await reading?.value }
   }
-  @discardableResult private func save() -> Bool {
+  @discardableResult private func save(isRead: Bool = false) -> Bool {
     #if DEBUG
       if isPretending || isUnsaved { return true }
     #endif
@@ -101,12 +113,87 @@ import SwiftUI
     }
     do {
       try files.write(diary)
+      #if os(iOS)
+        Journal.shared.note(diary, isRead: isRead)
+      #endif
       return true
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
       return false
     }
   }
+
+  #if os(iOS)
+    /// A weighing changes the food plan, which needs all of them.
+    func canUndo(_ deed: Deed) -> Bool {
+      let isWeight = deed.turns.contains { if case .weight = $0 { true } else { false } }
+      return !isUnread && (isWeightRead || !isWeight) && diary.canUndo(deed)
+    }
+    /// Takes back something from Changes, or does it again.
+    func undo(_ deed: Deed) {
+      guard canUndo(deed) else { return }
+      let before = diary
+      diary.undo(deed, at: .now)
+      var weighed: [UUID] = []
+      for case .weight(_, let was, let now) in deed.turns {
+        // Losing or gaining is followed on the scale, so without a weight the plan keeps it.
+        if diary.weighings.isEmpty {
+          diary.isKept = true
+        } else if let one = was ?? now {
+          if Shown.weight.isOn { diary.isKept = false }
+          rework(from: one, by: was.flatMap { was in now.map { was.kg - $0.kg } })
+        }
+        weighed += [was?.id].compactMap(\.self)
+      }
+      guard save() else {
+        diary = before
+        return
+      }
+      // As it is now, since Health keeps the one that was changed last.
+      for one in diary.weighings where weighed.contains(one.id) { change(one) }
+      if diary.removedWeighings?.isEmpty == false {
+        send("Weight was not removed from Apple Health.") { try await self.removeWeights() }
+      }
+      followWeight()
+      review(Store.shared.log)
+      Task { await share(asks: false) }
+    }
+    /// Deletes everything about food and weight. Health keeps what was saved there.
+    func reset() -> Bool {
+      guard !isUnread else { return false }
+      guard Journal.shared.forget(food: true) else {
+        problem = Journal.shared.problem
+        return false
+      }
+      let before = diary
+      diary.clear(at: .now)
+      guard save() else {
+        diary = before
+        // One of the two files may have been written.
+        try? files.write(before)
+        Journal.shared.remember(nil, before)
+        return false
+      }
+      #if DEBUG
+        if isPretending || isUnsaved { return true }
+      #endif
+      UserDefaults.standard.removeObject(forKey: "foodLater")
+      // Pictures of packs.
+      URLCache.shared.removeAllCachedResponses()
+      do {
+        if problem == storageProblem { problem = nil }
+        storageProblem = nil
+        try files.removeCareAndUnread()
+        careNeedsAnswer = false
+      } catch {
+        // The rest is deleted, so it is told as done with this beside it.
+        problem = "Some old files were not deleted. \(error.localizedDescription)"
+      }
+      review(Store.shared.log)
+      Task { await refresh() }
+      return true
+    }
+  #endif
 
   // MARK: Eating
 
@@ -131,17 +218,14 @@ import SwiftUI
     let byID = Dictionary(foods.map { ($0.id, $0) }) { first, _ in first }
     return diary.favourites.compactMap { byID[$0] }
   }
-  func favourite(_ food: Edible, portion: Edible.Portion? = nil) {
+  func again(at date: Date) -> [Again] { diary.again(at: date, favourites: favourites) }
+  func favourite(_ food: Edible) {
     guard !isUnread else { return }
     guard !food.isPlainWater else {
       problem = "Water is logged under Water on the Food page."
       return
     }
     let before = diary
-    if let portion {
-      let others = diary.portions(of: food).filter { $0 != portion }
-      diary.set([portion] + others, for: food)
-    }
     if !diary.favourites.contains(food.id) { diary.favourites.append(food.id) }
     if !save() { diary = before }
   }
@@ -150,22 +234,6 @@ import SwiftUI
     let before = diary
     diary.favourites.removeAll { $0 == food.id }
     if !save() { diary = before }
-  }
-  func logFavourite(_ food: Edible) -> Bite? {
-    guard !isUnread, let portion = diary.favouritePortion(of: food) else { return nil }
-    guard !food.isPlainWater else {
-      problem = "Water is logged under Water on the Food page."
-      return nil
-    }
-    let before = diary
-    let bite = Bite(food, portion.grams, at: .now)
-    diary.put([bite], at: bite.at)
-    guard save() else {
-      diary = before
-      return nil
-    }
-    Task { await share(asks: true) }
-    return bite
   }
   func chooseWaterAmount(_ ml: Int) {
     guard !isUnread, ml > 0 else { return }
@@ -190,26 +258,22 @@ import SwiftUI
     diary.water.removeAll { $0.id == id }
     if !save() { diary = before }
   }
-  func restoreWater(_ water: Diary.Water) {
-    guard !isUnread, !diary.water.contains(where: { $0.id == water.id }) else { return }
-    let before = diary
-    diary.water.append(water)
-    if !save() { diary = before }
-  }
-  func find(_ text: String, package: Bool = false) -> [Edible] {
-    let mine = Set(diary.bites.map(\.food.id))
+  /// The ones that were kept, and the table.
+  var foods: [Edible] {
     let kept = Set(diary.foods.map(\.id))
-    return (diary.foods + table.filter { !kept.contains($0.id) }).search(
-      text, before: mine, kinds, package: package)
+    return diary.foods + table.filter { !kept.contains($0.id) }
+  }
+  func find(_ text: String) -> [Edible] {
+    foods.search(text, before: Set(diary.bites.map(\.food.id)), kinds)
   }
   /// The icon for what it is, or else what stands for food.
   func mark(_ food: Edible) -> Mark {
-    kinds.kind(of: food).map { .food($0.icon) } ?? .topic(.food)
+    kinds.kind(of: food).map { .food($0) } ?? .topic(.food)
   }
   /// A meal is shown as what there is most of in it.
   func mark(_ plate: Serving) -> Mark {
     plate.bites.sorted { $0.nutrients.kcal > $1.nutrients.kcal }.lazy
-      .compactMap { self.kinds.kind(of: $0.food) }.first.map { .food($0.icon) }
+      .compactMap { self.kinds.kind(of: $0.food) }.first.map { .food($0) }
       ?? (plate.bites[0].approximate == nil ? .meal(Meals(at: plate.at)) : .topic(.food))
   }
   /// What a meal is called: what it was saved as, or else what is in it.
@@ -236,10 +300,6 @@ import SwiftUI
     put(bites, for: dish.id)
     return bites
   }
-  func remember(_ ids: [UUID]?, for dish: UUID) {
-    diary.remember(ids, for: dish)
-    guard save() else { return }
-  }
   /// Changes what was logged, or takes it away or back.
   func put(_ bites: [Bite], for dish: UUID? = nil) {
     diary.put(bites, at: .now)
@@ -253,14 +313,6 @@ import SwiftUI
       bites.map {
         var bite = $0
         bite.isGone = true
-        return bite
-      })
-  }
-  func restore(_ bites: [Bite]) {
-    put(
-      bites.map {
-        var bite = $0
-        bite.isGone = false
         return bite
       })
   }
@@ -319,6 +371,7 @@ import SwiftUI
     diary.chosen = plan
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
+    diary.isKept = !Shown.weight.isOn
     diary.aim = nil
     diary.follow(Store.shared.log.aim.goal, at: .now)
     save()
@@ -374,19 +427,8 @@ import SwiftUI
     save()
   }
   private func applyCareAnswer(_ needsCare: Bool, using log: Log) {
-    diary.needsCare = needsCare
-    if needsCare {
-      Shown.calories.isOn = false
-      if diary.plan?.course == .lose {
-        diary.chosen = diary.draft(.keep, goal: nil, activity(log), at: .now)
-      }
-    }
-  }
-  /// Goes back to how it was before a plan was chosen.
-  func restore(_ old: Diary) {
-    (diary.person, diary.chosen, diary.aim) = (old.person, old.chosen, old.aim)
-    diary.weighings = old.weighings
-    save()
+    if needsCare { Shown.calories.isOn = false }
+    diary.answer(needsCare: needsCare, activity(log), training: training(log), at: .now)
   }
   func set(_ shift: Shift, isOff: Bool) {
     diary.set(shift, isOff: isOff, at: .now)
@@ -408,7 +450,7 @@ import SwiftUI
   // MARK: Weight
 
   /// One a day is enough, so a second one today corrects the first.
-  private func weighing(_ kg: Double) -> Weighing {
+  func weighing(_ kg: Double) -> Weighing {
     let old = diary.weighings.last {
       !$0.isFromHealth && Calendar.current.isDateInToday($0.at)
     }
@@ -417,13 +459,99 @@ import SwiftUI
   func weigh(_ kg: Double) {
     guard !isUnread else { return }
     let new = weighing(kg)
+    // A change to the plan earlier today may be from a figure that was wrong.
+    let old = diary.weighings.first { $0.id == new.id }
+    let since = max(diary.chosen?.since ?? .distantPast, diary.shifts.last?.date ?? .distantPast)
+    let isAgain = old != nil && Calendar.current.isDateInToday(since)
+    let wasKept = diary.isKept == true
     diary.weigh(new)
+    followWeight()
+    if isAgain || (wasKept && diary.isKept != true) {
+      rework(from: old ?? new, by: old.map { new.kg - $0.kg })
+    }
     save()
-    Task {
-      await health("Your weight was not saved in Apple Health.") {
-        guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
-        try await Health.write(new)
-      }
+    send("Weight was not saved in Apple Health.") {
+      guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
+      try await Health.write(new)
+    }
+  }
+  /// A weighing was corrected or removed.
+  struct Reweighed {
+    var isGone: Bool
+    /// The plan before it.
+    var plan: FoodPlan?
+  }
+  /// Corrects an earlier weighing, or removes it when there is no figure. The food plan is worked
+  /// out again.
+  func reweigh(_ old: Weighing, _ kg: Double?) -> Reweighed? {
+    guard !isUnread, isWeightRead, old.canChange, diary.weighings.contains(old) else { return nil }
+    let was = Reweighed(isGone: kg == nil, plan: plan)
+    if let kg {
+      var new = old
+      // It is typed in now, wherever it came from.
+      (new.kg, new.changed, new.isFromHealth, new.isOurs) = (kg, .now, false, nil)
+      diary.weigh(new)
+      rework(from: old, by: kg - old.kg)
+      change(new)
+    } else {
+      diary.unweigh(old)
+      // Losing or gaining is followed on the scale, so without a weight the plan keeps it.
+      if diary.weighings.isEmpty { diary.isKept = true } else { rework(from: old) }
+      send("Weight was not removed from Apple Health.") { try await self.removeWeights() }
+    }
+    save()
+    review(Store.shared.log)
+    return was
+  }
+  private func change(_ weighing: Weighing) {
+    send("Weight was not changed in Apple Health.") {
+      guard try await self.mayChangeWeight([weighing.id]) else { return }
+      try await Health.write(weighing)
+    }
+  }
+  /// `kilos` is how much a figure was corrected by, and nothing when it was removed.
+  private func rework(from weighing: Weighing, by kilos: Double? = nil) {
+    guard isWeightRead, Shown.food.isOn, !careNeedsAnswer else { return }
+    let log = Store.shared.log
+    diary.correct(
+      weighedAt: weighing.at, by: kilos, activity(log), training: training(log),
+      isWeaker: log.isEasy(at: .now), at: .now)
+  }
+  /// Off while weight is not shown, and while there is none left.
+  private func followWeight() {
+    let isKept = !Shown.weight.isOn || (diary.isKept == true && diary.weighings.isEmpty)
+    if (diary.isKept ?? false) != isKept {
+      diary.isKept = isKept
+      save()
+    }
+  }
+  /// Removes from Health what was removed here. One that fails is tried again at the next reading.
+  private func removeWeights() async throws {
+    let gone = diary.removedWeighings ?? []
+    guard !gone.isEmpty, try await mayChangeWeight(gone) else { return }
+    for id in gone {
+      try await Health.remove(id)
+      // It may have come back while this waited.
+      diary.removedWeighings?.removeAll { $0 == id }
+    }
+    save()
+  }
+  /// It never asks. Without leave it is only a problem when Health has one of them.
+  private func mayChangeWeight(_ ids: [UUID]) async throws -> Bool {
+    guard isReal, Shown.weight.isOn else { return false }
+    if try await Health.mayWrite(.weight, asks: false) { return true }
+    if try await Health.isAsked(.bodyMass),
+      try await Health.weighings().0.contains(where: { ids.contains($0.id) })
+    {
+      throw Health.WeightError.notAllowed
+    }
+    return false
+  }
+  private func send(_ failed: String, _ work: @escaping () async throws -> Void) {
+    let before = sending
+    sending = Task {
+      await before?.value
+      await health(failed, work)
     }
   }
 
@@ -433,22 +561,27 @@ import SwiftUI
   func refresh() async {
     guard !isUnread else { return }
     // A plan for another weight is only safe while the weight is followed.
-    if (diary.isKept ?? false) == Shown.weight.isOn {
-      diary.isKept = !Shown.weight.isOn
-      save()
+    followWeight()
+    guard isReal else {
+      isWeightRead = true
+      return
     }
-    guard isReal else { return }
     await health("Apple Health could not be read.") {
       if Shown.weight.isOn, try await Health.isAsked(.bodyMass) {
         let (weighings, from) = try await Health.weighings()
         diary.read(weighings, from: from)
         save()
+        followWeight()
       }
+      isWeightRead = true
       if Shown.food.isOn, try await Health.isPersonAsked() {
         diary.person.reread(try await Health.person())
         save()
       }
       body = try await Health.body()
+    }
+    if Shown.weight.isOn, diary.removedWeighings?.isEmpty == false {
+      send("Weight was not removed from Apple Health.") { try await self.removeWeights() }
     }
     await share(asks: false)
   }
@@ -477,7 +610,7 @@ import SwiftUI
       let result = try await Health.trade(bites)
       diary.merge(result.bites)
       diary.fill(from: known)
-      guard save() else { return }
+      guard save(isRead: true) else { return }
       if result.isIncomplete { throw Health.FoodError.incompleteReplacement }
     }
   }
@@ -515,9 +648,7 @@ import SwiftUI
     }
     #if DEBUG
       if isPretending, diary.favourites.isEmpty,
-        let food = table.first(where: {
-          !$0.isPlainWater && diary.favouritePortion(of: $0) != nil
-        })
+        let food = table.first(where: { !$0.isPlainWater })
       {
         diary.favourites = [food.id]
       }
@@ -594,41 +725,25 @@ import SwiftUI
       diary = .example(until: .now)
       diary.waterAmount = 250
       diary.water = [.init(at: .now, ml: 250)]
-      if let food = diary.bites.map(\.food).first(where: {
-        diary.favouritePortion(of: $0) != nil
-      }) {
-        diary.favourites = [food.id]
-      }
+      diary.favourites = diary.bites.prefix(1).map(\.food.id)
       body = .example
     }
   #endif
 }
 
 extension Findings.Factor {
-  /// Carbohydrate and energy are counted for each kg, so they need the weight too.
+  /// Energy is counted for each kg, so it needs the weight too.
   static var shown: [Self] {
     allCases.filter {
       switch $0 {
       case .sleep: Shown.recovery.isOn
-      case .carbs: Shown.nutrients.isOn && Shown.weight.isOn
+      // More of it over days or weeks did not make people stronger in most studies
+      // (10.3390/nu14040856).
+      case .carbs: false
       case .energy: Shown.calories.isOn && Shown.weight.isOn
       case .gap: Shown.food.isOn
       }
     }
-  }
-}
-extension Edible {
-  /// The food without how it was made.
-  var short: String { String(name.prefix { $0 != "," }) }
-}
-extension Serving {
-  var name: String {
-    bites.enumerated().map { at, bite in
-      let name = bite.food.short
-      // "BBQ sauce" keeps its capitals.
-      guard at > 0, name.dropFirst().first?.isUppercase == false else { return name }
-      return name.prefix(1).lowercased() + name.dropFirst()
-    }.formatted(.list(type: .and))
   }
 }
 extension Meals {

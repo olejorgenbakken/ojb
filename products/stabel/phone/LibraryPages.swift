@@ -4,7 +4,10 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case weight, sessions
+  case weight, sessions, sleep, cardio, week
+  case day(Date)
+  case session(UUID)
+  case plate(Serving)
 }
 
 extension View {
@@ -13,6 +16,12 @@ extension View {
       switch place {
       case .weight: WeightPage()
       case .sessions: SessionsPage()
+      case .sleep: SleepPage()
+      case .cardio: CardioPage()
+      case .week: WeekPage()
+      case .day(let day): DayPage(day: day)
+      case .session(let id): SessionPage(id: id)
+      case .plate(let plate): PlatePage(plate)
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
@@ -100,8 +109,8 @@ struct LibraryPage: View {
         Button("Filter", systemImage: "line.3.horizontal.decrease") { filtering = true }
           .tint(filter.isEmpty ? .primary : .brandText)
       }
-      ToolbarItem(placement: .secondaryAction) {
-        Button("Sources", systemImage: "info.circle") { sources = true }
+      ToolbarItem(placement: .primaryAction) {
+        Button("Sources", systemImage: "info.circle") { sources = true }.tint(.primary)
       }
     }
     .sheet(isPresented: $filtering) { FilterSheet(filter: $filter, near: near) }
@@ -213,8 +222,9 @@ struct ExercisePage: View {
         Section {
           LabeledContent(
             "Equipment",
-            value: ([exercise.equipment] + exercise.needs.map(Exercise.equipment)).joined(
-              separator: ", "))
+            // A machine is among what it needs, by its own name.
+            value: ((exercise.load == "machine" ? [] : [exercise.equipment])
+              + exercise.needs.map(Exercise.equipment)).joined(separator: ", "))
           if let movement = exercise.movement {
             LabeledContent("Movement", value: Exercise.movement(movement))
           }
@@ -309,10 +319,6 @@ struct ExercisePage: View {
           "Exercise: [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
       }
     }
-    guard from.source == "wger" else {
-      return
-        "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
-    }
     return "Shortened from [wger](https://wger.de/en/exercise/\(from.id)/view/)"
       + (from.by.map { " by \($0)" } ?? "") + (from.licence.map { ", \($0)" } ?? "") + "."
   }
@@ -323,18 +329,23 @@ struct Credits: View {
   var body: some View {
     List {
       Section {
-        Link("MoveKit, CC BY 4.0", destination: URL(string: "https://movekit.com")!)
-        Link("wger, CC BY-SA", destination: URL(string: "https://wger.de")!)
-        Link(
-          "free-exercise-db, public domain",
-          destination: URL(string: "https://github.com/yuhonas/free-exercise-db")!)
+        Text(
+          "[Exercise library](https://stabel.app/library), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Merged from the sources below and changed."
+        )
+        Text(
+          "Exercise data by [MoveKit](https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed."
+        )
+        Text(
+          "Exercises from [wger](https://wger.de) by its contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and some under [3.0](https://creativecommons.org/licenses/by-sa/3.0/). Changed. The author and licence of each are in the library."
+        )
+        Text("[free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain.")
       } header: {
         Text("Exercises").foregroundStyle(.secondary)
       }
       Section {
         ForEach(Study.all) { StudyRow(study: $0) }
       } header: {
-        Text("Goals and swaps").foregroundStyle(.secondary)
+        Text("Goals, sets and swaps").foregroundStyle(.secondary)
       }
       Section {
         ForEach(Study.food) { StudyRow(study: $0) }

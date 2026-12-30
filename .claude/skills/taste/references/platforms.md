@@ -20,6 +20,7 @@ Stated. When the taste collides with a platform convention:
 | Corners and radius                                                     | The platform |
 | Shadows and elevation                                                  | The platform |
 | The look of a native control — switch, picker, sheet, tab bar, nav bar | The platform |
+| Glass and materials in bars and buttons                                | The platform |
 | Typeface, weights, type scale, measure, leading                        | The taste    |
 | Colour, modes, the absence of an accent                                | The taste    |
 | Spacing scale and density                                              | The taste    |
@@ -39,8 +40,13 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 
 ## Navigation
 
-Stated. **Each platform navigates the way it is good at.** The app is called Media.
-It has three places, the same on every platform:
+Stated. **Each platform navigates the way it is good at.**
+
+**Backrow has Home, Library and Search**, in the system's own tab bar on iPhone. Its
+pages are in [its own issue](https://github.com/olejorgenbakken/ojb/issues/211).
+
+The rest of this section is about the old media app, called Media, until Backrow has
+replaced it. It has three places, the same on every platform:
 
 | Place   | What is there                                                                        |
 | ------- | ------------------------------------------------------------------------------------ |
@@ -160,6 +166,23 @@ appearances. Dynamic Type must keep working, so the type scale maps onto text
 styles rather than replacing them with fixed sizes. A `List` looks like a
 `List`.
 
+**An app looks as native as possible, always.** Stated, about the buttons in Backrow: they
+are the system's own, with Liquid Glass, and not drawn to look like something else. So a
+control is the one SwiftUI gives, a brand's colour is its tint, and one of our own is made
+only when the system has none. Backrow has San Francisco, for the same reason: its own
+branding is made whole, and in the app Apple's things are used as far as they go. So its pages, groups and text have
+Apple's own colours too, as in Stabel, and only the coral is from the voice. Second text is
+darker than Apple's, since text needs AAA (`accessibility.md`). The drawing of an app on the
+web says that it cannot show this.
+
+Glass is the system's own, and only for controls and navigation. Cards, rows and text
+never stand on it. That is
+[Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials),
+and so is a standard material where content needs a layer over a picture or the 3D body.
+Text on such a layer still has the solid plate from `accessibility.md`, and blur on the
+picture itself follows `form-space-motion.md`. The limits in this paragraph are from
+`adviser-apple`, not the owner's own words.
+
 **Android.** Material's elevation and shape scale. The greyscale palette goes
 in as a `ColorScheme` built from the generated colour resources; the shape scale
 does not get zeroed.
@@ -204,7 +227,7 @@ why a seed change needs `pnpm generate:tokens` in the same commit.
 
 ## Platform-provided motion is not authored animation
 
-"Nothing animates" forbids animation **you write**. A navigation push on iOS, a
+The voice decides about animation **you write**, and `quiet` has none. A navigation push on iOS, a
 Material ripple, a `<dialog>` opening — those are how the platform behaves, not
 styles anyone chose, and Law 3 says leave them. Do not disable them, and do not
 add to them.
@@ -213,6 +236,13 @@ A page that grows out of the picture that was tapped is the iPhone's own push, s
 is used there.
 
 _Derived from Law 3's test rather than stated. Flagged as such._
+
+## Swift tests
+
+**Stated:** Linux and Mac, at each change in the app, since Macs are free while
+the repo is public. If it is made private again, all of it runs on a Mac only
+before an upload. A test that cannot pass on Linux is named in the workflow that
+leaves it out, and still runs on the Mac.
 
 ## Open points
 
@@ -223,7 +253,7 @@ _Derived from Law 3's test rather than stated. Flagged as such._
   are generated today; the ANSI output for the TUI is not, because a terminal
   answers none of the questions the other three do — it has no appearance query
   and no alpha channel.
-- **Testing and lint per platform** are undecided. The taste check reads CSS
+- **Lint per platform, and tests in Kotlin** are undecided. The taste check reads CSS
   and TypeScript only; it has nothing to say about Swift or Kotlin.
 - **Which TUI and CLI language** — `stack.md` names Rust and Go both, without
   splitting them by use.

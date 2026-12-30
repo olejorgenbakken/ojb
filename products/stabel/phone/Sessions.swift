@@ -8,16 +8,10 @@ struct SessionPage: View {
     if let workout = store.log.workouts.first(where: { $0.id == id }) {
       let gains = workout.gains(after: store.log)
       List {
-        if workout.finishConflict == true {
-          Section {
-            Text("A set arrived after this session ended. All sets are kept below.")
-            Button("Keep this finished session") { store.acceptFinish(id) }
-          }
-        }
         Section {
           Facts {
             Fact(.symbol("repeat", .brand), "\(workout.sets)", workout.sets == 1 ? "Set" : "Sets")
-            Fact(.symbol("clock", .brand), "\(workout.took) min", "Time")
+            Fact(.symbol("timer", .brand), "\(workout.took) min", "Time")
           }.padding(.vertical, 4)
         }
         Section {
@@ -51,12 +45,40 @@ struct SessionPage: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .primaryAction) { ShareButton(workout: workout) }
-        ToolbarItem(placement: .secondaryAction) {
-          Button("Sync training", systemImage: "arrow.triangle.2.circlepath") {
-            store.syncTraining()
+        ToolbarItem(placement: .primaryAction) {
+          Button("Remove session", systemImage: "trash", role: .destructive) {
+            withAnimation { store.remove(from: workout) }
           }
         }
       }
+    } else {
+      List { RemovedSession() }
+    }
+  }
+}
+
+/// In place of a session that was just removed.
+private struct RemovedSession: View {
+  var body: some View {
+    Section {
+      Told("This session is removed.")
+    } footer: {
+      Text(
+        "Its sets no longer count in strength, recovery or the plan. It can be brought back under Changes. A workout in Apple Health stays there."
+      )
+    }
+  }
+}
+
+/// Sets that were just removed from the session that is on. It is not in Changes before it is over.
+struct RemovedSets: View {
+  var workout: Workout
+  private let store = Store.shared
+  var body: some View {
+    let sets = Set(workout.entries.flatMap(\.done).map(\.key))
+    if let old = store.removed, old.id == workout.id {
+      let gone = old.entries.flatMap(\.done).filter { !sets.contains($0.key) }
+      if let first = gone.first { Undoable(what: "Removed \(first.text)") { store.bringBack() } }
     }
   }
 }
@@ -65,14 +87,18 @@ struct LoggedSets: View {
   var workout: UUID
   var entry: Int
   private let store = Store.shared
+  /// An exercise without a set left is gone, and the next one has its place.
+  @State private var shown: String?
   var body: some View {
     if let session = store.active?.id == workout
       ? store.active
       : store.log.workouts.first(where: { $0.id == workout }),
-      session.entries.indices.contains(entry)
+      session.entries.indices.contains(entry),
+      shown == nil || shown == session.entries[entry].lift.id
     {
       let lift = session.entries[entry].lift
       List {
+        RemovedSets(workout: session)
         ForEach(session.entries[entry].done, id: \.key) { set in
           if let versions = set.alternatives, session.ended != nil {
             Section {
@@ -96,9 +122,21 @@ struct LoggedSets: View {
                 if set.isWarmup { Text("Warm-up").foregroundStyle(.secondary) }
               }
             }
+            .swipeActions {
+              RemoveButton { store.remove([set.key], from: session) }
+            }
           }
         }
       }.navigationTitle(lift.name).navigationBarTitleDisplayMode(.inline)
+        .onAppear { shown = lift.id }
+    } else {
+      List {
+        if store.log.workouts.contains(where: { $0.id == workout }) {
+          Told("This exercise is removed.")
+        } else {
+          RemovedSession()
+        }
+      }
     }
   }
 }
@@ -136,7 +174,7 @@ struct SetEditor: View {
         }
       } footer: {
         Text(
-          "Changing the recorded unit reinterprets the entered number. The time and warm-up status stay unchanged."
+          "A new unit keeps the number: 60 kg becomes 60 lb."
         ).foregroundStyle(.secondary)
       }
       if let problem = store.problem {
@@ -187,6 +225,9 @@ struct SessionsPage: View {
             Text(workout.name)
             Text(workout.began.day).foregroundStyle(.secondary)
           }.monospacedDigit().labeledContentStyle(GreyValue())
+        }
+        .swipeActions {
+          RemoveButton { store.remove(from: workout) }
         }
       }
     }

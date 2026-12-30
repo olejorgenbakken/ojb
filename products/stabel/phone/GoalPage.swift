@@ -1,223 +1,22 @@
 import Charts
 import SwiftUI
 
-/// What the training is for. One button makes the plan do the most for it, and what that changes
-/// is there for those who want to see it first.
-struct GoalPage: View {
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var size
-  private let store = Store.shared
-  @State private var choice = Store.shared.log.aim
-  @State private var done: Change?
-  @State private var path = NavigationPath()
-  private var minutes: Int { choice.minutes ?? Fit.usual }
-  var body: some View {
-    // An assumed goal already fits, but it can still be confirmed.
-    let isDone = store.isOptimized(choice) && !store.log.isNew
-    let plan = GoalPlan(aim: store.fitted(choice), isDone: isDone)
-    NavigationStack(path: $path) {
-      List {
-        Section {
-          MuscleGrid(columns: 3) {
-            ForEach(Goal.allCases, id: \.self) { goal in
-              BigChoice(goal.symbol, goal.name, goal.promise, isOn: choice.goal == goal) {
-                choice.goal = goal
-              }
-            }
-          }
-        }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
-        Section {
-          MuscleGrid {
-            ForEach(Area.allCases, id: \.self) { area in
-              AreaChoice(area: area, isOn: choice.areas.contains(area)) {
-                choice.focus = choice.areas.symmetricDifference([area])
-              }
-            }
-          }.padding(.vertical, 4).listRowInsets(.horizontal, 8)
-        } header: {
-          Head("star.fill", "Comes first", isEven ? "All the same" : nil)
-        }
-        Section {
-          Toggle(isOn: $choice.stretches.animation()) {
-            HStack(spacing: 14) {
-              if !size.isAccessibilitySize { Icon(.symbol("figure.flexibility", .brand), size: 40) }
-              VStack(alignment: .leading, spacing: 1) {
-                Text("Flexibility and mobility").fontWeight(.medium)
-                Text("After every session").font(.sans(15, .subheadline))
-                  .foregroundStyle(.secondary)
-              }
-            }
-          }.tint(.brandText)
-          if (Kitchen.shared.diary.person.age(at: .now) ?? 65) >= 65 || choice.balance == true {
-            Toggle(isOn: balance.animation()) {
-              HStack(spacing: 14) {
-                if !size.isAccessibilitySize { Icon(.symbol("figure.stand", .brand), size: 40) }
-                VStack(alignment: .leading, spacing: 1) {
-                  Text("Balance").fontWeight(.medium)
-                  Text("Fewer falls from 65").font(.sans(15, .subheadline))
-                    .foregroundStyle(.secondary)
-                }
-              }
-            }.tint(.brandText)
-          }
-          Stepper(value: days.animation(), in: Program.counts) {
-            HStack(spacing: 14) {
-              if !size.isAccessibilitySize { Icon(.symbol("calendar", .brand), size: 40) }
-              VStack(alignment: .leading, spacing: 1) {
-                Text("\(days.wrappedValue) sessions").fontWeight(.medium).monospacedDigit()
-                  .contentTransition(.numericText())
-                Text("A week").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              }
-            }
-          }
-          Stepper(value: length.animation(), in: Fit.lengths, step: 5) {
-            HStack(spacing: 14) {
-              if !size.isAccessibilitySize { Icon(.symbol("timer", .brand), size: 40) }
-              VStack(alignment: .leading, spacing: 1) {
-                Text("\(minutes) min").fontWeight(.medium).monospacedDigit()
-                  .contentTransition(.numericText())
-                Text("Longest session").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              }
-            }
-          }
-        } footer: {
-          if plan.new.minutes > minutes {
-            Text("\(plan.new.minutes) min is as short as it gets. Less would be too little.")
-              .foregroundStyle(.secondary)
-          } else if plan.new.minutes <= minutes - 10 {
-            Text("More sets than this give little.").foregroundStyle(.secondary)
-          }
-          if choice.balance == true, days.wrappedValue < 3 {
-            Text("Balance needs three days a week, so practise it once more on another day.")
-          }
-        }
-        Section {
-          NavigationLink(value: "plan") {
-            HStack(spacing: 14) {
-              Icon(.symbol("calendar", .brand), size: 40)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(plan.summary).fontWeight(.medium)
-                Text("\(plan.new.sessions.count) sessions, \(plan.new.sets) sets")
-                  .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              }.contentTransition(.numericText())
-            }
-          }
-          NavigationLink(value: "targets") {
-            HStack(spacing: 14) {
-              Icon(.symbol("target", .brand), size: 40)
-              VStack(alignment: .leading, spacing: 1) {
-                Text("Targets").fontWeight(.medium)
-                Text(targets.summary).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              }
-            }
-          }
-        } footer: {
-          Text(Study.basis).foregroundStyle(.secondary)
-        }
-      }
-      .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
-      .navigationTitle("Goal").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-      }
-      .navigationDestination(for: String.self) { page in
-        if page == "targets" { targets } else { plan }
-      }
-      .safeAreaBar(edge: .bottom) { button(plan.aim, isDone: isDone) }
-      .sensoryFeedback(.selection, trigger: choice)
-      .sensoryFeedback(.success, trigger: isDone) { !$0 && $1 }
-      .onAppear(perform: pretend)
-    }
-  }
-  private var targets: TargetsPage { TargetsPage(goal: choice.goal) }
-  private var isEven: Bool { choice.areas.isEmpty || choice.areas.count == Area.allCases.count }
-  private var length: Binding<Int> {
-    Binding {
-      minutes
-    } set: {
-      choice.minutes = $0
-    }
-  }
-  private var days: Binding<Int> {
-    Binding {
-      choice.days ?? Program.usual
-    } set: {
-      choice.days = $0
-    }
-  }
-  private var balance: Binding<Bool> {
-    Binding {
-      choice.balance ?? false
-    } set: {
-      choice.balance = $0
-    }
-  }
-  private func button(_ aim: Aim, isDone: Bool) -> some View {
-    HStack(spacing: 12) {
-      if isDone, let done {
-        Button("Undo", systemImage: "arrow.uturn.backward") {
-          withAnimation {
-            store.answer(done, .no)
-            Kitchen.shared.review(store.log)
-            self.done = nil
-          }
-        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
-          .font(.sans(19, .headline)).controlSize(.large)
-      }
-      Button {
-        withAnimation {
-          done = store.optimize(to: aim)
-          Kitchen.shared.review(store.log)
-        }
-      } label: {
-        Label(
-          isDone ? "Optimized" : "Optimize to goal", systemImage: isDone ? "checkmark" : "target"
-        ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).tint(.brand).foregroundStyle(
-        isDone ? Color.secondary : .onBrand
-      )
-      .disabled(isDone)
-    }.padding(.horizontal, 20).padding(.bottom, 8)
-  }
-  /// Opens the page as if something had been chosen, from what the app was started with.
-  private func pretend() {
-    #if DEBUG
-      let start = UserDefaults.standard
-      if let goal = start.string(forKey: "goal").flatMap(Goal.init) { choice.goal = goal }
-      if start.bool(forKey: "stretches") { choice.stretches = true }
-      if let first = start.string(forKey: "first") {
-        choice.focus = Set(first.split(separator: ",").compactMap { Area(rawValue: String($0)) })
-      }
-      let length = start.integer(forKey: "minutes")
-      if length > 0 { choice.minutes = length }
-      let days = start.integer(forKey: "days")
-      if Program.counts.contains(days) { choice.days = days }
-      if start.bool(forKey: "balance") { choice.balance = true }
-      if start.bool(forKey: "optimize") {
-        done = store.optimize(to: store.fitted(choice))
-        Kitchen.shared.review(store.log)
-      }
-      if start.bool(forKey: "plan") { path.append("plan") }
-      if start.bool(forKey: "targets") { path.append("targets") }
-    #endif
-  }
-}
-
 /// The week a goal gives, what it changes from the one that is followed, and why.
-private struct GoalPlan: View {
-  var aim: Aim, isDone: Bool
-  let new: Outlook, now: Outlook, changes: [Fitting]
-  init(aim: Aim, isDone: Bool) {
-    let (log, library) = (Store.shared.log, Library.shared.byID)
-    self.aim = aim
-    self.isDone = isDone
-    now = log.outlook(log.aim, in: library, now: .now)
-    new = isDone ? now : log.outlook(aim, in: library, now: .now)
-    changes = isDone ? [] : log.fittings(aim, in: library, now: .now)
-  }
+struct GoalPlan: View {
+  let made: Proposal
+  private var aim: Aim { made.aim }
+  private var isDone: Bool { made.isFitted }
+  private var now: Outlook { made.now }
+  private var changes: [Fitting] { made.changes }
+  var new: Outlook { made.new }
+  var unmoved: [Area] { made.unmoved }
+  /// The longest session with the weights there are today.
+  var first: Int { new.sessions.map(\.minutes).max() ?? 0 }
+  /// Heavier weights need more warming up, by so much that it is worth saying.
+  var isGrowing: Bool { first <= new.minutes - 5 }
   var summary: String {
     let count = changes.reduce(0) { $0 + $1.parts.count }
-    return count == 0 ? "Your week" : count == 1 ? "1 change" : "\(count) changes"
+    return count == 0 ? "The training week" : count == 1 ? "1 change" : "\(count) changes"
   }
   var body: some View {
     List {
@@ -225,7 +24,7 @@ private struct GoalPlan: View {
         facts(new, now).listRowSeparator(.hidden)
         SetsChart(new: new, now: isDone ? nil : now)
       } header: {
-        Head("calendar", "Your week")
+        Head("calendar", "The training week")
       }
       FittingRows(changes: changes)
       lifts(new)
@@ -394,7 +193,7 @@ private struct SetsChart: View {
 }
 
 extension Outlook {
-  fileprivate var sets: Int {
+  var sets: Int {
     entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.sets }
   }
 }
@@ -459,7 +258,8 @@ struct Study: Identifiable {
   static let heavy = Study(
     "ACSM, 2026", position, "Over 80 % of your best, first in the session, two days a week.")
   static let few = Study(
-    "Pelland and others, 2025", dose, "Two heavy sets a week do most. After five, more do little.")
+    "Pelland and others, 2025", dose,
+    "The first sets in a week do most for strength. From five, more add little.")
   static let fast = Study(
     "ACSM, 2026", position, "30 to 70 % of your best, lifted fast, with few repetitions.")
   static let stretching = Study(
@@ -470,7 +270,8 @@ struct Study: Identifiable {
     "The same sets give the same growth, whatever number of days they are spread over.")
   static let balance = Study(
     "Sherrington and others, 2020", "10.1136/bjsports-2019-101512",
-    "Exercise for balance gives about a quarter fewer falls from the age of 60.")
+    "Programmes of balance exercise gave about a quarter fewer falls from the age of 60. A minute on each leg is our own judgement."
+  )
   static let often = Study(
     "WHO, 2020", "10.1136/bjsports-2020-102955",
     "From 65, balance and strength on three days a week or more.")
