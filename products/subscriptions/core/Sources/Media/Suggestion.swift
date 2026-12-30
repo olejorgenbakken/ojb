@@ -40,12 +40,14 @@ extension Library {
   /// - Parameters:
   ///   - answers: what Trakt has said, under the id of each question.
   ///   - tried: those that could not be answered now.
+  ///   - limit: what was kept without age ratings is asked for again when there is one.
   public func questions(
-    _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>
+    _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>,
+    within limit: AgeLimit = AgeLimit()
   ) -> [Question] {
     let following = counting(following)
     let isNew = { (question: Question) in
-      answers[question.id]?.isWhole != true && !tried.contains(question.id)
+      answers[question.id]?.isWhole(within: limit) != true && !tried.contains(question.id)
     }
     let liked = asked(following).flatMap { work in
       [
@@ -300,8 +302,10 @@ extension Library {
   /// - Parameters:
   ///   - followed: from ``follow(_:_:)``, so that what is on the page stays when others would be next.
   ///   - year: this year. What comes later cannot be seen yet.
+  ///   - limit: nothing above it is suggested.
   public func taste(
-    _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following, year: Int
+    _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following, year: Int,
+    within limit: AgeLimit = AgeLimit()
   ) -> Taste {
     let following = counting(following)
     struct Pool {
@@ -330,9 +334,12 @@ extension Library {
         .compactMap { answers["related \($0)"]?.found }.first ?? []
       let all = list + (isTitle ? following.fame.sorted(related) : [])
       var ids = Set<Work.ID>()
-      let found = all.enumerated().filter { ids.insert($1.work.id).inserted && isFree($1.work) }
-        // Where it stands in the list of Trakt counts too.
-        .map { (work: $1.work, score: score($1) - 0.6 * Double($0) / Double(max(all.count, 10))) }
+      let found = all.enumerated().filter {
+        ids.insert($1.work.id).inserted && isFree($1.work)
+          && limit.allows($1.certification, for: $1.work.kind)
+      }
+      // Where it stands in the list of Trakt counts too.
+      .map { (work: $1.work, score: score($1) - 0.6 * Double($0) / Double(max(all.count, 10))) }
       return Pool(
         followed: one, from: from,
         films: one.lead.kind == .series ? Set(list.map(\.work.id)) : [],

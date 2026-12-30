@@ -91,7 +91,7 @@ public struct Question: Identifiable, Sendable {
     let found = titles.map {
       Answer.Found(
         work: $0.work, votes: $0.votes, genres: $0.genres, subgenres: $0.subgenres,
-        country: $0.country)
+        country: $0.country, certification: $0.details?.certification ?? "")
     }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
@@ -107,6 +107,8 @@ public struct Answer: Codable, Equatable, Sendable {
     /// Nothing in an answer from before they were read.
     var subgenres: [String]?
     var country: String?
+    /// The age rating. Empty when Trakt has none, and nothing in an answer from before it was read.
+    var certification: String?
   }
 
   public let asked: Date
@@ -115,6 +117,12 @@ public struct Answer: Codable, Equatable, Sendable {
 
   /// One from before subgenres were read is used until there is a new one.
   var isWhole: Bool { found.allSatisfy { $0.subgenres != nil } }
+
+  /// One from before age ratings were read is good enough until there is a limit.
+  func isWhole(within limit: AgeLimit) -> Bool {
+    isWhole
+      && found.allSatisfy { $0.certification != nil || !limit.isSet(for: $0.work.kind) }
+  }
 
   /// - Returns: that Trakt has nothing.
   public static func nothing(now: Date) -> Answer { Answer(asked: now) }
