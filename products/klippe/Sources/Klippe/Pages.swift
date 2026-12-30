@@ -183,7 +183,7 @@ struct EndView: View {
     case .times: card("Highest ×", "What the nuts from the way were multiplied by")
     case .achievement(let achievement): card(achievement.title, achievement.effect)
     case .change(let change):
-      ChangeCard(change: change, level: run.level(change), rarity: run.rarityOnCar(change))
+      ChangeCard(change: change, level: run.level(change))
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(Chosen(isSelected: false))
     case nil: EmptyView()

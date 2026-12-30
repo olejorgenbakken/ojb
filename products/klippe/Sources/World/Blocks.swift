@@ -112,24 +112,6 @@ struct Blocks: Part {
 
   mutating func batches(at moment: Moment) -> [Batch] {
     let game = moment.game
-    if moment.shot == .workshop {
-      // On a flat stone, with more of them below it than can be seen.
-      let palette = Palette(.canyon)
-      var top = 0.0
-      let floor = (0..<24).map { index -> Instance in
-        let high = index == 0 ? 0.5 : 0.9 + 0.2 * Double(index % 3) + 0.04 * Double(index)
-        let wide = index == 0 ? 7.4 : 7 + 0.5 * Float(index * 2 % 3) + 0.2 * Float(index)
-        defer { top -= high }
-        let place = path.transform(at: game.car + [0, top - high / 2, 0], scale: [wide, Float(high), wide])
-        return Instance(place, grey: 1, colour: index == 0 ? palette.road : palette.strata[index * 3 % 4])
-      }
-      let pieces = car(game, arriving: moment.arriving) + moment.leaving.flatMap { leaving in
-        car(leaving.game, arriving: [leaving.change: leaving.share]).filter { $0.change == leaving.change }
-      }
-      return [
-        Batch(mesh: 0, instances: framed(moment).flatMap(Self.frame)), Batch(mesh: Self.stone, instances: floor),
-      ] + Self.batches(of: pieces)
-    }
     // What is wet is darker. Snow is not.
     let wet = game.track.biome == .peaks ? 1 : 1 - 0.25 * Float(game.strength(of: .rain))
     let road = Palette(game.track.biome).road
@@ -215,10 +197,69 @@ struct Blocks: Part {
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
+    if moment.shot == .workshop {
+      // Without the gate and the line where the track starts, and with nothing in front of the car.
+      func isFar(_ one: Instance) -> Bool {
+        one.transform.w.z > path.place(game.car).z + 10 || one.transform.z.xyz.length > 12 || abs(one.transform.w.x) > 11
+      }
+      let far = ([Batch(mesh: 0, instances: boxes)] + plates).map { Batch(mesh: $0.mesh, instances: $0.instances.filter(isFar)) }
+      return far + workshop(moment)
+    }
     var pieces = car(game, dark: moment.dark)
     if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
   }
+
+  /// The car on its stone, and a frame around what is selected.
+  private func workshop(_ moment: Moment) -> [Batch] {
+    let (game, dark, base, palette) = (moment.game, moment.dark, path.place(moment.game.car), Palette(moment.game.track.biome))
+    let turned = turned(game, by: moment.bench.view.yaw)
+    var pieces = car(game, arriving: moment.arriving, dark: dark) + moment.leaving.flatMap { leaving in
+      car(leaving.game, arriving: [leaving.change: leaving.share], dark: dark).filter { $0.change == leaving.change }
+    }
+    for index in pieces.indices { pieces[index].block.transform = turned * pieces[index].block.transform }
+    let page = moment.bench.stand
+    // Its edge is always at the same place on the page, whatever the hand does, since there are words right below it.
+    var front = min(-0.5, moment.camera.reach(to: page.edge, on: page, height: base.y) - base.z)
+    var top: Float = 0.03
+    let stones = [(high: Float(0.16), out: Float(0), colour: palette.strata[0]), (30, 0.12, Self.dark(palette.strata[2]))].map { band -> Instance in
+      front -= band.out
+      let place = Transform(
+        at: base + [0, top - band.high / 2, (front + Self.behind) / 2], scale: [80, band.high, Self.behind - front])
+      top -= band.high
+      return Instance(
+        place, grey: 1, glow: dark > 0 ? 0.0001 : 0, colour: dark > 0 ? Palette.atNight(band.colour, dark: dark) : band.colour)
+    }
+    let frames = framed(moment).map { turned * $0 }.flatMap(Self.frame)
+    return [Batch(mesh: 0, instances: stones + frames)] + Self.batches(of: pieces)
+  }
+
+  /// How far the stone goes on behind the car.
+  private static let behind: Float = 4
+
+  /// The side of the stone, where there are pale words, so it is never lighter than this.
+  private static func dark(_ colour: SIMD3<Float>) -> SIMD3<Float> { colour * min(1, 0.12 / colour.brightness) }
+
+  /// A little above the road, and around its own middle.
+  private func turned(_ game: Game, by yaw: Double) -> Transform {
+    let base = path.place(game.car)
+    return Transform(at: base + [0, 0.04, 0], turn: Float(yaw), scale: .one) * Transform(at: -base, scale: .one)
+  }
+
+  /// The car as it stands in the workshop, and the places of what has no block of its own there.
+  func standing(_ game: Game, on bench: Bench) -> (blocks: [Around.Block], spots: [Change: [SIMD3<Float>]]) {
+    let (turned, base) = (turned(game, by: bench.view.yaw), path.place(game.car))
+    let up = 0.45 + 0.18 * Float(game.level(.springs))
+    let under: [SIMD3<Float>] = [[0, up, 1.3], [0, up, -1.3], [0.7, up, 0], [-0.7, up, 0]]
+    let wheels = Self.lost.prefix(game.level(.tripod)).map { SIMD3($0.x * 0.75, 0.36, $0.y * 1.05) }
+    return (
+      car(game).map { Around.Block(change: $0.change, transform: turned * $0.block.transform) },
+      [.springs: under, .tripod: Array(wheels)].mapValues { $0.map { turned.point(base + $0) } }
+    )
+  }
+
+  /// Which wheels are gone, one for each level, and there is always one left in front.
+  private static let lost: [SIMD2<Float>] = [[-1, -1], [1, 1], [1, -1]]
 
   /// Moves the car to where it is held, and gives the parts that fall beside it.
   private func hold(_ pieces: inout [Piece], as pose: Pose, _ moment: Moment) -> [Instance] {
@@ -394,11 +435,7 @@ struct Blocks: Part {
         [across, 0.45 + up + high * 0.6, 1.55], [0.2, 0.3, 0.2], index.isMultiple(of: 2) ? stone : metal, of: machine, from: front)
     }
     let width = 0.34 + 0.16 * Float(game.level(.steering))
-    // One for each level, and always one left in front.
-    func isLost(_ side: Float, _ end: Float) -> Bool {
-      let order: [SIMD2<Float>] = [[-1, -1], [1, 1], [1, -1]]
-      return order.prefix(game.level(.tripod)).contains([side, end])
-    }
+    func isLost(_ side: Float, _ end: Float) -> Bool { Self.lost.prefix(game.level(.tripod)).contains([side, end]) }
     for side in [Float(-1), 1] {
       for end in [Float(-1), 1] {
         // A wheel that is lost leaves the way the others come.

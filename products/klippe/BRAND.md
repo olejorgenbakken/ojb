@@ -23,7 +23,7 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 | ---------- | --------- | ------------------------------------------------- | ---------- |
 | Deep water | `#2C2440` | Pages by night, text on what is pale, the water   | Pale stone |
 | Pale stone | `#F3E7D6` | Cards, second buttons, text on deep water         | Deep water |
-| Evening    | `#F0C3AE` | Pages by day, the sky in the icon and workshop    | Deep water |
+| Evening    | `#F0C3AE` | Pages by day, the sky in the icon                 | Deep water |
 | Lichen     | `#C9D24A` | The car, the main button, the ring of a selection | Deep water |
 | Rock       | `#A9637A` | Layers of rock                                    | Never      |
 | Brass      | `#E3A733` | The nut, and nothing else                         | Never      |
@@ -40,7 +40,7 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
   | Text on the page                      | Deep water               | Pale stone |
   | Ring of a selection, edge of the main | Deep water               | Lichen     |
 
-  Cards, signs and the nut are the same in both. The car in the workshop is always seen in daylight. Words on the
+  Cards, signs and the nut are the same in both. The car in the workshop stands in the light of the hour. Words on the
   picture of a track follow the hour too, and the sky is made lighter or darker under them.
 
 - Signs keep the colours of real road signs, and are the only strong red, blue and green.
@@ -144,7 +144,7 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 ## The nut
 
-One model, the same on the road, at the top, in prices and on the cards. What is gained and `×` lie over its edge in
+One model, the same on the road, at the top, in prices and in the workshop. What is gained and `×` lie over its edge in
 deep water with a line of pale stone.
 
 ## Signs and windsock
@@ -154,11 +154,14 @@ deep water with a line of pale stone.
 
 ## The menus
 
+- The workshop has no cards and no page. Its words are in pale stone on the side of the stone the car stands on, which is
+  always dark enough. On a wide screen they are at the right, over a haze of the page of the hour.
+- Above in the workshop only shows what things are. The two buttons at the bottom do something, with one touch.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
   pale stone on a plate of deep water, as `+6` and `×` on the nut.
-- An empty place in the shop has a dashed line, and nothing moves up.
+- An empty place in the shop is only empty, and nothing moves up.
 - There are at most three things for sale, and one window at the top while driving.
 
 ### Buttons

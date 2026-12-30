@@ -32,6 +32,15 @@ final class Menu {
   /// It is driven with fingers on the screen, and not with keys.
   var hasHands = false
   private(set) var selected: Run.Option?
+  /// What is touched in the workshop.
+  private(set) var counter = Counter()
+  @ObservationIgnored private var press = Press()
+  /// The large button has just bought or removed something, and is away for a moment.
+  private(set) var isEmptied = false
+  /// The keys are at the arrow in the workshop.
+  private(set) var isOnward = false
+  /// The signs around the car, when it stands still.
+  var around: Around?
   private(set) var isNight = false
   /// What the signs of metal reflect, or nothing before anything is drawn.
   private(set) var shine: Alloy.Shine?
@@ -41,6 +50,8 @@ final class Menu {
   /// How the car is turned, and where on the screen there is room for it. They are read when it is drawn.
   @ObservationIgnored var orbit = Orbit()
   @ObservationIgnored var room = CGRect.zero
+  /// And where the edge of the stone is, in the workshop.
+  var edge = 0.0
   /// Any track, for a car that stands still.
   let standing = Track(seed: 1)
   /// For a picture, which cannot show what scrolls.
@@ -84,19 +95,7 @@ final class Menu {
     }
   }
 
-  /// In the workshop nothing is, so that the car is seen as it is.
-  private var first: Run.Option? { run.stage == .workshop ? nil : run.options.first }
-
-  /// What is for sale and selected. The numbers of the car are shown with it before it is paid for.
-  var wanted: Change? { if case .buy(let change) = selected { change } else { nil } }
-
-  /// The part to show on the car: one for sale, or one that is on it.
-  var shownPart: Change? {
-    switch selected {
-    case .buy(let change), .remove(let change): change
-    default: nil
-    }
-  }
+  private var first: Run.Option? { run.options.first }
 
   /// Only when it changes, so that nothing is drawn again for no reason.
   func show(isNight: Bool) { if isNight != self.isNight { self.isNight = isNight } }
@@ -115,6 +114,9 @@ final class Menu {
   func show(_ run: Run) {
     let hasMoved = run.stage != self.run.stage
     self.run = run
+    // What was chosen is done, or is not there any more.
+    counter.clear()
+    isOnward = false
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1 { fresh = [] }
     if ![.ready, .driving].contains(run.stage) { isNew = false }
@@ -144,7 +146,7 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isPaused { resume() } else { pause() }
+    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isPaused { resume() } else { pause() }
   }
 
   // MARK: The front page
@@ -208,27 +210,20 @@ final class Menu {
       if doesIt { resume() }
     } else if isAtFront {
       if doesIt { question == .newRun ? restart() : go() }
+    } else if isInWorkshop {
+      pressInWorkshop(key)
     } else {
       switch key {
-      case .up: move(by: -1)
-      case .down: move(by: 1)
-      case .left: move(by: -1, isSideways: true)
-      case .right: move(by: 1, isSideways: true)
-      case .space, .enter: chooseSelected()
-      // A quarter of a turn takes two.
-      case .a: orbit.turn(by: -.pi / 4)
-      case .d: orbit.turn(by: .pi / 4)
-      case .delete: removeSelected()
+      case .up, .left: move(by: -1)
+      case .down, .right: move(by: 1)
+      case .space, .enter: if let selected { choose(selected) }
       default: break
       }
     }
   }
 
-  /// What is on the car lies side by side, and has the arrows to the sides for itself.
-  private func move(by step: Int, isSideways: Bool = false) {
-    let cards = run.owned.map(Run.Option.remove)
-    let isOnCar = run.stage == .workshop && isSideways
-    let options = run.options.filter { cards.contains($0) == isOnCar && $0.item == nil }
+  private func move(by step: Int) {
+    let options = run.options.filter { $0.item == nil }
     guard !options.isEmpty else { return }
     let now = selected.flatMap { options.firstIndex(of: $0) } ?? (step > 0 ? -1 : 0)
     selected = options[(now + step + options.count) % options.count]
@@ -241,21 +236,94 @@ final class Menu {
     chosen(option)
   }
 
-  func chooseSelected() {
-    let option = selected ?? (run.stage == .workshop ? .tracks : nil)
-    // Nothing comes off the car by the key that buys.
-    if case .remove = option { return }
-    if let option { choose(option) }
+  // MARK: The workshop
+
+  private var isInWorkshop: Bool { run.stage == .workshop && !isBack }
+  private static var now: Double { ProcessInfo.processInfo.systemUptime }
+
+  /// What the large button does now.
+  var deal: Counter.Deal { counter.deal(in: run) }
+
+  /// A touch there only chooses.
+  func touch(_ thing: Counter.Thing) { change { $0.touch(thing, in: run) } }
+
+  /// Beside everything, or on the car.
+  func touch(at x: Double, _ y: Double) {
+    // While the car turns, a touch only stops it.
+    guard let around else {
+      orbit.hold()
+      return orbit.release()
+    }
+    // The signs are close to the car, so it is not chosen in the middle of using a tool.
+    if around.isOnCar(x, y) { if counter.open(in: run).isEmpty { touch(.car) } } else { change { $0.clear() } }
   }
 
-  func removeSelected() {
-    if case .remove = selected, let selected { choose(selected) }
-  }
+  private func stepBack() { change { $0.stepBack() } }
 
-  /// What is for sale is only selected by a touch, and bought by the button under it.
-  func select(_ option: Run.Option) {
-    selected = selected == option ? nil : option
+  private func change(_ how: (inout Counter) -> Void) {
+    let before = counter
+    how(&counter)
+    isOnward = false
+    guard counter != before else { return }
+    press.chose(at: Self.now)
     moved()
+  }
+
+  func beginPress() {
+    press.begin(on: deal, at: Self.now)
+    if isEmptied { rest() }
+  }
+
+  func endPress() { if let option = press.end(on: deal) { act(option) } }
+
+  private func act(_ option: Run.Option) {
+    let before = run
+    choose(option)
+    guard run != before else { return }
+    press.acted(at: Self.now)
+    isEmptied = option != .newOffers
+    if isEmptied { rest() }
+  }
+
+  /// Until half a second after the last touch on it.
+  private func rest() {
+    Task {
+      try? await Task.sleep(for: .seconds(max(0, press.restsUntil - Self.now)))
+      if Self.now >= press.restsUntil { isEmptied = false }
+    }
+  }
+
+  private func pressInWorkshop(_ key: Key) {
+    let ways: [Key: Counter.Way] = [.left: .left, .right: .right, .up: .up, .down: .down]
+    if let way = ways[key] { return change { $0.move(way, among: rows, in: run) } }
+    switch key {
+    case .space, .enter:
+      if isOnward { return choose(.tracks) }
+      var isPicked = false
+      change { isPicked = $0.pickFocus(in: run) }
+      // With nothing chosen it does nothing, since it can be held from the road.
+      if !isPicked, deal.kind != .newOffers {
+        beginPress()
+        endPress()
+      }
+    case .delete: if deal.kind == .remove, let option = deal.option { act(option) }
+    case .n:
+      counter.clear()
+      beginPress()
+      endPress()
+    case .tab: isOnward.toggle()
+    // A quarter of a turn takes two.
+    case .a: orbit.turn(by: -.pi / 4)
+    case .d: orbit.turn(by: .pi / 4)
+    default: break
+    }
+  }
+
+  /// All that can be chosen there, as it lies on the page.
+  private var rows: [[Counter.Thing]] {
+    let signs = (around?.signs ?? []).sorted { $0.at.x < $1.at.x }
+    return [false, true].map { isUnder in signs.filter { $0.isUnder == isUnder }.map { .owned($0.change) } }
+      + [run.goods.compactMap { $0.map(Counter.Thing.good) }]
   }
 }
 
@@ -385,349 +453,6 @@ private struct PauseView: View {
           Text("\(change.title) \(menu.run.level(change))").textFont(16, .callout)
         }
       }
-    }
-  }
-}
-
-// MARK: The workshop
-
-/// The car stands at the top, drawn with the world. Under it is all that is on it, and what is for sale is below, or beside
-/// it on a wide screen.
-private struct WorkshopView: View {
-  let menu: Menu
-  @Environment(\.fit) private var fit
-  @Environment(\.accessibilityReduceMotion) private var isStill
-  /// Where each offer and each card on the car is, so that what is bought can go from one to the other.
-  @State private var offered: [Change: CGRect] = [:]
-  @State private var places: [Change: CGRect] = [:]
-  @State private var moving: Move?
-  /// The first card that is seen of what is on the car.
-  @State private var shown: Change?
-
-  private struct Move: Equatable {
-    let change: Change
-    let from: CGRect
-    /// It was not on the car before.
-    let isNew: Bool
-    var isThere = false
-  }
-
-  // Two cards are seen, and a part of a third. On a phone they are lower, so that there is room for the car.
-  #if os(macOS)
-    private static let lowCard = CGSize(width: 170, height: 94)
-    private static let lowOffer = 68.0
-    private static let removing = "Double-click removes"
-  #else
-    private static let lowCard = CGSize(width: 160, height: 88)
-    private static let lowOffer = 64.0
-    private static let removing = "Double-tap removes"
-  #endif
-
-  private var card: CGSize { CGSize(width: Self.lowCard.width * fit.scale, height: Self.lowCard.height * fit.scale) }
-  private var offerHeight: Double { Self.lowOffer * fit.scale }
-
-  private var run: Run { menu.run }
-
-  var body: some View {
-    Group {
-      if fit.isWide {
-        HStack(spacing: 0) {
-          car { state; owned; items }
-          panel
-            .frame(width: 376 * fit.scale)
-            .frame(maxHeight: .infinity)
-            .foregroundStyle(.words)
-            .background(.page)
-        }
-      } else {
-        car { state; owned; items; panel }.frame(maxWidth: 640 * fit.scale)
-      }
-    }
-    .overlay(alignment: .topLeading) { movingCard }
-    .coordinateSpace(.named(Self.space))
-    .textFont()
-    // The car is always seen in daylight, with an evening behind it.
-    .foregroundStyle(Color.deepWater)
-    .monospacedDigit()
-    .onChange(of: run) { old, new in
-      guard old.stage == .workshop, new.stage == .workshop,
-        let change = new.owned.first(where: { (new.levels[$0] ?? 0) > (old.levels[$0] ?? 0) || !old.changes.contains($0) })
-      else { return }
-      move(change, isNew: !old.changes.contains(change))
-    }
-    .onChange(of: menu.selected) {
-      if case .remove(let change) = menu.selected { withAnimation(isStill ? nil : .smooth) { shown = change } }
-    }
-  }
-
-  /// The car, and what is under it on a page, since the stone behind the car is both light and dark.
-  private func car(@ViewBuilder under: () -> some View) -> some View {
-    VStack(spacing: 0) {
-      heading
-      hand
-        .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
-      VStack(spacing: 0, content: under)
-        .foregroundStyle(.words)
-        .background(.page)
-        .layoutPriority(1)
-    }
-  }
-
-  private static let space = "workshop"
-
-  // MARK: What is bought
-
-  /// The card goes from its place in the shop to the row under the car, while the part comes to the car.
-  private func move(_ change: Change, isNew: Bool) {
-    guard !isStill, let from = offered[change] else { return shown = change }
-    shown = change
-    moving = Move(change: change, from: from, isNew: isNew)
-    Task {
-      // The row has made room for it, and knows where that is.
-      try? await Task.sleep(for: .milliseconds(40))
-      guard moving?.change == change else { return }
-      withAnimation(.smooth(duration: 0.5)) {
-        moving?.isThere = true
-      } completion: {
-        if moving?.change == change { moving = nil }
-      }
-    }
-  }
-
-  @ViewBuilder private var movingCard: some View {
-    if let moving {
-      let place = moving.isThere ? places[moving.change] ?? moving.from : moving.from
-      OwnedCard(change: moving.change, level: run.level(moving.change), rarity: rarity(moving.change))
-        .frame(width: place.width, height: place.height, alignment: .topLeading)
-        .background(Color.paleStone, in: corners)
-        .position(x: place.midX, y: place.midY)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-  }
-
-  // MARK: The car
-
-  /// Over the car, where it can be turned. A picture cannot show it.
-  @ViewBuilder private var hand: some View {
-    if menu.isPicture {
-      Color.clear
-    } else {
-      TurningArea(menu: menu)
-        .accessibilityElement()
-        .accessibilityLabel("The car")
-        .accessibilityHint("Swipe up or down to turn it")
-        .accessibilityAdjustableAction { menu.orbit.turn(by: $0 == .increment ? .pi / 4 : -.pi / 4) }
-        .accessibilityAction(named: "Closer") { menu.orbit.pinch(1.25) }
-        .accessibilityAction(named: "Further away") { menu.orbit.pinch(0.8) }
-        .accessibilityAction(named: "As it was") { menu.orbit.reset() }
-    }
-  }
-
-  private var heading: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack {
-        Text("Workshop").displayFont(22, .title2)
-        Spacer()
-        NutsView(nuts: run.nuts).displayFont(22, .title2)
-        Button(action: menu.showSettings) {
-          Image(systemName: "gearshape.fill").textFont(20, .title2).frame(width: 44, height: 44).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .accessibilityLabel("Settings")
-        // As large as a finger, and no higher than the line.
-        .padding(-10)
-        .padding(.leading, 10)
-      }
-      Text(run.earned).textFont(16, .callout)
-      if run.isEscaped { Text("Better offers and another car, for the escape").textFont(16, .callout) }
-      if run.isLuckier { Text("Legendary offers come more often, for the burden").textFont(16, .callout) }
-    }
-    .padding(16)
-  }
-
-  /// All that is on the car, side by side, with the same words as when it was for sale.
-  private var owned: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      if !fit.isWide {
-        HStack {
-          Text("On the car").textFont(isStrong: true)
-          slots
-          Spacer()
-          removing
-        }
-        .padding(.horizontal, 16)
-      }
-      if fit.isWide, fit.scale > 1 {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: card.width, maximum: card.width), spacing: 8)], alignment: .leading, spacing: 8) {
-          eachCard
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 16)
-      } else if menu.isPicture {
-        Color.clear.frame(height: card.height).overlay(alignment: .leading) { cards.fixedSize() }.clipped()
-          .padding(.bottom, fit.isWide ? 12 : 0)
-      } else {
-        ScrollView(.horizontal) { cards }
-          .scrollIndicators(.hidden)
-          // The ring around what is selected is outside the card.
-          .scrollClipDisabled()
-          .scrollTargetBehavior(.viewAligned)
-          .scrollPosition(id: $shown, anchor: .leading)
-          .padding(.bottom, fit.isWide ? 12 : 0)
-      }
-    }
-    .padding(.top, 12)
-  }
-
-  private var items: some View { ItemsView(menu: menu).padding(.horizontal, 16).padding(.top, 12) }
-  private var slots: some View { Text("\(run.owned.count) of \(run.model.slots) slots").textFont(16, .callout) }
-  @ViewBuilder private var removing: some View { if !run.owned.isEmpty { Text(Self.removing).textFont(16, .callout) } }
-
-  private var cards: some View {
-    HStack(spacing: 8) { eachCard }
-      .scrollTargetLayout()
-      .padding(.horizontal, 16)
-      .animation(isStill ? nil : .smooth, value: run.owned)
-  }
-
-  @ViewBuilder private var eachCard: some View {
-    if run.owned.isEmpty { Text("Nothing yet").textFont(16, .callout).frame(height: card.height) }
-    ForEach(run.owned, id: \.self) { ownedCard($0) }
-  }
-
-  private func rarity(_ change: Change) -> Change.Rarity { run.rarityOnCar(change) }
-
-  private func ownedCard(_ change: Change) -> some View {
-    let option = Run.Option.remove(change)
-    let isSelected = menu.selected == option
-    return OwnedCard(change: change, level: run.level(change), rarity: rarity(change))
-      .frame(width: card.width, height: card.height, alignment: .topLeading)
-      .modifier(Chosen(isSelected: isSelected))
-      .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { places[change] = $0 }
-      // Its place is empty until the card from the shop is there.
-      .opacity(moving?.change == change && moving?.isNew == true ? 0 : 1)
-      .gesture(
-        TapGesture(count: 2).onEnded { menu.choose(option) }
-          .exclusively(before: TapGesture().onEnded { menu.select(option) }))
-      .accessibilityElement(children: .combine)
-      .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { menu.select(option) }
-      .accessibilityAction(named: "Remove") { menu.choose(option) }
-  }
-
-  /// The parts, and what the car does with what is selected.
-  private var state: some View {
-    HStack(spacing: 12) {
-      PartsView(parts: run.parts)
-      if fit.isWide {
-        // As much of it as there is room for.
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: 12) { slots; removing }.fixedSize()
-          slots.fixedSize()
-          Color.clear.frame(width: 0, height: 0)
-        }
-      }
-      Spacer(minLength: 0)
-      numbers.layoutPriority(1)
-    }
-    .frame(minHeight: 44)
-    .padding(.horizontal, 16)
-    .padding(.top, 12)
-  }
-
-  private var numbers: some View {
-    let car = run.shown(with: menu.wanted, on: menu.standing)
-    let turning = Int((car.turning * 100).rounded())
-    return Text("Turning \(turning)%\nJump height \(car.jumpHeight, specifier: "%.1f") m").textFont(16, .callout).multilineTextAlignment(.trailing)
-  }
-
-  private var panel: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text(run.hasLegendaryOffer ? "Legendary for sale" : "For sale").textFont(isStrong: true)
-        Spacer()
-        SmallButton(menu: menu, option: .newOffers) {
-          Image(systemName: "arrow.triangle.2.circlepath").accessibilityHidden(true)
-          Text("New offers")
-          NutsView(nuts: run.price(.newOffers))
-        }
-      }
-      if let model = run.otherModel {
-        SmallButton(menu: menu, option: .rebuild(model)) {
-          let price = run.price(.rebuild(model))
-          VStack(alignment: .leading, spacing: 0) {
-            Text("Rebuild to \(model.title)")
-            ForEach([model.effect] + run.lost(in: model).map { "\($0.title) \(run.level($0)) comes off" }, id: \.self) {
-              Text($0).font(.text(12, .caption))
-            }
-          }
-          Spacer(minLength: 0)
-          if price > 0 { NutsView(nuts: price) } else { Text("Free") }
-        }
-      }
-      // On the smallest screens they scroll, so that the way on is always seen.
-      ViewThatFits(in: .vertical) {
-        shelf
-        ScrollView { shelf.padding(5) }.padding(-5)
-      }
-      .frame(maxHeight: fit.isWide ? .infinity : nil, alignment: .top)
-      HStack(spacing: 8) {
-        deal
-        BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Worded("Next track", symbol: "arrow.right") }
-      }
-    }
-    .padding(16)
-  }
-
-  /// What is sold leaves its place empty, so that nothing moves and the height is always the same.
-  private var shelf: some View {
-    VStack(spacing: 8) {
-      ForEach(run.shelf.indices, id: \.self) { index in
-        if let change = run.shelf[index] {
-          offer(change)
-        } else {
-          Text("Sold")
-            .textFont(16, .callout)
-            .frame(maxWidth: .infinity, minHeight: offerHeight, maxHeight: offerHeight)
-            .overlay { corners.strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
-        }
-      }
-    }
-  }
-
-  private func offer(_ change: Change) -> some View {
-    let option = Run.Option.buy(change)
-    let isSelected = menu.selected == option
-    return Button {
-      menu.select(option)
-    } label: {
-      ChangeCard(change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), price: run.price(option),
-        lost: run.replaced(by: change).map { "\($0.title) \(run.level($0)) comes off" })
-        .frame(maxWidth: .infinity, minHeight: offerHeight, maxHeight: offerHeight, alignment: .leading)
-        .modifier(Chosen(isSelected: isSelected))
-    }
-    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { offered[change] = $0 }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-
-  /// What to do with what is selected. It has the same room when nothing is.
-  @ViewBuilder private var deal: some View {
-    switch menu.selected {
-    case .buy(let change):
-      BarButton(menu: menu, option: .buy(change), isMain: true) {
-        if let obstacle = run.obstacle(.buy(change)) {
-          Text(obstacle).lineLimit(1).minimumScaleFactor(0.8)
-        } else {
-          Worded("Buy for \(run.price(.buy(change))) nuts", symbol: "cart.fill").lineLimit(1).minimumScaleFactor(0.8)
-        }
-      }
-    default:
-      Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
     }
   }
 }
@@ -914,15 +639,12 @@ struct NutsView: View {
   }
 }
 
-/// The tool in the workshop, and the notices where there are tracks to choose from. Each opens a menu of what it can be used on.
+/// The signs that are held. Each opens a menu of the tracks it can stand at.
 private struct ItemsView: View {
   let menu: Menu
 
   private var run: Run { menu.run }
-  /// A tool with nothing to use it on is not for sale.
-  private var shown: [Item] {
-    run.stage == .workshop ? [run.tool].compactMap { $0 }.filter { tool in run.options.contains { $0.item == tool } } : run.items
-  }
+  private var shown: [Item] { run.items }
 
   var body: some View {
     if !shown.isEmpty {
@@ -953,115 +675,37 @@ private struct ItemsView: View {
   }
 
   @ViewBuilder private func choices(for item: Item) -> some View {
-    switch item {
-    case .weld:
-      ForEach(run.owned.filter { one in run.options.contains { if case .weld(one, _) = $0 { true } else { false } } }, id: \.self) { one in
-        SwiftUI.Menu("\(one.title) \(run.level(one)) rises") {
-          ForEach(run.owned.filter { $0 != one }, id: \.self) { lost in
-            button("\(lost.title) \(run.level(lost)) is lost", .weld(one, losing: lost))
-          }
-        }
-      }
-    case .swap, .copy:
-      ForEach(run.options.filter { $0.item == item }, id: \.self) { option in
-        if case .swap(let one) = option { button("\(one.title) \(run.level(one))", option) }
-        if case .copy(let one) = option { button("\(one.title) \(run.level(one))", option) }
-      }
-    default:
-      ForEach(run.options.filter { $0.item == item }, id: \.self) { option in
-        switch option {
-        case .putUp(_, let index), .use(_, let index): Button(run.plans[index].biome.title) { menu.choose(option) }
-        case .takeBack(_, let index): Button("Take back from \(run.plans[index].biome.title)") { menu.choose(option) }
-        default: EmptyView()
-        }
+    ForEach(run.options.filter { $0.item == item }, id: \.self) { option in
+      switch option {
+      case .putUp(_, let index), .use(_, let index): Button(run.plans[index].biome.title) { menu.choose(option) }
+      case .takeBack(_, let index): Button("Take back from \(run.plans[index].biome.title)") { menu.choose(option) }
+      default: EmptyView()
       }
     }
   }
-
-  private func button(_ words: String, _ option: Run.Option) -> some View {
-    Button("\(words), \(run.price(option)) nuts") { menu.choose(option) }.disabled(!run.canChoose(option))
-  }
 }
 
-/// What an upgrade is: its name and level, what it does, how seldom it is and where it is on the car.
+/// What an upgrade is: its name, how seldom it is, its level and what it does.
 struct ChangeCard: View {
   let change: Change
   let level: Int
-  let rarity: Change.Rarity
-  var price: Int?
-  /// What comes off the car for it.
-  var lost: String?
 
   var body: some View {
+    let rarity = change.rarity(at: level)
     HStack(spacing: 12) {
       SignView(change: change, level: level, size: 44).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: 6) {
-          Text("\(change.title) \(level)")
-          Spacer(minLength: 0)
-          if let price { NutsView(nuts: price) }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(change.title).displayFont(17)
+          if rarity != .common { Text(rarity.title).textFont(15, .subheadline, isStrong: true) }
         }
-        .displayFont(15)
-        Text(change.effect(at: level)).textFont(16, .callout).lineLimit(1).minimumScaleFactor(0.8)
-        KindView(change: change, rarity: rarity, lost: lost)
+        Text(change.effect(at: level)).textFont(16, .callout)
+        Text("Level \(level)").textFont(15, .subheadline, isStrong: true)
       }
       .multilineTextAlignment(.leading)
     }
     .padding(8)
-  }
-}
-
-/// How seldom it is, and its place on the car when there is only room for one there.
-private struct KindView: View {
-  let change: Change
-  let rarity: Change.Rarity
-  var lost: String?
-
-  var body: some View {
-    HStack(spacing: 10) {
-      HStack(spacing: 4) {
-        BarsView(count: rarity.rawValue)
-        Text(rarity.title)
-      }
-      if let words = lost ?? change.place?.title { Text(words) }
-    }
-    .textFont(12, .caption)
-    .lineLimit(1)
-  }
-}
-
-/// The same as in the shop, in less room.
-private struct OwnedCard: View {
-  let change: Change
-  let level: Int
-  let rarity: Change.Rarity
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 6) {
-        SignView(change: change, level: level, size: 26).accessibilityHidden(true)
-        Text("\(change.title) \(level)").displayFont(13).lineLimit(1).minimumScaleFactor(0.8)
-      }
-      Text(change.effect(at: level)).textFont(12, .caption).lineLimit(2, reservesSpace: true)
-      KindView(change: change, rarity: rarity).minimumScaleFactor(0.8)
-    }
-    .multilineTextAlignment(.leading)
-    .padding(8)
-  }
-}
-
-/// One for a common change and four for a legendary one, as on the plate of a sign.
-private struct BarsView: View {
-  let count: Int
-  @Environment(\.fit) private var fit
-
-  var body: some View {
-    HStack(spacing: 3) {
-      ForEach(0..<count, id: \.self) { _ in
-        Rectangle().frame(width: 4 * fit.scale, height: 10 * fit.scale).transformEffect(.init(a: 1, b: 0, c: -0.3, d: 1, tx: 1.5, ty: 0))
-      }
-    }
-    .accessibilityHidden(true)
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -1143,44 +787,6 @@ struct WideButton<Label: View>: View {
   }
 }
 
-/// One of the choices of the run. A touch does it at once.
-private struct BarButton<Label: View>: View {
-  let menu: Menu
-  let option: Run.Option
-  var isMain = false
-  @ViewBuilder let label: Label
-
-  var body: some View {
-    WideButton(isMain: isMain || menu.selected == option) { menu.choose(option) } label: { label }
-      .accessibilityAddTraits(menu.selected == option ? .isSelected : [])
-  }
-}
-
-private struct SmallButton<Label: View>: View {
-  let menu: Menu
-  let option: Run.Option
-  @ViewBuilder let label: Label
-  @Environment(\.fit) private var fit
-
-  var body: some View {
-    let isFilled = menu.selected == option
-    let canChoose = menu.run.canChoose(option)
-    Button {
-      menu.choose(option)
-    } label: {
-      HStack(spacing: 6) { label }
-        .textFont(isStrong: true)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 44 * fit.scale)
-        .modifier(Filled(isMain: isFilled))
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .disabled(!canChoose)
-    .accessibilityAddTraits(isFilled ? .isSelected : [])
-  }
-}
-
 #if os(macOS)
   /// Draws the screens after four tracks, to be looked at without playing: `KlippeMac --menu folder`. The workshop has
   /// nothing behind it, since the car is drawn with Metal.
@@ -1233,7 +839,7 @@ private struct SmallButton<Label: View>: View {
     menu.go()
     menu.isPicture = true
     try save(MenuView(menu: menu), "workshop")
-    if let first = run.offers.first { menu.select(.buy(first)) }
+    if let first = run.goods.compactMap({ $0 }).last { menu.touch(.good(first)) }
     try save(MenuView(menu: menu), "workshop-buying")
     menu.show(isNight: true)
     try save(MenuView(menu: menu), "workshop-night")
@@ -1301,17 +907,7 @@ extension Run {
   var goesTo: String { "Go to track \(next)" + (isEndless ? "" : "/\(Self.tracks)") }
   var loss: String { "The run on track \(next) is lost" }
 
-  func rarityOnCar(_ change: Change) -> Change.Rarity {
-    (levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity
-  }
-
   var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
-
-  /// Why something for sale cannot be bought.
-  func obstacle(_ option: Option) -> String? {
-    if case .buy(let change) = option, !hasRoom(for: change) { return "No free slot" }
-    return price(option) > nuts ? "\(price(option)) nuts, too few" : nil
-  }
 }
 
 extension Run.Option {
@@ -1325,47 +921,6 @@ extension Run.Option {
     default: nil
     }
   }
-}
-
-extension Change {
-  /// Most only do more of the same at a higher level.
-  func effect(at level: Int) -> String {
-    switch (self, level) {
-    case (.piston, 1): "Each 5th landing is a boost"
-    case (.piston, 2): "Each 3rd landing is a boost"
-    case (.piston, 3): "Each landing is a boost"
-    case (.piston, _): "The boost never ends"
-    case (.streak, 4): "A fall does not end the row"
-    case (.spoiler, 4): "All of a bend counts as the inside"
-    case (.scrap, 4): "Boosts are as big as with one part left"
-    case (.junction, 2...): "Three tracks to choose from, and more nuts"
-    case (.toll, 4): "Each × counts twice"
-    case (.rumble, 1): "The edge is felt 0.3 s before it comes"
-    case (.rumble, 2): "The edge is felt 0.45 s before it comes"
-    case (.rumble, _): "The edge is felt 0.6 s before it comes"
-    case (.towing, 1): "At ×2 a fall takes × and not a part"
-    case (.towing, 2): "At ×1.5 a fall takes × and not a part"
-    case (.radar, 1): "A nut for each 12th boost at high speed"
-    case (.radar, 2): "A nut for each 10th boost at high speed"
-    case (.radar, _): "A nut for each 8th boost at high speed"
-    default: effect
-    }
-  }
-}
-
-extension Change.Rarity {
-  var title: String {
-    switch self {
-    case .common: "Common"
-    case .uncommon: "Uncommon"
-    case .rare: "Rare"
-    case .legendary: "Legendary"
-    }
-  }
-}
-
-extension Change.Place {
-  var title: String { self == .wheels ? "On the wheels" : "On the roof" }
 }
 
 extension Achievement {

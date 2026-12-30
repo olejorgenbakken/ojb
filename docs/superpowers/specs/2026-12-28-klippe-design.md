@@ -84,8 +84,8 @@ Decided by the repo owner on 2026-12-29.
 - What is on the road is named after real road signs. The pictures follow real signs from a source that may be used,
   and belong to no country.
 - The top of the screen shows the speed as a ring around the windsock, and the nuts. The rest is only there when it
-  changes. Turning and jump height are in the workshop.
-- The workshop has the car in the middle. The choice of track is a screen of its own.
+  changes.
+- The choice of track is a screen of its own.
 
 - Two naive players and an icon expert went through the 56 signs. 19 are clear at once, 30 may be learned by trying, and 7
   were too unclear. Decided for those: `Chains` is `Shoulder` and `Fuel` is `Unlimited`, both with new pictures. `Ferry`,
@@ -103,8 +103,8 @@ Decided by the repo owner on 2026-12-29.
 - **The windsock is large, in 3D and moving**, also here. Its window holds the pole and never cuts the sock.
 - **The top speed is shown with colours** on the ring around the windsock, from calm to hot.
 - **`Insight` and `Focus` are gone.** One stopped the flow, and what works together must not be easy to see.
-- **What is for sale says what it does, its rarity and its type inside its own button.** Buy and the next track are side
-  by side below.
+- **Above in the workshop only shows what things are, and the two buttons at the bottom do something with one touch**
+  (2026-12-30). The large one is New offers, Buy or Remove after what is chosen, and the arrow goes on.
 - **A burden comes with some tracks** and is not a choice beside them. Proposed: 4 of 10 tracks, and always one without.
 - **The road itself goes down on `Slope`**, 10 metres in 100, with a longer view. That helps a car with much speed.
 - `Slope` gives 2 nuts and `Narrow` 4. The first track has no phenomenon that needs luck.
@@ -336,11 +336,11 @@ After driving with it, the repo owner decided on 2026-12-29:
   and no longer pays for boosts.
 - **There is one nut.** The same 3D nut is on the road, at the top, in the prices and on the tracks. What is gained and what
   it is multiplied by lie over its edge as filled circles, like the marks on the muscles in Stabel.
-- **The car in the workshop is turned by hand:** drag or swipe, pinch for closer, and a double click for how it was. It turns
-  by itself to where a selected part belongs, and a dark frame shows the place. The hand always wins.
-- **Nothing is sold back.** A double-click takes something off the car, for no nuts.
-- **All that is on the car is a row of small cards under it**, two at a time and a part of a third. What is bought goes from the
-  shop to that row, and the part itself comes to the car from the side where it belongs.
+- **The car in the workshop is turned by hand:** drag or swipe, pinch for closer, and a double click for how it was. The turn
+  stays, and the tilt and the distance go back. A dark frame shows the place of a selected part.
+- **Nothing is sold back.** What is on the car is touched and then removed with the large button, for no nuts.
+- **All that is on the car is signs around it**, each with a line to its part, like the marks on the muscles in Stabel (2026-12-30).
+  What is bought goes from the shop to its place there, and the part itself comes to the car from the side where it belongs.
 - **There are never more than three things in the shop**, and it keeps its height when something is sold.
 - `Dynamo` puts back two parts on a track at most, and `Streak` gives no nuts.
 - **`Streak`, `Spoiler`, `Scrap` and `Toll` have a fourth level too**: a fall does not end the row, all of a bend counts as

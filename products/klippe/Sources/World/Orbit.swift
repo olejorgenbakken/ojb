@@ -1,20 +1,22 @@
 import Driving
 import Foundation
 
-/// How the car in the workshop is seen: turned by hand, and by itself to where a part belongs. The hand always wins.
-/// Angles are in radians. From straight ahead of the car `yaw` is 0, and more is to its left.
+/// How the car in the workshop is seen when it is turned by hand. The car turns on its stone, and the eye only tilts.
+/// Angles are in radians.
 public struct Orbit: Equatable, Sendable {
   public struct View: Equatable, Sendable {
+    /// 0 is with its back to the eye.
     public var yaw: Double
+    /// How far down the eye looks.
     public var pitch: Double
-    /// A share of the distance where all of the car fits.
+    /// A share of the usual distance.
     public var zoom: Double
   }
 
-  public static let home = View(yaw: 27 * .pi / 180, pitch: 39 * .pi / 180, zoom: 1)
-  /// Never so low that the end of the floor is seen.
-  private static let pitches = (15 * Double.pi / 180)...(60 * Double.pi / 180)
-  private static let zooms = 0.55...1.25
+  public static let home = View(yaw: 150 * .pi / 180, pitch: 11 * .pi / 180, zoom: 1)
+  /// Never so low that the stone is only a line.
+  private static let pitches = (9 * Double.pi / 180)...(50 * Double.pi / 180)
+  private static let zooms = 0.6...1.3
   /// How much it turns for each point the hand moves.
   private static let pace = 0.0075
   /// How long it coasts, in seconds, and how fast at the most.
@@ -25,18 +27,16 @@ public struct Orbit: Equatable, Sendable {
 
   public private(set) var view = home
   private var speed = View(yaw: 0, pitch: 0, zoom: 0)
-  private var goal: View?
+  private var goal: Double?
   private var isHeld = false
   private var sinceTouch = Double.infinity
-  /// By hand, since it last turned by itself.
-  private var isTurned = false
 
   public init() {}
 
   // MARK: By hand
 
   private mutating func touch() {
-    (goal, sinceTouch, isTurned) = (nil, 0, true)
+    (goal, sinceTouch) = (nil, 0)
     speed = View(yaw: 0, pitch: 0, zoom: 0)
   }
 
@@ -48,15 +48,14 @@ public struct Orbit: Equatable, Sendable {
   /// In points to the right and down. The near side of the car follows the hand.
   public mutating func drag(_ across: Double, _ down: Double) {
     touch()
-    view.yaw += across * Self.pace
+    view.yaw -= across * Self.pace
     view.pitch += down * Self.pace * (Self.pitches.contains(view.pitch) ? 1 : 0.35)
   }
 
   /// With the speed of the hand when it let go, in points a second.
-  public mutating func release(_ across: Double = 0, _ down: Double = 0) {
+  public mutating func release(_ across: Double = 0) {
     isHeld = false
-    speed.yaw = max(-Self.fastest, min(Self.fastest, across * Self.pace))
-    speed.pitch = max(-Self.fastest, min(Self.fastest, down * Self.pace))
+    speed.yaw = max(-Self.fastest, min(Self.fastest, -across * Self.pace))
   }
 
   /// More than 1 is closer.
@@ -67,89 +66,51 @@ public struct Orbit: Equatable, Sendable {
 
   /// A part of a whole turn, for keys and for VoiceOver.
   public mutating func turn(by angle: Double) {
-    let from = goal ?? view
+    let from = goal ?? view.yaw
     touch()
-    goal = View(yaw: from.yaw + angle, pitch: from.pitch, zoom: from.zoom)
+    goal = from + angle
   }
 
-  public mutating func reset() { go(to: Self.home) }
-
-  // MARK: By itself
-
-  /// Towards the side where the part is. Not while the player turns the car, and not later either.
-  public mutating func look(at change: Change, level: Int = 1) {
-    guard !isHeld, sinceTouch > 1 else { return }
-    go(to: Self.view(of: change, level: level, from: view.yaw))
-  }
-
-  /// Back again, when the player has not turned it since.
-  public mutating func lookAway() {
-    if !isTurned { reset() }
-  }
-
-  private mutating func go(to new: View) {
-    var new = new
+  public mutating func reset() {
+    touch()
+    isHeld = false
     // The shortest way around.
-    new.yaw = view.yaw + (new.yaw - view.yaw).remainder(dividingBy: 2 * .pi)
-    (goal, isTurned, isHeld) = (new, false, false)
-  }
-
-  /// Where a part is seen best. The car is the same on both sides, so the nearest one is used.
-  public static func view(of change: Change, level: Int, from yaw: Double = home.yaw) -> View {
-    let (side, pitch, zoom): (Double, Double, Double) =
-      switch change {
-      case .turbo: (20, 35, 0.75)
-      case .lamps: (10, 25, 0.7)
-      case .steering: (25, 15, 0.75)
-      case .splash: (60, 25, 0.85)
-      // It is thin from ahead.
-      case .sail: (70, 20, 0.9)
-      case .wings: (25, 45, 1)
-      case .airjump: (120, 20, 0.75)
-      case .spoiler: (155, 30, 0.75)
-      case .camper: (40, 40, 0.8)
-      case .springs: (75, 15, 0.85)
-      case .tripod: ([-135, 45, 135][max(0, min(2, level - 1))], 15, 0.8)
-      case .towing, .garage: (160, 25, 0.75)
-      default: (15, 25, 0.7)
-      }
-    func away(_ side: Double) -> Double { abs((side * .pi / 180 - yaw).remainder(dividingBy: 2 * .pi)) }
-    let nearest = change != .tripod && away(-side) < away(side) ? -side : side
-    return View(yaw: nearest * .pi / 180, pitch: pitch * .pi / 180, zoom: zoom)
+    goal = view.yaw + (Self.home.yaw - view.yaw).remainder(dividingBy: 2 * .pi)
   }
 
   // MARK: Time
 
-  /// With Reduce Motion it is there at once, and stops when the hand does.
+  /// With Reduce Motion it is there at once, and stops when the hand does. How it was turned stays, and the tilt and the
+  /// distance go back, or there would not be room for the signs around it.
   public mutating func advance(by step: Double, isStill: Bool) {
-    guard !isHeld, step > 0 else { return }
     sinceTouch += step
+    guard !isHeld, step > 0 else { return }
+    let isLeft = sinceTouch > 0.25
     if isStill {
-      if let goal { view = goal }
+      if let goal { view.yaw = goal }
       (goal, speed) = (nil, View(yaw: 0, pitch: 0, zoom: 0))
-      view.pitch = within(view.pitch, Self.pitches)
-      view.zoom = within(view.zoom, Self.zooms)
+      if isLeft { (view.pitch, view.zoom) = (Self.home.pitch, Self.home.zoom) }
       return
     }
     if let goal {
-      spring(\.yaw, to: goal.yaw, step)
-      spring(\.pitch, to: goal.pitch, step)
-      spring(\.zoom, to: goal.zoom, step)
-      return
-    }
-    let kept = exp(-step / Self.coast)
-    view.yaw += speed.yaw * Self.coast * (1 - kept)
-    speed.yaw *= kept
-    if Self.pitches.contains(view.pitch) {
-      view.pitch += speed.pitch * Self.coast * (1 - kept)
-      speed.pitch *= kept
+      spring(\.yaw, to: goal, step)
+      if abs(view.yaw - goal) < 0.002 { (view.yaw, self.goal, speed.yaw) = (goal, nil, 0) }
     } else {
-      spring(\.pitch, to: within(view.pitch, Self.pitches), step)
+      let kept = exp(-step / Self.coast)
+      view.yaw += speed.yaw * Self.coast * (1 - kept)
+      speed.yaw = abs(speed.yaw) < 0.02 ? 0 : speed.yaw * kept
     }
-    if !Self.zooms.contains(view.zoom) { spring(\.zoom, to: within(view.zoom, Self.zooms), step) }
+    guard isLeft else { return }
+    for (path, near) in [(\View.pitch, 0.002), (\View.zoom, 0.002)] {
+      spring(path, to: Self.home[keyPath: path], step)
+      if abs(view[keyPath: path] - Self.home[keyPath: path]) < near { (view[keyPath: path], speed[keyPath: path]) = (Self.home[keyPath: path], 0) }
+    }
   }
 
-  private func within(_ value: Double, _ range: ClosedRange<Double>) -> Double { max(range.lowerBound, min(range.upperBound, value)) }
+  /// Nothing moves any more, so the signs around the car can be put up.
+  public var isAtRest: Bool {
+    !isHeld && sinceTouch > 0.25 && goal == nil && speed.yaw == 0 && view.pitch == Self.home.pitch && view.zoom == Self.home.zoom
+  }
 
   /// Goes there without going past it.
   private mutating func spring(_ path: WritableKeyPath<View, Double>, to goal: Double, _ step: Double) {
@@ -163,17 +124,12 @@ public struct Orbit: Equatable, Sendable {
 /// What the workshop shows besides the car as it is.
 public struct Bench: Sendable {
   public var view: Orbit.View
-  /// Where there is room for the car, as shares of the height from the top.
-  public var room: ClosedRange<Double>
-  /// And of the width from the left.
-  public var across: ClosedRange<Double> = 0...1
+  public var stand: Stand
   /// What is selected, and the car with it.
   public var selected: Change?
   public var wanted: Game?
 
-  public init(
-    view: Orbit.View = Orbit.home, room: ClosedRange<Double> = 0.09...0.37, selected: Change? = nil, wanted: Game? = nil
-  ) {
-    (self.view, self.room, self.selected, self.wanted) = (view, room, selected, wanted)
+  public init(view: Orbit.View = Orbit.home, stand: Stand = .phone, selected: Change? = nil, wanted: Game? = nil) {
+    (self.view, self.stand, self.selected, self.wanted) = (view, stand, selected, wanted)
   }
 }

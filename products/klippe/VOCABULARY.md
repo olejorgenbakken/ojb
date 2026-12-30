@@ -31,35 +31,37 @@ on the screen.
 
 ## Between tracks
 
-The workshop and the tracks are two screens, and there is no way back from the tracks. The workshop has the car at the
-top, and its numbers are shown with what is selected before it is paid for. All that is on the car is on cards in a row under
-it, two at a time and a part of a third. What is bought goes from its place in the shop to that row, while the part comes to the
-car from the side where it belongs. The shop has three places, and what is sold leaves its own empty. A double-click takes a
-card off the car. The tracks are a list, each with the track itself behind it. The biome and the nuts are at the top left, right
-on the sky, which is made darker or lighter so that they are read. The windsock and the weather are at the bottom left, and all
-else is on small cards at the right with a sign and a name. What each does is learned on the way. A touch drives the track.
+The workshop and the tracks are two screens, and there is no way back from the tracks. In the workshop the car stands in the
+place it has come to, on a stone, and the signs of what is on it stand around it, each with a line to its part. On the side of
+the stone are three things for sale. A touch there, or on a sign by the car, only shows what it is. The two buttons at the
+bottom do something with one touch: the large one is New offers, Buy or Remove after what is chosen, and the arrow goes on to
+the tracks. What is bought goes from the shop to its place by the car, while the part comes to the car from the side where it
+belongs. What is sold leaves its place empty. The tracks are a list, each with the track itself behind it. The biome and the nuts
+are at the top left, right on the sky, which is made darker or lighter so that they are read. The windsock and the weather are at
+the bottom left, and all else is on small cards at the right with a sign and a name. What each does is learned on the way. A
+touch drives the track.
 
-| Name       | What it is                                                                                                                                                                                                                  | Swift name               |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| nut        | What driving earns and the workshop takes.                                                                                                                                                                                  | `nuts`                   |
-| collected  | Nuts from the track so far. They count at the finish.                                                                                                                                                                       | `collected`              |
-| pay        | The nuts for one track, one line for each reason.                                                                                                                                                                           | `Pay`                    |
-| workshop   | Where nuts are spent before the next track.                                                                                                                                                                                 | `Stage.workshop`         |
-| frame      | The dark edges around a part that is selected in the workshop. What is solid is on the car, and an empty frame is where an offer would be.                                                                                  |
-| tracks     | Where the next track is chosen.                                                                                                                                                                                             | `Stage.tracks`           |
-| burden     | What makes some of the tracks to choose from harder. It comes with the track and is not chosen by itself, and there is always a track without. Legendary offers come more often in the next workshop, 45 of 1000 and not 5. | `Burden`                 |
-| preview    | The picture behind each track to choose from: the track itself, seen from above its start.                                                                                                                                  | `Shot.preview`           |
-| conditions | What is known about a track before it is driven, each with a sign or a windsock: the road, the biome, the weather, the wind, the time of the day and the burden. A phenomenon is never there, since it is found on the way. | `FactCard`               |
-| offer      | One upgrade that can be bought.                                                                                                                                                                                             | `offers`                 |
-| new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                            | `newOffers`              |
-| repair     | Puts back one part.                                                                                                                                                                                                         | `repair`                 |
-| slot       | Room for one upgrade. The car has 6, and a loss takes one too.                                                                                                                                                              | `slots`                  |
-| place      | Where on the car there is only room for one: the wheels for `Steering`, `Splash` or `Tripod`, and the roof for `Wings`, `Sail` or `Camper`. A new one takes the place of the old one, and the card says which comes off.    | `Place`, `replaced(by:)` |
-| car        | What kind of car it is. Now and then the workshop has one to rebuild to, for 22 nuts, or for nothing after an escape.                                                                                                       | `Model`, `rebuild`       |
-| remove     | Takes something off the car, for nothing back. Its level is gone too.                                                                                                                                                       | `remove`                 |
-| card       | What an upgrade is: its sign, name, level, effect, rarity and place. The same on the car as for sale.                                                                                                                       | `ChangeCard`             |
-| trait      | What sets a track apart.                                                                                                                                                                                                    | `Trait`                  |
-| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                  | `difficulty`             |
+| Name       | What it is                                                                                                                                                                                                                   | Swift name               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| nut        | What driving earns and the workshop takes.                                                                                                                                                                                   | `nuts`                   |
+| collected  | Nuts from the track so far. They count at the finish.                                                                                                                                                                        | `collected`              |
+| pay        | The nuts for one track, one line for each reason.                                                                                                                                                                            | `Pay`                    |
+| workshop   | Where nuts are spent before the next track.                                                                                                                                                                                  | `Stage.workshop`         |
+| frame      | The dark edges around the part that is chosen in the workshop. What is solid is on the car, and an empty frame is where an offer would be.                                                                                   |
+| tracks     | Where the next track is chosen.                                                                                                                                                                                              | `Stage.tracks`           |
+| burden     | What makes some of the tracks to choose from harder. It comes with the track and is not chosen by itself, and there is always a track without. Legendary offers come more often in the next workshop, 45 of 1000 and not 5.  | `Burden`                 |
+| preview    | The picture behind each track to choose from: the track itself, seen from above its start.                                                                                                                                   | `Shot.preview`           |
+| conditions | What is known about a track before it is driven, each with a sign or a windsock: the road, the biome, the weather, the wind, the time of the day and the burden. A phenomenon is never there, since it is found on the way.  | `FactCard`               |
+| offer      | One upgrade that can be bought.                                                                                                                                                                                              | `offers`                 |
+| new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                             | `newOffers`              |
+| repair     | Puts back one part.                                                                                                                                                                                                          | `repair`                 |
+| slot       | Room for one upgrade. The car has 6, and a loss takes one too.                                                                                                                                                               | `slots`                  |
+| place      | Where on the car there is only room for one: the wheels for `Steering`, `Splash` or `Tripod`, and the roof for `Wings`, `Sail` or `Camper`. A new one takes the place of the old one, and the workshop says which comes off. | `Place`, `replaced(by:)` |
+| car        | What kind of car it is. Now and then the workshop has one to rebuild to, for 22 nuts, or for nothing after an escape.                                                                                                        | `Model`, `rebuild`       |
+| remove     | Takes something off the car, for nothing back. Its level is gone too.                                                                                                                                                        | `remove`                 |
+| counter    | What is chosen in the workshop, and what the large button does with it.                                                                                                                                                      | `Counter`                |
+| trait      | What sets a track apart.                                                                                                                                                                                                     | `Trait`                  |
+| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                   | `difficulty`             |
 
 | Reason       | What it is                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------ |
@@ -357,15 +359,15 @@ A sign shows the rarity as what it is made of, and so does the part on the car. 
 | top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`            |
 | speed ring     | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost.  | `SpeedRing`      |
 | speed effect   | A symbol for each thing that works on the speed right now.                                                                     | `SpeedEffect`    |
-| Turning        | 100% is a whole car without upgrades.                                                                                          | "Turning"        |
-| Jump height    | Metres.                                                                                                                        | "Jump height"    |
-| Parts left     | How many parts the car has.                                                                                                    | "Parts left"     |
+| parts left     | "3 of 4 parts left", when the car in the workshop is touched. The luggage shows it too, with a gap for each part that is lost. | `Counter.words`  |
 | windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`       |
 | ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`            |
 | brand          | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                    | `Brand`          |
 | ring           | A line in lichen around the card that is selected.                                                                             | `Ring`           |
 | alloy          | What an uncommon, a rare or a legendary upgrade is made of. It reflects the place and the hour.                                | `Alloy`, `Shine` |
 | small sign     | A sign at the top or in the workshop, as it is on the road.                                                                    | `SignView`       |
+| stand          | Where the car stands on the page of the workshop, and how much room there is for the signs.                                    | `Stand`          |
+| around         | Where the signs by the car stand, and where the line from each ends.                                                           | `Around`         |
 | On the car     | Every upgrade with its level: with its name in the pause, and as a sign on the end page.                                       | `owned`          |
 
 Signs have the shapes and colours of real road signs, and belong to no country.
@@ -402,20 +404,22 @@ What is heard, and when, is the same in every style.
 
 ## Keys
 
-| Key                   | What it does                                                                                      | Swift name            |
-| --------------------- | ------------------------------------------------------------------------------------------------- | --------------------- |
-| Left, Right, or A, D  | Steer                                                                                             | `Input(held)`         |
-| Space, Up or W        | Jump. Hold to glide with `Wings`.                                                                 | `Input(held)`         |
-| Esc                   | Pause, and one step back in the menu                                                              | `menu.goBack`         |
-| Up, Down              | Move in the menu                                                                                  | `menu.press`          |
-| Left, Right           | Move in the menu too. In the workshop, move among what is on the car. In the settings, the volume | `menu.press`          |
-| A, D                  | Turn the car in the workshop                                                                      | `menu.press`          |
-| Space, Enter          | Choose in the menu, and go on from the front page                                                 | `menu.chooseSelected` |
-| Backspace             | Take what is selected off the car                                                                 | `menu.removeSelected` |
-| R, Command-N          | A new run. It asks once, when there is something to lose                                          | `menu.askForNewRun`   |
-| M                     | Sound on or off                                                                                   | `menu.toggleSound`    |
-| Command-comma         | Settings                                                                                          | `menu.showSettings`   |
-| T, only from the code | Move the clock one hour ahead                                                                     | `hoursAhead`          |
+| Key                   | What it does                                                                                                             | Swift name          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| Left, Right, or A, D  | Steer                                                                                                                    | `Input(held)`       |
+| Space, Up or W        | Jump. Hold to glide with `Wings`.                                                                                        | `Input(held)`       |
+| Esc                   | Pause, and one step back in the menu                                                                                     | `menu.goBack`       |
+| Up, Down              | Move in the menu. In the workshop, between the signs over the car, those under it and what is for sale                   | `menu.press`        |
+| Left, Right           | Move in the menu too. In the workshop, along a row, or among what a tool can be used on. In the settings, the volume     | `menu.press`        |
+| A, D                  | Turn the car in the workshop                                                                                             | `menu.press`        |
+| Space, Enter          | Choose in the menu, and go on from the front page. In the workshop, what the large button says, when something is chosen | `menu.press`        |
+| Backspace             | Take what is chosen off the car                                                                                          | `menu.press`        |
+| N                     | New offers in the workshop                                                                                               | `menu.press`        |
+| Tab                   | To the arrow in the workshop, where Enter goes on, and back                                                              | `menu.isOnward`     |
+| R, Command-N          | A new run. It asks once, when there is something to lose                                                                 | `menu.askForNewRun` |
+| M                     | Sound on or off                                                                                                          | `menu.toggleSound`  |
+| Command-comma         | Settings                                                                                                                 | `menu.showSettings` |
+| T, only from the code | Move the clock one hour ahead                                                                                            | `hoursAhead`        |
 
 They are the same on a Mac and on a keyboard with an iPad.
 

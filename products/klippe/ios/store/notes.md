@@ -13,7 +13,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Write a code on the front page. A wrong letter is told at once
 - Radar gives nuts for boosts at high speed
 - Rumble paints three strips before each edge, and they shine when the car reaches them
-- There is one place on the wheels and one on the roof, and the card says what comes off for a new one
+- There is one place on the wheels and one on the roof, and the workshop says what comes off for a new one
+- In the workshop the car stands in the place you came to, with the signs of what is on it around it
+- Uncommon, rare and legendary upgrades are of bronze, silver and gold, on the sign and on the car
+- The picture on a sign shows the level as how many there are
+- The luggage has a gap for each part that is lost
 - The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
 - The workshop now and then has a tool that is used at once: Weld, Swap or Copy
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
@@ -26,12 +30,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - There are fewer upgrades, and none that do the same. Camper and Brink now give ×, and Towing takes × in place of a part
 - Bends count as boosts for all that makes boosts bigger
 - Things in the workshop cost more
+- Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
+- Names have a capital only first
 
 ### Try first
 
 - Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
 - Write a code with the phone on its side. Is there room beside the keyboard?
 - Buy something for the wheels or the roof twice. Is it clear what came off?
+- Touch the large button many times fast in the workshop. Does it ever do more than you meant?
+- Turn the car in the workshop. Do the signs come back at places you understand?
 - Put a sign up at a track before you choose one. Is it clear what it did?
 
 ## 202612300100
