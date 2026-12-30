@@ -47091,7 +47091,6 @@
   "load": "body",
   "needs": [],
   "joints": "isolation",
-  "move": "free onehang",
   "how": [
    "Grip a pull-up bar with one hand, the feet lightly supported on the floor or a box",
    "Let the body sink until the side of the back stretches",
@@ -73509,7 +73508,6 @@
   "load": "body",
   "needs": [],
   "joints": "isolation",
-  "move": "free touchers",
   "how": [
    "Lie on the back with both legs raised, knees soft",
    "Reach slowly towards the toes, lifting the shoulders off the floor",
@@ -76355,7 +76353,6 @@
   ],
   "support": "free",
   "back": 0,
-  "move": "free wraise",
   "sources": [
    "wger/1474"
   ],

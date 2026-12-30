@@ -245,14 +245,6 @@ extension Patterns {
       guard var m = named("Leg press") else { return nil }
       each(&m) { $0.other { $0.leg = Leg(flex: 62, out: 6, knee: 78, ankle: 0) } }
       return m
-    case "onehang":
-      guard var m = Patterns.move("free onechin") else { return nil }
-      m.to = m.from
-      m.from.hips.y -= 0.85
-      m.to.hips.y -= 0.95
-      m.keys = []
-      (m.main, m.helps, m.lower, m.lift) = (["forearm", "upper-back"], [], 1.6, 2)
-      return m
     case "crossdown":
       // The far hand holds the handle, so the cable goes across the body.
       guard var m = Patterns.move("pushdown one") else { return nil }
@@ -596,11 +588,6 @@ extension Patterns {
       each(&m) { $0.arm.hand? += V3(0, 0.6, 0.05) }
       m.to.lean = -36
       return m
-    case "touchers":
-      guard var m = Patterns.move("crunch up reach") else { return nil }
-      m.to.bend *= 0.8
-      m.to.arm.fore.y -= 0.12
-      return m
     case "buttup":
       guard var m = Patterns.move("plank hold") else { return nil }
       let flat = m.from
@@ -650,19 +637,6 @@ extension Patterns {
           (0.7, at(2.6, 9, 1.9)), (0.7, at(2.2, 10, -1.2)), (0.6, at(0, 9.9, -2.5)),
           (0.6, at(-2.2, 10, -1.2)), (0.7, at(-2.6, 9, 1.9)),
         ], like: like)
-    case "wraise":
-      guard var m = Patterns.move("superman arms") else { return nil }
-      var low = m.from
-      low.head = -8
-      low.arm = along(
-        V3(0.85, -0.5, 0.02), V3(0.3, 1, 0.06), elbow: V3(1, -0.6, 0), palm: V3(-0.2, 0, 1))
-      var up = low
-      up.arm = along(
-        V3(0.85, -0.5, -0.3), V3(0.3, 1, -0.2), elbow: V3(1, -0.6, -0.2), palm: V3(-0.2, 0, 1))
-      (up.bend, up.reach) = (-7, -0.3)
-      (m.from, m.to, m.keys) = (low, up, [])
-      (m.main, m.helps, m.stay) = (["trapezius", "deltoids"], ["upper-back"], 0.8)
-      return m
     default: return nil
     }
   }

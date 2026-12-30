@@ -12,7 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- 49 more exercises are shown on the body, such as ring dips, the snatch-grip deadlift and the single-leg press
+- 46 more exercises are shown on the body, such as ring dips, the snatch-grip deadlift and the single-leg press
 - The ab roller has its wheel back
 - The Lock Screen shows the rest or the weight in large figures, and which set it is
 - The Dynamic Island shows the set when there is no rest
