@@ -1,7 +1,7 @@
 # Privacy
 
-- {smartphone} Kept on the device: Training, food and weight stay on iPhone and Apple Watch, and some of it is in the backup.
-- {send} Little is sent: Barcodes that are looked up, and requests for the food table and prices. The app sends nothing to the developer.
+- {smartphone} Kept on the device: Training, food and weight are kept on iPhone, and training on Apple Watch too. Some of it is in the backup, and can be saved in Health.
+- {send} Little is sent: Barcodes that are looked up, and requests for the food table and prices. Apple shows the developer crash reports from people who share them.
 - {eye-off} No ads or tracking: There is no account, and health data is never sold.
 - {hand} Every access is a choice: The app works without Health, location and camera.
 
@@ -64,7 +64,7 @@ What is read and saved.
 
 ### Used for {target}
 
-- {heart} Fitting the training and the food: Never used for ads, never sold and never sent to anyone.
+- {heart} To fit the training and the food plan: Never used for ads, never sold and never sent to anyone.
 
 ### Read {download}
 
@@ -77,7 +77,7 @@ What is read and saved.
 
 ### Saved {upload}
 
-- {dumbbell} Sessions done with the Apple Watch
+- {dumbbell} Sessions done with the Apple Watch, with heart rate and energy
 - {utensils} What was eaten
 - {weight} Weight
 
@@ -102,9 +102,9 @@ Finds the place that is near.
 
 ### In short {map-pin}
 
-- {map-pin} Read only while the app or its widget needs it: It stays on the device.
+- {map-pin} The current location stays on the device: Earlier versions can send it to Apple Weather, rounded to about 10 km.
 - {circle-check} A place gets a position only after a yes: It is then on both devices and in the backup.
-- {trash-2} Removing the place removes the position
+- {trash-2} Removing the place removes the position: An earlier backup keeps it until it is replaced or deleted.
 
 ### The full text {file-text}
 
@@ -122,7 +122,7 @@ What the camera reads, and what is shared.
 
 ### In short {camera}
 
-- {camera} Barcodes, packages and nutrition labels are read on the phone: Pictures are not kept or sent.
+- {camera} Barcodes, packages and nutrition labels are read on the phone: Pictures are not kept or sent. A barcode is sent to Open Food Facts.
 - {image} Only the photo that is chosen is read: It is not kept by the app.
 
 ### The full text {file-text}
@@ -152,9 +152,10 @@ To whom, and when.
 
 ### Sent by the app {send}
 
-- {barcode} [Open Food Facts](https://world.openfoodfacts.org/privacy): A barcode, with the name and e-mail address of the app, when it is looked up.
+- {barcode} [Open Food Facts](https://world.openfoodfacts.org/privacy): A barcode that is looked up, with the name and e-mail address of the app. Nothing about the person.
 - {table} [Matvaretabellen](https://www.matvaretabellen.no): A request for the food table, about once a month and only over Wi-Fi.
 - {credit-card} [Apple](https://www.apple.com/legal/privacy/): A request for prices when Tip the developer is opened, and the payment of a tip.
+- {globe} All three see the internet address: As every web page does.
 
 ### Only when shared {share}
 
@@ -171,14 +172,14 @@ Searching for food by name happens on the device.
 
 The App Store, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
-## E-mail and website {mail}
+## E-mail, website and crash reports {mail}
 
 Who receives it, and for how long.
 
 ### In short {mail}
 
-- {mail} An e-mail is used to answer it: It is deleted within three months after the last message.
-- {globe} stabel.app has no account, cookies or tracking: Cloudflare gets the internet address of the visitor.
+- {mail} An e-mail is used to answer it: Cloudflare and Google receive it, also in the US. It is deleted within three months after the last message.
+- {globe} stabel.app has no account, cookies or tracking: Cloudflare in the US gets the internet address of the visitor.
 
 ### The full text {file-text}
 
@@ -211,7 +212,8 @@ Reset, under Settings, deletes training, food and weight, or everything. It is d
 
 ## More information {info}
 
-- {mail} [Ask, correct or delete](mailto:help@stabel.app): help@stabel.app
+- {info} Who is responsible: Ole Jørgen Bakken, help@stabel.app
+- {mail} [See, correct, delete or object](mailto:help@stabel.app): help@stabel.app
 - {scale} [Complain](https://www.datatilsynet.no): Datatilsynet, the Norwegian Data Protection Authority.
 - {building-2} [Cloudflare](https://www.cloudflare.com/privacypolicy/): Receives e-mail, and hosts the website.
 - {building-2} [Google](https://policies.google.com/privacy): Receives the e-mail that is passed on.
