@@ -527,7 +527,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
-/// A sign without ground reaches up to its beam, and one with it stands.
+/// A sign without ground reaches up to its crossbar, and one with it stands.
 @Test func aSignHangsOrStands() {
   let signs = Signs()
   let game = Game(track: Track(seed: 3))
@@ -1081,4 +1081,82 @@ func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
   let worst = triangles(Car(.rally, levels: Dictionary(uniqueKeysWithValues: eight.map { ($0, 3) })))
   print("The heaviest:", eight, worst)
   #expect(worst < 6500)
+}
+
+private func seen(_ game: Game, altitude: Double = 30) -> Frame {
+  var world = World(track: game.track)
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = altitude
+  return world.frame(game, step: 0, sun: sun, shape: 0.5)
+}
+
+/// The light of the car is only there at night, reaches as far as the game says, and points where the car goes.
+@Test func lampsLightTheRoadAtNight() {
+  func game(_ daytime: Daytime, _ level: Int) -> Game {
+    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+  }
+  #expect(seen(game(.midday, 3)).beam.w == 0)
+  #expect(seen(game(.night, 0), altitude: -20).beam.w == 0)
+  for level in 1...3 {
+    let frame = seen(game(.night, level), altitude: -20)
+    #expect(frame.beam.w == Float(game(.night, level).lampReach) && frame.beamWay.w == frame.dark && frame.beamWay.z > 0.9)
+  }
+}
+
+/// With lamps the same is drawn, and only its light and the size of the signs far away are other. So the car has the same in both.
+@Test func lampsShowWhatIsHardToSee() throws {
+  /// How much light of its own the band ahead has.
+  func band(_ frame: Frame) -> Float {
+    frame.batches.filter { $0.mesh == Blocks.rag }.flatMap(\.instances).filter { $0.transform.w.z > 40 }.map(\.look.y).max() ?? -1
+  }
+  let track = Track(seed: 4, weather: .clear, difficulty: 0.5, hasOldCar: true)
+  let find = try #require(track.pickups.first { $0.kind == .oldCar })
+  func before(_ levels: [Change: Int]) -> Game {
+    var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: 2)
+    game.place(on: track.platforms.lastIndex { $0.start < find.place.z - 90 }!)
+    return game
+  }
+  let (without, with) = (band(seen(before([:]))), band(seen(before([.lamps: 1]))))
+  #expect(without > 0 && with > without + 0.4)
+}
+
+/// At the highest level they are larger far away, and as large as always when they are near.
+@Test func signsAreReadEarlierWithTheBestLamps() throws {
+  let signs = Signs()
+  // Those at a hard way hang from a crossbar, and are passed earlier.
+  let track = try #require((1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.isHard == false })
+  let choice = try #require(track.nextChoice)
+  func size(_ level: Int, from away: Double) -> Float {
+    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    var pilot = Pilot(takingLeft: true)
+    let sign = track.platforms[choice.leftPlatform].start + 3
+    while game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
+  }
+  #expect(size(3, from: 100) > size(2, from: 100) * 1.3)
+  #expect(abs(size(3, from: 15) - size(2, from: 15)) < 0.01)
+  // Two next to each other never cover each other's name.
+  for seed in UInt64(1)...40 {
+    let game = Game(track: Track(seed: seed), changes: [.lamps], levels: [.lamps: 3])
+    let plates = signs.drawn(game, path: Path(game.track)).signs.filter { (Signs.plates..<Signs.plates + Signs.plateWidths.count).contains($0.mesh) }
+    for plate in plates { #expect(plate.instances[0].transform.x.xyz.length * Signs.plateWidths[plate.mesh - Signs.plates] < Signs.apart) }
+  }
+}
+
+/// The way in to an escape is lit for one that is better, and nothing tells it in words. Its sign is below the road, so the end
+/// of the line that leads to it shines too.
+@Test func aSecretWayIsLitForBetterLamps() throws {
+  let tracks = (1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }
+  let escape = try #require(tracks.first { $0.nextChoice?.isEscape == true })
+  let usual = try #require(tracks.first { $0.nextChoice?.middlePlatform == nil })
+  func light(_ track: Track, _ level: Int) -> (line: Int, sign: Float) {
+    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    let choice = track.nextChoice!
+    game.place(on: choice.approach)
+    let line = seen(game).batches.flatMap(\.instances).count { $0.look.y > 0.6 && $0.look.w == 0 && $0.transform.w.z < Float(track.platforms[choice.approach].end) }
+    let signs = Signs().drawn(game, path: Path(track), secret: { Float(game.glint(at: $0, from: 2)) }).signs.flatMap(\.instances)
+    return (line, signs.filter { $0.transform.x.xyz.length < 0.5 * 3.2 }.map(\.look.y).max() ?? 0)
+  }
+  #expect(light(escape, 2).line > light(escape, 1).line + 3 && light(escape, 2).sign > light(escape, 1).sign + 0.5)
+  #expect(light(usual, 2).line == light(usual, 1).line)
 }

@@ -100,7 +100,7 @@ private func along(_ path: Path, _ at: SIMD3<Float>, near: ClosedRange<Double>) 
     var (game, world, pilot) = (Game(track: track, parts: parts), World(track: track), Pilot(taking: .left))
     let sun = Sun(at: Date(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     while game.track.spot.map({ game.track.platforms[$0.platform].start + z > game.car.z }) ?? true { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-    return world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).batches.first { $0.mesh == Blocks.sleeve }?.instances.count ?? 0
+    return world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).batches.filter { $0.mesh == Blocks.rag }.map(\.instances.count).reduce(0, +)
   }
-  #expect(bands(3, to: -40) == 4 && bands(4, to: -40) == 4)
+  #expect(bands(3, to: -40) == 1 && bands(4, to: -40) == 1)
 }

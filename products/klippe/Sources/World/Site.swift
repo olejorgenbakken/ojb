@@ -48,9 +48,9 @@ struct Site {
   private let roads: [(place: SIMD3<Float>, side: Double)]
 
   private(set) var solids: [Rock.Solid] = []
-  private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double)] = []
+  private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double, isSecret: Bool)] = []
   /// What nothing stands on, and nothing is carried by.
-  private var loose: [(z: Double, mesh: Int, block: Instance)] = []
+  private var loose: [(z: Double, mesh: Int, block: Instance, isSecret: Bool)] = []
 
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground, _ palette: Palette) {
     (track, path, from, last, biome) = (stretch.track, stretch.path, stretch.from, stretch.last, stretch.biome)
@@ -70,11 +70,11 @@ struct Site {
     }
   }
 
-  var still: [(z: Double, mesh: Int, block: Instance)] {
+  var still: [(z: Double, mesh: Int, block: Instance, isSecret: Bool)] {
     loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
-      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts))
+      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), look.isSecret)
     }
   }
 
@@ -117,19 +117,19 @@ struct Site {
 
   /// What carries something. A test sees to it that all of it is held by the ground.
   mutating func add(
-    _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true
+    _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true, isSecret: Bool = false
   ) {
     solids.append(Rock.Solid(low: low, high: high))
-    looks.append((mesh, casts, colour, turn))
+    looks.append((mesh, casts, colour, turn, isSecret))
   }
 
   /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
-    glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false
+    glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false, isSecret: Bool = false
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
-    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts)))
+    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), isSecret))
   }
 
   /// Three thin rings on the water around what stands in it.

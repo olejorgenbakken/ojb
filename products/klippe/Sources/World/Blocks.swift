@@ -151,6 +151,9 @@ struct Blocks: Part {
       }
       return block
     }
+    // The way in to an escape is in the gap where the line along the road ends, and lower than the road. So its last metres are lit.
+    let line = Palette(game.place).strata[0]
+    let escape = game.track.nextChoice.flatMap { $0.isEscape ? game.track.platforms[$0.approach].end : nil }
     var still: [Int: [Instance]] = [:]
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
@@ -166,6 +169,12 @@ struct Blocks: Part {
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
+        let leadsOut = escape.map { one.z < $0 && one.z > $0 - 45 && one.block.look.w == 0 && one.block.colour.xyz == line } ?? false
+        if leadsOut || one.isSecret {
+          let glint = moment.glint(at: one.z, from: 2)
+          block.look.y += 0.9 * glint
+          block.colour = SIMD4(block.colour.xyz + (Palette.light - block.colour.xyz) * glint, block.colour.w)
+        }
         if !isAfar, Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far
@@ -218,7 +227,7 @@ struct Blocks: Part {
       }
     }
     let rings = splash(moment) + fish(moment)
-    let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
+    let signs = Self.signs.drawn(game, path: path, dark: moment.dark, secret: { moment.glint(at: $0, from: 2) })
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
     let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
@@ -242,19 +251,20 @@ struct Blocks: Part {
         let platform = game.track.platforms.first(where: { $0.start < pickup.place.z && $0.end > pickup.place.z && abs(pickup.place.x - $0.centre.x) < $0.size.x / 2 })
       else { continue }
       // At the outer edge of an island, and else on the side where it is taken.
+      let glint = moment.glint(at: pickup.place.z, from: 1)
       let side = pickup.kind == .part ? (pickup.place.x < platform.centre.x ? -1 : 1) : game.track.spot?.side ?? 1
       let outer = SIMD3(platform.centre.x + side * (platform.size.x / 2 - (pickup.kind == .part ? 0.2 : 1.1)), pickup.place.y, pickup.place.z)
       var top = path.transform(at: outer + [0, 3.6, 0], scale: .one)
       if pickup.kind == .oldCar {
         let car = path.transform(at: outer, turn: -Float(side) * 0.5, roll: Float(side) * 0.07, scale: .one)
-        old += Self.oldCar(at: car, side: Float(side))
+        old += Self.oldCar(at: car, side: Float(side), glow: 0.4 * glint)
         top = car * Transform(at: [0, 3.6, -1.2], scale: .one)
         light.append(Instance(car * Transform(at: [0, 2.45, -1.2], scale: [0.09, 2.3, 0.09]), grey: 1, colour: Palette.tyre))
       } else {
         light.append(Instance(path.transform(at: outer + [0, 1.8, 0], scale: [0.18, 3.6, 0.18]), grey: 1, colour: Palette.tyre))
       }
       if hasBand {
-        let band = Self.band(game.parts, from: top, side: Float(side), past: Float(moment.game.car.z - pickup.place.z), isFaded: pickup.kind == .oldCar, moment)
+        let band = Self.band(game.parts, from: top, side: Float(side), past: Float(moment.game.car.z - pickup.place.z), isFaded: pickup.kind == .oldCar, glint, moment)
         cloth += band.dropLast()
         rags += band.suffix(1)
       }
@@ -281,7 +291,7 @@ struct Blocks: Part {
 
   /// A band that was torn off the windsock, and caught on something. It flies with the wind there, and hangs when there is none.
   /// The car pushes it out from the road when it comes close, or it would hang in front of the eye. `past` is metres it has come past.
-  private static func band(_ number: Int, from top: Transform, side: Float, past: Float, isFaded: Bool, _ moment: Moment) -> [Instance] {
+  private static func band(_ number: Int, from top: Transform, side: Float, past: Float, isFaded: Bool, _ glint: Float, _ moment: Moment) -> [Instance] {
     let colours = number.isMultiple(of: 2) ? [Palette.rock, Palette.stone] : [Palette.stone, Palette.rock]
     let (wind, clock) = (Float(moment.air.wind), moment.idle)
     let share = min(1, abs(wind) / 7)
@@ -301,12 +311,12 @@ struct Blocks: Part {
       // The last of it is a rag of the band beside.
       let colour = colours[piece == 3 ? 1 : 0]
       return Instance(
-        top * place, grey: 1, glow: 0.12 + 0.35 * moment.dark, colour: isFaded ? colour * 0.7 + Palette.metal * 0.3 : colour)
+        top * place, grey: 1, glow: 0.12 + 0.35 * moment.dark + 0.9 * glint, colour: isFaded ? colour * 0.7 + Palette.metal * 0.3 : colour)
     }
   }
 
-  /// A car that somebody left, of the same kind as the first. Its nose is towards the road, the bonnet is up and a wheel is gone.
-  private static func oldCar(at place: Transform, side: Float) -> [Piece] {
+  /// A car that somebody left, of the same kind as the first. Its nose is towards the road and a wheel is gone.
+  private static func oldCar(at place: Transform, side: Float, glow: Float) -> [Piece] {
     let (rust, gone) = (SIMD3<Float>(hex: 0x9A5A3C), Mounts(.rally).wheels.first { $0.z > 0 && $0.x * side < 0 }!)
     var pieces = Car(.rally).pieces.filter { piece in
       let at = piece.at.w.xyz
@@ -314,10 +324,9 @@ struct Blocks: Part {
     }
     for index in pieces.indices {
       let colour = pieces[index].colour
-      pieces[index].glow = 0
       pieces[index].colour = colour == Palette.lichen ? rust : colour == Palette.moss ? rust * 0.75 : colour * 0.6 + rust * 0.15
     }
-    return pieces.map { Piece(change: nil, form: $0.form, isTrim: true, block: Instance(place * $0.at, grey: 1, colour: $0.colour)) }
+    return pieces.map { Piece(change: nil, form: $0.form, isTrim: true, block: Instance(place * $0.at, grey: 1, glow: glow, colour: $0.colour)) }
   }
 
   /// The rock where a track begins or ends. Its front can be some metres further out than its place.

@@ -67,9 +67,9 @@ enum Mountain {
     // Hewn stone around both mouths.
     for z in [from, to] {
       for side in [-1.0, 1] {
-        site.put(0, [x + side * (half + 0.55), floor + high / 2 - 0.5, z], [1.1, high + 1, 1], Palette.stone)
+        site.put(0, [x + side * (half + 0.55), floor + high / 2 - 0.5, z], [1.1, high + 1, 1], Palette.stone, isSecret: z == from)
       }
-      site.put(0, [x, floor + high + 0.5, z], [2 * half + 2.8, 1.2, 1.2], Palette.stone)
+      site.put(0, [x, floor + high + 0.5, z], [2 * half + 2.8, 1.2, 1.2], Palette.stone, isSecret: z == from)
     }
   }
 }

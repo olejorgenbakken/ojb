@@ -15,8 +15,8 @@ struct Rock {
     }
   }
   let solids: [Solid]
-  /// `mesh` is which of the meshes of `Blocks` it is drawn with.
-  let still: [(z: Double, mesh: Int, block: Instance)]
+  /// `mesh` is which of the meshes of `Blocks` it is drawn with. What `isSecret` glints for good lamps.
+  let still: [(z: Double, mesh: Int, block: Instance, isSecret: Bool)]
 
   /// The road that the first ledge is the end of. It is seen behind the car, and nobody drives there.
   static func approach(_ track: Track) -> Box {
@@ -68,7 +68,7 @@ struct Rock {
         if let tunnel = track.tunnel, tunnel.range.contains(z) {
           Mountain.pave(low, high, isLine: true, in: tunnel, on: &site)
         } else {
-          site.add(low, high, palette.strata[0], casts: false)
+          site.add(low, high, palette.strata[0], casts: false, isSecret: platform == track.below.first)
         }
       }
       // Above another road it stands on the half that is not over it.
@@ -93,7 +93,7 @@ struct Rock {
       Self.marks(on: edge, towards: first, on: &site)
     }
 
-    // The finish: squares across the road, and a beam on two posts above it. The first ledge has one behind it too, since it
+    // The finish: squares across the road, and a crossbar on two posts above it. The first ledge has one behind it too, since it
     // is where another track ended.
     var gates = [(z: track.before.finish, platform: approach)]
     if track.nextChoice == nil, let end = track.platforms.last { gates.append((track.length, end)) }
@@ -118,12 +118,12 @@ struct Rock {
 
     // Between two ways, for the signs to stand on.
     for choice in track.choices where choice.end > stretch.from && choice.end <= min(last, stretch.roadEnds) {
-      // Three hang from a beam over the road, on a post at each side.
+      // Three hang from a crossbar over the road, on a post at each side.
       if choice.isHard {
         let approach = track.platforms[choice.approach]
-        let (z, up) = (approach.end - Signs.beam.back, approach.top + Signs.beam.up)
-        for x in [-Signs.beam.half, Signs.beam.half - 0.35] { site.pole(x...(x + 0.35), z...(z + 0.35), top: up, Palette.metal) }
-        site.add([-Signs.beam.half, up, z], [Signs.beam.half, up + 0.4, z + 0.35], Palette.metal)
+        let (z, up) = (approach.end - Signs.crossbar.back, approach.top + Signs.crossbar.up)
+        for x in [-Signs.crossbar.half, Signs.crossbar.half - 0.35] { site.pole(x...(x + 0.35), z...(z + 0.35), top: up, Palette.metal) }
+        site.add([-Signs.crossbar.half, up, z], [Signs.crossbar.half, up + 0.4, z + 0.35], Palette.metal)
         continue
       }
       let platform = track.platforms[choice.leftPlatform]
