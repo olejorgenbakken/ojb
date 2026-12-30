@@ -36,7 +36,7 @@ Swap exercise, which also has Do it later, Undo last set, Pain and End session. 
 its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
 sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
 left out is shown with Undo, and is not left out again the next time when something else can be.
-Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
+Another session, in the card on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
 or Training. A session that is put away for it goes on in the bar at the bottom. Finished
@@ -261,8 +261,8 @@ sleep and pulse, and the body, each with what goes when it is off. The third is 
 changes at once with sessions a week, the longest session and what comes first. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The watch opens
 at a session that is ready to start. The rest is explained where it is first used. What is on but not
-begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7 days on Today
-have a row for food, sleep and steps once something is known about them.
+begun takes no room: "Eat next" waits for a food plan or the first logged food, and a day of the week on
+Today shows sleep, steps, cardio and weight once something is known about them.
 
 `-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
@@ -297,11 +297,11 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, the day with what to eat next, one thing to answer, and the last 7 days with what
-  helps most now, always in that order
+- **Today**: the next session, the day with what to eat next, one thing to answer, and the week with what
+  helps most now, always in that order. A tap on a day opens all that is known about it: the training, the night, the steps and the food
 - **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
   A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
-- **Food**: what is left with water, what was eaten today, what is eaten again, the week, the food plan and weight
+- **Food**: what is left, the button to log food, water, what was eaten today, what is eaten again, the week, the food plan and weight
 - **Search**: every exercise, and food while it is on
 
 Training comes first, and food and recovery support it. They are never added up to one score.
