@@ -50,7 +50,7 @@ final class PhoneController: UIViewController {
     drive.announce = { top.announce($0) }
     drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned self] game, run in
-      top.show(game, run: run, waitsFor: self.drive?.waitsFor, now: CACurrentMediaTime())
+      top.show(game, run: run, waitsFor: self.drive?.waitsFor, hasLearned: self.menu.settings.starts >= PlayerSettings.learned, now: CACurrentMediaTime())
       let isHidden = self.menu.hidesNumbers(isWide: self.view.bounds.width > self.view.bounds.height)
       if numbers.view.isHidden != isHidden { numbers.view.isHidden = isHidden }
       let isDriving = self.menu.isDriving

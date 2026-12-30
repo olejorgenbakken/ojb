@@ -61,7 +61,7 @@ extension Mixer {
       sign(new.right, side: 0.8, wait: 0.35)
     }
     if new.gifts != old.gifts { give(new.gift, rarity: new.rarity) }
-    if new.actions != old.actions { act(new.action) }
+    if new.actions != old.actions { act(new) }
     guard new.stage != old.stage else { return }
     switch new.stage {
     case .driving:
@@ -212,24 +212,31 @@ extension Mixer {
     hit(kit.thud, 98, 0.5, wait: wait)
   }
 
-  private mutating func act(_ action: Cue.Action) {
-    switch action {
+  private mutating func act(_ cue: Cue) {
+    let wait = cue.wait
+    switch cue.action {
     case .move: hit(kit.knock, 620, 0.24)
     case .choose:
       ring(3, 0.24)
       ring(5, 0.28, wait: 0.09)
     case .buy:
-      hit(.coin, 1700, 0.2)
-      hit(.coin, 1300, 0.2, wait: 0.06)
-      hit(.bucket, 360, 0.22, wait: 0.13)
-      ring(5, 0.3, wait: 0.2)
+      // The nuts are turned, and then it is fast. The last note is higher for each level.
+      if wait > 0 { for click in 0..<4 { hit(kit.knock, 760 + 70 * Float(click), 0.16, wait: wait - 0.18 + 0.045 * Float(click)) } }
+      hit(.coin, 1700, 0.2, wait: wait)
+      hit(.coin, 1300, 0.2, wait: wait + 0.06)
+      hit(.bucket, 360, 0.22, wait: wait + 0.13)
+      ring(4 + cue.level, 0.3, wait: wait + 0.2)
+    case .putUp:
+      if wait > 0 { hit(kit.knock, 300, 0.3, wait: 0.12) }
+      hit(kit.knock, 250, 0.4, wait: wait > 0 ? 0.23 : 0)
     case .remove:
       hit(.bucket, 300, 0.25)
       hit(kit.scrap, 520, 0.2, wait: 0.12)
     case .newOffers:
       for step in 0..<3 {
         let turn = Float(step)
-        hit(kit.knock, 420 + 130 * turn, 0.3, side: 0.4 * (turn - 1), wait: 0.07 * turn)
+        // One for each sign, when the new side is seen.
+        hit(kit.knock, 420 + 130 * turn, 0.3, side: 0.4 * (turn - 1), wait: (wait > 0 ? 0.14 : 0) + 0.05 * turn)
       }
     case .refuse:
       hit(kit.deep.muffled, 330, 0.5)

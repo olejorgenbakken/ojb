@@ -25,15 +25,16 @@ final class Top {
   private(set) var areLostPartsShown = false
   /// Of the choices ahead, for a car with lamps.
   private(set) var scouted = ""
-  /// What the car stands still for, in the middle of the screen.
+  /// What the car stands still for, in the middle of the screen. Later the lamps at the back of the car say it alone.
   private(set) var waitsFor: String?
 
+  @ObservationIgnored private var saidWait: String?
   @ObservationIgnored private var gainedUntil = 0.0
   @ObservationIgnored private var partsUntil = 0.0
   /// How long something new is shown, in seconds.
   private static let time = 2.0
 
-  func show(_ game: Game, run: Run, waitsFor: String? = nil, now: Double) {
+  func show(_ game: Game, run: Run, waitsFor: String? = nil, hasLearned: Bool = false, now: Double) {
     let isDriving = run.stage == .driving
     set(\.speed, Int((game.speed * 3.6).rounded()))
     set(\.topSpeed, Int((game.topSpeed * 3.6).rounded()))
@@ -59,8 +60,10 @@ final class Top {
     let left = game.choicesLeft.map { "Choices left: \($0)" }
     let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
     set(\.scouted, isDriving ? [left, ahead].compactMap { $0 }.joined(separator: "\n") : "")
-    if let waitsFor, waitsFor != self.waitsFor { AccessibilityNotification.Announcement(waitsFor).post() }
-    set(\.waitsFor, waitsFor)
+    // VoiceOver cannot see the lamps, so it is said each time.
+    if let waitsFor, waitsFor != saidWait { AccessibilityNotification.Announcement(waitsFor).post() }
+    saidWait = waitsFor
+    set(\.waitsFor, hasLearned ? nil : waitsFor)
   }
 
   /// Said and not shown. The end page shows what was achieved.

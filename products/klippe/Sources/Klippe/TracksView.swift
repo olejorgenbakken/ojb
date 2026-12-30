@@ -14,6 +14,8 @@ struct TracksView: View {
   /// How high the buttons at the bottom are, with the words over them.
   @State private var bar = 0.0
   @State private var lifted: Lifted?
+  /// The sign that was just put up, and when.
+  @State private var tapped: (sign: Int, at: Date)?
 
   /// A sign under the finger.
   private struct Lifted: Equatable {
@@ -62,6 +64,10 @@ struct TracksView: View {
     .textFont()
     .monospacedDigit()
     .animation(isStill ? nil : .smooth(duration: 0.3), value: crossing)
+    .onChange(of: hand) { old, new in
+      let put = new.indices.first { new[$0].at != nil && old.indices.contains($0) && old[$0].item == new[$0].item && old[$0].at != new[$0].at }
+      if let put { tapped = (put, .now) }
+    }
     .onChange(of: crossing.told) { _, told in
       guard let told else { return }
       AccessibilityNotification.Announcement([told.title, told.effect, crossing.words(in: run)].compactMap { $0 }.joined(separator: ". ")).post()
@@ -238,10 +244,18 @@ struct TracksView: View {
     GeometryReader { space in
       let (wide, high) = (Double(space.size.width), Double(space.size.height) - top)
       ForEach(Array(standing.enumerated()), id: \.element) { place, sign in
-        post(size, isChosen: isChosen) {
-          // Still dashed, since it is not used before the player goes.
-          SignView(item: hand[sign].item, size: size / fit.scale).padding(6).overlay { dashes }
+        Played(began: tapped?.sign == sign ? tapped?.at : nil, lasts: Moves.tapLasts) { time in
+          let tap = Moves.tap(time)
+          post(size, isChosen: isChosen) {
+            // Still dashed, since it is not used before the player goes.
+            SignView(item: hand[sign].item, size: size / fit.scale).padding(6).overlay { dashes }
+          }
+          // It swings about where it stands in the ground.
+          .rotationEffect(.degrees(tap.degrees), anchor: UnitPoint(x: 0.5, y: 2.1))
+          .offset(y: -tap.up * fit.scale)
         }
+        // It comes down by itself, and does not fade in.
+        .transition(.asymmetric(insertion: .identity, removal: .opacity))
         .contentShape(.rect)
         .onTapGesture { menu.touch(sign: sign) }
         .gesture(lift(sign))
@@ -326,10 +340,11 @@ struct TracksView: View {
         SignView(item: one.item, size: Self.signSize)
           .overlay { if isWaiting || crossing.focus == index { ring } }
           .rotationEffect(.degrees(index == 0 ? -6 : 5))
+          .modifier(Face())
       }
     }
     .contentShape(.rect)
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .simultaneousGesture(lift(index))
     .accessibilityElement()

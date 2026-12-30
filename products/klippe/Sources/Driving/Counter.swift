@@ -208,6 +208,11 @@ public struct Counter: Equatable, Sendable {
     }
   }
 
+  /// What is chosen costs more than there is.
+  public func isShort(in run: Run) -> Bool {
+    if case .good(let good) = thing { run.price(of: good, on: picked.first).nuts > run.nuts } else { false }
+  }
+
   private func words(for item: Item, tooFew: String?, in run: Run) -> Words {
     guard let one = picked.first else {
       let asks = switch item {

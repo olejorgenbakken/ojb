@@ -74,6 +74,8 @@ public struct Hands: Equatable, Sendable {
   /// Where the one that steers came down, for as long as it may be a tap.
   private var tapped: Place?
   private var jumping: [Int: Place] = [:]
+  /// Where each finger is, from the left. It is kept when the game stops.
+  private var across: [Int: Double] = [:]
   private var isJump = false
   /// The last jump was a flick, and is held by the thumb that made it.
   private var isFlicked = false
@@ -84,9 +86,15 @@ public struct Hands: Equatable, Sendable {
 
   /// Forgets where the fingers are, but not which one steers.
   public mutating func wait() {
-    let before = steering ?? steeredBefore
+    let (before, across) = (steering ?? steeredBefore, across)
     self = Hands(controls: controls, isWaiting: true)
-    steeredBefore = before
+    (steeredBefore, self.across) = (before, across)
+  }
+
+  /// Which thumbs are on a screen that is so wide. One thumb is enough for both when it drives alone.
+  public func thumbs(in width: Double) -> (left: Bool, right: Bool) {
+    guard controls == .twoThumbs, across.count < 2 else { return (!across.isEmpty, !across.isEmpty) }
+    return (across.values.contains { $0 < width / 2 }, across.values.contains { $0 >= width / 2 })
   }
 
   /// Without fingers, for one who drives with keys.
@@ -94,6 +102,7 @@ public struct Hands: Equatable, Sendable {
 
   /// As for `Thumb`.
   public mutating func touch(_ finger: Int, x: Double, y: Double, at time: Double) {
+    across[finger] = x
     let place = Place(x: x, y: y, time: time)
     if steering == nil, controls == .oneThumb || steeredBefore ?? finger == finger {
       steer(finger, from: place)
@@ -117,6 +126,7 @@ public struct Hands: Equatable, Sendable {
   }
 
   public mutating func move(_ finger: Int, x: Double, y: Double, at time: Double) {
+    across[finger] = x
     if finger == steering {
       // Nothing is steered while the game stands still.
       if isWaiting { return steer(finger, from: Place(x: x, y: y, time: time)) }
@@ -135,7 +145,7 @@ public struct Hands: Equatable, Sendable {
   }
 
   public mutating func lift(_ finger: Int, at time: Double) {
-    jumping[finger] = nil
+    (jumping[finger], across[finger]) = (nil, nil)
     if finger == steeredBefore { steeredBefore = nil }
     guard finger == steering else { return }
     isFlicked = false

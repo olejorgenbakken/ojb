@@ -386,7 +386,7 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                      | `Menu.isPaused`  |
 | settings       | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                         | `PlayerSettings` |
 | dark edges     | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                             | `isEdged`        |
-| haptic         | A tap in the hand at once for a chosen track, a bought part and something legendary for sale, the last one heaviest.           | `Haptic`         |
+| haptic         | A tap in the hand for a chosen track, a bought part that is fast and a legendary for sale, the last one heaviest.              | `Haptic`         |
 | silence        | The game is silent when the phone is, until the volume is changed while it is open. It lasts until the game is left.           | `Silence`        |
 | fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.           | `Fit`            |
 | plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`          |
@@ -394,6 +394,9 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | speed ring     | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost.  | `SpeedRing`      |
 | parts left     | "3 of 4 parts left", when the car in the workshop is touched. The luggage shows it too, with a gap for each part that is lost. | `Counter.words`  |
 | windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`       |
+| stance         | How the car stands on its springs, and where each of its parts is on the way on or off. It does not know its shape.            | `Stance`         |
+| fast           | What a part is when it is screwed on, 0.46 seconds after it is bought.                                                         | `Motion.fast`    |
+| face           | What goes in when a button is touched. The car has none.                                                                       | `Face`           |
 | ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`            |
 | brand          | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                    | `Brand`          |
 | ring           | A line in lichen around the card that is selected.                                                                             | `Ring`           |

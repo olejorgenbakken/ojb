@@ -37,6 +37,12 @@ final class Menu {
   /// What is touched where the next track is chosen.
   private(set) var crossing = Crossing()
   @ObservationIgnored private var press = Press()
+  /// The offers that were there before the new ones, which turn around.
+  private(set) var renewed: Renewed?
+  /// When something was chosen that costs more than there is.
+  private(set) var stuck: Date?
+  /// With Reduce Motion. It is set when the world is drawn.
+  @ObservationIgnored var isStill = false
   /// The large button has just bought or removed something, and is away for a moment.
   private(set) var isEmptied = false
   /// The keys are at the arrow in the workshop.
@@ -73,6 +79,14 @@ final class Menu {
   @ObservationIgnored private var volumeBefore = 1.0
 
   enum Question { case newRun, code }
+
+  struct Renewed {
+    let run: Run
+    let at = Date.now
+
+    /// Seconds since the sign at this place began to turn. Below 0 it waits for the one to its left.
+    func seconds(_ index: Int, at now: Date = .now) -> Double { now.timeIntervalSince(at) - Moves.offersApart * Double(index) }
+  }
 
   init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
     (self.run, self.seen, self.settings, self.isNew) = (run, seen, settings, isNew)
@@ -118,7 +132,18 @@ final class Menu {
 
   func show(_ run: Run) {
     let hasMoved = run.stage != self.run.stage
-    if settings.hasHaptics, let haptic = Haptic(from: self.run, to: run) { felt(haptic) }
+    if settings.hasHaptics, let haptic = Haptic(from: self.run, to: run) {
+      // When the part is fast, and at once when nothing is screwed on.
+      let isFastened = haptic == .bought && !isStill && (run.changes != self.run.changes || run.levels != self.run.levels)
+      if isFastened {
+        Task {
+          try? await Task.sleep(for: .seconds(World.fastening))
+          felt(haptic)
+        }
+      } else {
+        felt(haptic)
+      }
+    }
     self.run = run
     // What was chosen is done, or is not there any more.
     counter.clear()
@@ -242,6 +267,7 @@ final class Menu {
   /// Not at once, so that a touch meant for the car or for the screen before does not choose anything.
   func choose(_ option: Run.Option) {
     guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
+    if option == .newOffers, run.canChoose(option) { renewed = Renewed(run: run) }
     chosen(option)
   }
 
@@ -275,6 +301,7 @@ final class Menu {
     isOnward = false
     guard counter != before else { return }
     press.chose(at: Self.now)
+    if counter.thing != before.thing, counter.isShort(in: run) { stuck = .now }
     moved()
   }
 
@@ -488,10 +515,12 @@ private struct PauseView: View {
 /// The nut and a number, over any picture.
 struct NutPill: View {
   let words: String
+  /// How far the nut is turned, in degrees.
+  var roll = 0.0
 
   var body: some View {
     HStack(spacing: -8) {
-      NutView(size: 34).zIndex(1)
+      NutView(size: 34, roll: roll).zIndex(1)
       Text(words)
         .displayFont(17)
         .foregroundStyle(Color.paleStone)
@@ -505,14 +534,60 @@ struct NutPill: View {
   }
 }
 
-/// Tells when the finger comes down, since a touch counts only for what the button said then.
+/// The sum, which counts to what it is now while the nut turns as far. It is stuck when something costs too much.
+struct NutSum: View {
+  let nuts: Int
+  let stuck: Date?
+  @State private var turn: Turn?
+
+  private struct Turn {
+    let from: Int, to: Int
+    let began = Date.now
+  }
+
+  var body: some View {
+    let turned = turn.flatMap { $0.to == nuts ? $0 : nil }
+    let (degrees, seconds) = Moves.nuts(from: turned?.from ?? nuts, to: nuts)
+    Played(began: stuck, lasts: Moves.stuckLasts) { sinceStuck in
+      Played(began: turned?.began, lasts: seconds) { time in
+        let share = Moves.count(time, of: seconds)
+        NutPill(
+          words: "\(nuts - Int((Double(nuts - (turned?.from ?? nuts)) * (1 - share)).rounded()))",
+          roll: share < 1 ? degrees * share : Moves.stuck(sinceStuck))
+      }
+    }
+    .onChange(of: nuts) { old, new in turn = Turn(from: old, to: new) }
+  }
+}
+
+/// Its `Face` goes in at a touch. Tells when the finger comes down, since a touch counts only for what the button said then.
 struct Held: ButtonStyle {
-  let began: @MainActor () -> Void
+  var began: @MainActor () -> Void = {}
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(configuration.isPressed ? 0.8 : 1)
+      .environment(\.isPressed, configuration.isPressed)
       .onChange(of: configuration.isPressed) { if configuration.isPressed { began() } }
+  }
+}
+
+extension EnvironmentValues {
+  /// A finger is on the button that this is in.
+  @Entry var isPressed = false
+}
+
+/// What can be touched goes a little in, with all that is on it. The place that takes the touch stands still. With Reduce Motion
+/// it is darker instead.
+struct Face: ViewModifier {
+  static let deep = 3.0
+  @Environment(\.isPressed) private var isPressed
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  func body(content: Content) -> some View {
+    content
+      .offset(y: isPressed && !isStill ? Self.deep : 0)
+      .brightness(isPressed && isStill ? -0.12 : 0)
+      .animation(isStill ? nil : .easeOut(duration: isPressed ? 0.06 : 0.12), value: isPressed)
   }
 }
 
@@ -562,8 +637,9 @@ struct Chosen: ViewModifier {
     content
       .foregroundStyle(Color.deepWater)
       .background(Color.paleStone, in: corners)
-      .contentShape(corners)
       .modifier(Ring(isShown: isSelected))
+      .modifier(Face())
+      .contentShape(corners)
   }
 }
 
@@ -578,15 +654,19 @@ struct Ring: ViewModifier {
   }
 }
 
-/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge.
+/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge. Its side is seen under it, and
+/// is what it goes down on.
 struct Filled: ViewModifier {
   let isMain: Bool
 
   func body(content: Content) -> some View {
+    let colour = isMain ? Color.lichen : Color.paleStone
     content
       .foregroundStyle(Color.deepWater)
-      .background(isMain ? Color.lichen : Color.paleStone, in: corners)
+      .background(colour, in: corners)
       .overlay { if isMain { corners.strokeBorder(.edge, lineWidth: 2) } }
+      .modifier(Face())
+      .background { corners.fill(colour.mix(with: .deepWater, by: 0.55)).offset(y: Face.deep) }
       .contentShape(corners)
   }
 }
@@ -627,7 +707,7 @@ struct WideButton<Label: View>: View {
         .frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
         .modifier(Filled(isMain: isMain))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
   }
 }

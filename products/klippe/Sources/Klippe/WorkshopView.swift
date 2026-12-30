@@ -13,6 +13,10 @@ struct WorkshopView: View {
   /// Where each thing for sale is, so that what is bought can go from there to the car.
   @State private var offered: [Good: CGRect] = [:]
   @State private var moving: Move?
+  /// What just got a level, and when.
+  @State private var risen: (change: Change, at: Date)?
+  /// When the finger came down on an offer.
+  @State private var touched = Date.distantPast
 
   private struct Move: Equatable {
     let change: Change
@@ -66,7 +70,10 @@ struct WorkshopView: View {
     .accessibilityElement(children: .contain)
     .onChange(of: run) { old, new in
       guard old.stage == .workshop, new.stage == .workshop else { return }
-      if let change = new.owned.first(where: { new.level($0) > old.level($0) }) { move(change) }
+      if let change = new.owned.first(where: { new.level($0) > old.level($0) }) {
+        // What is there already gets its level where it is.
+        if old.level(change) == 0 { move(change) } else { risen = (change, .now) }
+      }
       tell(from: old, to: new)
     }
     .onChange(of: menu.counter) { tellChosen() }
@@ -142,11 +149,12 @@ struct WorkshopView: View {
     let level = menu.counter.level(of: change, in: run)
     let rarity = change.rarity(at: level)
     return Button { menu.touch(.owned(change)) } label: {
-      SignView(change: change, level: level, size: Double(menu.around?.size ?? 48) / fit.scale)
+      Risen(change: change, level: level, size: Double(menu.around?.size ?? 48) / fit.scale, at: risen?.change == change ? risen?.at : nil)
         .modifier(Marked(mark: mark, isFocused: menu.counter.focus == change))
         .opacity(mark == .pale ? 0.4 : 1)
+        .modifier(Face())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .accessibilityElement()
     .accessibilityLabel("\(change.title), \(rarity.title), level \(level)")
@@ -200,9 +208,7 @@ struct WorkshopView: View {
   }
 
   private var nuts: some View {
-    NutPill(words: "\(run.nuts)")
-      .contentTransition(.numericText(value: Double(run.nuts)))
-      .animation(isStill ? nil : .smooth, value: run.nuts)
+    NutSum(nuts: run.nuts, stuck: menu.stuck)
     .accessibilityElement()
     .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
     .accessibilitySortPriority(7)
@@ -216,7 +222,7 @@ struct WorkshopView: View {
     HStack(alignment: .top, spacing: 8) {
       ForEach(run.goods.indices, id: \.self) { index in
         ZStack {
-          if let good = run.goods[index] { offer(good) } else { Color.clear.frame(height: 1) }
+          if let good = run.goods[index] { offer(good, at: index) } else { Color.clear.frame(height: 1) }
         }
         .frame(maxWidth: .infinity)
       }
@@ -226,19 +232,32 @@ struct WorkshopView: View {
     .accessibilitySortPriority(6)
   }
 
-  private func offer(_ good: Good) -> some View {
+  private func offer(_ good: Good, at index: Int) -> some View {
     let price = run.price(of: good)
     let isChosen = menu.counter.thing == .good(good)
-    return Button { menu.touch(.good(good)) } label: {
-      VStack(spacing: 8) {
-        GoodSign(good: good, run: run)
-          .modifier(Marked(mark: isChosen ? .ring : .none))
+    return Button {
+      // A finger that came down while the old one was seen meant that one.
+      if isStill || (menu.renewed?.seconds(index, at: touched) ?? .infinity) >= Moves.offerSeen { menu.touch(.good(good)) }
+    } label: {
+      Played(began: menu.renewed?.at, lasts: Moves.offerLasts + Moves.offersApart * Double(index)) { time in
+        let turn = Moves.offer(time - Moves.offersApart * Double(index))
+        let (from, one) = turn.isNew ? (run, good) : (menu.renewed?.run ?? run, menu.renewed?.run.goods[index] ?? good)
+        let cost = from.price(of: one)
+        VStack(spacing: 8) {
+          GoodSign(good: one, run: from, light: turn.light).modifier(Marked(mark: isChosen && turn.isNew ? .ring : .none))
+          PriceView(nuts: cost.nuts, isLeast: cost.isLeast).modifier(PricePlate(isPayable: cost.nuts <= run.nuts))
+        }
+        .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+      }
+      .modifier(Face())
+      .background(alignment: .top) {
+        // Where the sign is, also while it turns.
+        Color.clear.frame(width: GoodSign.size * fit.scale, height: GoodSign.size * fit.scale)
           .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { offered[good] = $0 }
-        PriceView(nuts: price.nuts, isLeast: price.isLeast).modifier(PricePlate(isPayable: price.nuts <= run.nuts))
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held { touched = .now })
     .focusable(false)
     // On a wide screen they stand on the stone, as signs do.
     .background(alignment: .top) { if fit.isWide { posts } }
@@ -297,7 +316,7 @@ struct WorkshopView: View {
           .modifier(Filled(isMain: !isBuying))
           .overlay { if menu.isOnward { corners.strokeBorder(Color.deepWater, lineWidth: 4) } }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Held())
       .focusable(false)
       .accessibilityLabel("On to the tracks")
       .accessibilitySortPriority(1)
@@ -314,10 +333,11 @@ struct WorkshopView: View {
         .frame(width: 34, height: 34)
         .background(Color.deepWater, in: .circle)
         .overlay { Circle().strokeBorder(Color.paleStone, lineWidth: 1.5) }
+        .modifier(Face())
         .frame(width: 44, height: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .padding(.horizontal, 8)
     .accessibilityLabel("Settings")
@@ -381,9 +401,28 @@ private struct GoodSign: View {
   static let size = 80.0
   let good: Good
   let run: Run
+  /// How far a light has come over it, from 0 to 1. Only metal has one, which is how rare it is.
+  var light: Double?
   @Environment(\.fit) private var fit
 
+  private var isMetal: Bool { if case .change(let change) = good { Alloy(change, level: run.nextLevel(change)) != nil } else { false } }
+
   var body: some View {
+    sign.overlay {
+      if let light, isMetal {
+        let wide = Self.size * fit.scale
+        LinearGradient(colors: [.clear, Color.paleStone.opacity(0.7), .clear], startPoint: .leading, endPoint: .trailing)
+          .frame(width: wide * 0.4, height: wide * 1.5)
+          .rotationEffect(.degrees(20))
+          .offset(x: wide * (1.8 * light - 0.9))
+          .frame(width: wide, height: wide)
+          .clipShape(corners)
+          .allowsHitTesting(false)
+      }
+    }
+  }
+
+  @ViewBuilder private var sign: some View {
     switch good {
     case .change(let change): SignView(change: change, level: run.nextLevel(change), size: Self.size)
     case .tool(let item): SignView(item: item, size: Self.size)
@@ -395,6 +434,22 @@ private struct GoodSign: View {
         .frame(width: Self.size * fit.scale, height: Self.size * fit.scale)
         .background(Color(linear: look.board), in: corners)
         .overlay { corners.strokeBorder(Color(linear: look.edge), lineWidth: 4 * fit.scale) }
+    }
+  }
+}
+
+/// The sign of a part, which turns around when it has just got a level. The one before is on the back.
+private struct Risen: View {
+  let change: Change
+  let level: Int
+  let size: Double
+  let at: Date?
+
+  var body: some View {
+    Played(began: at, lasts: Moves.offerLasts) { time in
+      let turn = Moves.offer(time)
+      SignView(change: change, level: turn.isNew ? level : max(1, level - 1), size: size)
+        .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
     }
   }
 }
