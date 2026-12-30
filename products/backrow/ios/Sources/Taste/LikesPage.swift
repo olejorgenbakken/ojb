@@ -49,7 +49,12 @@ struct StoodOutPage: View {
   var body: some View {
     List {
       Section {
-        ForEach(leads) { LeadRow(lead: $0) }
+        // One who did two things has one row, since the thumb is the same.
+        ForEach(leads.filter { lead in leads.first { $0.key == lead.key } == lead }) { lead in
+          LeadRow(
+            lead: lead,
+            roles: leads.filter { $0.key == lead.key }.map(\.role).joined(separator: ", "))
+        }
       } footer: {
         Text("A like suggests more of it, a dislike less. It counts for every title.")
           .foregroundStyle(Color.grey)

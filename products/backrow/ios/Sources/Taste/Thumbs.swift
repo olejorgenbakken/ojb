@@ -76,6 +76,7 @@ struct TitleThumbs: View {
 struct LeadRow: View {
   @Environment(\.dynamicTypeSize) private var size
   let lead: Lead
+  var roles: String?
   var isOnOwnPage = false
 
   var body: some View {
@@ -86,7 +87,7 @@ struct LeadRow: View {
       if !isOnOwnPage { LeadPicture(lead: lead) }
       VStack(alignment: .leading) {
         Text(isOnOwnPage ? "Opinion" : lead.shownName)
-        if !isOnOwnPage { RoleWords(lead: lead) }
+        if !isOnOwnPage { RoleWords(lead: lead, roles: roles) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)
