@@ -58,7 +58,10 @@ He was asked about these and approved them:
 - A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
 - The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
   search in Norwegian finds them too.
-- The camera reads the barcodes of foods.
+- **Wherever the camera is opened, it reads all it can: a barcode, the front of a package and a nutrition label.** It
+  has one icon that is not a barcode, and says that it is looking and for what. Decided on 2026-12-30. Provisional: the
+  icon `camera.viewfinder`, the three names at the bottom with the one being read in bold, the system's spinner beside
+  a line of text, and that a label is read by itself without a button.
 - **Find from package chooses the text itself.** His words, translated: it "should search on text in
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."

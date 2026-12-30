@@ -1,7 +1,4 @@
-import AVFoundation
 import SwiftUI
-import Vision
-import VisionKit
 
 /// The figures of a food, as its label has them.
 struct Draft: Identifiable {
@@ -11,6 +8,8 @@ struct Draft: Identifiable {
   var portion: Double?
   /// What it was before, with all that is not written here.
   var old: Edible?
+  /// Where the figures that were scanned come from.
+  var note: String?
   init(id: String, name: String) { (self.id, self.name) = (id, name) }
   init(_ food: Edible) {
     let one = food.per100
@@ -39,6 +38,37 @@ struct Draft: Identifiable {
     if food.source != .product { food.kind = nil }
     return food
   }
+  /// What the label says, where nothing stands yet.
+  mutating func fill(_ label: FoodLabel) {
+    (kcal, protein) = (kcal ?? label.kcal, protein ?? label.protein)
+    (carbs, fat, fibre) = (carbs ?? label.carbs, fat ?? label.fat, fibre ?? label.fibre)
+    let read: [(Nutrient, Double?)] = [
+      (.saturated, label.saturated), (.sugars, label.sugars), (.salt, label.salt),
+    ]
+    for (one, amount) in read where more[one] == nil { more[one] = amount }
+    note =
+      label.servingGrams.map {
+        "Read from the label, and converted from a \($0.formatted()) g serving. Compare each value with it."
+      } ?? "Read from the label. Compare each value with it."
+  }
+  /// What a known food says, where nothing stands yet.
+  mutating func fill(_ food: Edible) {
+    let one = food.per100
+    if name.isEmpty { name = food.name }
+    // Its picture and what kind it is come along.
+    if old == nil, food.source == .product { old = food }
+    (kcal, protein) = (kcal ?? one.kcal, protein ?? one.protein)
+    (carbs, fat, fibre) = (carbs ?? one.carbs, fat ?? one.fat, fibre ?? one.fibre)
+    more.merge(food.more ?? [:]) { mine, _ in mine }
+    portion = portion ?? food.portions.first { $0.name == "portion" }?.grams
+    let source =
+      switch food.source {
+      case .table: "the Norwegian food table"
+      case .product: "Open Food Facts"
+      case .own: "\(food.name) on this phone"
+      }
+    note = "Filled in from \(source). Compare each value with the label."
+  }
   /// Why the figures can not be true.
   var problem: String? {
     if kcal ?? 0 > 900 || (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 105 {
@@ -63,6 +93,10 @@ struct Draft: Identifiable {
 struct FoodForm: View {
   @State var draft: Draft
   @State private var scanning = false
+  @State private var looking = false
+  @State private var problem: String?
+  /// Barcodes that were looked up from here.
+  @State private var codes: Set<String> = []
   var save: (Edible) -> Void
   @Environment(\.dismiss) private var dismiss
   var body: some View {
@@ -70,7 +104,12 @@ struct FoodForm: View {
       Form {
         if Scanner.isSupported {
           Section {
-            Button("Read nutrition label", systemImage: "viewfinder") { scanning = true }
+            Button("Scan package", systemImage: Scanner.symbol) { scanning = true }
+              .disabled(looking)
+            if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
+            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+          } footer: {
+            if let note = draft.note { Text(note).foregroundStyle(.secondary) }
           }
         }
         FoodFields(draft: $draft)
@@ -80,15 +119,11 @@ struct FoodForm: View {
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")
       .navigationBarTitleDisplayMode(.inline)
       .sheet(isPresented: $scanning) {
-        FoodLabelCamera { label in
-          if draft.kcal == nil { draft.kcal = label.kcal }
-          if draft.fat == nil { draft.fat = label.fat }
-          if draft.carbs == nil { draft.carbs = label.carbs }
-          if draft.fibre == nil { draft.fibre = label.fibre }
-          if draft.protein == nil { draft.protein = label.protein }
-          if draft.more[.saturated] == nil { draft.more[.saturated] = label.saturated }
-          if draft.more[.sugars] == nil { draft.more[.sugars] = label.sugars }
-          if draft.more[.salt] == nil { draft.more[.salt] = label.salt }
+        Scanner(isFilling: true, known: codes.union([String(draft.id.trimmingPrefix("off:"))])) {
+          scanning = false
+          fill($0)
+        } type: {
+          scanning = false
         }
       }
       .toolbar {
@@ -99,161 +134,46 @@ struct FoodForm: View {
       }
     }
   }
-}
-
-private struct FoodLabelCamera: View {
-  var use: (FoodLabel) -> Void
-  @Environment(\.dismiss) private var dismiss
-  @State private var scanner = DataScannerViewController(recognizedDataTypes: [.text()])
-  @State private var label: FoodLabel?
-  @State private var failure: String?
-  @State private var reading = false
-  @State private var access = CameraAccess.checking
-
-  var body: some View {
-    NavigationStack {
-      Group {
-        if let label {
-          List {
-            Section {
-              figure("Energy", label.kcal, "kcal")
-              figure("Fat", label.fat, "g")
-              figure("Saturated fat", label.saturated, "g")
-              figure("Carbohydrate", label.carbs, "g")
-              figure("Sugars", label.sugars, "g")
-              figure("Fibre", label.fibre, "g")
-              figure("Protein", label.protein, "g")
-              figure("Salt", label.salt, "g")
-            } header: {
-              if let grams = label.servingGrams {
-                Text("Per 100 g, converted from a \(grams.formatted()) g serving")
-                  .foregroundStyle(.secondary)
-              } else {
-                Text("Per 100 g").foregroundStyle(.secondary)
-              }
-            } footer: {
-              Text("Compare each value with the label. Existing values will not be replaced.")
-                .foregroundStyle(.secondary)
-            }
-            Button("Add to empty fields") {
-              use(label)
-              dismiss()
-            }
-          }
-        } else if access == .available {
-          ZStack(alignment: .bottom) {
-            LabelCameraView(scanner: scanner) { failure = $0 }
-              .ignoresSafeArea(edges: .bottom)
-            Button("Read label") {
-              reading = true
-              Task { await read() }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(reading)
-            .padding()
-          }
-        } else {
-          NoCamera(access: access, instead: "Enter the values") { dismiss() }
-        }
+  /// Only what is empty is filled in.
+  private func fill(_ found: Scanner.Found) {
+    problem = nil
+    switch found {
+    case .code(let code): Task { await look(up: code) }
+    case .label(let label): draft.fill(label)
+    case .package(let match, let title):
+      // One of several is not a certain answer, so only the name is used.
+      if match.foods.count == 1 {
+        draft.fill(match.foods[0])
+      } else if draft.name.isEmpty {
+        draft.name = title
       }
-      .navigationTitle("Nutrition label").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-        if label != nil {
-          ToolbarItem(placement: .primaryAction) { Button("Scan again") { label = nil } }
-        }
-      }
-      .alert("Could not read the label", isPresented: Binding(
-        get: { failure != nil }, set: { if !$0 { failure = nil } }
-      )) {
-        Button("OK") { failure = nil }
-      } message: { Text(failure ?? "") }
-      .task {
-        access = await .asked()
-      }
-      .onDisappear { scanner.stopScanning() }
+    case .name(let title): if draft.name.isEmpty { draft.name = title }
     }
   }
-  @ViewBuilder private func figure(_ name: String, _ amount: Double?, _ unit: String) -> some View {
-    LabeledContent(name) {
-      if let amount {
-        Text("\(amount.formatted()) \(unit)")
+  private func look(up code: String) async {
+    codes.insert(code)
+    looking = true
+    defer { looking = false }
+    do {
+      let kept = Kitchen.shared.diary.foods.first { $0.id == "off:" + code }
+      var (name, food) = (kept?.name ?? "", kept)
+      if kept == nil, let found = try await Products.look(up: code) {
+        (name, food) = (found.name, found.food)
+      }
+      // It is found by its barcode the next time.
+      if draft.id.hasPrefix("own:") { draft.id = "off:" + code }
+      if let food {
+        Haptic.done.play()
+        draft.fill(food)
       } else {
-        Text("Not read").foregroundStyle(.secondary)
+        if draft.name.isEmpty { draft.name = name }
+        problem = "\(code) has no values in Open Food Facts. Scan the nutrition label."
       }
-    }.labeledContentStyle(GreyValue())
-  }
-  private func read() async {
-    defer { reading = false }
-    do {
-      let photo = try await scanner.capturePhoto()
-      guard let image = photo.cgImage else {
-        failure = "The camera did not return an image. Try again."
-        return
-      }
-      let orientation: CGImagePropertyOrientation
-      switch photo.imageOrientation {
-      case .up: orientation = .up
-      case .down: orientation = .down
-      case .left: orientation = .left
-      case .right: orientation = .right
-      case .upMirrored: orientation = .upMirrored
-      case .downMirrored: orientation = .downMirrored
-      case .leftMirrored: orientation = .leftMirrored
-      case .rightMirrored: orientation = .rightMirrored
-      @unknown default:
-        failure = "The camera returned an unknown image orientation. Try again."
-        return
-      }
-      let observations = try await RecognizeDocumentsRequest().perform(
-        on: image, orientation: orientation)
-      let labels = observations.flatMap { observation in
-        observation.document.tables.compactMap { table -> FoodLabel? in
-          let rows = (0..<table.rows.count).map { row in
-            (0..<table.columns.count).map { column in
-              guard let cell = table.cell(row: row, col: column),
-                cell.rowRange.count == 1, cell.columnRange.count == 1
-              else { return "" }
-              return cell.content.text.transcript
-            }
-          }
-          let merged = table.rows.flatMap { row in
-            row.filter { $0.rowRange.count > 1 || $0.columnRange.count > 1 }
-              .map(\.content.text.transcript)
-          }
-          return FoodLabel.read(rows, merged: merged, around: [observation.document.text.transcript])
-        }
-      }
-      guard labels.count == 1, let found = labels.first else {
-        failure = "No single table with a clear 100 g or weighed serving column was found. Values per 100 ml need density before they can be entered per 100 g. Try again or enter the values."
-        return
-      }
-      guard [found.kcal, found.fat, found.saturated, found.carbs, found.sugars, found.fibre,
-        found.protein, found.salt].contains(where: { $0 != nil })
-      else {
-        failure = "No values could be read from the table. Try again or enter the values."
-        return
-      }
-      scanner.stopScanning()
-      label = found
     } catch {
-      failure = "\(error.localizedDescription) Try again or enter the values."
+      codes.remove(code)
+      problem = error.localizedDescription
     }
   }
-}
-
-private struct LabelCameraView: UIViewControllerRepresentable {
-  var scanner: DataScannerViewController
-  var failed: (String) -> Void
-  func makeUIViewController(context: Context) -> DataScannerViewController {
-    do {
-      try scanner.startScanning()
-    } catch {
-      DispatchQueue.main.async { failed("\(error.localizedDescription) Try again or enter the values.") }
-    }
-    return scanner
-  }
-  func updateUIViewController(_ controller: DataScannerViewController, context: Context) {}
 }
 
 /// New figures for a food that is known. One from the table becomes one's own, as the table is

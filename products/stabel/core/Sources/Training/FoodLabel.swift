@@ -12,6 +12,24 @@ nonisolated struct FoodLabel: Sendable {
   var salt: Double?
   var servingGrams: Double?
   var converted: Bool { servingGrams != nil }
+  var isEmpty: Bool {
+    [kcal, fat, saturated, carbs, sugars, fibre, protein, salt].allSatisfy { $0 == nil }
+  }
+
+  enum Sight { case table, volume }
+  /// Whether the text in view is a nutrition label. A front can brag of protein and little fat, so
+  /// three different rows are needed. One per 100 ml only cannot be used.
+  static func sight(of texts: [String]) -> Sight? {
+    let text = texts.joined(separator: " ").lowercased()
+    let words = Set(text.split { !$0.isLetter }.map(String.init))
+    let rows: [Set<String>] = [
+      ["energi", "energy", "kcal"], ["fett", "fat", "fedt"], ["protein"], ["salt"],
+      ["karbohydrat", "karbohydrater", "carbohydrate", "carbohydrates", "kolhydrat", "kulhydrat"],
+    ]
+    guard rows.count(where: { !$0.isDisjoint(with: words) }) >= 3 else { return nil }
+    let tight = text.filter { !$0.isWhitespace }
+    return tight.contains("100ml") && !tight.contains("100g") ? .volume : .table
+  }
 
   static func read(_ rows: [[String]], merged: [String] = [], around: [String] = []) -> Self? {
     func plain(_ text: String) -> String {

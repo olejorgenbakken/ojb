@@ -54,6 +54,15 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(FoodLabel.read([["", "per 100 ml"], ["Protein", "3 g"]]) == nil)
     #expect(FoodLabel.read([["Protein", "100 g"], ["Fat", "3 g"]]) == nil)
   }
+  @Test func aLabelIsKnownByItsRows() {
+    #expect(
+      FoodLabel.sight(of: ["Næringsinnhold per 100 g", "Energi 1046 kJ", "Fett 3 g", "Salt 1 g"])
+        == .table)
+    #expect(FoodLabel.sight(of: ["per 100 ml", "Energi", "Karbohydrater", "Protein"]) == .volume)
+    #expect(FoodLabel.sight(of: ["100 g", "100 ml", "Energy", "Fat", "Protein"]) == .table)
+    #expect(FoodLabel.sight(of: ["High protein", "Low fat", "Yoghurt 100 g"]) == nil)
+    #expect(FoodLabel.sight(of: []) == nil)
+  }
   @Test func labelLeavesUncertainValuesEmpty() throws {
     let label = try #require(
       FoodLabel.read([

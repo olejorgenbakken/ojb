@@ -94,12 +94,11 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Network: Open Food Facts for a scanned barcode and its picture, the App Store
 > for tips, and Matvaretabellen, a public food table, about once a month over Wi-Fi.
 >
-> Food: choose Food, then Scan, and point the camera at a barcode. What Open Food Facts has is shown
-> before it is logged. If it has nothing, the values are typed. To read a label, choose Food, Add food,
-> New food, Read nutrition label. It is read on the phone.
-> To search using a name on a package, choose Food, Add food, Find from package and point the camera at
-> the front. It searches the foods on the phone by itself and sends nothing. The hits are shown, and
-> nothing is logged before a food is chosen.
+> Food: choose Food, then Scan, and point the camera at a barcode, the front of a package or a nutrition
+> label. It finds out which by itself. What Open Food Facts has for a barcode is shown before it is
+> logged. If it has nothing, the values are scanned from the label or typed. A front is searched for
+> among the foods on the phone. Labels and fronts are read on the phone, and nothing of them is sent.
+> The same Scan is in New food, as Scan package. Nothing is logged before a food is chosen.
 > The watch shows what is eaten today, or what is left with a food plan. Nothing is logged there.
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
