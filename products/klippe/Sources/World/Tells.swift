@@ -30,14 +30,11 @@ struct Tells: Sendable {
       place = Transform(SIMD4(camera.right, 0), SIMD4(camera.up, 0), SIMD4(camera.forward, 0), SIMD4(camera.eye + camera.forward * Tells.away, 1))
       (point, middle) = (2 * camera.half.x * Tells.away / page.size.x, page.size / 2)
     }
-    /// A board that hangs further away. When it hangs in front of all, it comes as near as the page and looks the same.
-    init(_ board: Transform, around area: Area, of page: Outlook.Page, nearer camera: Camera? = nil) {
+    /// A board that hangs further away. It is as near as the page and looks the same, or half of the nut would be inside the board.
+    init(_ board: Transform, around area: Area, of page: Outlook.Page, from camera: Camera) {
       let (right, up, out, at) = (board.x.xyz, board.y.xyz, board.z.xyz, board.w.xyz)
-      var (origin, wide) = (at, right.length / (area.size.x * page.size.x))
-      if let camera {
-        let share = Tells.away / (at - camera.eye).dot(camera.forward)
-        (origin, wide) = (camera.eye + (at - camera.eye) * share, wide * share)
-      }
+      let share = Tells.away / (at - camera.eye).dot(camera.forward)
+      let (origin, wide) = (camera.eye + (at - camera.eye) * share, right.length / (area.size.x * page.size.x) * share)
       place = Transform(SIMD4(right.normalized, 0), SIMD4(up.normalized, 0), SIMD4(-out.normalized, 0), SIMD4(origin, 1))
       (point, middle) = (wide, area.middle * page.size)
     }

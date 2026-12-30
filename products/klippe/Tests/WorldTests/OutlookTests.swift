@@ -280,6 +280,24 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   }
 }
 
+/// Those of the others fall with their boards, and are in front of them all the way.
+@Test func theNutsOfTheOthersAreNotInTheirBoards() {
+  var outlook = outlook(from: .canyon, to: [.roofs, .peaks, .sea])
+  for _ in 0..<40 { _ = outlook.see(nil) }
+  var seen = 0
+  while !outlook.isThere {
+    for layer in outlook.see(1, shape: 2.17) {
+      let nuts = layer.frame.batches.filter { $0.mesh == Blocks.engraved }.flatMap(\.instances)
+      for nut in nuts {
+        seen += 1
+        let away = (nut.transform.w.xyz - layer.frame.camera.eye).length
+        #expect(away < 6, "\(away) metres away at \(outlook.time)")
+      }
+    }
+  }
+  #expect(seen > 80)
+}
+
 /// They stay where they are on the screen in the frame where the board becomes the place.
 @Test func theNutGoesWithItsPicture() throws {
   var outlook = outlook(from: .canyon, to: [.roofs, .peaks, .sea])

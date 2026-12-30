@@ -1141,7 +1141,8 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
-    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "clouds", "rain", "fog", "aurora", "earth", "beam", "beamWay", "batches",
+    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
+    "beamWay", "batches",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)
 }

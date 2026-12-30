@@ -187,7 +187,7 @@ public struct Outlook: Sendable {
       var layers = Self.stacked(frame, boards: boards)
       layers[layers.count - 1].frame.batches += areas.indices.flatMap { index in
         boards[index].board(before: frame.camera).map { hung in
-          let hold = Tells.Hold(hung.board.transform, around: areas[index], of: page, nearer: frame.camera)
+          let hold = Tells.Hold(hung.board.transform, around: areas[index], of: page, from: frame.camera)
           return tells(index, on: page).drawn(on: hold, open: 0, clock: clock, dark: frame.dark, half: frame.camera.half)
         } ?? []
       }
@@ -218,7 +218,7 @@ public struct Outlook: Sendable {
       layers[1].frame.batches += zip(others, boards).flatMap { index, board in
         board.board(before: last.camera).map { hung in
           tells(index, on: page).drawn(
-            on: Tells.Hold(hung.board.transform, around: areas[index], of: page), open: 0, clock: clock, dark: last.dark, half: last.camera.half)
+            on: Tells.Hold(hung.board.transform, around: areas[index], of: page, from: last.camera), open: 0, clock: clock, dark: last.dark, half: last.camera.half)
         } ?? []
       }
     }
