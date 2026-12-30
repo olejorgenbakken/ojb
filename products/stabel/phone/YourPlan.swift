@@ -170,18 +170,23 @@ struct YourPlan: View {
   }
 
   @ViewBuilder private var goal: some View {
+    // A heading each, so that "Muscle" and "Lose" are not read as one goal.
     Section {
       picker(
-        "Training",
+        "Training goal",
         Binding {
           draft.aim.goal
         } set: {
           draft.aim.goal = $0
         }
       ) { ForEach(Goal.allCases, id: \.self) { Text($0.name).tag($0) } }
-      if hasWeight {
+    } header: {
+      Head("dumbbell.fill", "Training goal")
+    }
+    if hasWeight {
+      Section {
         picker(
-          "Weight",
+          "Body weight",
           Binding {
             draft.shown
           } set: { new in
@@ -207,18 +212,18 @@ struct YourPlan: View {
           }
           if draft.diary.needsCare != true { date }
         }
+      } header: {
+        Head("scalemass.fill", "Body weight")
       }
-    } header: {
-      Head("target", "Goal")
     }
   }
-  /// The segments have no room for the largest text.
+  /// The heading above it has the name. The segments have no room for the largest text.
   @ViewBuilder private func picker<Value: Hashable>(
     _ name: String, _ value: Binding<Value>, @ViewBuilder _ choices: () -> some View
   ) -> some View {
-    let picker = Picker(name, selection: value, content: choices)
+    let picker = Picker(name, selection: value, content: choices).labelsHidden()
     if size.isAccessibilitySize {
-      picker.pickerStyle(.menu).tint(.primary)
+      picker.pickerStyle(.menu).tint(.primary).frame(maxWidth: .infinity, alignment: .leading)
     } else {
       picker.pickerStyle(.segmented).listRowSeparator(.hidden)
     }
@@ -283,7 +288,9 @@ struct YourPlan: View {
     }
   }
   private var training: String {
-    "\(draft.aim.days ?? Program.usual) sessions of up to \(draft.aim.minutes ?? Fit.usual) min"
+    // Some plans cannot be as short as what was chosen.
+    let minutes = max(draft.aim.minutes ?? Fit.usual, draft.made?.new.minutes ?? 0)
+    return "\(draft.aim.days ?? Program.usual) sessions a week, up to \(minutes) min"
   }
   private var areas: String {
     let first = Area.allCases.filter(draft.aim.areas.contains).map(\.name)
@@ -298,11 +305,12 @@ struct YourPlan: View {
   }
   private var food: String {
     guard draft.hasFood else { return "Set up food" }
-    guard let plan = draft.food else { return "Something is missing" }
+    guard let plan = draft.food else { return "No food plan" }
     return Shown.calories.isOn ? "\(plan.kcal.formatted()) kcal a day" : plan.course.name
   }
   private var nutrients: String {
-    guard draft.hasFood, let plan = draft.food else { return "How much to eat, and why" }
+    guard draft.hasFood else { return "How much to eat, and why" }
+    guard let plan = draft.food else { return "Open to see why" }
     return Shown.nutrients.isOn
       ? "\(plan.protein) g protein, \(plan.carbs) g carbs, \(plan.fat) g fat" : ""
   }
@@ -335,8 +343,7 @@ struct YourPlan: View {
             "Muscle grows less while losing weight. The sets are there to keep it.")
         case .keep:
           row(
-            .topic(.training), nil, "Training and food can both go on",
-            "Strength and muscle can grow at the same weight.")
+            .topic(.training), nil, "Strength and muscle can grow at the same weight", "")
         case .gain:
           row(
             .topic(.food), nil, "A little more food",
@@ -416,7 +423,10 @@ private struct PlanVerdict: View {
             choice("calendar", "Move the date", "To \(day(later))") { draft.wishes.by = later }
           }
           if abs(likely - kg) >= 0.5 {
-            choice("scalemass", "Aim for \(likely.formatted()) kg", "At that pace by \(day(by))") {
+            choice(
+              "scalemass", "Aim for \(likely.formatted()) kg",
+              "At the pace of the plan, by \(day(by))"
+            ) {
               draft.goal = likely
             }
           }
@@ -424,7 +434,7 @@ private struct PlanVerdict: View {
       } else if plan == Kitchen.shared.plan, let known = Kitchen.shared.arrival(at: .now),
         let text = known.span.map(between)
       {
-        Section { words("flag", text, "If it goes on like now.") }
+        Section { words("flag", text, "If it goes on as now.") }
       } else {
         Section {
           words(
@@ -433,10 +443,10 @@ private struct PlanVerdict: View {
               let count = max(1, Int(weeks.rounded()))
               return "About \(count) \(count == 1 ? "week" : "weeks") at the pace of the plan"
             }
-              ?? "Too early to say when",
+              ?? "Hard to say when",
             weeks == nil
-              ? "It is far away, or the pace is slow."
-              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until the weight has been followed for three weeks."
+              ? "The goal is far away, or the pace is slow."
+              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until the plan has been followed for at least three weeks, with weighings."
           )
         }
       }

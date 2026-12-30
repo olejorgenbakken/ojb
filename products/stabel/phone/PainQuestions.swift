@@ -1,7 +1,7 @@
 #if OWN
   import SwiftUI
 
-  /// On Today: how it is since last time, and what the answer did.
+  /// On Plan: how it is since last time, and what the answer did.
   struct PainFollowUp: View {
     private let store = Store.shared
     @State private var asking: Pain?
