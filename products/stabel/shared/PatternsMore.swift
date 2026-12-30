@@ -1021,16 +1021,23 @@ extension Patterns {
       m.more = [Side(turn: 1.5)]
       return m
     case "legbehind", "legturned":
+      // The leg is straight all the way, so the foot goes in a part of a circle about the hip.
       guard var m = Patterns.move("stretch legswing") else { return nil }
       let turned = name == "legturned"
-      (m.keys, m.back) = ([], [])
-      m.from.leg = Leg(flex: 26, out: turned ? 12 : 6, turn: turned ? 35 : 0, knee: 52, ankle: -10)
-      m.to.leg = Leg(
-        flex: turned ? 48 : -24, out: turned ? 8 : 6, turn: turned ? 35 : 0, knee: turned ? 5 : 16,
-        ankle: -8)
-      if !turned { m.keys = [(0.5, m.from)] }
-      if !turned { m.keys[0].1.leg = Leg(flex: -2, out: 6, knee: 48, ankle: -10) }
-      (m.main, m.helps) = turned ? (["quadriceps"], ["adductors"]) : (["gluteal"], ["hamstring"])
+      let at = { (deg: Float, out: Float) -> Pose in
+        var p = m.from
+        let hip = p.hips + V3(1.05, 0.95, 0)
+        let a = deg * .pi / 180
+        p.leg = nil
+        p.foot = hip + V3(0.45 + out / 40, -cos(a), sin(a)) * V3(1, 8.3, 8.3)
+        (p.toe, p.out, p.knee) = (deg < 0 ? -deg : -deg * 0.8, out, V3(0.25 + out / 60, 0.2, 1))
+        return p
+      }
+      let far: Float = turned ? 46 : -24
+      (m.from, m.to) = (at(0, turned ? 30 : 0), at(far, turned ? 30 : 0))
+      m.keys = [(0.5, at(far / 2, turned ? 30 : 0))]
+      m.back = []
+      (m.main, m.helps) = (["gluteal"], turned ? ["quadriceps", "adductors"] : ["hamstring"])
       (m.lower, m.lift, m.stay, m.timed) = (1.4, 1.8, 0.4, false)
       return m
     case "pronekick":
@@ -1180,9 +1187,25 @@ extension Patterns {
       ]
       return m
     case "updown":
-      guard var m = Patterns.move("plank updown") else { return nil }
-      m.from.arm.hand!.y += 0.25
-      return m
+      // One hand is put down and then the other, and back the same way.
+      guard let m = Patterns.move("plank updown") else { return nil }
+      var low = m.from
+      low.arm.hand!.y += 0.25
+      let high = m.to
+      var half = low
+      half.lean = (low.lean + high.lean) / 2
+      half.hips = (low.hips + high.hips) / 2
+      half.roll = 9
+      half.arm = high.arm
+      half.fist = high.fist
+      half.other {
+        $0.arm = low.arm
+        $0.fist = low.fist
+      }
+      let parts = m.parts
+      var n = there(low, [(1, half), (1, high)], like: m)
+      (n.parts, n.stay) = (parts, 0.4)
+      return n
     default: return nil
     }
   }
