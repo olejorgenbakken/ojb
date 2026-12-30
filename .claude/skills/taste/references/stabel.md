@@ -28,6 +28,8 @@ A new decision goes into the file it is about, and not here.
 
 ## What it is for
 
+- **He sees what changes on a screen before it is merged or uploaded.** A drawing from the code is enough when there is no
+  screenshot, and it says that it is one. "kan jeg få se visuelle endringer før du sender dem videre ut", on 2026-12-30.
 - **The app does the job, and he confirms.** Every page has a ready answer when it
   opens. If he has to type something the app could have known, that is a bug.
 - **It changes the plan by itself, and he can undo.** Every change is in a list with

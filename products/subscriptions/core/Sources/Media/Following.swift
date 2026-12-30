@@ -5,15 +5,30 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     case series
     /// One film or series, and what is like it.
     case title
-    case director, creator, composer, actor
+    case director, creator, writer, cinematographer, composer, actor
     /// Somebody who is found by name, with all they worked on.
     case person
-    case genre, decade, country
+    case studio
+    /// What Trakt calls a network: where a series was first shown.
+    case channel
+    case genre, subgenre, decade, country
+    /// The one it was made in, and not all that are spoken.
+    case language
+    /// Where it is set.
+    case place
+    /// What it is about.
+    case subject
+    /// What it is based on.
+    case source
+    case award
+    /// When it is set.
+    case period
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }
   public let kind: Kind
-  /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`.
+  /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`. For
+  /// a channel, and for what comes from Wikidata, it is the name.
   public let number: String
   public let name: String
 
@@ -27,10 +42,17 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     self.init(.decade, String(year / 10 * 10), "\(year / 10 * 10)s")
   }
 
-  var isPerson: Bool { [.director, .creator, .composer, .actor, .person].contains(kind) }
+  public static let people: Set<Kind> = [
+    .director, .creator, .writer, .cinematographer, .composer, .actor, .person,
+  ]
+
+  public var isPerson: Bool { Self.people.contains(kind) }
+
+  /// Nothing that comes with a title says it. The list of the lead must be asked for.
+  var isOnlyInList: Bool { isPerson || kind == .series || kind == .studio }
 
   /// The same for all that one person does, so that a thumb is about the person.
-  var key: String { isPerson ? "person \(number)" : id }
+  public var key: String { isPerson ? "person \(number)" : id }
 }
 
 /// A lead, and the titles in the library that it comes from.

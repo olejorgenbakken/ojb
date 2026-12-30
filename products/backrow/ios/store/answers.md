@@ -31,7 +31,7 @@ added to your app".
 - The developer has no server, and gets nothing.
 - Search History is "information about searches performed in the app". A search does go to Trakt, but
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
-- Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, genres, decades, countries and lists that come out of them. The filters for genre and country in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group. The same holds for them: Trakt is not a partner
+- Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that come out of them. The network sends the numbers of up to 100 titles with a like or a dislike. The filters for genre, subgenre, country, language and channel in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group, or the IMDb numbers of its titles when it is of a place, a subject, a source, an award or a time. Suggestions send up to 12 such numbers, and Trakt can guess an interest from them. So do up to five suggested titles, before they are opened. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
@@ -66,14 +66,16 @@ be in the App Store. So look for such posters in the search before answering. Tr
 
 ## Content rights
 
-Yes, the app shows content from others, and has the right to use it. Films, series, posters and search
+Yes, the app shows content from others, and has the right to use it. Films, series, posters, pictures of people and search
 come from Trakt, whose [policy](https://developer.trakt.tv/docs/api-use-policy) says that images "may be
 displayed in free and paid apps and must be cached".
 
 - The sentence "Backrow uses Trakt but is not endorsed or certified by Trakt" is under Settings, and in
   the description.
-- What Trakt is asked about is under Settings, with a switch for suggestions, and in the privacy page. The repo owner
+- What Trakt is asked about is under Settings, in one line and on a page of its own, with a switch for suggestions, and in the privacy page. The repo owner
   chose those two places on 2026-12-29. No line in the grid says it, which a reviewer can ask about (rule 5.1.2).
+- Where titles are set, what they are about and based on, their awards, when they are set and the pages of studios are
+  from Wikidata, which is CC0. The file is in the app, and Settings says where it is from.
 - Trakt's logo is not used.
 - "API access does not grant ownership of images", so posters are only shown in the app. They are never in
   App Store pictures or on a website.
@@ -86,9 +88,12 @@ displayed in free and paid apps and must be cached".
 > To try it: tap some posters, choose Done, and say what was liked. Taste then has
 > suggestions, and History has what was marked.
 >
-> Trakt is a service for films and series, trakt.tv. Posters, search, suggestions and the pages about titles and people come from its public interface.
+> Trakt is a service for films and series, trakt.tv. Posters, pictures of people, search, suggestions and the pages about titles and people come from its public interface.
 > There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
 > has a switch for suggestions.
+>
+> Suggestions stay within the limits for films and series in Screen Time. They are read with
+> `ManagedSettingsStore`, without Family Controls, and are not kept or sent.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
@@ -114,8 +119,8 @@ From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo 
 
 ## What is missing before the App Store
 
-- The privacy page is published, and Settings links to it (rule 5.1.1).
-- A support page and an e-mail address, and the address in `privacy.md`.
-- `privacy.md` says how Trakt protects what it gets (rule 5.1.1), and how long crash reports are kept.
+- The privacy page is on the web too (rule 5.1.1). Settings has it.
+- A support page. The address is `help@backrow.download` (the repo owner, 2026-12-30).
+- `privacy.md` says how Trakt protects what it gets (rule 5.1.1).
 - What Trakt's terms ask for without a sign-in, <https://github.com/olejorgenbakken/ojb/issues/157>.
 - The rest of <https://github.com/olejorgenbakken/ojb/issues/315>.

@@ -7,7 +7,7 @@ struct TitlePage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
   let work: Work
-  @State private var more: More?
+  @State private var found: More?
   @State private var failure: String?
   @State private var tries = 0
   @State private var picture: UIImage?
@@ -17,19 +17,26 @@ struct TitlePage: View {
   /// How high what it is about is, whole and as shown.
   @State private var heights = (whole: 0.0, shown: 0.0)
   @State private var isPastName = false
+  @State private var network: NetworkStart?
   /// The answers come where the button was, and a double tap is not one of them.
   @State private var isSettling = false
   @AccessibilityFocusState private var isOnSeen: Bool
 
   private var title: Title? { model.library.known(work) }
   private var known: Work { title?.work ?? work }
+  /// At once when it has been open before, or was fetched ahead.
+  private var more: More? { found ?? model.pages[work.id] }
+  /// A list has most of what stands at the top, before the page has its own answer.
+  private var details: Trakt.Details? {
+    more?.details ?? (more == nil ? model.details[work.id] : nil)
+  }
   private var isSeen: Bool { title?.isSeen == true }
   private var isLarge: Bool { size.isAccessibilitySize }
   private var isWaiting: Bool {
     more == nil && failure == nil && Trakt.details(of: known) != nil
   }
   /// Also while it is on its way, and when it could not be fetched, so that nothing moves.
-  private var hasPicture: Bool { picture != nil || isWaiting || more?.details?.picture != nil }
+  private var hasPicture: Bool { picture != nil || isWaiting || details?.picture != nil }
 
   var body: some View {
     ScrollView {
@@ -40,12 +47,15 @@ struct TitlePage: View {
             name
             answer
           }
+          if more != nil || details != nil { about(more ?? More(details: details)) }
+          // Under what is being read, where the still shapes were.
           if let failure { missing(failure) }
           if isWaiting { waiting }
-          if let more { about(more) }
           if !isWaiting {
-            groups(more?.details)
+            alike
             facts(more ?? More())
+            // Last, since it is found after the rest, and is not to move anything.
+            if let network { NetworkCard(start: network) }
           }
         }
         .padding(.horizontal)
@@ -62,6 +72,7 @@ struct TitlePage: View {
     } action: { _, isPast in
       isPastName = isPast
     }
+    .network(.title(known, leads), $network)
     .navigationTitle(known.name)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -75,7 +86,7 @@ struct TitlePage: View {
       suggestion = suggestion ?? model.taste.next.first { $0.id == work.id }
     }
     .task(id: tries) { await fetch() }
-    .task(id: more?.details?.picture) { await fetchPicture() }
+    .task(id: details?.picture) { await fetchPicture() }
     .onChange(of: model.isOnline) {
       guard model.isOnline else { return }
       if failure != nil { retry() }
@@ -118,11 +129,11 @@ struct TitlePage: View {
 
   /// "Film, 2017, 1 h 52 min, PG-13". The length of a series is that of an episode, under Facts.
   private var detail: String {
-    let minutes = known.kind == .series ? 0 : more?.details?.runtime ?? 0
+    let minutes = known.kind == .series ? 0 : details?.runtime ?? 0
     let hours = minutes >= 60 ? "\(minutes / 60) h" : nil
     let rest = minutes % 60 > 0 ? "\(minutes % 60) min" : nil
     let length = [hours, rest].compactMap(\.self).joined(separator: " ")
-    return [known.detail, length, more?.details?.certification ?? ""].filter { !$0.isEmpty }
+    return [known.detail, length, details?.certification ?? ""].filter { !$0.isEmpty }
       .joined(separator: ", ")
   }
 
@@ -170,10 +181,15 @@ struct TitlePage: View {
   /// All that a thumb can be about. Nothing until Trakt has answered.
   private var leads: [Lead] {
     guard let more else { return [] }
-    return more.names + (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
-      + (known.year.map { [Lead(decade: $0)] } ?? [])
-      + (more.details?.country.map { [Lead(.country, $0, $0)] } ?? [])
-      + (more.series.map { [$0] } ?? [])
+    var leads = more.names
+    leads += (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
+    leads += (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
+    if let year = known.year { leads.append(Lead(decade: year)) }
+    if let country = more.details?.country { leads.append(Lead(.country, country, country)) }
+    if let language = more.details?.language { leads.append(Lead(.language, language, language)) }
+    if let channel = more.details?.channel { leads.append(Lead(.channel, channel, channel)) }
+    if let series = more.series { leads.append(series) }
+    return leads + more.studios + model.openFacts.leads(of: known)
   }
 
   /// "Ida Falk, Crime, not Drama".
@@ -221,7 +237,7 @@ struct TitlePage: View {
   /// Still shapes where it will be.
   private var waiting: some View {
     VStack(alignment: .leading, spacing: 28) {
-      RoundedRectangle(cornerRadius: 8).frame(height: 88)
+      if (details?.overview ?? "").isEmpty { RoundedRectangle(cornerRadius: 8).frame(height: 88) }
       if !isLarge {
         HStack(spacing: 12) {
           ForEach(0..<3, id: \.self) { _ in
@@ -246,7 +262,7 @@ struct TitlePage: View {
 
   /// What it is about first, and then what leads onward. A part with nothing in it is not there.
   @ViewBuilder private func about(_ more: More) -> some View {
-    if more.isEmpty, more.missing == nil {
+    if !isWaiting, more.isEmpty, more.missing == nil {
       Text("Trakt has nothing more about this one.").foregroundStyle(Color.grey)
     }
     let overview = more.details?.overview ?? ""
@@ -258,9 +274,8 @@ struct TitlePage: View {
           if !isWhole, heights.whole > heights.shown + 1 {
             Button("More") { isWhole = true }.buttonStyle(.bordered)
           }
-          // `Media` has a `Link` too.
           if let trailer {
-            SwiftUI.Link(destination: trailer) { Label("Trailer", systemImage: "play") }
+            Link(destination: trailer) { Label("Trailer", systemImage: "play") }
               .buttonStyle(.bordered)
           }
         }
@@ -345,55 +360,39 @@ struct TitlePage: View {
     }
   }
 
-  @ViewBuilder private func groups(_ details: Trakt.Details?) -> some View {
-    let groups =
-      (details?.genres ?? []).map { Trakt.Group(genre: $0) }
-      + (known.year.map { [Trakt.Group(decade: $0 / 10 * 10)] } ?? [])
-      + (details?.country.map { [Trakt.Group(country: $0)] } ?? [])
-    if !groups.isEmpty {
-      part("More like this") {
-        if isLarge {
-          VStack(alignment: .leading) { ForEach(groups, id: \.self, content: button) }
-        } else {
-          ScrollView(.horizontal, showsIndicators: false) {
-            HStack { ForEach(groups, id: \.self, content: button) }
-          }
-          .contentMargins(.horizontal, 16)
-          .padding(.horizontal, -16)
-        }
+  @ViewBuilder private var alike: some View {
+    let leads = leads.filter { !$0.isPerson }
+    if !leads.isEmpty {
+      NavigationLink(value: Route.alike(known, leads)) {
+        Text("More like this").frame(maxWidth: .infinity)
       }
+      .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
     }
   }
 
-  private func button(_ group: Trakt.Group) -> some View {
-    NavigationLink(group.name, value: Route.titles(.group(group)))
-      .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
-      .contextMenu { if let lead = group.lead { LeadMenu(lead: lead) } }
-  }
-
-  /// These lead nowhere, since Trakt has no list of the titles of a studio or in a language.
+  /// These lead nowhere. "More like this" has the studios, the channel and the language.
   @ViewBuilder private func facts(_ more: More) -> some View {
     let runtime = known.kind == .series ? more.details?.runtime ?? 0 : 0
-    let language = more.details?.language.flatMap {
-      Locale(identifier: "en").localizedString(forLanguageCode: $0)
-    }
+    let language = more.details?.language.map(Trakt.Group.name(ofLanguage:))
+    let channel = more.details?.channel
     let rating = more.details?.rating ?? 0
-    let imdb = known.numbers[.imdb].flatMap { URL(string: "https://www.imdb.com/title/\($0)/") }
-    if runtime > 0 || language != nil || !more.studios.isEmpty || rating > 0 || imdb != nil
-      || title?.rating != nil
+    if runtime > 0 || language != nil || channel != nil || !more.studios.isEmpty || rating > 0
+      || title?.rating != nil || !more.links.isEmpty
     {
       part("Facts") {
         Card {
           if runtime > 0 { ValueRow("Episode length", "\(runtime.formatted()) min") }
           if let language { ValueRow("Language", language) }
+          if let channel { ValueRow("Channel", channel) }
           if !more.studios.isEmpty {
             ValueRow(
-              more.studios.count == 1 ? "Studio" : "Studios", more.studios.joined(separator: ", "))
+              more.studios.count == 1 ? "Studio" : "Studios",
+              more.studios.map(\.name).joined(separator: ", "))
           }
           if rating > 0 { ValueRow("Average at Trakt", outOfTen(rating)) }
           // What an account had given it, from the first versions of the app.
           if let given = title?.rating { ValueRow("Given at Trakt", outOfTen(given)) }
-          if let imdb { SwiftUI.Link("IMDb", destination: imdb) }
+          if !more.links.isEmpty { LinksRow(links: more.links) }
         }
       }
     }
@@ -414,11 +413,11 @@ struct TitlePage: View {
     // Only once, also when the page is shown again after one that was opened from it.
     guard more == nil || more?.missing != nil, Trakt.details(of: known) != nil else { return }
     do {
-      let found = try await More.fetch(known)
+      let more = try await More.fetch(known)
       if Task.isCancelled { return }
-      model.posters.remember(found.similar)
-      more = found
-      failure = found.missing.map(Model.reason)
+      model.keep(more, for: work)
+      found = more
+      failure = more.missing.map(Model.reason)
     } catch {
       if !Task.isCancelled { failure = Model.reason(error) }
     }
@@ -426,7 +425,7 @@ struct TitlePage: View {
 
   private func fetchPicture() async {
     if picture != nil { return }
-    let found = await model.posters.wide(known, at: more?.details?.picture)
+    let found = await model.posters.wide(known, at: details?.picture)
     if !Task.isCancelled, let found { picture = found }
   }
 }

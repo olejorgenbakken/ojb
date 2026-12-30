@@ -23,10 +23,7 @@ struct SearchPage: View {
         }
         if hasFood, let logged, logged.isThere {
           Section {
-            Undoable(what: "Logged") {
-              logged.undo()
-              self.logged = nil
-            }
+            Told("Logged")
           }
         }
         if words.isEmpty { suggestions } else { results(words) }
@@ -38,7 +35,7 @@ struct SearchPage: View {
       .opensPlaces()
       .toolbar {
         if hasFood, Scanner.isSupported {
-          Button("Scan", systemImage: "barcode.viewfinder") { adding = .scan }.tint(.primary)
+          Button("Scan", systemImage: Scanner.symbol) { adding = .scan }.tint(.primary)
         }
       }
       .sheet(item: $adding) { AddFood(start: $0) }
@@ -49,7 +46,7 @@ struct SearchPage: View {
     .onDisappear { logged = nil }
   }
   @ViewBuilder private var suggestions: some View {
-    if hasFood { EatNext(isUsual: true) }
+    if hasFood { EatenNow() }
     if let workout = store.workout, !workout.entries.isEmpty {
       Section {
         ForEach(workout.entries.prefix(3), id: \.lift.id) { entry in

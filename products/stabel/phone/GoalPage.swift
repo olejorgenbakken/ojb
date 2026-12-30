@@ -8,7 +8,6 @@ struct GoalPage: View {
   @Environment(\.dynamicTypeSize) private var size
   private let store = Store.shared
   @State private var choice = Store.shared.log.aim
-  @State private var done: Change?
   /// What the last choice came to. The one before it stays until the next is ready.
   @State private var made: Proposal?
   @State private var isOptimizing = false
@@ -179,16 +178,6 @@ struct GoalPage: View {
   }
   private func button(isDone: Bool) -> some View {
     HStack(spacing: 12) {
-      if isDone, let done {
-        Button("Undo", systemImage: "arrow.uturn.backward") {
-          withAnimation {
-            store.answer(done, .no)
-            Kitchen.shared.review(store.log)
-            self.done = nil
-          }
-        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
-          .font(.sans(19, .headline)).controlSize(.large)
-      }
       Button {
         guard !isOptimizing else { return }
         isOptimizing = true
@@ -204,7 +193,7 @@ struct GoalPage: View {
           }
           guard asked == choice else { return }
           withAnimation {
-            done = store.optimize(to: plan.aim)
+            store.optimize(to: plan.aim)
             Kitchen.shared.review(store.log)
             (plan.isFitted, plan.now, plan.changes) = (true, plan.new, [])
             made = plan
@@ -235,7 +224,7 @@ struct GoalPage: View {
       if Program.counts.contains(days) { choice.days = days }
       if start.bool(forKey: "balance") { choice.balance = true }
       if start.bool(forKey: "optimize") {
-        done = store.optimize(to: store.fitted(choice))
+        store.optimize(to: store.fitted(choice))
         Kitchen.shared.review(store.log)
       }
       if start.bool(forKey: "plan") { path.append("plan") }

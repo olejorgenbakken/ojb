@@ -94,12 +94,11 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Network: Open Food Facts for a scanned barcode and its picture, the App Store
 > for tips, and Matvaretabellen, a public food table, about once a month over Wi-Fi.
 >
-> Food: choose Food, then Scan, and point the camera at a barcode. What Open Food Facts has is shown
-> before it is logged. If it has nothing, the values are typed. To read a label, choose Food, Add food,
-> New food, Read nutrition label. It is read on the phone.
-> To search using a name on a package, choose Food, Add food, Find from package and point the camera at
-> the front. It searches the foods on the phone by itself and sends nothing. The hits are shown, and
-> nothing is logged before a food is chosen.
+> Food: choose Food, then Scan, and point the camera at a barcode, the front of a package or a nutrition
+> label. It finds out which by itself. What Open Food Facts has for a barcode is shown before it is
+> logged. If it has nothing, the values are scanned from the label or typed. A front is searched for
+> among the foods on the phone. Labels and fronts are read on the phone, and nothing of them is sent.
+> The same Scan is in New food, as Scan package. Nothing that is scanned is logged before Log is tapped.
 > The watch shows what is eaten today, or what is left with a food plan. Nothing is logged there.
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
@@ -123,7 +122,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings.
 >
-> Tips: choose Today, More, Settings, then Tip the developer at the bottom. The three in-app purchases
+> Tips: choose Today, Settings, then Tip the developer. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training: tap a muscle, then Chest
@@ -137,8 +136,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 | 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Settings and in the food plan                                      |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
-| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, More, Settings, Tip the developer                                                  |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, More, Settings, Privacy                                                                     |
+| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, Settings, Tip the developer                                                        |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Settings, Privacy                                                                           |
 | 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 
 ## Pictures

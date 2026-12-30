@@ -167,9 +167,7 @@ private struct OrderSheet: View {
                 }
                 .accessibilityLabel("\(entry.lift.name), \(set.text)")
                 .swipeActions {
-                  Button("Remove", systemImage: "trash", role: .destructive) {
-                    withAnimation { store.remove([set.key], from: workout) }
-                  }
+                  RemoveButton { store.remove([set.key], from: workout) }
                 }
               }
             }

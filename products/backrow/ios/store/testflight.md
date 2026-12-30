@@ -51,9 +51,9 @@ In App Store Connect, under TestFlight.
 > The library is only on this device. There is no sync yet, and it is deleted with the app, so use Export
 > in Settings first.
 >
-> Posters, search and suggestions come from Trakt, which can see the text of a search, the filters, which
-> titles posters, suggestions and the filters in History are fetched for, and the people, genres, decades, countries and lists that
-> suggestions follow. Suggestions can be turned off in Settings.
+> Posters, pictures of people, search and suggestions come from Trakt, which can see the text of a search, the filters, which
+> titles posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that
+> suggestions follow, and titles with the same places, subjects, sources, awards and times. Suggestions can be turned off in Settings.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.
 
@@ -81,6 +81,17 @@ The iPhone or iPad needs iOS 27.
    user. Up to 100 people in the team can test. Internal testing needs no review.
 2. Install TestFlight from the App Store, and accept the invitation.
 3. Install Backrow. A build works for 90 days.
+
+## Before anyone but the repo owner is added
+
+The repo owner is the only tester (2026-12-30). Nobody else is added, in the team or outside it, before they have
+got this in writing from an address that is answered. `adviser-legal` wrote it.
+
+> Ole Jørgen Bakken is responsible for the test of Backrow. Apple shows him crash reports, usage numbers, the
+> device model and feedback, and the name and e-mail address of those invited by e-mail. They are used to find and
+> fix faults (GDPR article 6 (1) f), and Apple can handle them outside the EEA. His own copies are deleted within
+> three months after they were received. Trakt gets the internet address and questions that can show what is seen
+> and liked. Reply to see, correct, delete, limit or object. Complaints go to Datatilsynet.
 
 ## Before anyone outside the team
 

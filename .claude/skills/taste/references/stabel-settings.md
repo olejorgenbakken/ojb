@@ -41,7 +41,14 @@ off what is hard for someone who is sensitive about their body. He has approved 
   one of his own examples.
 - **Workout is a group of its own**, with Reps left and other choices for how training goes. He chose Rest, Warm-up
   sets and Count reps on 2026-12-30. Offered and not chosen: turning weight suggestions off.
+- **Reset lets one choose what is deleted**: Training, Food and weight, or Everything. Decided on 2026-12-30. It asks
+  first, and what is in Apple Health stays. Provisional: it is the last thing in Settings, Everything also sets the
+  switches back and opens the welcome, and it is unavailable during a session.
 - Settings has the privacy note and the note about seeing a doctor.
+- **Privacy begins with four lines that are the whole answer.** Then come groups with an icon each, where the
+  full text is one tap in, rows that open the place where a choice is changed, and links to more information. The
+  repo owner asked for this in every app and approved the drawing on 2026-12-30. The app and the website read the
+  same `store/privacy.md`. Provisional: the words of the four lines, and which groups there are.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app

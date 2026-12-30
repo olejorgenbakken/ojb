@@ -5,6 +5,63 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
+
+### Try first
+
+1. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+
+## 202612300932
+
+### New
+
+- Changes lists everything that was done in the last nine weeks, and each thing can be undone or opened
+- Reset under Settings deletes training, food and weight, or everything
+
+### Better
+
+- Log food is a large button on Food, with Scan beside it
+- Scan reads a barcode, the front of a package or a nutrition label wherever it is opened, and says what it looks for
+- A nutrition label per 100 mL is read too, and kept in 100 g
+- New food has buttons with the usual sizes of a serving, such as a glass or the whole package
+- The week on Today opens each of the last seven days, with training, sleep, steps and food
+- The week on Food is the same one, with the calories, the average and all nutrients on one page
+- Another session is in the card for the session on Today
+- Undo is gathered in Changes, and is only elsewhere during a session
+- Remove is always red when a row is swiped
+- The buttons at the top of Today, a finished session and Exercises are out in the open, without a menu
+- 42 more exercises are shown on the body, such as the Turkish get-up, the muscle-up and the Zercher squat
+
+### Try first
+
+1. On Food, press Scan, read a nutrition label, choose a serving and log it, and remove it by a swipe
+2. Open Changes on Today, and undo the removal there
+3. On Today, tap a day under The week, and go to another day from there
+4. Open Reset under Settings, read what it says, and cancel
+5. Open the Turkish get-up and the muscle-up, and see that the body moves without a jump
+
+## 202612300618
+
+### Better
+
+- Food shows what was eaten today right under the numbers, and water is in the same card
+- Again on Food has a plus on each row, with Undo under it
+- Food begins with setting it up until something is logged
+- Training gathers cardio, steps and sleep in one group, with more about cardio behind its row
+- Today has Eat next in The day, and what helps most now on top of the 7 days, with a sum for each row
+
+### Try first
+
+1. On Food, log something with a plus under Again, and take it back with Undo
+2. Log water on Food, and see that the bar moves
+3. On Training, open Cardio under Movement and sleep, and go back
+4. On Today, log a meal under Eat next, and see that it moves up in The day
+5. Look at the three pages with the largest text
+
+## 202612300524
+
 ### New
 
 - Pictures under Settings shows the exercise or the muscle on the widgets and the Lock Screen, and is off to begin with
