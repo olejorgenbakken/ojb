@@ -308,7 +308,7 @@ struct Blocks: Part {
     }
     if let hanging = moment.hanging {
       if let sign = hanging.sign(from: path.transform(at: game.car + [0, 1.6, 0]).w.xyz, to: moment.camera) { boxes += Self.times(sign) }
-      plates += Self.gathered(hanging.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark))
+      plates += Self.gathered(hanging.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark, roll: moment.roll))
     }
     plates += [Batch(mesh: Self.sock, instances: cloth), Batch(mesh: Self.rag, instances: rags)]
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: Self.cylinder, instances: signs.cylinders + light)] + plates + Self.batches(of: pieces)

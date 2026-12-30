@@ -45,10 +45,16 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 **The game**
 
-- While driving there are only two nuts at the upper left and a windsock at the upper right, fastened to the edge of the
-  screen and never to the car. The brass nut has the nuts of the track and rests on the black one, which has ×. The windsock
+- While driving there are only a windsock at the upper left and two nuts at the upper right, fastened to the edge of the
+  screen and never to the car. The black nut has ×. The brass one has the nuts of the track. It starts at the bottom of its thread, and
+  how far up it is, is that number of the most this car can get on the chosen track (`mostNuts` in `Game.swift`). The windsock
   has a band for each part. The pause button shows when no thumb is down.
-- At the finish the same nut counts, and what paid stands beside it. In the workshop the windsock is on a pole.
+- At the finish the same nut counts, and what paid stands beside it. The black one pushes it up, and then it goes down and off the
+  thread. In the workshop the windsock is on a pole.
+- **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
+  place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
+- **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
+  for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. A touch goes back.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.

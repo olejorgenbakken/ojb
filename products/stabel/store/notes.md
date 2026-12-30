@@ -5,9 +5,18 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Music on Apple Watch: swipe left from the exercise in a session to change the song, pause or turn it up
+
 ### Better
 
 - The field in Search is always at the top, with Scan beside it. Tap Search once more to write in it
+
+### Try first
+
+1. Play music, start a session on Apple Watch, and swipe left. Turn the volume and swipe back. Are the weight and repetitions the same?
+2. Let a rest end while the music is open. Is it felt once, and does the music go on?
 
 ## 202612301950
 

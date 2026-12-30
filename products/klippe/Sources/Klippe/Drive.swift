@@ -354,7 +354,8 @@ final class Drive: NSObject, MTKViewDelegate {
     return Stand(size: page, across: Float(room.minX)...Float(room.maxX), down: Float(room.minY)...Float(room.maxY), edge: edge)
   }
 
-  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { menu.purse = nil }
+  // The page measures itself again when the screen turns, and can have done that before this.
+  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
   func draw(in view: MTKView) {
     let now = CACurrentMediaTime()
@@ -435,8 +436,11 @@ final class Drive: NSObject, MTKViewDelegate {
     untouched = touched == menu.counter ? untouched + time : 0
     touched = menu.counter
     let page = Stand(size: SIMD2(Float(view.bounds.width), Float(view.bounds.height)))
-    // The nut is at the left of the sum, and as wide as that is high.
-    world.purse = menu.purse.map { page.purse(at: [Float($0.minX + $0.height / 2), Float($0.midY)]) } ?? page.purse
+    let trailing = Double(view.safeAreaInsets.right)
+    if trailing != menu.trailing { menu.trailing = trailing }
+    // Right below the thread. Only how far down it is comes from the page.
+    world.purse = page.purse(down: menu.purse.map { Float($0.midY) }, trailing: Float(trailing))
+    (world.hasPurse, world.isPageOpen, world.roll) = (!menu.isSettingUp && passing == nil, menu.isOpen, menu.roll())
     (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
     seen = (drawn, shot)
@@ -454,6 +458,15 @@ final class Drive: NSObject, MTKViewDelegate {
       ]
     }
     if (outlook?.seen.world ?? world).isFlockUp { sound.act(.wings) }
+    // Down from the top, and how wide, in points.
+    let high = Double(view.bounds.height) / 2
+    let fall = world.nutFall.map { CGPoint(x: Double($0.y) * high, y: (1 - Double($0.x)) * high) }
+    if fall != menu.fall { menu.fall = fall }
+    if let hit = world.nutHit {
+      sound.act(.nut(hit))
+      // Only the first time, since the rest is small.
+      if hit == 1 { menu.felt(.nutDown) }
+    }
     menu.isStill = world.isStill
     menu.show(isNight: (outlook?.seen.world ?? world).isNight)
     if let front = layers.last { menu.show(front.frame.shine) }

@@ -5,6 +5,23 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The nuts now hang at the top right, and the windsock at the top left
+- The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
+- At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
+- The nuts of the workshop stand on the edge of the stone, beside the car
+- The pause button is at the left, below the windsock
+
+### Fixed
+
+- The windsock in the workshop rises out of the ground, and does not jump up
+
+### Try first
+
+- Look at the nut while you drive. Do you see how much there is left to get?
+- Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+
 ## 202612302056
 
 ### Fixed
