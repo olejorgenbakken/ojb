@@ -75,8 +75,8 @@ picture. Never a price, a times sign or a button.
 
 ## The logo
 
-The name in four layers of rock, where the last letter falls under the car. In `ios/App/Assets.xcassets`,
-`logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
+The name in four layers of rock, where the last letter falls under the car, which is the same as in the icon. In
+`ios/App/Assets.xcassets`, `logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
 
 - **(proposed)** Clear space: the height of the first layer of the K on all sides. The file has less.
 - **(proposed)** At least 120 points wide with the car. Smaller than that, use the icon.
@@ -89,6 +89,8 @@ The name in four layers of rock, where the last letter falls under the car. In `
 
 The car tips over an edge that gives way. `ios/App/AppIcon.icon` has light and dark, and Apple makes the clear and
 tinted ones from it. No words, no water and no border in it.
+
+**The car is seen from the side, with a cab in front, an empty bed behind and no face** (the repo owner, 2026-12-30).
 
 ## The front page and the end page
 
