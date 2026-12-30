@@ -92,10 +92,9 @@ Decided by the repo owner on 2026-12-29.
   `CATAPULT` and `SHELTER` are removed, since a fall should cost something and weather is a natural danger. `TOWING` is
   legendary. `CIRCUIT` shows nuts in three layers. `HARD` stays a riddle.
 - **`ESCAPE` is a secret way** on some tracks, behind a choice. It is a shortcut with fewer nuts, and makes good offers more
-  likely in the next workshop.
-- **Nuts are picked up on the road, and `×` multiplies them** at the finish. A fall takes the multiplier back to 1. This
-  replaces the pay for no falls, bends and boosts. Proposed: how many there are, at most 5 times, that `TOWING` also saves
-  the multiplier, and that nuts from hazards, `HARD`, `TOLL` and `STREAK` are multiplied too.
+  likely in the next workshop, where there is also another kind of car for nothing.
+- **Nuts are picked up on the road, and `×` multiplies them** at the finish. A fall takes the multiplier back to where it
+  started. This replaces the pay for no falls, bends and boosts. Proposed: how many there are, and at most 5 times.
 - **The tracks to choose from show themselves.** Each has a picture of its own seed behind it, and a touch drives it.
 - **The choice of a track is a list of two or three, with no way back to the workshop.** The title is `Track 4/8`. The biome and
   the nuts are at the top left without a background, and the sky behind them is always made so that they are read. The windsock
@@ -211,14 +210,14 @@ A mountain that puts the rider to bed and a hotel down a mountain were turned do
 The repo owner chose on 2026-12-29:
 
 - **Several choices on each track.** Each is two clear ways that never meet again.
-- **A way gives a consumable, or is only another kind of track**, such as an easier one. It never changes the
-  car for longer than the track. What does, a modifier, is bought in the workshop.
+- **A way gives an item, or is only another kind of track**, such as an easier one. An upgrade is bought in the
+  workshop.
 - **All of them have the same rarities.**
 - **Signs that stand on the terrain** show them, and nothing hovers in the view. They stand there all the time
   and never rise out of the ground.
 - **Every platform is connected to the ground.**
 - **No track tells what the next is like.** How long it is, how the terrain is made, and how many and how good
-  consumables it gives are random.
+  items it gives are random.
 - **Everything has a name and a level**, shown on the sign and after the track.
 - **The signs look like ordinary road signs**, with good shapes and colours, but not like those of a certain
   country.
@@ -227,8 +226,8 @@ The repo owner chose on 2026-12-29:
   screen.
 
 Proposed, not confirmed: one to five choices on a track, a sixth of the choices without
-any consumable, one track in five that is generous, the rarities are 70, 24, 5.5 and 0.5 percent, three levels, the names of all changes and the 13 consumables, the five
-kinds of weather, and the colours of the signs: green for a modifier, yellow for a consumable, white and red
+any item, one track in five that is generous, the rarities are 70, 24, 5.5 and 0.5 percent, three levels, the names of all upgrades and items, the five
+kinds of weather, and the colours of the signs: green for an upgrade, brown for a notice, blue for a tool, white and red
 for a loss, purple for a road or weather.
 
 ## Between tracks
@@ -243,7 +242,7 @@ three next tracks that each have something of their own, and upgrades between tr
   that shows it.
 - **Some of the best upgrades change how the game is played**, such as jumping by itself, landing well by
   itself, or showing what works together. The very good ones are very seldom, and they balance the difficulty.
-- **The car has room for 6 modifiers.** To get another, one must be taken off.
+- **The car has room for 6 upgrades.** To get another, one must be taken off.
 
 Proposed, not confirmed, and in the sketch:
 
@@ -253,16 +252,47 @@ Proposed, not confirmed, and in the sketch:
 - **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
   some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
 - **A track has a trait, weather and pay.** What is harder pays more.
-- **Nuts are earned** for finishing, and picked up on the road, where `×` multiplies them.
+- **Nuts are earned** for finishing, and picked up on the road, where `×` multiplies them all.
 - **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
-  change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
+  upgrade costs 8 nuts, an uncommon 14, a rare 22 and a legendary 32. A repair costs 8. A loss is free.
 - **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
-  count in the row, so playing precisely stays worth it. The five are `HOPPER`, `HOMING`, `FOCUS`, `INSIGHT` (the last two were later removed)
-  and `SCOUT`.
-- **A loss takes a slot too**, and a consumable does not.
+  count in the row, so playing precisely stays worth it. They are `HOPPER` and `HOMING`.
+- **A loss takes a slot too**, and an item does not.
 - **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
+
+## The upgrades as a whole
+
+The repo owner saw the whole system as a board on 2026-12-29 and decided:
+
+- **`×` starts at 1 and multiplies all that a track pays.** It was 0.5 of only some of it, which was seldom felt.
+- **What keeps the car safe may take from `×`, but never below 0.5.**
+- **There is one place on the wheels and one on the roof.** A new upgrade there takes the place of the old one, and the card
+  says so before it is bought. This is what shuts a door, and not a limit nobody sees.
+- **The upgrades are cleared.** Those that did the same as another are gone. `NOMAD` is part of `SPLASH`, `SCOUT` is part of
+  `LAMPS`, and `GARAGE` and `TOWING` are upgrades. `RADAR` pays for boosts, so that speed is worth something.
+- **What lasted one track is gone.** The ways give items that are kept until they are used: notices that change a track to
+  choose from, and tools that work on the car.
+- **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
+- **`RUMBLE` tells that an edge is near**, in the hand and in strips on the road that shine at the same moment.
+
+Proposed, with numbers that come from simulated drivers and not from people:
+
+- **How the least of 0.5 is kept.** `STEERING` and `HOMING` start `×` 0.25 lower each, and together they are exactly at 0.5.
+  `HOPPER` and `TOWING` take from it each time they work, and do nothing when there is nothing left to take. `GARAGE` takes
+  nuts instead: it is only room, and each part is bought as a repair. So no safe upgrade is free beside another.
+- **`×` is rounded once**, on the sum of what the track pays, to the nearest nut.
+- **`CAMPER`, `BRINK` and `SOAPBOX` start `×` higher**, and `PRIORITY` keeps up to 1.25, 1.5 or 2 of it after a fall.
+- **A boost is as large as the sum of what makes it**, and nothing is multiplied. `ECHO` makes each boost count more than once
+  for `DYNAMO` and `RADAR`, and not larger. A boost from a bend counts as the others.
+- **Two items can be kept at once, notices and tools together**, and the oldest is lost when there are more. The names
+  "notice", "tool" and "item" are proposed too.
+- **`ROADWORK` puts a hazard at each choice and pays them twice.** `NIGHTFALL` pays 3 nuts. `MARKET` has one rare offer.
+- **`WELD`, `SWAP` and `COPY` give at most level 3**, and what `SWAP` gives is random.
+- **The six cars and what each does**, a quarter of the workshops with one, and 22 nuts for it. The start is always `RALLY`.
+  What the new car has no place for comes off, and the highest level stays.
+- **`RUMBLE` is common**, and warns 0.3, 0.45 or 0.6 seconds before the edge.
 
 ## Sound
 
@@ -278,9 +308,9 @@ After driving with it, the repo owner decided on 2026-12-29:
 - The wind sounds the same on the road and in a jump.
 - Boosts are bigger, and the reward is seen.
 - **A boost for landing is bought, and no car has it from the start.** `PISTON` gives it for each fifth landing in a row,
-  each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that
+  each third, and then all. Some upgrades have a fourth level that is seldom offered. For `PISTON` it is a boost that
   never ends. Proposed: it is legendary, and in one of eight workshops for a car that has level 3.
-- **Nuts from the way are multiplied by 0.5 at first**, and each `×` adds 0.5, up to 5. `TOLL` puts more of them on the way
+- **Each `×` adds 0.5**, up to 5. `TOLL` puts more of them on the way
   and no longer pays for boosts.
 - **There is one nut.** The same 3D nut is on the road, at the top, in the prices and on the tracks. What is gained and what
   it is multiplied by lie over its edge as filled circles, like the marks on the muscles in Stabel.
@@ -293,9 +323,8 @@ After driving with it, the repo owner decided on 2026-12-29:
 - `DYNAMO` puts back two parts on a track at most, and `STREAK` gives no nuts.
 - **`STREAK`, `SPOILER`, `SCRAP` and `TOLL` have a fourth level too**: a fall does not end the row, all of a bend counts as
   the inside, boosts are as big as with one part left. Proposed for `TOLL`: each `×` counts twice.
-- **Modifiers are only bought, and never given on the way.** Some ways give one more level of one the car has, and an
-  escape gives one its highest level. Proposed: that is level 3, the sign shows which one, and a third of the choices
-  have such a way.
+- **Upgrades are only bought, and never given on the way.** Some ways give one more level of one the car has. Proposed:
+  the sign shows which one, and a third of the choices have such a way.
 - The nuts the player has, and those collected on this track, are shown while driving.
 
 Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
