@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612300106
+
 ### New
 
 - Workout under Settings has shorter or longer rests, warm-up sets on or off, and counting on the watch on or off

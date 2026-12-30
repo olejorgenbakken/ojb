@@ -62,6 +62,7 @@ final class PhoneController: UIViewController {
         UIApplication.shared.isIdleTimerDisabled = isDriving
       }
     }
+    menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
     NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
   }

@@ -786,3 +786,30 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
     #expect(count([change], Bench(selected: change)) > count([change]), "\(change)")
   }
 }
+
+/// Upright, the picture that is shared, a window on a Mac, and a phone on its side.
+@Test(arguments: [Shot.edge, .leap, .fall], [0.46, 1, 1.6, 2.17] as [Float])
+func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) throws {
+  let pose = try #require(Pose(shot))
+  let wanted = (shape < 1 ? pose.high : shape > 1 ? pose.wide : Pose.square) * 2 - 1
+  for (index, biome) in Biome.allCases.enumerated() {
+    let track = Track(seed: UInt64(index + 1), daytime: .evening, biome: biome)
+    // Some of what is largest, and no parts left at the end.
+    let game = Game(track: track, changes: [.wings, .springs, .waterski], parts: shot == .fall ? 0 : 4)
+    let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    var world = World(track: track)
+    world.isStill = true
+    func car(_ frame: Frame) -> [Instance] { frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances) }
+    let frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: shot)
+    let body = car(frame).map { $0.transform.w.xyz }
+    let middle = body.reduce(SIMD3<Float>(), +) / Float(body.count)
+    let seen = frame.camera.matrix * SIMD4(middle, 1)
+    #expect(seen.w > 0 && abs(seen.x / seen.w - wanted.x) < 0.3 && abs(-seen.y / seen.w - wanted.y) < 0.3, "\(biome)")
+    #expect(frame.batches.reduce(0) { $0 + $1.instances.count } <= 4000)
+
+    // With Reduce Motion it stands still, and without it moves.
+    #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) == car(frame))
+    world.isStill = false
+    #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) != car(frame))
+  }
+}
