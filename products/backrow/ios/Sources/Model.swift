@@ -33,7 +33,7 @@ final class Model {
   var networkZoom: NetworkZoom?
 
   /// What can be felt. The repo owner chooses each one.
-  nonisolated enum Haptic { case letsGo, like, dislike, done }
+  nonisolated enum Haptic { case letsGo, like, dislike, done, choose, enter }
   nonisolated struct Felt: Equatable { let haptic: Haptic, turn: Int }
   var hasHaptics = UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true {
     didSet { UserDefaults.standard.set(hasHaptics, forKey: "haptics") }

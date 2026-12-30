@@ -90,6 +90,10 @@ struct Poster: View {
 /// The picture of a person. Until it is there, or when there is none, it is a shape. The name
 /// always stands beside it.
 struct Portrait: View {
+  /// How much of what does not fit is left out above, and the rest below. It puts the face in the
+  /// middle. Tried on pictures from Trakt on 2026-12-30.
+  nonisolated static let above = 0.35
+
   @Environment(Model.self) private var model
   @State private var image: UIImage?
   /// The number at Trakt.
@@ -106,7 +110,7 @@ struct Portrait: View {
       .overlay {
         if let image = image ?? model.posters.known(person: person) {
           Image(uiImage: image).resizable().scaledToFill()
-            // The face is in the upper part.
+            .alignmentGuide(.top) { ($0.height - width) * Self.above }
             .frame(width: width, height: width, alignment: .top)
             .accessibilityIgnoresInvertColors()
         } else {
