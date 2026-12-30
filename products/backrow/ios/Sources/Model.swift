@@ -31,7 +31,7 @@ final class Model {
   var networkZoom: NetworkZoom?
 
   /// What can be felt. The repo owner chooses each one.
-  nonisolated enum Haptic { case letsGo, like, dislike, done }
+  nonisolated enum Haptic { case letsGo, like, dislike, done, choose, enter }
   nonisolated struct Felt: Equatable { let haptic: Haptic, turn: Int }
   var hasHaptics = UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true {
     didSet { UserDefaults.standard.set(hasHaptics, forKey: "haptics") }
@@ -71,6 +71,8 @@ final class Model {
       suggest()
     }
   }
+  /// What Screen Time lets through. It is read again each time the app comes to the front.
+  var limit = AgeLimit() { didSet { suggest() } }
   /// What Trakt has said, under the id of each question.
   @ObservationIgnored var answers: [Question.ID: Answer] = [:]
   /// Changes when the answers are deleted, so that one on its way is not kept.
@@ -99,6 +101,7 @@ final class Model {
 
   /// Called each time the app comes to the front.
   func open() async {
+    readLimit()
     guard !isOpen, !isOpening else { return }
     isOpening = true
     defer { isOpening = false }

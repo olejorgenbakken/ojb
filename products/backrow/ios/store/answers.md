@@ -31,7 +31,7 @@ added to your app".
 - The developer has no server, and gets nothing.
 - Search History is "information about searches performed in the app". A search does go to Trakt, but
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
-- Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, genres, subgenres, decades, countries and lists that come out of them. The network sends the numbers of up to 100 titles with a like or a dislike. The filters for genre, subgenre and country in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group. So do up to five suggested titles, before they are opened. The same holds for them: Trakt is not a partner
+- Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that come out of them. The network sends the numbers of up to 100 titles with a like or a dislike. The filters for genre, subgenre, country, language and channel in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group. So do up to five suggested titles, before they are opened. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
@@ -89,6 +89,9 @@ displayed in free and paid apps and must be cached".
 > Trakt is a service for films and series, trakt.tv. Posters, pictures of people, search, suggestions and the pages about titles and people come from its public interface.
 > There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
 > has a switch for suggestions.
+>
+> Suggestions stay within the limits for films and series in Screen Time. They are read with
+> `ManagedSettingsStore`, without Family Controls, and are not kept or sent.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.

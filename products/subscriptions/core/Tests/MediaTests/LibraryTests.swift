@@ -204,13 +204,21 @@ struct LibraryTests {
     #expect(ids(.oldest) == ["f1", "f3", "f2"])
 
     let answers = [
-      "details f1": Answer(
-        asked: now, leads: [Lead(.genre, "crime", "crime"), Lead(.country, "no", "no")])
+      "about f1": Answer(
+        asked: now,
+        leads: [
+          Lead(.genre, "crime", "crime"), Lead(.country, "no", "no"),
+          Lead(.channel, "NRK1", "NRK1"), Lead(.language, "se", "se"),
+        ])
     ]
-    #expect(library.groupsToAsk(answers).map(\.id) == ["details f2", "details f3"])
+    #expect(library.groupsToAsk(answers).map(\.id) == ["about f2", "about f3"])
     let first = library.history(answers)[0]
     #expect(first.genres == ["crime"] && first.country == "no")
     var chosen = Narrowing()
+    (chosen.channel, chosen.language) = ("NRK1", "se")
+    #expect(chosen.titles(in: library.history(answers), library).map(\.id) == ["f1"])
+    #expect(chosen.options(in: library.history(answers), library).languages == ["se"])
+    chosen = Narrowing()
     chosen.state = .unanswered
     #expect(chosen.titles(in: library.history(answers), library).count == 3)
     chosen.state = .disliked

@@ -43,7 +43,7 @@ struct SettingsPage: View {
           Link(destination: URL(string: "https://stabel.app/support")!) {
             LabeledContent("Support") { Sign("arrow.up.right") }
           }.foregroundStyle(.primary)
-          NavigationLink("Privacy") { PrivacyPage() }
+          NavigationLink("Privacy") { PrivacyPage { dismiss() } }
           // Payments can be turned off, such as in Screen Time.
           if AppStore.canMakePayments {
             NavigationLink("Tip the developer") { TipPage() }
@@ -72,7 +72,7 @@ extension Options.Rest {
   }
 }
 /// What can be left out of the app, for whatever reason a person has.
-private struct FeaturesPage: View {
+struct FeaturesPage: View {
   var body: some View {
     List {
       Section { Shown.Switches([.food, .calories, .nutrients]) }

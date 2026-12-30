@@ -38,8 +38,8 @@ second step. No upload is made without a yes.
 - **The detail pages** ([issue 329](https://github.com/olejorgenbakken/ojb/issues/329)): `Listing` says what the titles on a
   page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
   something. A group is therefore the 100 most watched films and as many series, which is provisional. A tap opens, and
-  "Mark" turns the posters into the grid. The titles of a studio or in a language have no list at Trakt, so those are
-  text. Nothing says how many titles of a person are seen before the page is open.
+  "Mark" turns the posters into the grid. The page of a studio, a channel and
+  a language came on 2026-12-30. Nothing says how many titles of a person are seen before the page is open.
 - **Trakt's real answers** were tried from Linux on 2026-12-29 with the app's own requests and reading code: the lists,
   the filters, a search, two titles and two people. All could be read. "Most watched" takes the filters, though its
   documentation names none. "Popular" without years only has this year, so it is not used. The repo owner allowed
@@ -90,6 +90,8 @@ second step. No upload is made without a yes.
 - **Haptics** (the repo owner, 2026-12-29): a poster that lets go, like and dislike, and ten that are done. The switch is in
   Settings, on from the start. `InFront` plays them. Provisional: a light tap, a rigid and a soft one, and the system's
   success. The switch stays after "Delete everything". A thumb on a name is felt as one on a title is.
+  In the network a node that is chosen and a page that takes over are felt too (the repo owner, 2026-12-30). Provisional:
+  the system's selection, and a medium tap.
 - **The page of a title, [issue 361](https://github.com/olejorgenbakken/ojb/issues/361):** layout 1, in `TitlePage`. The wide
   picture is `images.fanart` at Trakt, kept in the cache as the posters are. Twenty of them were looked at on
   2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order
@@ -107,6 +109,15 @@ second step. No upload is made without a yes.
   show", because they tie everything together. Text at an accessibility size and VoiceOver get a list. Provisional: 100
   titles, 100 questions each time, and which tie Taste shows (the maker or series with the most liked titles).
   `adviser-legal` said yes on 2026-12-30, when Settings, `answers.md` and the listing name its questions too.
+- **Into a page from the network** (the repo owner, 2026-12-30): the first tap chooses a node, and the next one opens its
+  page, which grows out of the node. So do two fingers that go apart on it, when the node is half as wide as the screen.
+  The panel is one button in the place of "Open page". `Model.enterPage` is the way out, run backwards.
+- **The light in the network** is subtle and in the colours of the chosen one (the repo owner, 2026-12-30, after three
+  sketches with one colour and more light). `Light` takes the two strongest colours from the picture. They glow behind it, and run
+  out along its lines once when it is chosen. A name without a picture has grey light. Nothing runs with Reduce Motion, and
+  there is no light with Reduce Transparency or Increase Contrast. Provisional: how strong, and 0.6 seconds.
+- **Faces are cut 35 % from the top** of what does not fit (`Portrait.above`). Chosen by eye among five cuts of 14 pictures
+  from Trakt on 2026-12-30, after the repo owner asked for them better centred. Nothing looks for a face in a picture.
 - **More parts of taste** are chosen by the repo owner on 2026-12-30: subgenre, writer, cinematographer, studio, network,
   language, and then Wikidata. They are in issue 427.
 - **A page is never empty when the app knows what goes there** (the repo owner, 2026-12-30). A page that was open is kept
@@ -133,16 +144,48 @@ second step. No upload is made without a yes.
   only with a like too, so that the app says nothing private that somebody has not said (`adviser-legal`).
 - **Ecchi, pink film and sexploitation are not in the app as subgenres** (the repo owner, 2026-12-30). Their titles are still
   found by name. `adviser-apple` found no text that keeps what is behind an age check out of the age rating, so the age
-  on the Apple account is not asked for. Next, on its own: suggestions follow the limit for films in Screen Time.
+  on the Apple account is not asked for.
+- **Suggestions follow the limits for films and series in Screen Time** (the same day, issue 445). `AgeLimit` has Apple's
+  numbers, and `readLimit` reads them when the app comes to the front, without Family Controls. No other age is asked for.
+  With a limit, a title above it, with `NR` or without a certification is not suggested, which is provisional: of the 85
+  most watched films from Norway 57 had none or `NR`, and of the 100 most watched of all none. The names with rows of
+  posters follow it too. The history, search, opened pages and the posters to choose from do not, and the last is a
+  question to the repo owner. Kept answers without a certification are asked for again only while there is a limit. The
+  words in Settings and on Taste are provisional. Not tried on a device.
 - **Writers and cinematographers are the second** (the same day). Films only, since the 20 series that were counted had
   none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
   Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the
   same reason as `details`.
+- **Studios are the third** (the same day). Each title needs a question of its own, so only the seven that are liked are
+  asked about: seven more of the 60, and one for each studio that is followed. The network asks one for each title only
+  when studios are turned on there. The filter in History has none, since it would take up to 300 more. The filter at
+  Trakt is `studios=` with the short name. `studio_ids=` was said to work, and gives the whole list (tried again the same
+  day). Provisional: followed from two titles, and only with a like when it has more than 200 films and series at Trakt,
+  or only pays for them, as Warner Bros. (653). Of a title's studios the best and the worst count, since a film has three
+  as the median (40 films and 21 series). A studio is left out when a series of films has all its titles.
+- **Channels are the fourth** (the same day), called `network` at Trakt. The word here is "channel", since the app has a
+  page called "The network". It comes with the details as a name without a number, so nothing more is asked than one list
+  for a channel that is followed. The filter is `networks=` with the name. `network_ids=`, which is in Trakt's guide, gives
+  the whole list, and so does a name that Trakt does not know, so the channel is checked on each answer. "Prime Video" and
+  "Apple TV" are "Amazon" and "Apple TV+" in the filter. Of the 250 most watched series Netflix has 55, HBO 23 and
+  Disney+ 18. Provisional: the word, followed from two series, and only with a like when it has more than 500 series at
+  Trakt, as Netflix (2,439). The words are "first shown on", since nothing says where a series can be seen now.
+- **Languages are the fifth** (the same day): the one a title was made in, from the details, so nothing more is asked than
+  one list for a language that is followed. `languages=fr` gives what French is spoken in, so 2 of the first 100 films
+  were made in it. `languages=fr,-en` leaves out where English is spoken too, and gives 89. It is 57 to 99 for nine other
+  languages, and the language is checked on each answer. A title with some English in it is therefore not found by its
+  language, as "Léon". Provisional: followed from two titles, and English only with a like, since 248 of the 250 most watched films
+  are in it. English does not lift a title either.
 - **Suggestions are short** (the repo owner, 2026-12-30). The heading is "Suggestions". Under a title stand a small
   picture or the symbol of what it follows, and a few words such as "Written by" and the name. The whole reason is on
   the page of the title. The words are provisional.
 - **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
   and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
+- **Links out are one line, "Links", that opens a menu** (the repo owner, 2026-12-30, from sketches): Letterboxd for films,
+  Wikipedia, IMDb, the official page under its own host, Instagram and Trakt, from what Trakt says. Provisional: the order,
+  and no Facebook, X or TikTok. Studios have no page at Trakt, so theirs come with the file from Wikidata.
+- **An address pasted in Search finds its title**, and one from elsewhere is not sent. It is the first step of the share
+  sheet. Apple names no way for a share extension to open its app, so that one has to show the title itself.
 - **"What stood out" is in groups**, and "More like this" is one button and not a row that scrolls sideways (the same
   day). The button opens the same groups without the people. The names and the order of the groups are provisional.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
@@ -151,13 +194,18 @@ second step. No upload is made without a yes.
 - **Pictures of people** are asked for by the repo owner on 2026-12-30, and `adviser-legal` said yes. Trakt sends the
   address with the people of a title and with a search, and who has none, so nothing extra is asked there. Nearly all actors have one, and
   about half of the crew. The rules are in `service-terms.md`, under Trakt.
+- **Links out of the app, issue 446.** `Trakt.links` reads them from what Trakt says of a title or a person. Titles have no
+  language beside the article name, and it is the one on the English Wikipedia (41 of 41, 2026-12-30). A person without a
+  language gets no link to it. Letterboxd is for films only. Provisional: the order, an official page named after its host, and
+  nothing for Facebook, X and TikTok. They stand on one line, "Links", which
+  opens a menu (the repo owner, 2026-12-30, option 1 of three).
 - **Search is a tab with `role: .search`**, with `searchable` on that tab alone and `tabViewSearchActivation` on them
   all. On the `TabView`, `searchable` puts the field on every tab. On the page, the button is not by itself on iOS 27.
 - **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
-  linked to. The filter `studio_ids` lists the titles of a studio (tried 2026-12-30). This network refuses
+  linked to. This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.
 - **Before the App Store:** `adviser-legal` settles if the 18 years and personal use in Trakt's terms reach
   the people who use the app.
