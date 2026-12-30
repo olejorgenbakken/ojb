@@ -11,6 +11,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Share a link, a text or a picture to Backrow from another app to open the film or series, or Search with the words filled in
 - Search takes links to people at IMDb, TMDB, Trakt and Letterboxd, and numbers at IMDb such as tt0111161
 
+### Better
+
+- Search opens on its page. Pull down to show the field
+
 ### Fixed
 
 - The × by the field in Search went back to the tab before. It closes the keyboard, and Search stays
