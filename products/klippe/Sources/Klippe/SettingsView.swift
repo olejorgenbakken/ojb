@@ -124,9 +124,9 @@ struct SettingsView: View {
   /// The others are only counted.
   private var achievements: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").textFont(isStrong: true)
-      ForEach(Achievement.allCases.filter(menu.seen.contains), id: \.self) {
-        Text("\($0.title): \($0.effect)").textFont(16, .callout)
+      Text("Achievements, \(menu.wall.count) of \(Achievement.allCases.count)").textFont(isStrong: true)
+      ForEach(Achievement.allCases.filter { menu.wall[$0] != nil }, id: \.self) {
+        Text("\($0.title): \($0.fact.text)").textFont(16, .callout)
       }
     }
   }
