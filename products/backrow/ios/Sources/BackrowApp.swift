@@ -115,7 +115,6 @@ nonisolated enum Route: Hashable {
   case people([Trakt.Credit])
   case shelf(Shelf)
   case choose
-  case describe
   case likes
   case names(NameGroup)
   /// What a title is made of, each with a thumb.
@@ -140,7 +139,6 @@ extension View {
       case .people(let people): PeoplePage(people: people)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
-      case .describe: DescribePage()
       case .likes: LikesPage()
       case .names(let group): NamesPage(group: group)
       case .stoodOut(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: true)

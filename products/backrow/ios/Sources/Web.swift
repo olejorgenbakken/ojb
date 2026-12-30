@@ -3,10 +3,7 @@ import Synchronization
 
 nonisolated enum Web {
   /// The service answered something else than what was asked for.
-  struct Refused: Error {
-    var service = "Trakt"
-    let status: Int
-  }
+  struct Refused: Error { let status: Int }
 
   /// Keeps no answer on the disk by itself, and no cookies.
   private static let session: URLSession = {
@@ -66,27 +63,6 @@ nonisolated enum Web {
   /// Only a good answer.
   static func data(for request: URLRequest) async throws -> Data {
     try await answer(to: request).0
-  }
-
-  /// Puts a large file in its place, and says how far it has come.
-  static func download(
-    _ address: URL, to place: URL, _ progress: Progress, size: Int64
-  ) async throws {
-    let (file, answer) = try await session.download(
-      from: address, delegate: Following(progress: progress, size: size))
-    let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
-    guard status == 200 else { throw Refused(service: "GitHub", status: status) }
-    try FileManager.default.moveItem(at: file, to: place)
-  }
-
-  private final class Following: NSObject, URLSessionTaskDelegate {
-    let progress: Progress, size: Int64
-
-    init(progress: Progress, size: Int64) { (self.progress, self.size) = (progress, size) }
-
-    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
-      progress.addChild(task.progress, withPendingUnitCount: size)
-    }
   }
 
   private static func answer(to request: URLRequest) async throws -> (Data, URLResponse) {
