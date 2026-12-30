@@ -303,7 +303,7 @@ private struct BoxView: View {
   private var help: String {
     if !menu.hasHands { return "← and → steer, also in the air. Space jumps, and Esc pauses." }
     return menu.settings.controls == .twoThumbs
-      ? "Drag with one thumb to steer, also in the air. Tap with the other to jump." : "Drag to steer, also in the air. Flick up to jump."
+      ? "Drag with one thumb to steer, also in the air. Tap anywhere with the other to jump." : "Drag to steer, also in the air. Flick up to jump."
   }
 
   /// The run that is over can be sent to somebody, and one that was sent can be driven.

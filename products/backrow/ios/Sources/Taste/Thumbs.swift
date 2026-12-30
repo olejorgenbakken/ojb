@@ -55,7 +55,7 @@ struct LeadThumbs: View {
   let lead: Lead
 
   var body: some View {
-    Thumbs(name: lead.shownName, thumb: model.following[lead]) { model.following[lead] = $0 }
+    Thumbs(name: lead.shownName, thumb: model.following[lead]) { model.say($0, about: lead) }
   }
 }
 
@@ -117,7 +117,7 @@ struct LeadMenu: View {
   let lead: Lead
 
   var body: some View {
-    ThumbItems(thumb: model.following[lead]) { model.following[lead] = $0 }
+    ThumbItems(thumb: model.following[lead]) { model.say($0, about: lead) }
   }
 }
 
@@ -142,7 +142,7 @@ struct TitleMenu: View {
         Button(
           isLiked ? "Remove more like this" : "More like this",
           systemImage: isLiked ? "arrow.uturn.backward" : "hand.thumbsup"
-        ) { model.following[lead] = isLiked ? nil : .up }
+        ) { model.say(isLiked ? nil : .up, about: lead) }
       }
       let isRefused = title?.isNotInterested == true
       Button(
@@ -158,18 +158,5 @@ struct TitleMenu: View {
         ? "Mark as not \(work.kind.seen.lowercased())" : "Mark as \(work.kind.seen.lowercased())",
       systemImage: isSeen ? "xmark" : "checkmark"
     ) { Task { await model.mark(work, seen: !isSeen) } }
-  }
-}
-
-extension Fact.Opinion {
-  init(_ thumb: Thumb) { self = thumb == .up ? .like : .dislike }
-
-  /// Nothing when there is no opinion.
-  var thumb: Thumb? {
-    switch self {
-    case .like: .up
-    case .dislike: .down
-    case .pass: nil
-    }
   }
 }

@@ -49,8 +49,8 @@ public struct Thumb: Equatable, Sendable {
   }
 }
 
-/// All fingers on a touch screen, and what each of them does. With two thumbs the first one steers, on either side, and one on
-/// the other side jumps, and glides while it is held. Either way a flick of the one that steers jumps too.
+/// All fingers on a touch screen, and what each of them does. With two thumbs the one that came first steers, wherever it is, and
+/// the next one jumps, wherever it is, and glides while it is held. Either way a flick of the one that steers jumps too.
 public struct Hands: Equatable, Sendable {
   public var controls: PlayerSettings.Controls {
     didSet { if controls != oldValue { self = Hands(controls: controls, isWaiting: isWaiting) } }
@@ -58,7 +58,7 @@ public struct Hands: Equatable, Sendable {
   /// The game stands still until the fingers are where `controls` needs them.
   public private(set) var isWaiting: Bool
 
-  /// A thumb that has not moved this many points to a side has not steered.
+  /// A thumb that has not moved this many points has not steered.
   static let still = 6.0
   /// A tap is lifted within this many seconds.
   static let tapTime = 0.3
@@ -67,13 +67,10 @@ public struct Hands: Equatable, Sendable {
 
   private var thumb = Thumb()
   private var steering: Int?
-  /// Where the one that steers came down, until it has steered.
-  private var landed: Place?
-  /// It may still be a tap from the one that jumps, before anything has steered.
-  private var isTap = false
-  /// The half of the screen it steers from, known when it has steered. It is kept when the thumb is lifted for a moment, so that
-  /// the other still jumps.
-  private var steersRight: Bool?
+  /// The one that steered when the game stopped, until it is lifted. It may never leave the screen.
+  private var steeredBefore: Int?
+  /// Where the one that steers came down, for as long as it may be a tap.
+  private var tapped: Place?
   private var jumping: [Int: Place] = [:]
   private var isJump = false
   /// The last jump was a flick, and is held by the thumb that made it.
@@ -83,71 +80,66 @@ public struct Hands: Equatable, Sendable {
     (self.controls, self.isWaiting) = (controls, isWaiting)
   }
 
-  /// Forgets where the fingers are, but not which side steers.
+  /// Forgets where the fingers are, but not which one steers.
   public mutating func wait() {
-    let side = steersRight
+    let before = steering ?? steeredBefore
     self = Hands(controls: controls, isWaiting: true)
-    steersRight = side
+    steeredBefore = before
   }
 
   /// Without fingers, for one who drives with keys.
-  public mutating func goOn() { isWaiting = false }
+  public mutating func goOn() { (isWaiting, steeredBefore) = (false, nil) }
 
-  /// `width` is that of the screen, in points. The rest is as for `Thumb`.
-  public mutating func touch(_ finger: Int, x: Double, y: Double, width: Double, at time: Double) {
-    let isRight = x > width / 2
-    if steering == nil, controls == .oneThumb || steersRight ?? isRight == isRight {
-      steer(finger, from: Place(x: x, y: y, time: time))
+  /// As for `Thumb`.
+  public mutating func touch(_ finger: Int, x: Double, y: Double, at time: Double) {
+    let place = Place(x: x, y: y, time: time)
+    if steering == nil, controls == .oneThumb || steeredBefore ?? finger == finger {
+      steer(finger, from: place)
     } else if controls == .twoThumbs {
-      jumping[finger] = Place(x: x, y: y, time: time)
+      jumping[finger] = place
       (isJump, isFlicked) = (true, false)
     }
-    // Both came down on the side that jumps. The one nearest to the other side steers.
-    if isWaiting, steering == nil, jumping.count > 1, let isRight = steersRight,
-      let next = jumping.max(by: { ($0.value.x < $1.value.x) == isRight })
-    {
-      steersRight = nil
-      steer(next.key, from: next.value)
+    // Two others came. The first of them steers.
+    if isWaiting, steering == nil, jumping.count > 1, let first = jumping.min(by: { $0.value.time < $1.value.time }) {
+      steer(first.key, from: first.value)
     }
     guard isWaiting, steering != nil, controls == .oneThumb || !jumping.isEmpty else { return }
     // What it took to get here is no jump.
-    (isWaiting, isJump, isTap) = (false, false, false)
+    (isWaiting, isJump, tapped, steeredBefore) = (false, false, nil, nil)
   }
 
   private mutating func steer(_ finger: Int, from place: Place) {
     jumping[finger] = nil
-    (steering, landed, isTap) = (finger, place, true)
+    (steering, tapped) = (finger, place)
     thumb.touch(x: place.x, y: place.y, at: place.time)
   }
 
-  public mutating func move(_ finger: Int, x: Double, y: Double, width: Double, at time: Double) {
+  public mutating func move(_ finger: Int, x: Double, y: Double, at time: Double) {
     if finger == steering {
       // Nothing is steered while the game stands still.
       if isWaiting { return steer(finger, from: Place(x: x, y: y, time: time)) }
       thumb.move(x: x, y: y, at: time)
-      guard let place = landed else { return }
-      if abs(y - place.y) >= Self.still { isTap = false }
-      if abs(x - place.x) >= Self.still { (steersRight, landed, isTap) = (place.x > width / 2, nil, false) }
-    } else if jumping[finger] != nil {
-      // The one that came first was only a tap, so this is the one that steers when it moves.
-      if steering == nil, steersRight == nil, !isWaiting, let place = jumping[finger], abs(x - place.x) >= Self.still {
-        steer(finger, from: Place(x: x, y: y, time: time))
-        (steersRight, landed, isTap) = (place.x > width / 2, nil, false)
-      }
+      if let place = tapped, max(abs(x - place.x), abs(y - place.y)) >= Self.still { tapped = nil }
+    } else if let place = jumping[finger] {
+      // The one that steered is lifted, so this one does when it moves. What it held it still holds.
+      guard steering == nil, !isWaiting, abs(x - place.x) >= Self.still else { return }
+      steer(finger, from: Place(x: x, y: y, time: time))
+      (tapped, isFlicked) = (nil, true)
     } else if isWaiting {
       // It never left the screen when the game stopped.
-      touch(finger, x: x, y: y, width: width, at: time)
+      touch(finger, x: x, y: y, at: time)
     }
   }
 
   public mutating func lift(_ finger: Int, at time: Double) {
     jumping[finger] = nil
+    if finger == steeredBefore { steeredBefore = nil }
     guard finger == steering else { return }
-    // It never steered, and nothing else has. It was the one that jumps.
-    if controls == .twoThumbs, isTap, steersRight == nil, !isWaiting, jumping.isEmpty, let landed, time - landed.time <= Self.tapTime {
+    // Alone on the screen, and gone again before it moved: a jump, and nothing steered.
+    if controls == .twoThumbs, !isWaiting, jumping.isEmpty, let tapped, time - tapped.time <= Self.tapTime {
       (isJump, isFlicked) = (true, false)
     }
-    (steering, landed) = (nil, nil)
+    (steering, tapped) = (nil, nil)
     thumb.lift()
   }
 

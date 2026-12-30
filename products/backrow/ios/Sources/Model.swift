@@ -24,10 +24,17 @@ final class Model {
   private(set) var isOnline = true
   /// What went wrong last, for the person to read.
   var problem: String?
-  var hasProblem: Bool {
-    get { problem != nil }
-    set { if !newValue { problem = nil } }
+  /// While one title at a time lies over the tabs.
+  var isAnswering = false
+
+  /// What can be felt. The repo owner chooses each one.
+  nonisolated enum Haptic { case letsGo, like, dislike, done }
+  nonisolated struct Felt: Equatable { let haptic: Haptic, turn: Int }
+  var hasHaptics = UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true {
+    didSet { UserDefaults.standard.set(hasHaptics, forKey: "haptics") }
   }
+  /// The last one, for the page in front to play.
+  private(set) var felt: Felt?
 
   /// What History is narrowed to.
   var chosen = Narrowing()
@@ -207,10 +214,25 @@ final class Model {
     await change { $0.refusing(work, isRefused, now: .now) }
   }
 
+  func feel(_ haptic: Haptic) {
+    if hasHaptics { felt = Felt(haptic: haptic, turn: (felt?.turn ?? 0) + 1) }
+  }
+
+  private func feel(_ thumb: Thumb?) {
+    if let thumb { feel(thumb == .up ? .like : .dislike) }
+  }
+
+  /// - Parameter thumb: nothing to take it back.
+  func say(_ thumb: Thumb?, about lead: Lead) {
+    feel(thumb)
+    following[lead] = thumb
+  }
+
   /// - Parameter opinion: nothing to take the answer back.
   @discardableResult
   func answer(_ opinion: Fact.Opinion?, about work: Work) async -> Bool {
-    await change { $0.answering(opinion, about: work, now: .now) }
+    feel(opinion?.thumb)
+    return await change { $0.answering(opinion, about: work, now: .now) }
   }
 
   /// Saves what the person said. The answer is false when it was not saved.
@@ -286,6 +308,19 @@ final class Model {
   }
 
   var isExample: Bool { UserDefaults.standard.bool(forKey: "example") }
+}
+
+extension Fact.Opinion {
+  init(_ thumb: Thumb) { self = thumb == .up ? .like : .dislike }
+
+  /// Nothing when there is no opinion.
+  var thumb: Thumb? {
+    switch self {
+    case .like: .up
+    case .dislike: .down
+    case .pass: nil
+    }
+  }
 }
 
 private struct NotOpen: LocalizedError {

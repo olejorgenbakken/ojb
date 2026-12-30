@@ -7,15 +7,16 @@ private let left = (x: 100.0, y: 300.0), right = (x: 700.0, y: 300.0)
 
 extension Hands {
   fileprivate mutating func touch(_ finger: Int, _ at: (x: Double, y: Double), at time: Double = 0) {
-    touch(finger, x: at.x, y: at.y, width: 800, at: time)
+    touch(finger, x: at.x, y: at.y, at: time)
   }
 
   fileprivate mutating func move(_ finger: Int, _ at: (x: Double, y: Double), by x: Double, up: Double = 0, at time: Double) {
-    move(finger, x: at.x + x, y: at.y - up, width: 800, at: time)
+    move(finger, x: at.x + x, y: at.y - up, at: time)
   }
 }
 
-@Test(arguments: [(left, right), (right, left)])
+/// Wherever they are, also beside each other.
+@Test(arguments: [(left, right), (right, left), (left, (x: 160.0, y: 340.0)), (right, (x: 640.0, y: 100.0))])
 func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (x: Double, y: Double)) {
   var hands = Hands()
   hands.touch(1, first)
@@ -31,18 +32,30 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   #expect(hands.input() == Input(moved: 0))
 }
 
-/// The thumb that steers is lifted now and then, to begin again from the middle.
-@Test func theOtherThumbJumpsAlsoWhenNothingSteers() {
+/// The thumb that steers is lifted now and then, to begin again from the middle or on the other side.
+@Test func theThumbThatSteersCanBeginAgainAnywhere() {
   var hands = Hands()
   hands.touch(1, right)
-  hands.move(1, right, by: 20, at: 0.1)
-  hands.lift(1, at: 0.5)
-  _ = hands.input()
   hands.touch(2, left, at: 1)
-  #expect(hands.input() == Input(jump: true, glide: true, moved: 0))
-  hands.touch(3, right, at: 2)
-  hands.move(3, right, by: -20, at: 2.1)
-  #expect(hands.input().moved! < -0.9)
+  _ = hands.input()
+  hands.lift(1, at: 2)
+  hands.touch(3, (150, 300), at: 2.1)
+  hands.move(3, (150, 300), by: 20, at: 2.2)
+  // The other one still holds it in the air, and no jump came.
+  let held = hands.input()
+  #expect(!held.jump && held.glide && held.moved! > 0.9)
+}
+
+/// The one that is left steers when it moves, and goes on gliding.
+@Test func theOtherThumbSteersWhenTheFirstIsLifted() {
+  var hands = Hands()
+  hands.touch(1, right)
+  hands.touch(2, left, at: 1)
+  hands.lift(1, at: 2)
+  _ = hands.input()
+  hands.move(2, left, by: 10, at: 2.1)
+  hands.move(2, left, by: 30, at: 2.2)
+  #expect(hands.input() == Input(glide: true, moved: 20 * Thumb.metres))
 }
 
 @Test func aFlickJumpsWithBothControls() {
@@ -74,21 +87,19 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
 
 @Test func theGameWaitsForTheFingersItIsDrivenWith() {
   var two = Hands()
-  two.touch(1, right)
-  two.move(1, right, by: 20, at: 0.1)
   two.wait()
-  #expect(two.isWaiting)
   two.touch(2, left, at: 1)
   #expect(two.isWaiting)
-  two.touch(3, right, at: 2)
+  two.touch(3, (160, 300), at: 2)
   #expect(!two.isWaiting)
-  // To get ready is no jump, and the same side steers as before.
+  // To get ready is no jump, and the first one steers.
   #expect(two.input() == Input(glide: true, moved: 0))
-  two.move(3, right, by: 20, at: 2.1)
+  two.move(2, left, by: 20, at: 2.1)
   #expect(two.input().moved! > 0.9)
 
   // One that is lifted again is not there.
   two.wait()
+  two.lift(2, at: 2.5)
   two.touch(4, left, at: 3)
   two.lift(4, at: 9)
   two.touch(5, right, at: 4)
@@ -100,22 +111,28 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   #expect(!one.isWaiting && !one.input().jump)
 }
 
-/// When the phone is turned the fingers may stay on it. They count when they move, and that does not steer.
-@Test func fingersThatNeverLeftAreFoundAgain() {
+/// When the phone is turned the fingers may stay on it. They count when they move, and that does not steer. The same one steers as
+/// before, whichever moves first.
+@Test(arguments: [[1, 2], [2, 1]]) func fingersThatNeverLeftAreFoundAgain(order: [Int]) {
   var hands = Hands()
   hands.touch(1, left)
   hands.touch(2, right)
   _ = hands.input()
   hands.wait()
-  hands.move(1, left, by: 1, at: 1)
-  hands.move(1, left, by: 90, at: 1.5)
+  func place(_ finger: Int) -> (x: Double, y: Double) { finger == 1 ? left : right }
+  hands.move(order[0], place(order[0]), by: 1, at: 1)
+  hands.move(order[0], place(order[0]), by: 90, at: 1.5)
   #expect(hands.isWaiting)
-  hands.move(2, right, by: 1, at: 2)
+  hands.move(order[1], place(order[1]), by: 1, at: 2)
   #expect(!hands.isWaiting && hands.input() == Input(glide: true, moved: 0))
+  hands.move(1, left, by: 120, at: 2.5)
+  #expect(abs(hands.input().moved!) > 1)
+  hands.move(2, right, by: 200, at: 2.6)
+  #expect(hands.input().moved == 0)
 }
 
-/// Someone may jump before they have steered at all.
-@Test func aTapBeforeAnythingHasSteeredIsAJump() {
+/// Someone may jump before they have steered, or while the thumb that steers is lifted.
+@Test func aTapAloneIsAJump() {
   var hands = Hands()
   hands.touch(1, right)
   hands.lift(1, at: 0.1)
@@ -136,7 +153,7 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   #expect(hands.input() == Input(jump: true, glide: true, moved: 0))
   hands.move(2, left, by: 10, at: 0.5)
   hands.move(2, left, by: 50, at: 0.7)
-  #expect(hands.input() == Input(moved: 40 * Thumb.metres))
+  #expect(hands.input().moved == 40 * Thumb.metres)
 }
 
 @Test func aThumbThatRestsOrFlicksDoesNotJumpWhenItIsLifted() {
@@ -151,17 +168,15 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   #expect(!hands.input().jump)
 }
 
-@Test(arguments: [[100.0, 380.0], [380.0, 100.0]])
-func twoThumbsOnTheSideThatJumpsAlsoEndTheWait(places: [Double]) {
+/// Both were lifted, so none of them is the one that steered. The first of them does.
+@Test func twoNewThumbsEndTheWait() {
   var hands = Hands()
   hands.touch(1, right)
-  hands.move(1, right, by: 20, at: 0.1)
   hands.wait()
-  for (finger, x) in places.enumerated() { hands.touch(finger + 2, (x, 300), at: 1) }
-  #expect(!hands.isWaiting)
-  #expect(hands.input() == Input(glide: true, moved: 0))
-  // The one nearest to the side that steered.
-  hands.move(places.firstIndex(of: 380)! + 2, (380, 300), by: 20, at: 1.2)
+  hands.touch(2, (380, 300), at: 1)
+  hands.touch(3, left, at: 1.1)
+  #expect(!hands.isWaiting && hands.input() == Input(glide: true, moved: 0))
+  hands.move(2, (380, 300), by: 20, at: 1.2)
   #expect(hands.input() == Input(glide: true, moved: 20 * Thumb.metres))
 }
 

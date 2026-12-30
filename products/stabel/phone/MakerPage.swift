@@ -49,7 +49,7 @@ struct SpotMaker: View {
     }
     .navigationTitle("New place").navigationBarTitleDisplayMode(.inline)
     .safeAreaBar(edge: .bottom) { answer }
-    .sensoryFeedback(.selection, trigger: spot.has)
+    .haptic(.selection, trigger: spot.has)
     .task(id: asked) { await follow() }
   }
   /// What the week depends on.
