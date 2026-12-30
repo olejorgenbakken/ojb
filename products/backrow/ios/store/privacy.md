@@ -54,6 +54,7 @@ When, about what, and what it can see.
 ### Also when suggestions are off {power}
 
 - {magnifyingglass} Searches: The text, while it is typed.
+- {square.and.arrow.up} What is shared to Backrow: The number or the name in a link, a short text, or up to three lines of text in a picture. The picture itself is not sent.
 - {sparkle.magnifyingglass} "Describe a film or series": The ten titles that fit best, and not what is written.
 - {photo} Posters and pictures of people: Which title or person it is.
 - {doc.text.image} Pages that are opened: The title, person or group. For a place, a subject, a source, an award or a time it is the titles, 24 at a time as the page is scrolled.
@@ -106,13 +107,14 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 ## Read on the device {eye}
 
-Limits in Screen Time, facts from Wikidata, and the search by description.
+Limits in Screen Time, facts from Wikidata, what is shared, and the search by description.
 
 ### In short {eye}
 
 - {hourglass} Limits for films and series in Screen Time: Read so that suggestions stay within them. Not kept and not sent.
 - {globe} Facts from Wikidata: They are in a file in the app, the same for everybody. Nothing is sent to Wikidata.
 - {sparkle.magnifyingglass} "Describe a film or series": What is written is read on the device, and is not kept and not sent. Trakt is then asked about the ten titles that fit best, and can guess the description from them.
+- {square.and.arrow.up} What is shared to Backrow from another app: Links, texts and pictures are read on the device and not kept. Trakt is asked with the number, the name or a few words in them.
 - {arrow.down.circle} The files for it come from GitHub: Once, when "Download" is tapped. GitHub gets the internet address of the device. The files are the same for everybody.
 
 ### The full text {doc.text}
@@ -124,6 +126,8 @@ Where a title is set, what it is about, what it is based on, its awards and when
 "Describe a film or series" in Search finds titles from what is remembered of them. It uses a language model and a file made from Wikipedia, which are fetched from GitHub when "Download" is tapped, and only then. GitHub is a service in the US, and gets the internet address of the device, the version of the app and the system, and the language. It handles them under its own privacy policy, docs.github.com/site-policy/privacy-policies, and can handle them outside the EEA. The developer can see how many times the files were fetched, but not by whom. Fetching the files rests on a legitimate interest, article 6 (1) f of the GDPR: to give the search that was asked for. The files stay on the device, outside the backup, until "Delete everything" is chosen or the app is deleted.
 
 What is written there never leaves the device, and is gone when the page is closed. Trakt gets the numbers at IMDb of the ten titles that fit best, to show their names and posters. It is not told what was written, but can guess it from the titles. The ordinary search is another field, and what is written in that one is sent to Trakt.
+
+When a link, a text or a picture is shared to Backrow from another app, it is read on the device to find a title. A link is not opened. Trakt gets the number or the name in it, a text of up to 80 characters, or, when there is only a picture, up to three lines of the text that is in it, the largest first. A longer text and the picture itself are not sent. What is shared is not kept. Only the title, and if it is saved for later or marked as seen, waits on the device until Backrow is opened.
 
 ## Links and trailers {arrow.up.forward}
 

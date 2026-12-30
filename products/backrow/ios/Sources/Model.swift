@@ -132,6 +132,20 @@ final class Model {
     }
   }
 
+  /// Saves what was chosen in the share sheet since the last time.
+  func takeOver() async {
+    guard isOpen, !isExample, let folder = Handover.folder else { return }
+    for (file, one) in Handover.waiting(in: folder) {
+      let isSaved =
+        switch one.choice {
+        case .later: await save(one.work, forLater: true)
+        case .seen: await mark(one.work, seen: true)
+        }
+      // The next time, when it was not saved.
+      if isSaved { try? FileManager.default.removeItem(at: file) }
+    }
+  }
+
   /// Taste itself, and not a page that was left open there.
   func showTaste() {
     tastePath = []
@@ -317,6 +331,7 @@ final class Model {
       try self.forgetAnswers()
       try self.forgetGroups()
       try await self.finder.delete()
+      if let folder = Handover.folder { try Handover.deleteAll(in: folder) }
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.

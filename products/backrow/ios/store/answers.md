@@ -100,6 +100,9 @@ displayed in free and paid apps and must be cached".
 > Search has "Describe a film or series". It downloads about 45 MB from GitHub once, after a tap, and then
 > searches on the device.
 >
+> Backrow is in the share sheet for links, texts and pictures. It finds the title and saves it for later
+> or marks it as seen, and the app shows it the next time it is opened.
+>
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
 >

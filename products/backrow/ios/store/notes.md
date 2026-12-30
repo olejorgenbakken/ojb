@@ -20,6 +20,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Haptics in the network, when one is chosen and when a page opens
 - "Privacy" in Settings says in short lines what is kept, what is sent and who sees it, with links to where each choice is changed
 
+- Share a link, a text or a picture to Backrow from another app to save a film or series for later, or to mark it as seen
 - "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
 
 ### Better
