@@ -15,6 +15,8 @@ public enum Haptic: Hashable, Sendable {
   case strip(Int)
 
   // In the menus.
+  /// The nut hit the ground in the workshop.
+  case nutDown
   /// Something was bought and is screwed on, or it was there at once.
   case fastened, bought
   case welded
@@ -55,6 +57,7 @@ public enum Haptic: Hashable, Sendable {
     case .closeCall: [Knock(.soft, 0.6), Knock(.soft, 0.35, after: 0.06)]
     case .thumb: [Knock(.light, 0.5)]
     case .strip(let count): [Knock(.rigid, 0.3 + 0.15 * Double(count))]
+    case .nutDown: [Knock(.rigid, 0.7)]
     case .fastened: [Knock(.light, 0.4, after: 0.28), Knock(.light, 0.4, after: 0.37), Knock(.medium, 1, after: 0.46)]
     case .bought: [Knock(.medium, 1)]
     case .welded: [Knock(.soft, 0.5), Knock(.medium, 1, after: 0.3)]

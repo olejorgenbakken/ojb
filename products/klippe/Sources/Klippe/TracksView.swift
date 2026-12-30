@@ -8,6 +8,9 @@ import World
 /// workshop. `Crossing` says what a touch does, and `Outlook` how the world moves.
 struct TracksView: View {
   let menu: Menu
+  /// As it was when the page was made, and not `menu.run`. SwiftUI calls the closures of a sign or a track again when the run changes, also
+  /// for one that is on its way out and before the page is made again, and then its place in the run can be gone.
+  let run: Run
   @Environment(\.fit) private var fit
   @Environment(\.accessibilityReduceMotion) private var isStill
   /// What lies on the pictures is let down with them when the page comes.
@@ -48,7 +51,6 @@ struct TracksView: View {
   private static let page = "tracks"
   private static let signSize = 54.0
 
-  private var run: Run { menu.run }
   private var crossing: Crossing { menu.crossing }
   private var hand: [Crossing.Held] { crossing.hand(in: run) }
   /// The one that waits for a track, and so a post rises at each it can stand at.

@@ -90,6 +90,8 @@ final class Menu {
   /// The place the page of the workshop leaves for the nut, which is drawn with the world: it is the one from the road. Nothing until this
   /// screen has shown it.
   var purse: CGRect?
+  /// How wide the nut is while it falls there, and how far down, in points.
+  var fall: CGPoint?
   /// The last time the sum in the workshop became another, while the nut turned as far.
   private(set) var turn: Turn?
 
@@ -156,7 +158,7 @@ final class Menu {
   private var delay: Double {
     if isStill { return 0 }
     return switch run.stage {
-    case .workshop: 1.2
+    case .workshop: World.pageComes
     case .over: 0.7
     case .won: 1.6
     default: 0
@@ -512,7 +514,7 @@ struct MenuView: View {
         } else if menu.isShown {
           switch menu.run.stage {
           case .workshop: WorkshopView(menu: menu)
-          case .tracks: TracksView(menu: menu)
+          case .tracks: TracksView(menu: menu, run: menu.run)
           case .over, .won: EndView(menu: menu)
           case .ready, .driving: PauseView(menu: menu)
           }
@@ -661,7 +663,10 @@ struct NutHole: ViewModifier {
         let origin = space.frame(in: .global).origin
         ZStack {
           Rectangle().padding(-60)
-          if let place = menu.purse, !menu.isPicture {
+          if let fall = menu.fall, let place = menu.purse {
+            // It tips over, so there is some room around it.
+            Circle().frame(width: 1.2 * fall.x, height: 1.2 * fall.x).position(x: place.midX - origin.x, y: fall.y - origin.y).blendMode(.destinationOut)
+          } else if let place = menu.purse, !menu.isPicture {
             Played(began: [menu.turn?.began, menu.stuck].compactMap(\.self).max(), lasts: Moves.stuckLasts) { _ in
               NutView(size: Double(Stand.nut), roll: menu.roll())
                 .position(x: place.midX - origin.x, y: place.midY - origin.y)

@@ -17,7 +17,7 @@ public struct Cue: Equatable, Sendable {
   }
 
   /// What the player does in the menu.
-  public enum Action: Sendable {
+  public enum Action: Equatable, Sendable {
     case move, choose, buy, remove, newOffers
     /// A sign is tapped into the ground at a track.
     case putUp
@@ -27,6 +27,8 @@ public struct Cue: Equatable, Sendable {
     case win
     /// Birds fly up from the road.
     case wings
+    /// The nut hits the stone in the workshop, so hard, from 0 to 1.
+    case nut(Double)
   }
 
   /// What a way gives, by what it does for the car.

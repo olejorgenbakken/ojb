@@ -74,6 +74,9 @@ struct WorkshopView: View {
           .frame(maxWidth: 640 * fit.scale)
           .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { menu.edge = $0 }
           .comes(from: .bottom)
+          // The nut stands on the edge of the stone, right over all of this. It comes by itself, since the page only goes as far down as it is
+          // high, and this would be left at the bottom of the screen.
+          .overlay(alignment: .topTrailing) { nuts.padding(.trailing, 16).comes(from: .bottom).alignmentGuide(.top) { $0[.bottom] } }
         }
       }
     }
@@ -114,7 +117,7 @@ struct WorkshopView: View {
       if isCovered, let words {
         ScrollView { said(words).frame(maxWidth: .infinity, alignment: .leading).padding(16).padding(.top, 44) }
           .foregroundStyle(Color.paleStone)
-          .background(Color.deepWater)
+          .background { Color.deepWater.modifier(NutHole(menu: menu)) }
       }
     }
     .overlay(alignment: .bottom) {
@@ -185,10 +188,9 @@ struct WorkshopView: View {
 
   /// The same room whatever is chosen, so that nothing moves.
   private var heading: some View {
-    // One line each at the usual size. Larger letters get two, and the nuts a line of their own. On a wide screen they are further down.
+    // One line each at the usual size. Larger letters get two.
     let isLarge = letters > .large
     return VStack(alignment: .leading, spacing: 6) {
-      if isLarge, !fit.isWide { nuts.frame(maxWidth: .infinity, alignment: .trailing) }
       if !letters.isAccessibilitySize {
         ZStack(alignment: .topLeading) {
           VStack(alignment: .leading, spacing: 3) {
@@ -200,7 +202,6 @@ struct WorkshopView: View {
           if let words { said(words) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .topTrailing) { if !isLarge, !fit.isWide { nuts } }
       }
     }
     .foregroundStyle(paint)
@@ -350,7 +351,7 @@ struct WorkshopView: View {
       .accessibilitySortPriority(1)
     }
     .fixedSize(horizontal: false, vertical: true)
-    .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { if fit.isWide { menu.edge = $0 - Double(Stand.overBar) + 6 } }
+    .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { if fit.isWide { menu.edge = $0 - Double(Stand.overBar) } }
   }
 
   private var settings: some View {

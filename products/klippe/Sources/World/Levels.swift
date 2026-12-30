@@ -10,7 +10,8 @@ extension Pictures {
 
   private static func drawing(of change: Change, level: Int) -> Pen {
     var pen = Pen(width: 0.08)
-    draw(change, level, &pen)
+    // It has no level when it has just come off the car, and the page can draw it once more.
+    draw(change, max(1, level), &pen)
     // In the middle, and no larger than there is room for. It is not made larger, so that more is also larger.
     let points = pen.shapes.joined()
     let low = points.reduce(SIMD2<Float>(repeating: .infinity)) { pointwiseMin($0, $1) }

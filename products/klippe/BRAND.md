@@ -160,8 +160,9 @@ One model, the same on the road, at the top, in prices and in the workshop.
 - A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
 - It turns when the number changes, and is quite still when nothing happens.
 - It hangs from a plate of steel that the edge cuts through, as the windsock does. Nothing is fastened to the car.
-- At the finish the nut itself shows what the track paid. The black one pushes it up, and then it goes down, off the thread and
-  straight down to its place in the workshop. It is the same nut all the way (the repo owner, 2026-12-30). There is no board.
+- At the finish the nut itself shows what the track paid. The black one pushes it up, and then it goes down and off the thread when
+  what is in the workshop comes into view. It hits the stone as a real one does: an edge first, a bounce that is lower than the last,
+  and rest on one of its sides. It is the same nut all the way (the repo owner, 2026-12-30). There is no board.
 
 ## Signs and windsock
 

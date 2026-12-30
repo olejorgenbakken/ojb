@@ -85,7 +85,7 @@ extension Hanging {
   /// On a screen, with the thread where that has it.
   fileprivate func on(_ size: SIMD2<Float>) -> Hanging {
     var new = self
-    new.aim(at: Stand(size: size).purse(), step: 0)
+    new.aim(at: Stand(size: size).purse(), half: camera(size).half)
     return new
   }
   fileprivate func drawn(_ camera: Camera, wind: Double = 4, clock: Double = 0) -> [Batch] { drawn(from: camera, wind: wind, clock: clock, dark: 0) }
@@ -392,6 +392,8 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   world.purse = stand.purse()
   let place = SIMD2((world.purse.x + 1) / 2 * size.x, (1 - world.purse.y) / 2 * size.y)
   #expect(place.x > 0 && place.x < size.x - Stand.nut / 2 && place.y < size.y - Stand.nut / 2)
+  // On the edge of the stone.
+  #expect(size.x > size.y || abs(place.y - stand.edge) < 30)
   func next(_ shot: Shot) throws -> (at: SIMD2<Float>, wide: Float) {
     let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y, shot: shot, bench: Bench(stand: stand))
     let nuts = brass(frame.batches, from: frame.camera, on: size)
@@ -406,29 +408,78 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   // The car can still sway a little.
   #expect(abs(before.at.x - place.x) < 3)
   world.paid = (13, 26)
+  world.isPageOpen = false
   var way: [(at: SIMD2<Float>, wide: Float)] = []
   while !world.isPaid { way.append(try next(.driving)) }
+  // The page is slow, and the nut waits on the thread for as long as that takes.
+  for _ in 0..<150 { way.append(try next(.workshop)) }
+  let waits = way[way.count - 1]
+  #expect((way[way.count - 60].at - waits.at).length < 1 && place.y - waits.at.y > 40 && waits.wide > way[0].wide - 1, "\(waits)")
+  world.isPageOpen = true
+  var hits: [Double] = []
+  for _ in 0..<120 {
+    way.append(try next(.workshop))
+    if let hit = world.nutHit { hits.append(hit) }
+  }
   let top = way.indices.min { way[$0].at.y < way[$1].at.y }!
   #expect(way[top].at.y < before.at.y - 10, "\(way[top]) from \(before)")
-  // Up, and then down. At its place it bounces once.
   for (one, two) in zip(way[...top], way[...top].dropFirst()) { #expect(two.at.y < one.at.y + 3) }
-  let down = way[top...].prefix { $0.at.y < place.y - 0.7 * Stand.nut }
-  for (one, two) in zip(down, down.dropFirst()) { #expect(two.at.y > one.at.y - 1) }
-  // It comes off the end above its place, and has some way to fall.
-  let off = try #require(way[top...].first { $0.wide < way[top].wide - 1 })
-  #expect(place.y - off.at.y > 40, "\(off) to \(place)")
-  // Never to the side, and in no frame further than something that falls.
+  // It hits hard once, and then less each time.
+  #expect(hits.first == 1 && hits.count > 1 && hits.dropFirst().allSatisfy { $0 < 0.5 }, "\(hits)")
+  // Never to the side.
   for one in way { #expect(abs(one.at.x - place.x) < 3, "\(one)") }
-  for (one, two) in zip(way, way.dropFirst()) { #expect(abs(two.at.y - one.at.y) < size.y * 0.09) }
-  // It lies there when the workshop comes, and for as long as that is seen.
-  for step in 0..<180 {
-    let one = try next(.workshop)
-    #expect((one.at - place).length < 1.5, "\(step): \(one) at \(place)")
-  }
+  // It is there for as long as that is seen.
+  for _ in 0..<60 { #expect((try next(.workshop).at - place).length < 1) }
   // The page tells where it is, and that is only further down.
   world.purse = stand.purse(down: place.y + 20)
-  for _ in 0..<60 { _ = try next(.workshop) }
-  #expect((try next(.workshop).at - place - [0, 20]).length < 1.5)
+  let lower = try next(.workshop).at - place
+  #expect(abs(lower.x) < 1 && abs(lower.y - 20) < 1, "\(lower)")
+}
+
+/// What is on the page lets the nut go, whenever it comes: the first frame of it is the first frame that the nut falls.
+@Test(arguments: [0.0, 0.4, 1.2, 3]) func theNutIsLetGoByThePage(after: Double) throws {
+  let camera = camera()
+  var (hanging, game) = finished()
+  while !hanging.isPaid { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: false) }
+  func next(isOpen: Bool) throws -> SIMD2<Float> {
+    hanging.follow(game, isDriving: false, hasPlace: true, isOpen: isOpen, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    hanging.aim(at: Stand.phone.purse(), half: camera.half)
+    return try #require(brass(hanging.drawn(camera), from: camera, on: sizes[0]).first).at
+  }
+  var last = SIMD2<Float>.zero
+  for _ in 0..<Int(after * 60) { last = try next(isOpen: false) }
+  let end = try next(isOpen: false)
+  if after > World.pageComes { #expect((end - last).length < 0.5) }
+  var frames = 0
+  while hanging.hit == nil, frames < 100 { (_, frames) = (try next(isOpen: true), frames + 1) }
+  // What is left of the thread takes no longer than an eighth of a second.
+  #expect(Double(frames) / 60 < 0.62, "\(frames)")
+}
+
+/// A stiff body: it falls as fast as the height gives, touches with an edge and never goes through the ground, loses what it has of speed
+/// each time, and ends standing on a side, right in its place, from any height a screen has.
+@Test(arguments: [2.0, 3.6, 5.5, 9, 12, 14, 17, 19, 23, 32]) func theNutHitsTheGroundAsAStiffBody(height: Double) {
+  for pull in [80.0, 140, 170, 190, 230] {
+    let tumble = Tumble(from: height, pull: pull)
+    let times = stride(from: 0.0, through: tumble.lasts + 0.1, by: 1.0 / 480)
+    let poses = times.map { tumble.pose(at: $0) }
+    #expect(abs(tumble.falls - (2 * height / pull).squareRoot()) < 0.03)
+    #expect(poses.allSatisfy { Tumble.clearance($0) > -0.02 }, "\(poses.map(Tumble.clearance).min()!)")
+    #expect(abs(Tumble.clearance(tumble.pose(at: tumble.falls))) < 0.03)
+    // Not flat when it touches, and not thrown around after.
+    let touch = abs(tumble.pose(at: tumble.falls).tip - .pi / 2)
+    #expect(touch > 0.35 && touch < 0.55)
+    #expect(zip(times, poses).allSatisfy { $0 < tumble.falls || abs($1.tip - .pi / 2) < 0.7 })
+    let up = zip(times, poses).filter { $0.0 > tumble.falls }.map(\.1.up).max()!
+    #expect(up > 0.05 && up < 0.25 * height, "\(up) of \(height)")
+    // It turns, tips and slides without a jump.
+    for (one, two) in zip(poses, poses.dropFirst()) {
+      #expect(abs(one.tip - two.tip) < 0.1 && abs(one.ahead - two.ahead) < 0.06 && abs(one.up - two.up) < 1.1 * (2 * pull * height).squareRoot() / 480 + 0.01)
+    }
+    let last = poses.last!
+    #expect(abs(last.up) < 1e-6 && abs(last.tip - .pi / 2) < 1e-6 && abs(last.ahead) < 1e-6)
+    #expect(tumble.hits.count > 1 && tumble.hits[0].force == 1 && tumble.lasts - tumble.falls < 0.8 && tumble.lasts - tumble.falls > 0.1, "\(height) \(pull) \(tumble.lasts - tumble.falls) \(tumble.hits)")
+  }
 }
 
 /// A touch does not wait for the count. The same nut goes on down to its place, with what was paid in it.
@@ -438,8 +489,9 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
     var (hanging, game) = finished()
     for _ in 0..<Int(wait * 60) { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: false) }
     var last = try #require(brass(hanging.drawn(camera), from: camera, on: sizes[0]).first).at
-    for _ in 0..<90 {
-      hanging.follow(game, isDriving: false, hasPlace: true, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    for step in 0..<200 {
+      hanging.follow(game, isDriving: false, hasPlace: true, isOpen: step > 40, paid: (13, 26), step: 1.0 / 60, isStill: false)
+      hanging.aim(at: Stand.phone.purse(), half: camera.half)
       let nuts = brass(hanging.drawn(camera), from: camera, on: sizes[0])
       #expect(nuts.count == 1 && (nuts[0].at - last).length < 90, "\(wait)")
       last = nuts[0].at
@@ -467,10 +519,6 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
     let gone = seen(40, hasPlace: false)
     #expect(isStill ? gone.isEmpty : gone.count > 5 && gone.count < 14)
     #expect(!hanging.isInWorkshop)
-    // In a picture there is no time for it to come.
-    var still = Hanging().on(size)
-    still.follow(game, isDriving: false, hasPlace: true, paid: nil, step: 0, isStill: isStill)
-    #expect((brass(still.drawn(camera), from: camera, on: size)[0].at - come[39]).length < 0.1)
   }
 }
 

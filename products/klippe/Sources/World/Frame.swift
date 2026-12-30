@@ -248,6 +248,14 @@ public struct World: Sendable {
   public var purse = Stand.phone.purse()
   /// The page of the workshop is there, or about to be, and has room for the nut, and how far that is turned there, in degrees.
   public var hasPurse = true
+  /// What is on that page comes into view, or has. The nut is let go by this, and never by a time of its own.
+  public var isPageOpen = true
+  /// Seconds from the road until it does, when nobody touches the screen.
+  public static let pageComes = 1.2
+  /// How hard the nut hit the ground in this frame, from 0 to 1, or nothing.
+  public var nutHit: Double? { hanging.hit }
+  /// Where it is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
+  public private(set) var nutFall: SIMD2<Float>?
   public var roll = 0.0
   /// Seconds since they began to be counted, or nothing when they are not.
   public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
@@ -262,7 +270,7 @@ public struct World: Sendable {
     let size = Hanging.Layout.size(page / 2)
     return (Double(Stand.nut(in: page, trailing: Float(trailing)) + 0.375 * size), Double(size) * (width < height ? 0.38 : 0.18))
   }
-  /// Whether they have been counted, and the nuts have gone.
+  /// Whether they have been counted, and the car can go on to the workshop.
   public var isPaid: Bool { hanging.isPaid }
   private var doing = Car.Doing()
   private var cloud: Cloud?
@@ -392,8 +400,9 @@ public struct World: Sendable {
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
     let hasPlace = shot == .workshop && hasPurse && cloud == nil
-    hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, paid: paid, step: step, isStill: isStill)
-    hanging.aim(at: purse, step: step)
+    hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
+    hanging.aim(at: purse, half: moment.camera.half)
+    nutFall = hanging.fall(on: moment.camera.half)
     // The same nut all the way, for as long as the workshop is there.
     if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.

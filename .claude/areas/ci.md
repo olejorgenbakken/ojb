@@ -138,6 +138,8 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   that came less than 7 minutes after the last one it took, and dropped 3 of 16 that came later. The reason is not known,
   and earlier that day it took them closer. So `ready.sh` sends the same files again until one is taken, at most 10 times
   in about 15 minutes. One that is taken shows itself at GitHub in less than a minute. Send nothing to `mac/` by hand.
+- **A UI test runs there too,** in a simulator, from `ci_post_clone.sh`. `5c3030dd` on `mac/494-draft` has one for Backrow, with its target
+  and scheme, and says what it saw as errors in the check. It takes about ten minutes, and never goes into `main`.
 - **A new scheme is not offered at once.** The workflow lists only names it has seen in a build, and none can be typed. `Stabel`
   came into the list after some builds under the old name `Subscriptions`, from a copy of the scheme.
 - **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The

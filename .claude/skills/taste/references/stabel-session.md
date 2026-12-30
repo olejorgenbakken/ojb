@@ -55,6 +55,11 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **The plates on each side of a bar are shown**: "20 + 10 each side". Nothing is shown when it is not known what the
   bar weighs. Kilos first. Decided on 2026-12-29. Provisional: they are the plates the figure has on, 25 and 15 kg
   too, and several of one size are "2 × 20".
+- **Music on the watch is the system's own Now Playing page**, one swipe from the exercise. The repo owner said yes on
+  2026-12-30: "Bygg for klokka". Nothing on the iPhone. The session still opens on the exercise. Provisional: the page is right
+  after the exercise, before the one on the whole screen, so it never changes place. It stays open when a rest ends or a
+  set is logged with the Action button, and the haptics are felt there. Lowering the wrist goes back to the exercise, as in Apple's
+  example. "Not saved" comes in front of it. While it is open the crown and a double tap never reach the exercise.
 - **The watch says the name of the next exercise** in the rest before it and in its first set. Decided on 2026-12-29.
 - **Why a session is lighter is said before the start**: "Lighter after 5 weeks away". Decided on 2026-12-29.
 - **Haptics say that a rest is about to end, that a session starts and that a food is found.** Decided on
