@@ -87,7 +87,7 @@ struct TopView: View {
     GeometryReader { screen in
       if let time = top.paying, let game = top.game {
         let place = World.besideNuts(width: screen.size.width, height: screen.size.height)
-        PaidView(game: game, time: time).offset(x: place.x, y: place.y)
+        PaidView(game: game, time: time, width: screen.size.width - place.x).offset(x: place.x, y: place.y)
       }
     }
   }

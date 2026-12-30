@@ -321,8 +321,8 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime = CACurrentMediaTime()
   }
 
-  private func save() {
-    UserDefaults.standard.set(try? JSONEncoder().encode(run), forKey: Self.key)
+  private func save(_ saved: Run? = nil) {
+    UserDefaults.standard.set(try? JSONEncoder().encode(saved ?? run), forKey: Self.key)
   }
 
   /// Nothing when there is no run, or when it was saved by a version with other rules.
@@ -388,6 +388,10 @@ final class Drive: NSObject, MTKViewDelegate {
         let pay = run.pay(for: game)
         func sum(_ lines: [Run.Pay]) -> Int { lines.reduce(0) { $0 + $1.nuts } }
         world.paid = (sum(pay.filter { $0.reason != .times }), sum(pay))
+        // The track is done now, also for who closes the game while they are counted.
+        var ended = run
+        ended.end(game)
+        save(ended)
       }
       if game.isDone, game.status != .finished || world.isPaid || isHurried {
         run.end(game)
