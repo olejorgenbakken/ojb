@@ -512,6 +512,16 @@ private func plainTrack() -> Track {
   #expect(cue.actions == 2)
 }
 
+/// The sound of a purchase waits for the part, and nothing else does.
+@Test func whatCannotBeBoughtIsToldAtOnce() {
+  let run = Run(seed: 1)
+  var cue = Cue()
+  cue.act(.buy)
+  #expect(cue.wait == 0 && cue.level == 1)
+  cue.choose(.newOffers, in: run, fastening: 0.46)
+  #expect(cue.action == .refuse && cue.wait == 0)
+}
+
 /// What `homing` steers is not the player's own landing, and the next one is.
 @Test func aLandingThatHomingHelpedIsPlain() {
   func landings(_ changes: Set<Change>) -> [Bool] {
