@@ -11,6 +11,7 @@ public struct Question: Identifiable, Sendable {
     case makers(Work)
     case series(Work)
     case groups(Work)
+    case studios(Work)
     /// What is in the list of a lead.
     case list(Lead, Work.Kind)
   }
@@ -34,6 +35,7 @@ public struct Question: Identifiable, Sendable {
     case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
     // It was "groups" until there were subgenres, so that what was kept before is asked for again.
     case .groups(let work): (id, request) = ("details \(work.id)", Trakt.details(of: work))
+    case .studios(let work): (id, request) = ("studios \(work.id)", Trakt.studios(of: work))
     case .list(let lead, let kind):
       let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
       id = "list \(lead.id) \(kind.rawValue) \(page)"
@@ -49,6 +51,7 @@ public struct Question: Identifiable, Sendable {
       case .decade:
         request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
       case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
+      case .studio: request = Trakt.list(kind, in: Trakt.Group(studio: lead.number), page: page)
       }
     }
     guard let request else { return nil }
@@ -68,6 +71,7 @@ public struct Question: Identifiable, Sendable {
     switch part {
     case .related(let work): titles = try Trakt.listed(work.kind, in: data).compactMap(\.self)
     case .makers(let work): leads = try Trakt.makers(of: work.kind, in: data)
+    case .studios: leads = try Trakt.studios(in: data)
     case .series: leads = try Trakt.seriesOfFilms(in: data).map { [$0] } ?? []
     case .groups:
       let details = try Trakt.details(in: data)

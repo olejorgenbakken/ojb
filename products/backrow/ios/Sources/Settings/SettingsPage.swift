@@ -82,8 +82,8 @@ struct AskedPage: View {
         Text(
           """
           Trakt is asked up to 60 questions at a time, about films and series that are liked, not \
-          liked, or seen without an opinion, and about the people, genres, subgenres, decades, \
-          countries and lists they lead to, also those that are disliked. The pages of suggested \
+          liked, or seen without an opinion, and about the people, studios, genres, subgenres, \
+          decades, countries and lists they lead to, also those that are disliked. The pages of suggested \
           titles are fetched before they are opened. The network asks up to 100 more each time it \
           is opened or changed, about titles that are liked or disliked. In the posters to choose \
           from, Trakt is sometimes asked for a genre or a decade that much is marked in.

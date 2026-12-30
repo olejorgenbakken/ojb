@@ -8,14 +8,18 @@ extension Trakt {
     public var decade: Int?
     /// Two small letters.
     public var country: String?
+    /// As Trakt writes it in an address, such as `studio-ghibli`.
+    public var studio: String?
 
     public init(
-      genre: String? = nil, subgenre: String? = nil, decade: Int? = nil, country: String? = nil
+      genre: String? = nil, subgenre: String? = nil, decade: Int? = nil, country: String? = nil,
+      studio: String? = nil
     ) {
       self.genre = genre
       self.subgenre = subgenre
       self.decade = decade
       self.country = country
+      self.studio = studio
     }
   }
 }

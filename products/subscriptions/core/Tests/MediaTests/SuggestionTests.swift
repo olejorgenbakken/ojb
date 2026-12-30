@@ -54,7 +54,7 @@ struct SuggestionTests {
   @Test func `seven that are liked and four that are not are asked about, and then the lists`() {
     let library = library(liked: Array(1...30), disliked: Array(31...40))
     let first = library.questions([:], Following(), tried: [])
-    #expect(first.count == 7 * 4 + 4 * 2)
+    #expect(first.count == 7 * 5 + 4 * 2)
     var answers = Dictionary(uniqueKeysWithValues: first.map { ($0.id, Answer.nothing(now: now)) })
     #expect(library.questions(answers, Following(), tried: []).isEmpty)
     answers["people f1"] = leads(director)
@@ -247,6 +247,51 @@ struct SuggestionTests {
       library.questions(answers, Following(), tried: []).map(\.id) == ["list director 7 film 1"])
     answers["list director 7 film 1"]?.found[0].subgenres = []
     #expect(library.questions(answers, Following(), tried: []).isEmpty)
+  }
+
+  @Test func `a studio is followed from two titles, and a large one only with a like`() {
+    let ghibli = Lead(.studio, "studio-ghibli", "Studio Ghibli")
+    let paramount = Lead(.studio, "paramount", "Paramount")
+    let answers = [
+      "studios f1": leads(ghibli, paramount, Lead(.studio, "a24", "A24")),
+      "studios f2": leads(ghibli, paramount),
+    ]
+    #expect(library(liked: [1, 2]).follow(answers, Following()).map(\.lead) == [ghibli])
+    var following = Following()
+    following[paramount] = .up
+    #expect(library(liked: [1, 2]).follow(answers, following).map(\.lead) == [ghibli, paramount])
+  }
+
+  @Test func `a studio is left out when a series of films has all its titles`() {
+    let ghibli = Lead(.studio, "studio-ghibli", "Studio Ghibli")
+    var answers = [
+      "studios f1": leads(ghibli), "studios f2": leads(ghibli),
+      "series f1": leads(series), "list series 9 film 1": like(1, 2, 10),
+    ]
+    let library = library(liked: [1, 2, 3])
+    #expect(library.follow(answers, Following()).map(\.lead) == [series])
+    answers["studios f3"] = leads(ghibli)
+    #expect(library.follow(answers, Following()).map(\.lead) == [series, ghibli])
+  }
+
+  @Test func `a title with many studios counts no more than one with few`() {
+    let names = (1...3).map { Lead(.studio, "s\($0)", "S\($0)") }
+    let all = Answer(asked: now, leads: names)
+    var answers = ["studios f1": all, "studios f2": all]
+    // The last is from all three, and the first from one.
+    answers["list studio s1 film 1"] = like(8, 9)
+    answers["list studio s2 film 1"] = like(9)
+    answers["list studio s3 film 1"] = like(9)
+    let library = library(liked: [1, 2])
+    #expect(suggest(library, answers).map(\.id) == ["f8", "f9"])
+    var following = Following()
+    following[names[0]] = .down
+    #expect(suggest(library, answers, following).map(\.id) == ["f9"])
+    #expect(
+      library.questions(
+        [:], following, tried: Set(library.questions([:], following, tried: []).map(\.id))
+      )
+      .map(\.id) == ["list studio s1 film 1", "list studio s1 series 1"])
   }
 
   @Test func `a title with many subgenres counts no more than one with few`() {

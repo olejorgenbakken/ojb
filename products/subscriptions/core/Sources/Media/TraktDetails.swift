@@ -164,9 +164,14 @@ extension Trakt {
     return found
   }
 
-  public static func studios(in answer: Data) throws -> [String] {
-    struct Studio: Decodable { let name: String }
-    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value?.name)
+  public static func studios(in answer: Data) throws -> [Lead] {
+    struct Studio: Decodable {
+      struct Numbers: Decodable { let slug: String }
+      let name: String
+      let ids: Numbers
+    }
+    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value)
+      .map { Lead(.studio, $0.ids.slug, $0.name) }
   }
 
   /// Those with episodes, and what stands outside them last.

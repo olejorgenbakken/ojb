@@ -24,6 +24,9 @@ struct QuestionTests {
     #expect(address(.list(Lead(.creator, "7", "D"), .series)) == "/people/7/shows?extended=full")
     #expect(address(.list(Lead(.title, "f1", "Film"), .film)) == nil)
     #expect(address(.list(Lead(.country, "no", "no"), .film))?.contains("countries=no") == true)
+    #expect(
+      address(.list(Lead(.studio, "tall-window", "Tall Window"), .film))?.hasSuffix(
+        "studios=tall-window") == true)
   }
 
   @Test func `the makers are those with the job itself`() throws {

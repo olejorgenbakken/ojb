@@ -64,6 +64,8 @@ extension Trakt {
     if let country = group.country {
       query.append(URLQueryItem(name: "countries", value: country))
     }
+    // The number of a studio, as `studio_ids`, gives the whole list. Tried on 2026-12-30.
+    if let studio = group.studio { query.append(URLQueryItem(name: "studios", value: studio)) }
     return request("\(kind == .series ? "shows" : "movies")/watched/all", query)
   }
 

@@ -38,7 +38,7 @@ second step. No upload is made without a yes.
 - **The detail pages** ([issue 329](https://github.com/olejorgenbakken/ojb/issues/329)): `Listing` says what the titles on a
   page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
   something. A group is therefore the 100 most watched films and as many series, which is provisional. A tap opens, and
-  "Mark" turns the posters into the grid. The titles of a studio or in a language have no list at Trakt, so those are
+  "Mark" turns the posters into the grid. The titles in a language have no list, so that is
   text. Nothing says how many titles of a person are seen before the page is open.
 - **Trakt's real answers** were tried from Linux on 2026-12-29 with the app's own requests and reading code: the lists,
   the filters, a search, two titles and two people. All could be read. "Most watched" takes the filters, though its
@@ -138,6 +138,13 @@ second step. No upload is made without a yes.
   none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
   Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the
   same reason as `details`.
+- **Studios are the third** (the same day). Each title needs a question of its own, so only the seven that are liked are
+  asked about: seven more of the 60, and one for each studio that is followed. The network asks one for each title only
+  when studios are turned on there. The filter in History has none, since it would take up to 300 more. The filter at
+  Trakt is `studios=` with the short name. `studio_ids=` was said to work, and gives the whole list (tried again the same
+  day). Provisional: followed from two titles, and only with a like when it has more than 200 films and series at Trakt,
+  or only pays for them, as Warner Bros. (653). Of a title's studios the best and the worst count, since a film has three
+  as the median (40 films and 21 series). A studio is left out when a series of films has all its titles.
 - **Suggestions are short** (the repo owner, 2026-12-30). The heading is "Suggestions". Under a title stand a small
   picture or the symbol of what it follows, and a few words such as "Written by" and the name. The whole reason is on
   the page of the title. The words are provisional.
@@ -157,7 +164,7 @@ second step. No upload is made without a yes.
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
-  linked to. The filter `studio_ids` lists the titles of a studio (tried 2026-12-30). This network refuses
+  linked to. This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.
 - **Before the App Store:** `adviser-legal` settles if the 18 years and personal use in Trakt's terms reach
   the people who use the app.

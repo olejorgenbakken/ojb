@@ -199,6 +199,7 @@ extension Lead.Kind {
     case .composer: "music.quarternote.3"
     case .actor: "theatermasks"
     case .person: "person"
+    case .studio: "building.2"
     case .genre: "tag"
     case .subgenre: "swatchpalette"
     case .decade: "calendar"

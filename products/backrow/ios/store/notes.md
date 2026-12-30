@@ -9,6 +9,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
 - Suggestions follow who wrote a film and who filmed it, from two films that are liked
+- Suggestions follow studios, from two titles that are liked. They can be liked and disliked on the page of a title, have a page with their titles, and can be shown in the network
 
 ### Better
 

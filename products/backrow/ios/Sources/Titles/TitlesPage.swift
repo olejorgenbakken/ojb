@@ -103,7 +103,7 @@ struct TitlesPage: View {
         // The last one was marked while the filter was on.
         Text("No titles match.")
         Button("Clear filters") { chosen = Narrowing() }.buttonStyle(.glass)
-      } else if case .group = listing, !all.isEmpty {
+      } else if listing.isMostWatched, !all.isEmpty {
         Text("The most watched at Trakt. There can be more.").foregroundStyle(Color.grey)
       }
     }

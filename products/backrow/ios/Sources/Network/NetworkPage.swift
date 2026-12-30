@@ -237,6 +237,7 @@ struct NetworkPage: View {
       Menu("What to show", systemImage: "line.3.horizontal.decrease") {
         toggle("People", "person.2", Lead.people)
         toggle("Series of films", Lead.Kind.series.symbol, [.series])
+        toggle("Studios", Lead.Kind.studio.symbol, [.studio])
         toggle("Genres", Lead.Kind.genre.symbol, [.genre])
         toggle("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre])
         toggle("Decades", Lead.Kind.decade.symbol, [.decade])

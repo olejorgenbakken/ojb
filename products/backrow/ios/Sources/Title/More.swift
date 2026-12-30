@@ -10,7 +10,7 @@ struct More {
   var names: [Lead] = []
   var series: Lead?
   var similar: [Trakt.Listed] = []
-  var studios: [String] = []
+  var studios: [Lead] = []
   var seasons: [Trakt.Season] = []
 
   var isEmpty: Bool { details == nil && people.isEmpty && similar.isEmpty }

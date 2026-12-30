@@ -181,11 +181,13 @@ struct TitlePage: View {
   /// All that a thumb can be about. Nothing until Trakt has answered.
   private var leads: [Lead] {
     guard let more else { return [] }
-    return more.names + (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
-      + (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
-      + (known.year.map { [Lead(decade: $0)] } ?? [])
-      + (more.details?.country.map { [Lead(.country, $0, $0)] } ?? [])
-      + (more.series.map { [$0] } ?? [])
+    var leads = more.names
+    leads += (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
+    leads += (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
+    if let year = known.year { leads.append(Lead(decade: year)) }
+    if let country = more.details?.country { leads.append(Lead(.country, country, country)) }
+    if let series = more.series { leads.append(series) }
+    return leads + more.studios
   }
 
   /// "Ida Falk, Crime, not Drama".
@@ -366,7 +368,7 @@ struct TitlePage: View {
     }
   }
 
-  /// These lead nowhere, since Trakt has no list of the titles of a studio or in a language.
+  /// These lead nowhere. "More like this" has the studios.
   @ViewBuilder private func facts(_ more: More) -> some View {
     let runtime = known.kind == .series ? more.details?.runtime ?? 0 : 0
     let language = more.details?.language.flatMap {
@@ -383,7 +385,8 @@ struct TitlePage: View {
           if let language { ValueRow("Language", language) }
           if !more.studios.isEmpty {
             ValueRow(
-              more.studios.count == 1 ? "Studio" : "Studios", more.studios.joined(separator: ", "))
+              more.studios.count == 1 ? "Studio" : "Studios",
+              more.studios.map(\.name).joined(separator: ", "))
           }
           if rating > 0 { ValueRow("Average at Trakt", outOfTen(rating)) }
           // What an account had given it, from the first versions of the app.
