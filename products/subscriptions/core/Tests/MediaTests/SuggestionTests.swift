@@ -297,6 +297,19 @@ struct SuggestionTests {
     #expect(suggest(library, answers, following).map(\.id) == ["f8", "f9"])
   }
 
+  @Test func `a language is followed from two titles, and English only with a like`() {
+    let (no, en) = (Lead(.language, "no", "no"), Lead(.language, "en", "en"))
+    let answers = [
+      "details f1": leads(no), "details f2": leads(no), "details f3": leads(en),
+      "details f4": leads(en),
+    ]
+    let library = library(liked: [1, 2, 3, 4])
+    #expect(library.follow(answers, Following()).map(\.lead) == [no])
+    var following = Following()
+    following[en] = .up
+    #expect(library.follow(answers, following).map(\.lead) == [no, en])
+  }
+
   @Test func `a title with many studios counts no more than one with few`() {
     let names = (1...3).map { Lead(.studio, "s\($0)", "S\($0)") }
     let all = Answer(asked: now, leads: names)

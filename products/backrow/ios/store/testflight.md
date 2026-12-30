@@ -52,7 +52,7 @@ In App Store Connect, under TestFlight.
 > in Settings first.
 >
 > Posters, pictures of people, search and suggestions come from Trakt, which can see the text of a search, the filters, which
-> titles posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, channels and lists that
+> titles posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that
 > suggestions follow. Suggestions can be turned off in Settings.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.

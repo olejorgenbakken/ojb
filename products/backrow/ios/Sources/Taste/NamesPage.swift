@@ -13,7 +13,7 @@ nonisolated enum NameGroup: CaseIterable, Hashable {
     case .genres: "Genres"
     case .subgenres: "Subgenres"
     case .decades: "Decades"
-    case .countries: "Countries"
+    case .countries: "Countries and languages"
     }
   }
 }
@@ -40,7 +40,7 @@ extension NameGroup {
       case .genre: .genres
       case .subgenre: .subgenres
       case .decade: .decades
-      case .country: .countries
+      case .country, .language: .countries
       }
   }
 }

@@ -89,6 +89,7 @@ nonisolated extension Trakt.Group {
     [
       genre.map(Self.name(ofSlug:)), subgenre.map(Self.name(ofSlug:)), decade.map { "\($0)s" },
       country.map(Self.name(ofCountry:)), channel,
+      language.map(Self.name(ofLanguage:)),
     ].compactMap(\.self).joined(separator: ", ")
   }
 
@@ -98,6 +99,7 @@ nonisolated extension Trakt.Group {
       genre.map { Lead(.genre, $0, $0) }, subgenre.map { Lead(.subgenre, $0, $0) },
       decade.map { Lead(decade: $0) },
       country.map { Lead(.country, $0, $0) }, channel.map { Lead(.channel, $0, $0) },
+      language.map { Lead(.language, $0, $0) },
     ].compactMap(\.self)
     return all.count == 1 ? all[0] : nil
   }
@@ -111,5 +113,9 @@ nonisolated extension Trakt.Group {
 
   static func name(ofCountry code: String) -> String {
     Locale(identifier: "en").localizedString(forRegionCode: code) ?? code.uppercased()
+  }
+
+  static func name(ofLanguage code: String) -> String {
+    Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code.uppercased()
   }
 }

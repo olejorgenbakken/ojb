@@ -205,6 +205,7 @@ extension Lead.Kind {
     case .subgenre: "swatchpalette"
     case .decade: "calendar"
     case .country: "globe"
+    case .language: "character.bubble"
     }
   }
 }

@@ -83,12 +83,12 @@ struct AskedPage: View {
           """
           Trakt is asked up to 60 questions at a time, about films and series that are \
           liked, not liked, or seen without an opinion, and about the people, studios, \
-          genres, subgenres, decades, countries, channels and lists they lead to, also \
-          those that are disliked. The pages of suggested titles are fetched before \
-          they are opened. The network asks up to 100 more each time it is opened or \
-          changed, about titles that are liked or disliked. In the posters to choose \
-          from, Trakt is sometimes asked for a genre or a decade that much is marked \
-          in.
+          genres, subgenres, decades, countries, languages, channels and lists they \
+          lead to, also those that are disliked. The pages of suggested titles are \
+          fetched before they are opened. The network asks up to 100 more each time it \
+          is opened or changed, about titles that are liked or disliked. In the posters \
+          to choose from, Trakt is sometimes asked for a genre or a decade that much is \
+          marked in.
           """)
       } header: {
         Heading(name: "To find suggestions")
@@ -98,8 +98,8 @@ struct AskedPage: View {
           """
           Trakt still gets searches, filters, the pages that are opened, and which \
           posters and pictures of people are fetched. The filters for genre, subgenre, \
-          country and channel in History ask Trakt about seen titles, up to 300 at a \
-          time.
+          country, language and channel in History ask Trakt about seen titles, up to \
+          300 at a time.
           """)
       } header: {
         Heading(name: "When suggestions are off")

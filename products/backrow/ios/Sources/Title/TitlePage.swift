@@ -186,6 +186,7 @@ struct TitlePage: View {
     leads += (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
     if let year = known.year { leads.append(Lead(decade: year)) }
     if let country = more.details?.country { leads.append(Lead(.country, country, country)) }
+    if let language = more.details?.language { leads.append(Lead(.language, language, language)) }
     if let channel = more.details?.channel { leads.append(Lead(.channel, channel, channel)) }
     if let series = more.series { leads.append(series) }
     return leads + more.studios
@@ -369,12 +370,10 @@ struct TitlePage: View {
     }
   }
 
-  /// These lead nowhere. "More like this" has the studios and the channel.
+  /// These lead nowhere. "More like this" has the studios, the channel and the language.
   @ViewBuilder private func facts(_ more: More) -> some View {
     let runtime = known.kind == .series ? more.details?.runtime ?? 0 : 0
-    let language = more.details?.language.flatMap {
-      Locale(identifier: "en").localizedString(forLanguageCode: $0)
-    }
+    let language = more.details?.language.map(Trakt.Group.name(ofLanguage:))
     let channel = more.details?.channel
     let rating = more.details?.rating ?? 0
     let imdb = known.numbers[.imdb].flatMap { URL(string: "https://www.imdb.com/title/\($0)/") }

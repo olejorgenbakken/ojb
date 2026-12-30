@@ -12,6 +12,8 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     /// What Trakt calls a network: where a series was first shown.
     case channel
     case genre, subgenre, decade, country
+    /// The one it was made in, and not all that are spoken.
+    case language
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }

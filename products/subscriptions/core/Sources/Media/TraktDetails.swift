@@ -11,7 +11,9 @@ extension Trakt {
     public let runtime: Int?
     /// Two small letters, as the language is.
     public let country: String?
-    public let language: String?
+    /// The one it was made in. Trakt has `xx` when nobody speaks.
+    public var language: String? { spoken == "xx" ? nil : spoken }
+    private let spoken: String?
     public let genres: [String]?
     /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
     public var subgenres: [String]? { named?.filter(Trakt.isShown) }
@@ -28,9 +30,10 @@ extension Trakt {
     let trailer: String?
 
     enum CodingKeys: String, CodingKey {
-      case overview, runtime, country, language, genres, certification, rating, trailer
+      case overview, runtime, country, genres, certification, rating, trailer
       case named = "subgenres"
       case channel = "network"
+      case spoken = "language"
     }
 
     /// Only a page that opens in the browser.

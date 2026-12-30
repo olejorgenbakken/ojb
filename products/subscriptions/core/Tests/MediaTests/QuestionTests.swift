@@ -46,6 +46,24 @@ struct QuestionTests {
     #expect(try read(.groups(show), line(1, "HBO")).leads == [hbo])
   }
 
+  @Test func `a list in a language has only what was made in it`() throws {
+    let no = Lead(.language, "no", "no")
+    let query = { (code: String) in
+      Question(.list(Lead(.language, code, code), .film))?.request.url?.query() ?? ""
+    }
+    // One where Norwegian is only spoken would come too.
+    #expect(query("no").hasSuffix("&languages=no,-en"))
+    #expect(query("en").hasSuffix("&languages=en"))
+    let line = { (number: Int, code: String) in
+      #"{"title": "F", "votes": 900, "language": "\#(code)", "ids": {"trakt": \#(number)}}"#
+    }
+    let answer = try read(.list(no, .film), "[\(line(1, "no")), \(line(2, "sv"))]")
+    #expect(answer.found.map(\.work.id) == ["trakt film 1"])
+    #expect(try read(.groups(film), line(1, "no")).leads == [no])
+    // Nobody speaks in it.
+    #expect(try read(.groups(film), line(1, "xx")).leads.isEmpty)
+  }
+
   @Test func `the makers are those with the job itself`() throws {
     let crew = """
       {"crew": {

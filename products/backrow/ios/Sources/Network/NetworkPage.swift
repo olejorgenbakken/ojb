@@ -243,6 +243,7 @@ struct NetworkPage: View {
         toggle("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre])
         toggle("Decades", Lead.Kind.decade.symbol, [.decade])
         toggle("Countries", Lead.Kind.country.symbol, [.country])
+        toggle("Languages", Lead.Kind.language.symbol, [.language])
       }
     }
   }

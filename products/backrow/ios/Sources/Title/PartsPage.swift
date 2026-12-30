@@ -49,7 +49,7 @@ struct PartsPage: View {
       part("Genres", Lead.Kind.genre.symbol, [.genre]),
       part("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre]),
       part("Studios", Lead.Kind.studio.symbol, [.studio]),
-      part("When and where", Lead.Kind.decade.symbol, [.decade, .country, .channel]),
+      part("When and where", Lead.Kind.decade.symbol, [.decade, .country, .language, .channel]),
     ].filter { !$0.leads.isEmpty }
   }
 

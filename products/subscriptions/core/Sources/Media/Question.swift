@@ -46,13 +46,7 @@ public struct Question: Identifiable, Sendable {
         request = Int(lead.number).map {
           Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
         }
-      case .genre: request = Trakt.list(kind, in: Trakt.Group(genre: lead.number), page: page)
-      case .subgenre: request = Trakt.list(kind, in: Trakt.Group(subgenre: lead.number), page: page)
-      case .decade:
-        request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
-      case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
-      case .channel: request = Trakt.list(kind, in: Trakt.Group(channel: lead.number), page: page)
-      case .studio: request = Trakt.list(kind, in: Trakt.Group(studio: lead.number), page: page)
+      default: request = lead.group.map { Trakt.list(kind, in: $0, page: page) }
       }
     }
     guard let request else { return nil }
@@ -80,6 +74,7 @@ public struct Question: Identifiable, Sendable {
       leads += (details.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       if let country = details.country { leads.append(Lead(.country, country, country)) }
       if let channel = details.channel { leads.append(Lead(.channel, channel, channel)) }
+      if let language = details.language { leads.append(Lead(.language, language, language)) }
     case .list(let lead, let kind):
       if lead.isPerson {
         titles = try Trakt.titles(kind, in: data)
@@ -91,16 +86,14 @@ public struct Question: Identifiable, Sendable {
       } else {
         titles = try Trakt.listed(kind, in: data).compactMap(\.self)
       }
-      if lead.kind == .channel {
-        titles.removeAll { !Trakt.Group(channel: lead.number).holds($0) }
-      }
+      if let group = lead.group { titles.removeAll { !group.holds($0) } }
       // Without this, a person's short films and what is not made yet come too.
       if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
     }
     let found = titles.map {
       Answer.Found(
         work: $0.work, votes: $0.votes, genres: $0.genres, subgenres: $0.subgenres,
-        country: $0.country, channel: $0.channel)
+        country: $0.country, channel: $0.channel, language: $0.language)
     }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
@@ -117,6 +110,7 @@ public struct Answer: Codable, Equatable, Sendable {
     var subgenres: [String]?
     var country: String?
     var channel: String?
+    var language: String?
   }
 
   public let asked: Date
