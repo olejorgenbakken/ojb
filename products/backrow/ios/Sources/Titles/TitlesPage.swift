@@ -22,7 +22,11 @@ struct TitlesPage: View {
     let rest = left.filter { library.known($0.work)?.isSeen != true }
     ScrollView {
       if let lead = listing.lead {
-        Card { LeadRow(lead: lead, name: "Opinion") }.padding([.horizontal, .top])
+        if lead.isPerson, !size.isAccessibilitySize {
+          Portrait(person: lead.number, width: 120).padding(.top)
+        }
+        Card { LeadRow(lead: lead, isOnOwnPage: true) }
+          .padding([.horizontal, .top])
       }
       LazyVGrid(columns: .posters(size), alignment: .leading, spacing: 8) {
         if titles == nil, failure == nil { waiting }
@@ -106,17 +110,22 @@ struct TitlesPage: View {
 
   private func filter(_ options: Narrowing.Options) -> some View {
     Menu {
-      choice("Kind", \.kind, options.kinds.sorted { $0.name < $1.name }) {
+      choice("Kind", "movieclapper", \.kind, options.kinds.sorted { $0.name < $1.name }) {
         $0 == .film ? "Films" : $0.name
       }
-      choice("Seen", \.state, Narrowing.State.allCases.filter(options.states.contains)) {
+      choice("Seen", "checkmark", \.state, Narrowing.State.allCases.filter(options.states.contains))
+      {
         $0.name
       }
-      choice("Role", \.role, options.roles.sorted()) { $0.localizedCapitalized }
-      choice("Genre", \.genre, options.genres.sorted()) { Trakt.Group.name(ofSlug: $0) }
-      choice("Decade", \.decade, options.decades.sorted(by: >)) { "\($0)s" }
+      choice("Role", "person", \.role, options.roles.sorted()) { $0.localizedCapitalized }
+      choice("Genre", Lead.Kind.genre.symbol, \.genre, options.genres.sorted()) {
+        Trakt.Group.name(ofSlug: $0)
+      }
+      choice("Decade", Lead.Kind.decade.symbol, \.decade, options.decades.sorted(by: >)) {
+        "\($0)s"
+      }
       choice(
-        "Country", \.country,
+        "Country", Lead.Kind.country.symbol, \.country,
         options.countries.sorted {
           Trakt.Group.name(ofCountry: $0) < Trakt.Group.name(ofCountry: $1)
         }
@@ -137,12 +146,12 @@ struct TitlesPage: View {
 
   /// Left out when there is nothing to choose between.
   @ViewBuilder private func choice<Value: Hashable>(
-    _ name: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
+    _ name: String, _ symbol: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
     _ word: @escaping (Value) -> String
   ) -> some View {
     if values.count > 1 || chosen[keyPath: part] != nil {
       Picker(
-        name,
+        name, systemImage: symbol,
         selection: Binding(get: { chosen[keyPath: part] }, set: { chosen[keyPath: part] = $0 })
       ) {
         Text("Any").tag(Value?.none)
@@ -211,11 +220,14 @@ struct PersonWords: View {
   let credit: Trakt.Credit
 
   var body: some View {
-    VStack(alignment: .leading) {
-      Text(credit.person.name)
-      if !credit.work.isEmpty {
-        Text(credit.work.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.grey)
-          .lineLimit(2)
+    HStack {
+      LeadPicture(lead: credit.lead)
+      VStack(alignment: .leading) {
+        Text(credit.person.name)
+        if !credit.work.isEmpty {
+          Text(credit.work.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.grey)
+            .lineLimit(2)
+        }
       }
     }
     .accessibilityElement(children: .combine)

@@ -141,6 +141,11 @@ Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/
 - **Pictures:** "Images returned by the API may be displayed in free and paid apps and must be cached" (search,
   2026-12-29). It names no kind, so the wide ones (`fanart`) are as the posters. Nothing was found about cropping. The
   file is kept as it came, and cropped and faded only when it is drawn
+- **Pictures of people** (`headshot`): yes, with these rules (`adviser-legal`, 2026-12-30, from `api-use-policy.md` and
+  `images.md` in `trakt/trakt-api` at `d3fa623`). Only from Trakt's addresses and only when shown, in the same cache as
+  posters. Never in App Store pictures, on a website, in an icon, in an export or in anything shared. Nothing is guessed
+  from a face, no face is changed, and nobody seems to endorse the app. A name without a picture works as well. Before
+  the App Store there must be a way to hide the picture of one person
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
   enjoys." The policy says nothing about AI, models or training

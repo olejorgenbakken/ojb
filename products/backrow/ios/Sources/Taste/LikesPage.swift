@@ -35,7 +35,7 @@ struct LikesPage: View {
     let rows = (rows ?? []).filter { $0.thumb == thumb }
     if !rows.isEmpty {
       Section(title) {
-        ForEach(rows) { LeadRow(lead: $0.lead, detail: $0.lead.role) }
+        ForEach(rows) { LeadRow(lead: $0.lead) }
       }
     }
   }
@@ -49,7 +49,7 @@ struct StoodOutPage: View {
   var body: some View {
     List {
       Section {
-        ForEach(leads) { LeadRow(lead: $0, detail: $0.role) }
+        ForEach(leads) { LeadRow(lead: $0) }
       } footer: {
         Text("A like suggests more of it, a dislike less. It counts for every title.")
           .foregroundStyle(Color.grey)

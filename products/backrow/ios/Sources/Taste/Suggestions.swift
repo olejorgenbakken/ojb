@@ -252,7 +252,7 @@ nonisolated extension Lead {
     case .director: "Director"
     case .creator: "Creator"
     case .composer: "Composer"
-    case .actor: "Cast"
+    case .actor: "Actor"
     case .person: "Person"
     case .genre: "Genre"
     case .decade: "Decade"
