@@ -474,8 +474,9 @@ struct DayPage: View {
     let steps = body.steps.value(on: day)
     let cardio = body.cardio.efforts.filter { calendar.isDate($0.at, inSameDayAs: day) }
       .reduce(0) { $0 + $1.minutes }
+    // Figures can do harm to somebody with an eating disorder.
     let weighing =
-      Shown.weight.isOn
+      Shown.weight.isOn && kitchen.diary.needsCare != true
       ? kitchen.diary.weighings.last { calendar.isDate($0.at, inSameDayAs: day) } : nil
     if slept != nil || steps != nil || cardio >= 1 || weighing != nil {
       Section {

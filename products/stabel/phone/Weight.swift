@@ -102,7 +102,7 @@ struct WayChart: View {
       if size.isAccessibilitySize {
         if let when { Text(when).foregroundStyle(.secondary).accessibilityHidden(true) }
       } else {
-        days(first.date, part)
+        days(first.date, last.date, part)
       }
     }
   }
@@ -133,16 +133,19 @@ struct WayChart: View {
   private func word(_ text: String) -> some View {
     Text(text.whole).font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
   }
-  /// The first day, now, and when the goal is reached, each where it is in the chart and with room.
-  private func days(_ first: Date, _ part: Double) -> some View {
+  /// The first day, now, and when the goal is reached, each where it is in the chart and with room. A
+  /// last point that is more than a week old is not now.
+  private func days(_ first: Date, _ last: Date, _ part: Double) -> some View {
     let isLast = span == nil
+    let isNow = last > .now - 7 * Diary.day
     return ZStack {
       if part > 0.25 {
         Text(first, format: .dateTime.day().month(.abbreviated))
           .frame(maxWidth: .infinity, alignment: .leading)
       }
       if isLast || part < 0.55 {
-        Text("Now").frame(maxWidth: .infinity, alignment: isLast ? .trailing : .leading)
+        Text(isNow ? "Now" : last.formatted(.dateTime.day().month(.abbreviated)))
+          .frame(maxWidth: .infinity, alignment: isLast ? .trailing : .leading)
           .visualEffect { text, place in
             text.offset(x: isLast || part < 0.1 ? 0 : place.size.width * part - 14)
           }
