@@ -89,9 +89,13 @@ struct DescribePage: View {
     Task {
       defer { isFinding = false }
       do {
-        let closest = try await reader.titles(for: words)
+        // Two articles can have the same number.
+        var numbers: [String] = []
+        for title in try await reader.titles(for: words) where !numbers.contains(title.number) {
+          numbers.append(title.number)
+        }
         // Trakt knows the rest about them. It is told which ones, and not what was written.
-        let (titles, _, failure) = await Listing.fetch(closest.map(\.number)[...])
+        let (titles, _, failure) = await Listing.fetch(numbers[...])
         if let failure, titles.isEmpty { throw failure }
         model.remember(titles)
         found = titles.map(\.work)

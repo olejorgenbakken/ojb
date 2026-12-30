@@ -2,6 +2,7 @@ import CoreML
 import CryptoKit
 import Foundation
 import Media
+import Observation
 
 /// Finds films and series from a description, on the device. The files are fetched once, when the person
 /// asks for them, and are the same for everybody.
