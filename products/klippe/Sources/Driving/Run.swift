@@ -104,7 +104,7 @@ public struct Run: Codable, Equatable, Sendable {
   public var offers: [Change] { shelf.compactMap { $0 } }
   /// How many things are for sale, and never more. A car or a tool takes one of the places.
   static let places = 3
-  /// How often what there is to find is an old car.
+  /// How many of the tracks from the third on have an old car.
   private static let oldCarShare = 0.25
   public private(set) var pay: [Pay] = []
   private(set) var timesRenewed = 0
@@ -185,7 +185,7 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
       var track = Track(
         seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room,
-        reach: reach, difficulty: difficulty, notices: plan.notices, find: find)
+        reach: reach, difficulty: difficulty, notices: plan.notices, hasOldCar: hasOldCar)
       track.horizon = horizon
       return Game(
         track: track,
@@ -206,11 +206,9 @@ public struct Run: Codable, Equatable, Sendable {
     return Biome.allCases.filter { $0 != plan.biome && !horizon.contains($0) }.randomElement(using: &random)
   }
 
-  /// What there is to find on this track, if it has a place for it: now and then an old car, and else a part that was lost.
-  private var find: Pickup.Kind? {
+  private var hasOldCar: Bool {
     var random = SeededRandom(state: plan.seed ^ 0x01DC)
-    if number > 2, random.happens(Self.oldCarShare) { return .oldCar }
-    return parts < mostParts ? .part : nil
+    return number > 2 && random.happens(Self.oldCarShare)
   }
 
   /// One of the tracks to choose from, as it will be when it is chosen.

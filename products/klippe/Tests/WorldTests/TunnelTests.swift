@@ -93,18 +93,14 @@ private func along(_ path: Path, _ at: SIMD3<Float>, near: ClosedRange<Double>) 
   }
 }
 
-/// The next band of the windsock, on the island where the car can get it, and only for a car that lacks one.
-@Test(arguments: [Pickup.Kind.part, .oldCar]) func aLostBandHangsWhereItCanBeTaken(kind: Pickup.Kind) {
-  let track = Track(seed: 4, difficulty: 0.5, find: kind)
-  func bands(_ parts: Int) -> Int {
-    var (game, world, pilot, most) = (Game(track: track, parts: parts), World(track: track), Pilot(takingLeft: true), 0)
+/// It hangs on the aerial until it is taken, and a whole car leaves it there.
+@Test func theBandOfAnOldCarHangsWhereItCanBeTaken() {
+  let track = Track(seed: 4, difficulty: 0.5, hasOldCar: true)
+  func bands(_ parts: Int, to z: Double) -> Int {
+    var (game, world, pilot) = (Game(track: track, parts: parts), World(track: track), Pilot(taking: .left))
     let sun = Sun(at: Date(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-    while game.status == .driving {
-      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-      guard let spot = game.track.spot, abs(game.track.platforms[spot.platform].start - game.car.z - 40) < 1 else { continue }
-      most = max(most, world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).batches.first { $0.mesh == Blocks.sleeve }?.instances.count ?? 0)
-    }
-    return most
+    while game.track.spot.map({ game.track.platforms[$0.platform].start + z > game.car.z }) ?? true { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    return world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).batches.first { $0.mesh == Blocks.sleeve }?.instances.count ?? 0
   }
-  #expect(bands(3) == 4 && bands(4) == (kind == .oldCar ? 4 : 0))
+  #expect(bands(3, to: -40) == 4 && bands(4, to: -40) == 4)
 }

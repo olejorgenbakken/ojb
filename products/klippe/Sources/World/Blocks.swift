@@ -228,23 +228,26 @@ struct Blocks: Part {
       }
     }
     var (cloth, rods) = ([Instance](), signs.cylinders)
-    if let spot = game.track.spot, let index = game.track.pickups.firstIndex(where: { [.part, .oldCar].contains($0.kind) }) {
-      let pickup = game.track.pickups[index]
-      let outer = pickup.place + [spot.side * (game.track.platforms[spot.platform].size.x / 2 - 1.1), 0, 0]
+    for (index, pickup) in game.track.pickups.enumerated() where ![.nut, .times].contains(pickup.kind) && moment.isNear(pickup.place.z) {
       // What the car lacks is the next band of its windsock.
-      let hasBand = moment.pose == nil && game.isThere(index) && (pickup.kind == .oldCar || game.parts < game.model.parts)
-      if moment.isNear(outer.z), pickup.kind == .oldCar || hasBand {
-        var top = path.transform(at: outer + [0, 3.6, 0], scale: .one)
-        if pickup.kind == .oldCar {
-          let car = path.transform(at: outer, turn: -Float(spot.side) * 0.5, roll: Float(spot.side) * 0.07, scale: .one)
-          boxes += Self.oldCar(side: Float(spot.side)).map { Instance(car * $0.transform, grey: 1, colour: $0.colour.xyz) }
-          top = car * Transform(at: [0, 3.6, -1.2], scale: .one)
-          rods.append(Instance(car * Transform(at: [0, 2.45, -1.2], scale: [0.09, 2.3, 0.09]), grey: 1, colour: Palette.tyre))
-        } else {
-          rods.append(Instance(path.transform(at: outer + [0, 1.8, 0], scale: [0.18, 3.6, 0.18]), grey: 1, colour: Palette.tyre))
-        }
-        if hasBand { cloth = Self.band(game.parts, from: top, isFaded: pickup.kind == .oldCar, moment) }
+      let isLacking = pickup.kind == .oldCar || game.parts < game.model.parts
+      let hasBand = moment.pose == nil && isLacking && game.isThere(index)
+      guard pickup.kind == .oldCar || hasBand,
+        let platform = game.track.platforms.first(where: { $0.start < pickup.place.z && $0.end > pickup.place.z && abs(pickup.place.x - $0.centre.x) < $0.size.x / 2 })
+      else { continue }
+      // At the outer edge of an island, and else on the side where it is taken.
+      let side = pickup.kind == .part ? (pickup.place.x < platform.centre.x ? -1 : 1) : game.track.spot?.side ?? 1
+      let outer = SIMD3(platform.centre.x + side * (platform.size.x / 2 - (pickup.kind == .part ? 0.2 : 1.1)), pickup.place.y, pickup.place.z)
+      var top = path.transform(at: outer + [0, 3.6, 0], scale: .one)
+      if pickup.kind == .oldCar {
+        let car = path.transform(at: outer, turn: -Float(side) * 0.5, roll: Float(side) * 0.07, scale: .one)
+        boxes += Self.oldCar(side: Float(side)).map { Instance(car * $0.transform, grey: 1, colour: $0.colour.xyz) }
+        top = car * Transform(at: [0, 3.6, -1.2], scale: .one)
+        rods.append(Instance(car * Transform(at: [0, 2.45, -1.2], scale: [0.09, 2.3, 0.09]), grey: 1, colour: Palette.tyre))
+      } else {
+        rods.append(Instance(path.transform(at: outer + [0, 1.8, 0], scale: [0.18, 3.6, 0.18]), grey: 1, colour: Palette.tyre))
       }
+      if hasBand { cloth += Self.band(game.parts, from: top, side: Float(side), past: Float(moment.game.car.z - pickup.place.z), isFaded: pickup.kind == .oldCar, moment) }
     }
     plates.append(Batch(mesh: Self.sleeve, instances: cloth))
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
@@ -265,17 +268,20 @@ struct Blocks: Part {
   }
 
   /// A band that was torn off the windsock, and caught on something. It flies with the wind there, and hangs when there is none.
-  private static func band(_ number: Int, from top: Transform, isFaded: Bool, _ moment: Moment) -> [Instance] {
+  /// The car pushes it out from the road when it comes close, or it would hang in front of the eye. `past` is metres it has come past.
+  private static func band(_ number: Int, from top: Transform, side: Float, past: Float, isFaded: Bool, _ moment: Moment) -> [Instance] {
     let colours = number.isMultiple(of: 2) ? [Palette.rock, Palette.stone] : [Palette.stone, Palette.rock]
     let (wind, clock) = (Float(moment.air.wind), moment.idle)
     let share = min(1, abs(wind) / 7)
+    let push = max(0, min(1, (past + 16) / 11))
     var at = SIMD3<Float>.zero
     return (0..<4).map { piece in
       let loose = (0.25 + share) * Float(piece + 1) / 4
       let lift = share.squareRoot() * 1.3 + 0.3 * loose * Float(sin(clock * 7.5 - Double(piece) * 1.2))
       let swing = 0.4 * loose * Float(sin(clock * 6 - Double(piece)))
       // Towards the eye a little, so that its round mouth is seen.
-      let ahead = SIMD3((wind < 0 ? -1 : 1) * sin(lift), -cos(lift), -0.3 + swing).normalized
+      let free = SIMD3((wind < 0 ? -1 : 1) * sin(lift), -cos(lift), -0.3 + swing)
+      let ahead = (free + (SIMD3(side, 0.15 * swing, 0.3) - free) * push).normalized
       let across = ahead.cross([0, 0, 1]).normalized
       let wide = 1.35 - 0.09 * Float(piece)
       let place = Transform(

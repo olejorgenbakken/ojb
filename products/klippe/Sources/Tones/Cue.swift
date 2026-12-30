@@ -98,6 +98,7 @@ public struct Cue: Equatable, Sendable {
   private var distance = 1000.0
   private var fallsSoFar = 0
   private var boostsSoFar = 0
+  private var found = 0
   private var boostedAt = -1000.0
   private var ways = 0
   private var items = 0
@@ -129,6 +130,11 @@ public struct Cue: Equatable, Sendable {
       isHelped = false
     }
     if game.tally.boosts > boostsSoFar, game.car.z > 0 { followBoost(game) }
+    if game.tally.found > found {
+      gifts &+= 1
+      (gift, rarity) = (.safety, 0)
+    }
+    found = game.tally.found
     followChoices(game)
 
     stage =

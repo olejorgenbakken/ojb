@@ -289,7 +289,7 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
   at once by a button of their own.
 - **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
-- **A repair cannot be bought.** What mends must be something the car has or finds.
+- **A repair cannot be bought, and the workshop gives no part back.** Parts come only through upgrades and finds.
 - **A third notice stays on the road**, and none that is held is lost.
 - **There are never more than three things for sale.** A tool or a car takes the place of an upgrade.
 - **Taking an upgrade off is one press** on "Remove" and its name.
@@ -297,9 +297,10 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
 
 Proposed, with numbers that come from simulated drivers and not from people:
 
-- **A car that has lost more than one part gets one back in the workshop.** `Garage` puts back more after a track, and
-  `Dynamo` does it on the way. With nothing that mends, new drivers came 0.2 tracks shorter. With one part back after each
-  track, cars were nearly always whole and lost parts meant little.
+- **What a fall took lies further on along the same track**, at least 40 m ahead, beside the line. One is found on a track at
+  most, and none is carried to the next track, so a lost part is still felt. From the third track on, one in four also has an
+  old car with a part that still fits, on islands beside the road. In simulated runs, middling drivers win 55 % with these
+  and 23 % with nothing, and new ones come 1.7 tracks and not 1.3.
 - **Upgrades that go together make what another uses.** `Piston` and `Echo` make boosts for `Dynamo` and `Radar`, and `Turbo`
   makes them fast enough. `Monsoon` brings the rain and wind that `Splash` and `Sail` use. `Brink` and `Scrap` use lost parts.
   `Toll` and `Magnet` find the nuts that `Camper`, `Hoarder` and `Streak` multiply.

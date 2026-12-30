@@ -161,8 +161,8 @@ struct Player {
       for island in game.track.aside.sorted() where game.track.aside.contains(island - 1) == false {
         guard let road = path.first(where: { !game.track.aside.contains($0) && all[$0].start <= all[island].start + 0.5 && all[$0].end > all[island].end + 0.5 }) else { continue }
         if crosses[island] == nil { crosses[island] = random.happens(
-          // Most drive to a part they lost, when they see it in time.
-          game.parts < game.model.parts && game.track.spot?.platform == island + 1 && game.track.pickups.contains { [.part, .oldCar].contains($0.kind) }
+          // Most drive to an old car, when they see it in time and lack a part.
+          game.parts < game.model.parts && game.track.spot?.platform == island + 1 && game.track.pickups.contains { $0.kind == .oldCar }
             ? level.finds : crossing) }
         path.removeAll { crosses[island]! ? $0 == road : $0 == island || $0 == island + 1 }
       }
@@ -192,13 +192,13 @@ struct Player {
 
     let wanted = index + 1 < path.count && forced == nil
       ? game.track.pickups.enumerated().first {
-        $1.kind == .times && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
+        [.times, .part].contains($1.kind) && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
           // Not one on an island beside it.
           && abs($1.place.x - here.centre.x) < here.size.x / 2
       } : nil
     var isGreedy = false
     if let wanted {
-      if wants[wanted.offset] == nil { wants[wanted.offset] = random.happens(greed) }
+      if wants[wanted.offset] == nil { wants[wanted.offset] = random.happens(wanted.element.kind == .part ? level.finds : greed) }
       isGreedy = wants[wanted.offset]!
     }
 
