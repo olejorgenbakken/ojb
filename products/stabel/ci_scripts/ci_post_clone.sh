@@ -17,10 +17,10 @@ log=$(mktemp) || exit
   echo "error: UI stabel app $built"
   xcrun simctl install "$id" "$built" || echo "error: UI stabel not installed"
   perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
-    -skip-testing:UITests/SearchTests/testZDark -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 || true
-  xcrun simctl ui "$id" appearance dark || true
-  perl -e 'alarm shift; exec @ARGV' 400 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
-    -only-testing:UITests/SearchTests/testZDark -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 || true
+    -skip-testing:UITests/SearchTests/testPad -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 || true
+  pad=$(xcrun simctl list devices available | awk '/^-- /{on=/^-- iOS 27/} on && /iPad/' | grep -oE '[0-9A-F-]{36}' | head -1) || true
+  [ -z "$pad" ] || perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$pad" \
+    -only-testing:UITests/SearchTests/testPad || true
   echo "error: UI done"
   exit 1
 ) 2>&1 | tee "$log"

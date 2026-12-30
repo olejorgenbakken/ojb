@@ -73,42 +73,6 @@ final class SearchTests: XCTestCase {
     state("17 scrolled while open")
     tap("18", other)
   }
-  func testA1Stabel() {
-    walk("ojb.stabel", "Plan", "bench", "Barbell bench press")
-    tap("20", "Search")
-    if field.exists { field.tap(); state("21 field tapped") }
-    type("22", "bench")
-    press("23", "Clear text")
-    app.typeKey(.escape, modifierFlags: [])
-    state("24 escape")
-    app.typeKey("f", modifierFlags: .command)
-    state("25 cmd f")
-    press("26", "Close")
-    press("27", "Scan")
-  }
-  func testA2Backrow() {
-    walk("ojb.backrow", "Taste", "dune", "Describe a film")
-    if field.exists { field.tap(); state("21 field tapped") }
-  }
-  func testB1Pictures() {
-    start("ojb.stabel")
-    tap("1", "Search")
-    picture("s1")
-    tap("2", "Search")
-    picture("s2")
-    start("ojb.backrow")
-    tap("4", "Search")
-    tap("5", "Search")
-    picture("b2")
-  }
-  func testZDark() {
-    start("ojb.stabel")
-    tap("1", "Search")
-    picture("s1dark")
-    start("ojb.backrow")
-    tap("2", "Search")
-    picture("b1dark")
-  }
   private func shared(_ step: String, _ more: [String], answer: String?) {
     start("ojb.backrow", ["-fake", "Dune"] + more)
     Thread.sleep(forTimeInterval: 9)
@@ -118,24 +82,49 @@ final class SearchTests: XCTestCase {
       if button.exists { button.tap(); state("\(step) \(answer)") } else { say("\(step) no \(answer)") }
     }
   }
-  func testC1Ask() {
-    shared("Q1", ["-forget", "YES", "-cover", "YES"], answer: "Don't Allow")
-    type("Q2 key", "\n")
-    shared("Q3", [], answer: nil)
-    type("Q4 changed", "a")
-    shared("Q5", ["-forget", "YES", "-cover", "YES"], answer: "Allow")
-    press("Q6", "Close")
-    shared("Q7", ["-cover", "YES"], answer: nil)
+  private func keys(_ id: String) {
+    start(id)
+    tap("1", "Search")
+    app.typeKey("f", modifierFlags: .command)
+    state("2 cmd f")
+    if app.keyboards.count == 0 { tap("3", "Search") }
+    app.typeText("bench")
+    app.typeKey(.escape, modifierFlags: [])
+    state("4 escape")
+    app.typeKey("f", modifierFlags: .command)
+    state("5 cmd f")
   }
-  func testC2Pushed() {
-    start("ojb.backrow", ["-fake", "Dune", "-forget", "YES", "-late", "YES"])
-    app.tabBars.buttons["Search"].firstMatch.tap()
-    let row = app.staticTexts["Describe a film or series"].firstMatch
-    if row.waitForExistence(timeout: 2) { row.tap() }
-    state("P before")
-    Thread.sleep(forTimeInterval: 25)
-    state("P after")
-    if app.alerts.buttons["Don't Allow"].exists { app.alerts.buttons["Don't Allow"].tap(); state("P no") }
-    tap("P again", "Search")
+  func testKeysStabel() { keys("ojb.stabel") }
+  func testKeysBackrow() { keys("ojb.backrow") }
+  func testNo() {
+    shared("Q1", ["-forget", "YES"], answer: "Don't Allow")
+    if app.keyboards.count == 0 { field.tap(); state("Q2 tapped") }
+    type("Q3 key", "\n")
+  }
+  func testLarge() {
+    let large = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    start("ojb.stabel", large)
+    tap("1", "Search")
+    picture("s1large")
+    tap("2", "Search")
+    type("3", "bench")
+    picture("s2large")
+    start("ojb.backrow", large)
+    tap("4", "Search")
+    picture("b1large")
+  }
+  func testPad() {
+    app = XCUIApplication(bundleIdentifier: "ojb.backrow")
+    app.launchArguments = ["-example", "YES"]
+    app.launch()
+    let one = app.buttons["Search"].firstMatch
+    _ = one.waitForExistence(timeout: 20)
+    one.tap()
+    state("1")
+    app.buttons["Search"].firstMatch.tap()
+    state("2")
+    if app.keyboards.count > 0 { app.typeText("dune"); state("3 typed") }
+    press("4", "Close")
+    picture("pad")
   }
 }

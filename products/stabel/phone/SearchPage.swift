@@ -55,6 +55,11 @@ struct SearchPage: View {
         // The style `.secondary` would be laid over the grey it has, and cannot be read.
         TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.secondary))
           .focused($isTyping).submitLabel(.search).accessibilityAddTraits(.isSearchField)
+          .onKeyPress(.escape) {
+            text = ""
+            isTyping = false
+            return .handled
+          }
         if isTyping, !text.isEmpty {
           Button("Clear text", systemImage: "xmark.circle.fill") { text = "" }
             .foregroundStyle(.secondary)
