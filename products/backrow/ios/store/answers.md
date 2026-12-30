@@ -33,6 +33,7 @@ added to your app".
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
 - Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that come out of them. The network sends the numbers of up to 100 titles with a like or a dislike. The filters for genre, subgenre, country, language and channel in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group, or the IMDb numbers of its titles when it is of a place, a subject, a source, an award or a time. Suggestions send up to 12 such numbers, and Trakt can guess an interest from them. So do up to five suggested titles, before they are opened. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
+- The files for "Describe a film or series" are fetched from GitHub after a tap. GitHub gets the internet address, and is not a partner as Apple defines it. The description stays on the device.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
 
@@ -76,6 +77,7 @@ displayed in free and paid apps and must be cached".
   chose those two places on 2026-12-29. No line in the grid says it, which a reviewer can ask about (rule 5.1.2).
 - Where titles are set, what they are about and based on, their awards, when they are set and the pages of studios are
   from Wikidata, which is CC0. The file is in the app, and Settings says where it is from.
+- The search by description uses a file made from Wikipedia, CC BY-SA 4.0, and a language model, MIT. Settings credits both.
 - Trakt's logo is not used.
 - "API access does not grant ownership of images", so posters are only shown in the app. They are never in
   App Store pictures or on a website.
@@ -94,6 +96,9 @@ displayed in free and paid apps and must be cached".
 >
 > Suggestions stay within the limits for films and series in Screen Time. They are read with
 > `ManagedSettingsStore`, without Family Controls, and are not kept or sent.
+>
+> Search has "Describe a film or series". It downloads about 45 MB from GitHub once, after a tap, and then
+> searches on the device.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
@@ -119,7 +124,7 @@ From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo 
 
 ## What is missing before the App Store
 
-- The privacy page is on the web too (rule 5.1.1). Settings has it.
+- The privacy page is on the web too, at `https://backrow.download/privacy` (rule 5.1.1). Settings has it.
 - A support page. The address is `help@backrow.download` (the repo owner, 2026-12-30).
 - `privacy.md` says how Trakt protects what it gets (rule 5.1.1).
 - What Trakt's terms ask for without a sign-in, <https://github.com/olejorgenbakken/ojb/issues/157>.
