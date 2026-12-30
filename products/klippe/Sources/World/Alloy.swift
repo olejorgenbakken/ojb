@@ -41,6 +41,12 @@ public enum Alloy: Int, CaseIterable, Sendable {
     /// The ground nearby, lit as it is now.
     public var earth: SIMD3<Float>
 
+    public init(light: Light, sun: SIMD3<Float>, earth: SIMD3<Float>) {
+      self.light = light
+      self.sun = sun
+      self.earth = earth
+    }
+
     /// No one sees the difference.
     public func isLike(_ other: Shine) -> Bool {
       let away = [light.horizon - other.light.horizon, light.zenith - other.light.zenith, light.sun - other.light.sun, earth - other.earth, sun - other.sun]

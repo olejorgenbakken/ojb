@@ -139,7 +139,7 @@ struct TracksView: View {
       let wind = game.strongestWind
       return abs(wind) < 0.5 ? "No wind" : "Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second"
     }
-    return [plan.biome.title, game(index)?.track.daytime?.title, "\(run.pay(for: plan)) nuts", wind].compactMap { $0 }.joined(separator: ", ")
+    return [plan.biome.title, game(index)?.track.daytime.title, "\(run.pay(for: plan)) nuts", wind].compactMap { $0 }.joined(separator: ", ")
   }
 
   private func game(_ index: Int) -> Game? { menu.games.indices.contains(index) ? menu.games[index] : nil }
