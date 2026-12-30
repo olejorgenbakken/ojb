@@ -40,7 +40,7 @@ Apple takes the payment, and the app sends nothing about it to the developer.
   - Exercises, under Training, a muscle, Chest exercises or the like, Sources: MoveKit (CC BY 4.0),
     free-exercise-db (public domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
     stabel.app/library, with the author of each exercise from wger
-  - Food, under Food, Food plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
+  - Food, under Food, Your plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with three consumable in-app purchases, which are tips and unlock nothing
 - Trader in the EU: yes, answered by the owner on 28 December 2026. A trader's address, telephone
@@ -126,14 +126,14 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training: tap a muscle, then Chest
-> exercises or the like, then Sources. How the food plan is made is in the food plan, under Sources. Both link to the studies. The app
+> exercises or the like, then Sources. How the food plan is made is in Your plan, under Sources. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
 ## Where Apple's rules are met
 
 | Rule         | What it asks                                | Where                                                                                                                        |
 | ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Settings and in the food plan                                      |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, in Your plan too, and the notes under Today, Settings and in Your plan                                              |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
 | 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, Settings, Tip the developer                                                        |
