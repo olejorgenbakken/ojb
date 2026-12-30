@@ -64,6 +64,7 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
 @Test func aFallTakesTheMultiplierAndNotTheNuts() {
   let game = road(jumpingAt: 0, falls: true)
   #expect(game.tally.falls == 1 && game.tally.times == 0.5 && game.taken.contains(0))
+  #expect(game.tally.mostTimes == 1)
 }
 
 @Test func nutsAreMultipliedAtTheFinish() {
