@@ -23,8 +23,9 @@ struct NetworkPage: View {
   @State private var tries = 0
   @State private var isList = false
   /// How far the fingers had come the last time, since a drag and a pinch come together.
-  @State private var dragged = CGSize.zero
-  @State private var pinched = 1.0
+  /// The system sets them back, also when it takes the fingers over.
+  @GestureState private var dragged = CGSize.zero
+  @GestureState private var pinched = 1.0
 
   /// What the panel covers at the bottom.
   private let covered = 190.0
@@ -79,22 +80,22 @@ struct NetworkPage: View {
         }
       )
       .simultaneousGesture(
-        DragGesture(minimumDistance: 6).onChanged { drag in
-          camera.x -= (drag.translation.width - dragged.width) / camera.zoom
-          camera.y -= (drag.translation.height - dragged.height) / camera.zoom
-          dragged = drag.translation
-        }.onEnded { _ in dragged = .zero }
+        DragGesture(minimumDistance: 6).updating($dragged) { drag, last, _ in
+          camera.x -= (drag.translation.width - last.width) / camera.zoom
+          camera.y -= (drag.translation.height - last.height) / camera.zoom
+          last = drag.translation
+        }
       )
       .simultaneousGesture(
-        MagnifyGesture().onChanged { pinch in
+        MagnifyGesture().updating($pinched) { pinch, last, _ in
           // What is between the fingers stays there.
           let still = camera.point(pinch.startLocation, size)
-          camera.zoom = min(3, max(0.15, camera.zoom * pinch.magnification / pinched))
-          pinched = pinch.magnification
+          camera.zoom = min(3, max(0.15, camera.zoom * pinch.magnification / last))
+          last = pinch.magnification
           let moved = camera.point(pinch.startLocation, size)
           camera.x += still.x - moved.x
           camera.y += still.y - moved.y
-        }.onEnded { _ in pinched = 1 }
+        }
       )
       .ignoresSafeArea()
       // The drawing has nothing to read, so VoiceOver gets the same as the list.
@@ -296,7 +297,7 @@ struct NetworkPage: View {
     let near = chosen.map { [$0] + (network[$0]?.near ?? []) } ?? []
     for (ids, isAsking) in [(near, true), (network.nodes.map(\.id), false)] {
       let missing = ids.filter { images[$0] == nil }.compactMap { network[$0] }
-      await withTaskGroup { group in
+      await withTaskGroup(of: (Network.Node.ID, UIImage?).self) { group in
         var rest = missing[...]
         let posters = model.posters
         func next() {

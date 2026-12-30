@@ -34,7 +34,8 @@ nonisolated struct NetworkPlan: Equatable {
 }
 
 extension Model {
-  /// Asks for what titles are made of, at most 100 questions each time the network is opened.
+  /// Asks for what titles are made of, at most 100 questions each time. That is when the network is
+  /// opened, when what it shows is changed, and when it is tried again.
   ///
   /// - Parameter tell: how many are left, each time some have come.
   func fetchNetwork(of kinds: Set<Lead.Kind>, tell: (Int) -> Void) async throws {

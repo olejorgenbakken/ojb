@@ -115,6 +115,11 @@ struct NetworkTests {
     let places = network.layout()
     #expect(places == network.layout())
     #expect(places.count == network.nodes.count)
+    #expect(closest(in: network, places) > 0)
+  }
+
+  /// The least room between two of them. Less than zero when they lie on each other.
+  func closest(in network: Network, _ places: [Network.Node.ID: Network.Point]) -> Double {
     var closest = Double.infinity
     for (place, one) in network.nodes.enumerated() {
       for other in network.nodes.dropFirst(place + 1) {
@@ -123,7 +128,31 @@ struct NetworkTests {
         closest = min(closest, away - Network.radius(of: one) - Network.radius(of: other))
       }
     }
-    #expect(closest > 0)
+    return closest
+  }
+
+  @Test(arguments: [5, 20, 50, 80])
+  func `none lies on another when some stood before the answers came`(known: Int) {
+    // A hundred films with twelve names each, as when the network is opened the first time.
+    let films = (1...100).map { film($0) }
+    var answers: [Question.ID: Answer] = [:]
+    var early: [Question.ID: Answer] = [:]
+    for (place, film) in films.enumerated() {
+      let people = (0..<12).map { turn -> Lead in
+        let person = (place * 37 + turn * turn * 53) % 350
+        return Lead(.actor, "\(person)", "A")
+      }
+      let answer = Answer(asked: now, leads: people)
+      answers["makers \(film.id)"] = answer
+      if place < known { early["makers \(film.id)"] = answer }
+    }
+    let first = library(films).network(early, Following(), of: [.actor])
+    let all = library(films).network(answers, Following(), of: [.actor])
+    let old = first.layout()
+    let new = all.layout(keeping: old)
+    #expect(new.count == all.nodes.count)
+    #expect(closest(in: all, new) > 0)
+    for node in first.nodes where all[node.id] != nil { #expect(new[node.id] == old[node.id]) }
   }
 
   @Test func `those that stand stay when more come`() {
