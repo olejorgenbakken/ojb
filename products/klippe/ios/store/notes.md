@@ -40,6 +40,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- The car is on the screen all the way from the finish to the workshop and out to the next track
+- A new run starts right away: the car falls through a cloud and lands on the road
+- Words, signs and buttons move in and out, and nothing fades
 - Buttons go in when they are touched
 - The picture no longer shakes when the car lands
 - Most buttons have an icon

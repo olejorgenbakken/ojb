@@ -183,6 +183,9 @@ enum Feel {
   static let leapClimb = 4.6
   static let leapGravity = 32.0
   static let arrivalBrake = 20.0
+  /// How long it falls down to a new track, and how fast it does when it is seen there.
+  static let dropTime = 0.55
+  static let dropClimb = 14.0
   /// How hard it steers by itself in the air. 1 is as hard as the player can.
   static let homingSteer = [0.65, 0.8, 1]
   /// A car that flies over a whole platform this fast skips on, as a flat stone does on water: so many times,
@@ -363,6 +366,8 @@ public struct Game: Equatable, Sendable {
   }
   /// Metres on the inside of the bend it is in.
   public private(set) var inside = 0.0
+  /// Right now it is where the bend gives speed.
+  public var isInside: Bool { sideInBend == .inside }
   /// How fast the speed falls after the finish.
   private var brake = 0.0
 
@@ -410,6 +415,18 @@ public struct Game: Equatable, Sendable {
     arrival = rolling ? 0 : Feel.rollTime
     stand(on: track.before)
     if !rolling { car = track.before.tipping }
+  }
+
+  /// Begins high over the road and falls down to it, and comes to a stop where a track always begins.
+  public mutating func arriveFromAbove() {
+    let (time, road) = (Feel.dropTime, track.platforms[0])
+    arrival = Feel.rollTime + Feel.crouchTime
+    (speed, climb, isOnPlatform) = (Feel.leapSpeed, -Feel.dropClimb, false)
+    (lean, impact) = (0, 0)
+    car = [
+      road.centre.x, road.top + Feel.dropClimb * time + Feel.leapGravity * time * time / 2,
+      track.start - speed * speed / (2 * Feel.arrivalBrake) - speed * time,
+    ]
   }
 
   /// From 0 to 1 and back, while the car goes down on its springs to leap.

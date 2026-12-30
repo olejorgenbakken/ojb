@@ -55,6 +55,7 @@ struct WorkshopView: View {
           .padding(16)
           .frame(width: 340 * fit.scale)
           .background { haze }
+          .comes(from: .trailing)
         }
       } else {
         VStack(spacing: 0) {
@@ -69,11 +70,12 @@ struct WorkshopView: View {
           .padding(.bottom, 14)
           .frame(maxWidth: 640 * fit.scale)
           .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { menu.edge = $0 }
+          .comes(from: .bottom)
         }
       }
     }
-    .overlay { if !isCovered { signs } }
-    .overlay(alignment: fit.isWide && fit.scale == 1 ? .topLeading : .topTrailing) { settings }
+    .overlay { signs }
+    .overlay(alignment: fit.isWide && fit.scale == 1 ? .topLeading : .topTrailing) { settings.comes(from: .top) }
     .overlayPreferenceValue(RingPlace.self) { place in
       GeometryReader { space in SlidingRing(place: place.map { space[$0] }, menu: menu) }
     }
@@ -134,38 +136,24 @@ struct WorkshopView: View {
   private var signs: some View {
     GeometryReader { space in
       let away = space.frame(in: .global).origin
-      ForEach(menu.around?.signs ?? [], id: \.change) { sign in
+      ForEach(isCovered ? [] : menu.around?.signs ?? [], id: \.change) { sign in
         let mark = menu.counter.mark(sign.change, in: run)
         let at = CGPoint(x: CGFloat(sign.at.x) - away.x, y: CGFloat(sign.at.y) - away.y)
-        line(sign, away: away).opacity(mark == .pale ? 0.4 : 1)
-        button(sign.change, mark).position(at)
+        // Drawn out from its part, and the sign turns down at the end of it.
+        Line(from: CGPoint(x: CGFloat(sign.part.x) - away.x, y: CGFloat(sign.part.y) - away.y), to: at, isSeen: sign.isSeen)
+          .opacity(mark == .pale ? 0.4 : 1)
+          .transition(Away())
+        button(sign.change, mark)
+          .hung(from: sign.at.y < sign.part.y ? .bottom : .top)
+          .position(at)
           // Its place is empty until the sign from the shop is there.
           .opacity(moving?.change == sign.change ? 0 : 1)
           .accessibilitySortPriority(4 - Double(sign.at.x) / 10000 + (sign.isUnder ? 0 : 0.5))
           // It goes into the other, and is not also seen where it was.
-          .transition(mark == .struck && menu.counter.isWelding ? AnyTransition.identity : AnyTransition.opacity)
+          .transition(mark == .struck && menu.counter.isWelding ? .identity : AnyTransition(Away()))
       }
     }
-    .transition(.opacity)
-    .animation(isStill ? nil : .smooth(duration: 0.2), value: menu.around)
-  }
-
-  /// To its own part, with a paler edge, so that it is seen on all of the car.
-  private func line(_ sign: Around.Sign, away: CGPoint) -> some View {
-    let end = CGPoint(x: CGFloat(sign.part.x) - away.x, y: CGFloat(sign.part.y) - away.y)
-    let path = SwiftUI.Path { path in
-      path.move(to: CGPoint(x: CGFloat(sign.at.x) - away.x, y: CGFloat(sign.at.y) - away.y))
-      path.addLine(to: end)
-    }
-    let dot = SwiftUI.Path(ellipseIn: CGRect(x: end.x - 3, y: end.y - 3, width: 6, height: 6))
-    return ZStack {
-      path.stroke(Color.paleStone, lineWidth: 3)
-      if sign.isSeen { dot.stroke(Color.paleStone, lineWidth: 2) }
-      path.stroke(Color.deepWater, lineWidth: 1.4)
-      if sign.isSeen { dot.fill(Color.deepWater) }
-    }
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
+    .animation(isStill ? .easeOut(duration: 0.2) : .snappy(duration: 0.24, extraBounce: 0.12), value: menu.around)
   }
 
   private func button(_ change: Change, _ mark: Counter.Mark) -> some View {
@@ -333,8 +321,9 @@ struct WorkshopView: View {
     return HStack(spacing: 8) {
       DealButton(menu: menu, deal: deal, obstacle: words?.note)
         // Its place is empty while it rests, except after new offers, when only the price changes.
-        .opacity(menu.isEmptied ? 0 : 1)
-        .animation(isStill || menu.isEmptied ? nil : .easeOut(duration: 0.2), value: menu.isEmptied)
+        .comes(from: .bottom)
+        .transformEnvironment(\.isAway) { if menu.isEmptied { $0 = true } }
+        .animation(menu.isEmptied ? nil : .snappy(duration: 0.24, extraBounce: 0.12), value: menu.isEmptied)
         .accessibilitySortPriority(2)
       // It never moves, and always goes on.
       Button { menu.choose(.tracks) } label: {
@@ -491,6 +480,37 @@ private struct GoodSign: View {
   }
 }
 
+/// From a part to its sign, with a paler edge, so that it is seen on all of the car.
+private struct Line: View {
+  let from: CGPoint
+  let to: CGPoint
+  /// The part is not behind another.
+  let isSeen: Bool
+  @Environment(\.isAway) private var isAway
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  var body: some View {
+    let path = SwiftUI.Path { path in
+      path.move(to: from)
+      path.addLine(to: to)
+    }
+    .trim(from: 0, to: isAway && !isStill ? 0 : 1)
+    ZStack {
+      path.stroke(Color.paleStone, lineWidth: 3)
+      if isSeen { dot.overlay { Circle().stroke(Color.paleStone, lineWidth: 2) }.position(from) }
+      path.stroke(Color.deepWater, lineWidth: 1.4)
+      if isSeen { dot.position(from) }
+    }
+    .opacity(isStill && isAway ? 0 : 1)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  private var dot: some View {
+    Circle().fill(Color.deepWater).frame(width: 6, height: 6).scaleEffect(isAway && !isStill ? 0 : 1)
+  }
+}
+
 /// The sign of a part. It turns around when it gets a level, and to what a tool will make of it, which is pale with a dashed edge until
 /// it is paid. Taken back it turns as fast again.
 private struct OwnedSign: View {
@@ -642,6 +662,8 @@ private struct SlidingRing: View {
         around.stroke(Color.lichen, lineWidth: 3)
       }
       .frame(width: place.width, height: place.height)
+      // It is there when what it is around has come.
+      .hung(from: .center)
       .position(x: place.midX, y: place.midY)
       .animation(isKeyed ? .smooth(duration: menu.keyed.isHeld ? 0.06 : 0.12) : nil, value: place)
       .allowsHitTesting(false)

@@ -44,10 +44,12 @@ struct TracksView: View {
       let edges = Edges(space.safeAreaInsets)
       let (wide, high) = (Double(space.size.width) + edges.leading + edges.trailing, Double(space.size.height) + edges.top + edges.bottom)
       ZStack(alignment: .bottomTrailing) {
-        tracks(wide, high, edges)
+        // They are let down over the place, as a board is.
+        tracks(wide, high, edges).comes(from: .top)
         controls(edges)
           .frame(maxWidth: fit.isWide ? CGFloat(max(360, min(wide * 0.42, 600))) : .infinity)
           .onGeometryChange(for: Double.self, of: { $0.size.height }) { bar = $0 }
+          .comes(from: .bottom)
         if let lifted, hand.indices.contains(lifted.sign) {
           SignView(item: hand[lifted.sign].item, size: 64)
             .rotationEffect(.degrees(-5))
@@ -253,9 +255,10 @@ struct TracksView: View {
           // It swings about where it stands in the ground.
           .rotationEffect(.degrees(tap.degrees), anchor: UnitPoint(x: 0.5, y: 2.1))
           .offset(y: -tap.up * fit.scale)
+          .hung(from: .bottom)
         }
-        // It comes down by itself, and does not fade in.
-        .transition(.asymmetric(insertion: .identity, removal: .opacity))
+        // It comes down by itself, and falls flat when it is taken away.
+        .transition(.asymmetric(insertion: .identity, removal: AnyTransition(Away())))
         .contentShape(.rect)
         .onTapGesture { menu.touch(sign: sign) }
         .gesture(lift(sign))

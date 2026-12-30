@@ -68,10 +68,24 @@ final class PhoneController: UIViewController {
     }
     menu.leaving = { [unowned self] in
       // As it is now, since the page under it is already another.
-      guard !menus.view.isHidden, let last = menus.view.snapshotView(afterScreenUpdates: false) else { return }
-      self.view.addSubview(last)
-      last.isUserInteractionEnabled = false
-      UIView.animate(withDuration: 0.12) { last.alpha = 0 } completion: { _ in last.removeFromSuperview() }
+      guard !menus.view.isHidden else { return }
+      let page = menus.view.bounds
+      let isStill = UIAccessibility.isReduceMotionEnabled
+      let (upper, lower) = self.menu.parted(page)
+      for (part, way) in [
+        (upper, CGPoint(x: 0, y: -upper.maxY)),
+        (lower, lower.minX > 0 ? CGPoint(x: lower.width, y: 0) : CGPoint(x: 0, y: lower.height)),
+      ] {
+        guard let last = menus.view.resizableSnapshotView(from: part, afterScreenUpdates: false, withCapInsets: .zero) else { continue }
+        last.frame = part
+        last.isUserInteractionEnabled = false
+        self.view.addSubview(last)
+        UIView.animate(withDuration: isStill ? 0.12 : 0.18, delay: 0, options: .curveEaseIn) {
+          if isStill { last.alpha = 0 } else { last.frame = part.offsetBy(dx: way.x, dy: way.y) }
+        } completion: { _ in
+          last.removeFromSuperview()
+        }
+      }
     }
     drive.knock = { [unowned self] in self.knocker($0.weight).impactOccurred(intensity: $0.strength) }
     drive.prepareKnock = { [unowned self] in self.knocker($0).prepare() }

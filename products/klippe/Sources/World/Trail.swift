@@ -38,7 +38,7 @@ struct Trail: Sendable {
       }
     }
     last = (game.landings, game.leftBefore, game.isOnPlatform)
-    let isInside = game.inside > 0
+    let isInside = game.isInside
     if let boosts, game.tally.boosts > boosts { (light, isSpent) = (0, true) }
     if !isInside { isSpent = false }
     boosts = game.tally.boosts

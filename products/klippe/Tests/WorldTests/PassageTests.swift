@@ -190,3 +190,55 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   let after = place(&next, arriving, .driving, 0)
   #expect(abs(after.x - before.x) < 0.03 && abs(after.y - before.y) < 0.03 && !next.isSettled)
 }
+
+/// From any page to the road of another track, through the cloud. The car goes on from where it is on the screen, and is always in
+/// the picture, and nothing but the cloud is seen around it when the place is changed.
+@Test(arguments: Biome.allCases, shapes) func theCarFallsThroughACloudToAnotherTrack(biome: Biome, shape: Float) {
+  let first = whole(6, biome)
+  let second = Track(seed: 11, biome: Biome.allCases[(Biome.allCases.firstIndex(of: biome)! + 1) % Biome.allCases.count])
+  // The smallest that a lump is from its middle.
+  let lump = Scenery.meshes[Scenery.bush.mesh - Blocks.scenery].thinnest
+  for page in [Shot.edge, .driving, .fall, .leap] {
+    var game = Game(track: first, changes: [.wings], model: .bus)
+    if page == .fall { game.drop(at: [0, -3, 200]) }
+    if page == .leap {
+      game.place(on: first.platforms.count - 1)
+      while !game.isStopped { game.advance(by: step, input: Input()) }
+    }
+    var (world, last, isPassed) = (World(track: first), SIMD2<Float>?.none, false)
+    for frame in 0..<140 {
+      let seen = world.frame(game, step: step, sun: sun, shape: shape, shot: isPassed ? .driving : page)
+      let camera = seen.camera
+      let body = seen.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances).map { $0.transform.w.xyz }
+      let place = camera.matrix * SIMD4(body.reduce(SIMD3<Float>(), +) / Float(body.count), 1)
+      let on = SIMD2(place.x, place.y) / place.w
+      #expect(place.w > 0 && abs(on.x) < 0.85 && abs(on.y) < 0.85, "\(page), \(frame): out of the picture at \(on)")
+      if let last { #expect(abs(on.x - last.x) < 0.12 && abs(on.y - last.y) < 0.12, "\(page), \(frame): it jumped from \(last) to \(on)") }
+      last = on
+      if frame == 4 { world.enterCloud() }
+      if isPassed { game.wait(by: step) } else if frame > 4, world.isCovered {
+        let lumps = seen.batches.last { $0.mesh == Scenery.bush.mesh }?.instances ?? []
+        for x in stride(from: -1 as Float, through: 1, by: 0.05) {
+          for y in stride(from: -1 as Float, through: 1, by: 0.05) {
+            let ray = (camera.forward + camera.right * (x * camera.half.x) + camera.up * (y * camera.half.y)).normalized
+            let isHidden = lumps.contains { one in
+              let to = one.transform.w.xyz - camera.eye
+              return (to - ray * to.dot(ray)).length < lump * one.transform.x.xyz.length
+            }
+            #expect(isHidden, "\(page): seen past the cloud at \(x), \(y)")
+          }
+        }
+        world = World(track: second, after: world)
+        game = Game(track: second)
+        game.arriveFromAbove()
+        isPassed = true
+      }
+    }
+    #expect(isPassed && !game.isArriving || game.speed == 0)
+  }
+}
+
+extension Mesh {
+  /// From its middle to the nearest of its corners.
+  fileprivate var thinnest: Float { vertices.map(\.position.length).min()! }
+}
