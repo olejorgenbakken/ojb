@@ -133,7 +133,7 @@ struct Script {
     menu("remove", .remove, seconds: 1)
     menu("choose a track", .choose, seconds: 0.6)
 
-    recording.note("Rain, and a boost for each landing with PISTON, ECHO and STREAK")
+    recording.note("Rain, and a boost for each landing with Piston, Echo and Streak")
     let changes: Set<Change> = [.piston, .echo, .streak, .splash]
     start(
       Game(
@@ -195,7 +195,7 @@ func singles(_ style: Style) -> Recording {
   for row in 1...10 { play("  \(row)", seconds: 0.35) { cue in cue.landings &+= 1; cue.row = row } }
   play("small boost") { cue in cue.row = 0; cue.boosts &+= 1; cue.boost = 0.15 }
   play("big boost") { cue in cue.boosts &+= 1; cue.boost = 1 }
-  play("the same with ECHO, after ten landings", seconds: 1.6) { cue in
+  play("the same with Echo, after ten landings", seconds: 1.6) { cue in
     cue.boosts &+= 1
     cue.row = 10
     cue.times = 4
@@ -214,15 +214,15 @@ func singles(_ style: Style) -> Recording {
   }
   for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
   play("a fall tears off a part", seconds: 2) { cue in cue.parts -= 1 }
-  play("TOWING takes it") { cue in cue.shields &+= 1 }
+  play("Towing takes it") { cue in cue.shields &+= 1 }
   hold("missing the road", seconds: 0.5) { $0.isInAir = true; $0.depth = 10 * $1 }
   play("back on the road after a fall") { cue in cue.falls &+= 1; cue.row = 0 }
   play("a nut", seconds: 0.6) { cue in cue.nuts &+= 1 }
   play("one more time for all nuts") { cue in cue.multiplier += 1 }
   play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
   let gifts: [(String, Cue.Gift, Int)] = [
-    ("HIGHWAY", .speed, 1), ("TOWING", .safety, 2), 
-    ("CASTLE", .nuts, 2), ("another road", .road, 0),
+    ("Turbo", .speed, 1), ("Weld", .safety, 1),
+    ("Quarry", .nuts, 1), ("another road", .road, 0),
   ]
   for (name, gift, rarity) in gifts {
     play("take " + name) { cue in cue.gifts &+= 1; cue.gift = gift; cue.rarity = rarity }
@@ -230,7 +230,7 @@ func singles(_ style: Style) -> Recording {
   play("the finish", seconds: 2.4) { $0.stage = .finished }
   let actions: [(String, Cue.Action)] = [
     ("move in the workshop", .move), ("choose", .choose), ("buy", .buy), ("cannot afford it", .refuse),
-    ("remove", .remove), ("repair", .repair), ("new offers", .newOffers), ("run finished", .win),
+    ("remove", .remove), ("new offers", .newOffers), ("run finished", .win),
   ]
   for (text, action) in actions { play(text, seconds: action == .win ? 2.6 : 1) { $0.act(action) } }
   recording.cue.stage = .driving

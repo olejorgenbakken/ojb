@@ -1,4 +1,5 @@
 import CoreText
+import Sky
 import SwiftUI
 import World
 
@@ -61,6 +62,8 @@ extension Font {
 extension EnvironmentValues {
   /// How the menus and the numbers lie. `MenuView` and `TopView` measure it.
   @Entry var fit = Fit(width: 1, height: 1)
+  /// What the signs of metal reflect.
+  @Entry var shine = Alloy.Shine(light: Light(altitude: 30), sun: [-0.4, 0.5, -0.77], earth: [0.3, 0.12, 0.08])
 }
 
 /// Letters that are larger on a large screen.

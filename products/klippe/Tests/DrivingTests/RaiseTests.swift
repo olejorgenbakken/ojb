@@ -34,37 +34,35 @@ private func taking(_ side: Side, of track: Track, with levels: [Change: Int]) -
   #expect(seen == [.turbo, .springs])
 }
 
-/// A car without modifiers, or with all of them at the highest level.
-@Test func aCarWithNothingToRaiseGetsAConsumable() {
+/// A car without upgrades, or with all of them at the highest level.
+@Test func aCarWithNothingToRaiseGetsAnItem() {
   for (track, side) in raises(1...60) {
     for levels in [[:], [Change.turbo: 3], [.piston: 4]] as [[Change: Int]] {
       let game = taking(side, of: track, with: levels)
-      #expect(game.raised == nil && game.changes.contains { $0.kind == .consumable })
+      #expect(game.raised == nil && game.items == [track.nextChoice![side].item!])
       #expect(levels.allSatisfy { game.levels[$0.key] == $0.value })
     }
   }
 }
 
-/// A modifier is only bought.
-@Test func noWayGivesANewModifier() {
+/// Upgrades are only bought.
+@Test func noWayGivesANewUpgrade() {
   for seed in 1...300 as ClosedRange<UInt64> {
     var track = Track(seed: seed)
     while let choice = track.nextChoice {
-      #expect([choice.left, choice.right].allSatisfy { $0.change?.kind != .modifier })
+      #expect([choice.left, choice.right].allSatisfy { $0.change == nil })
       #expect(choice.left.raise == nil || choice.right.raise == nil)
       track = track.taking(seed.isMultiple(of: 2) ? .left : .right)
     }
   }
 }
 
-@Test func anEscapeRaisesOneToTheHighestLevel() {
+@Test func anEscapeRaisesNothing() {
   let escapes = (1...300 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice!.isEscape }
   #expect(escapes.count > 5)
   for track in escapes {
     let game = taking(.middle, of: track, with: car)
-    let raised = game.raised!
-    #expect([.turbo, .springs].contains(raised) && game.levels == car.merging([raised: 3]) { $1 })
-    #expect(taking(.middle, of: track, with: [:]).changes.isEmpty)
+    #expect(game.raised == nil && game.levels == car && game.items.isEmpty && game.tally.isEscaped)
   }
 }
 

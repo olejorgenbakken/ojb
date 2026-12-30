@@ -16,7 +16,7 @@ final class Drive: NSObject, MTKViewDelegate {
   var show: (Game, Run) -> Void = { _, _ in }
   /// Called the first time something is achieved.
   var announce: (Achievement) -> Void = { _ in }
-  /// Called when a way has raised a modifier, with the level it has now.
+  /// Called when a way has raised an upgrade, with the level it has now.
   var tellRaised: (Change, Int) -> Void = { _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
@@ -30,9 +30,15 @@ final class Drive: NSObject, MTKViewDelegate {
   private var game: Game
   private var world: World
   private var arePreviewsHigh = false
+  /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
+  private var drawn: [Plan] = []
   private var lastTime = CACurrentMediaTime()
-  private var lastSelected: Change?
-  private var lastLevels: [Change: Int] = [:]
+  /// What the signs around the car were placed for.
+  private var placed: Placed?
+
+  private struct Placed: Equatable {
+    let levels: [Change: Int], model: Model, parts: Int, view: Orbit.View, stand: Stand
+  }
 
   /// The real time of the day where the player is.
   private static func daytime(in place: Place, hoursAhead: Int = 0) -> Daytime {
@@ -94,7 +100,7 @@ final class Drive: NSObject, MTKViewDelegate {
     // Without room for the new track, nothing is chosen.
     if next.stage == .ready, !load(next) { return }
     run = next
-    if option == .tracks { drawPreviews(isWide: arePreviewsHigh) }
+    if run.stage == .tracks, option == .tracks || run.plans != drawn { drawPreviews(isWide: arePreviewsHigh) }
     if run.stage != .driving { save() }
     menu.show(run)
   }
@@ -140,11 +146,20 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// Behind the tracks to choose from. Without them the cards are plain. Cards that stand beside each other are high.
   private func drawPreviews(isWide: Bool) {
+    let isTurned = arePreviewsHigh != isWide
     arePreviewsHigh = isWide
-    guard run.stage == .tracks else { return }
+    guard run.stage == .tracks else { return drawn = [] }
     let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
-    menu.games = run.plans.indices.map { run.preview(of: $0, at: Self.daytime(in: place, hoursAhead: hoursAhead)) }
-    menu.previews = (try? renderer.previews(of: menu.games, sun: sun, areHigh: isWide)) ?? []
+    let isNew = isTurned || drawn.count != run.plans.count || menu.previews.count != run.plans.count
+    let changed = run.plans.indices.filter { isNew || drawn[$0] != run.plans[$0] }
+    let games = changed.map { run.preview(of: $0, at: Self.daytime(in: place, hoursAhead: hoursAhead)) }
+    let previews = (try? renderer.previews(of: games, sun: sun, areHigh: isWide)) ?? []
+    if isNew {
+      (menu.games, menu.previews) = (games, previews)
+    } else if previews.count == changed.count {
+      for (index, one) in zip(changed, zip(games, previews)) { (menu.games[index], menu.previews[index]) = one }
+    }
+    drawn = run.plans
     // The meshes of the track it is on are needed again.
     try? renderer.load(world.meshes)
     lastTime = CACurrentMediaTime()
@@ -178,30 +193,28 @@ final class Drive: NSObject, MTKViewDelegate {
     UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Run.self, from: $0) }
   }
 
-  /// Towards what was just selected, and back when nothing is.
-  private func turnCar(by step: Double) {
-    let selected = menu.shownPart
-    if selected != lastSelected {
-      if let selected {
-        menu.orbit.look(at: selected, level: menu.wanted == nil ? run.level(selected) : run.nextLevel(selected))
-      } else if run.levels == lastLevels {
-        // What was just bought is seen until it is in its place, and after that too.
-        menu.orbit.lookAway()
-      }
-    }
-    (lastSelected, lastLevels) = (selected, run.levels)
+  /// The car where the page leaves room for it, and the signs of what is on it around it when it stands still.
+  private func bench(in size: CGSize, step: Double) -> Bench {
     menu.orbit.advance(by: step, isStill: world.isStill)
+    var bench = Bench(view: menu.orbit.view, stand: stand(in: size), selected: menu.counter.framed)
+    let standing = run.shown(on: game.track)
+    if !menu.orbit.isAtRest {
+      // Not each time, so that nothing is drawn again for no reason.
+      if placed != nil { (menu.around, placed) = (nil, nil) }
+    } else {
+      // Where they stand is only worked out when something has changed.
+      let now = Placed(levels: run.levels, model: run.model, parts: run.parts, view: bench.view, stand: bench.stand)
+      if now != placed { (menu.around, placed) = (world.around(standing, on: bench), now) }
+    }
+    if let wanted = menu.counter.wanted { bench.wanted = run.shown(with: wanted, on: game.track) }
+    return bench
   }
 
-  private func bench(in size: CGSize) -> Bench {
-    var bench = Bench(view: menu.orbit.view, selected: menu.shownPart)
-    let room = menu.room
-    if !room.isEmpty, size.width > 0, size.height > 0 {
-      bench.room = (room.minY / size.height)...(room.maxY / size.height)
-      bench.across = (room.minX / size.width)...(room.maxX / size.width)
-    }
-    if let wanted = menu.wanted { bench.wanted = run.shown(with: wanted, on: game.track) }
-    return bench
+  private func stand(in size: CGSize) -> Stand {
+    let (page, room, edge) = (SIMD2(Float(size.width), Float(size.height)), menu.room, Float(menu.edge))
+    // For the first frame, and while the phone is turned.
+    guard room.width > 200, room.height > 120, room.maxX <= size.width + 1, edge > 0, edge < page.y else { return Stand(size: page) }
+    return Stand(size: page, across: Float(room.minX)...Float(room.maxX), down: Float(room.minY)...Float(room.maxY), edge: edge)
   }
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
@@ -253,12 +266,12 @@ final class Drive: NSObject, MTKViewDelegate {
     #endif
     world.isEdged = isEdged || menu.settings.isEdged
     let shot = menu.shot
-    if shot == .workshop { turnCar(by: time) }
     let frame = world.frame(
       shot == .driving ? game : (menu.coded ?? run).shown(on: game.track), step: time, sun: sun,
       shape: Float(size.width / max(size.height, 1)), shot: shot,
-      bench: shot == .workshop ? bench(in: view.bounds.size) : Bench())
+      bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench())
     menu.show(isNight: world.isNight)
+    menu.show(frame.shine)
     show(game, run)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }

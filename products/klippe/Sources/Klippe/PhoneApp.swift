@@ -222,7 +222,9 @@ extension Key {
     case .keyboardD: self = .d
     case .keyboardW: self = .w
     case .keyboardM: self = .m
+    case .keyboardN: self = .n
     case .keyboardR: self = .r
+    case .keyboardTab: self = .tab
     case .keyboardSpacebar: self = .space
     case .keyboardReturnOrEnter: self = .enter
     case .keyboardDeleteOrBackspace: self = .delete
