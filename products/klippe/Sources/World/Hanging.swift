@@ -17,6 +17,8 @@ struct Hanging: Sendable {
   /// The nuts as counted, seconds after that began: when they are multiplied, and when each leaves.
   private static let multiplying = (from: 0.35, long: 0.5)
   private static let running = (black: 1.1, brass: 1.18)
+  /// The black one leaves the end of the thread, and falls to the ground beside the car.
+  private static let drops = running.black + 0.3
   /// The black one is off then, and the car goes on to the workshop.
   static let done = 1.42
   /// The brass one is at the end of the thread when the page comes, and is let go by that.
@@ -51,6 +53,7 @@ struct Hanging: Sendable {
   private var tumble: Tumble?
   private var falling = 0.0
   private var isLetGo = false
+  private var black: Dropped?
   /// How much of what hangs is drawn up when there is no workshop after the road.
   private var gone = 0.0
   /// How hard the nut hit the ground since the last frame, from 0 to 1, or nothing.
@@ -78,6 +81,25 @@ struct Hanging: Sendable {
   /// What is felt of the drive: a little to the side, and down when the car lands.
   private var (sway, dip) = (Spring(), Spring())
   private var (lastCar, speed): (SIMD3<Double>?, SIMD3<Double>) = (nil, .zero)
+
+  /// The black one when it is off the thread. It is a thing in the world then, and lies there for as long as that is seen.
+  private struct Dropped {
+    let tumble: Tumble
+    let (words, size): (String, Float)
+    /// Where it was let go, and where it comes to rest, with the ground below and what is ahead of the eye along z.
+    let from: SIMD3<Float>
+    let rest: Transform
+    /// How far the eye looked down.
+    let pitch: Float
+    var time: Double
+
+    var place: Transform {
+      let (pose, share) = (tumble.pose(at: time), Float(min(1, time / tumble.falls)))
+      let (up, way) = (rest.y.xyz, from - rest.w.xyz)
+      return Transform(rest.x, rest.y, rest.z, SIMD4(rest.w.xyz + (way - up * way.dot(up)) * (1 - share), 1))
+        * Transform(at: [0, Float(pose.up) * size, Float(pose.ahead) * size * share], turn: Nut.turned * share, pitch: pitch * (1 - share) + Float(pose.tip))
+    }
+  }
 
   /// Whether only the nut is left of it, in its place in the workshop or on its way there over the edge.
   private var isAlone: Bool { inPlace > 0 }
@@ -168,6 +190,28 @@ struct Hanging: Sendable {
     // In a window that is so low that there is nowhere to fall it is there at once.
     if height > 1 { tumble = Tumble(from: height, pull: 30 * Double(k) / wide) } else { (paying, inPlace) = (nil, 1) }
   }
+
+  /// Off the end of the thread and down on the ground, which is up along y in `ground`. It ends beside the car, never in it, and where the eye still
+  /// sees it from the other side. On a wide screen that is a little in from the thread. With Reduce Motion it is only gone.
+  mutating func drop(from camera: Camera, beside car: SIMD3<Float>, on ground: Transform, step: Double) {
+    black?.time += step
+    guard black == nil, !isStill, let paying, paying > Self.drops else { return }
+    let layout = Layout(camera, nut: purse.x, isAside: isAside)
+    let (size, up) = (0.47 * layout.size, ground.y.xyz.normalized)
+    let hung = Self.view(camera) * Transform(at: [layout.thread, layout.top - down(layout.size).end, 0], turn: atan2(layout.thread, Self.away))
+    let ahead = hung.z.xyz
+    let flat = (ahead - up * ahead.dot(up)).normalized
+    let spot = car + camera.right * (camera.half.x < camera.half.y ? 1.6 : 3.2)
+    let rest = spot + up * ((ground.w.xyz - spot).dot(up) + size / 2)
+    let high = Double((hung.w.xyz - rest).dot(up) / size)
+    guard high > 1 else { return }
+    black = Dropped(
+      tumble: Tumble(from: high, pull: 30 / Double(size)), words: others[otherGoal] ?? "", size: size, from: hung.w.xyz,
+      rest: Transform(SIMD4(up.cross(flat), 0), SIMD4(up, 0), SIMD4(flat, 0), SIMD4(rest, 1)), pitch: asin(-ahead.dot(up)), time: paying - Self.drops)
+  }
+
+  /// The black one on its way to the ground, and there.
+  func fallen(dark: Float) -> [Batch] { black.map { Nut.times([0: $0.words], at: $0.place, size: $0.size, dark: dark) } ?? [] }
 
   private mutating func pay(_ paid: (before: Int, after: Int), step: Double) {
     let now = paying.map { $0 + step } ?? (isStill ? -0.5 : -Self.wait)
@@ -360,9 +404,9 @@ struct Hanging: Sendable {
     let (size, over) = (wide + (small - wide) * share, Nut.over * share)
     var at = SIMD3<Float>(x, spot + (Float(pose.up) * cos(over) + Float(pose.ahead) * sin(over)) * small, 0)
     if tumble == nil, inPlace < 1 {
-      // Down with the page, or to the side where that is beside the car.
+      // Down with the page.
       let out = Float(1 - inPlace * inPlace * (3 - 2 * inPlace))
-      if half.x > half.y { at.x += out * (half.x * Self.away + size - at.x) } else { at.y -= out * (half.y * Self.away + size + at.y) }
+      at.y -= out * (half.y * Self.away + size + at.y)
     }
     let spin = Nut.turned * (tumble.map { Float(min(1, falling / $0.falls)) } ?? 1)
     return Transform(at: at, turn: atan2(at.x, Self.away), pitch: -share * atan2(at.y, hypot(at.x, Self.away)), scale: SIMD3(repeating: size))
@@ -403,12 +447,11 @@ struct Hanging: Sendable {
     let rests = lowest - carried.x * travel
     let brassAt = rests + run * (long - rests) + sag
     let rise = climb.x
-    let ends = Self.running.black + 0.3
     var blackAt: Float? = low - rise * (rise >= 0 ? travel : 0.12 * k)
     if pays > Self.running.black, let at = blackAt { blackAt = at + ease((pays - Self.running.black) / 0.3) * (long - at) }
-    /// Seconds since the black one came off its end.
+    /// Seconds since the black one was lost and came off its end.
     var thrown: Double?
-    if pays > ends { (blackAt, thrown) = (nil, pays - ends) }
+    if pays > Self.drops { blackAt = nil }
     if let lost, let at = blackAt {
       if lost < Self.off {
         blackAt = at + (long - at) * pow(Float(lost / Self.off), 1.7)
@@ -444,7 +487,7 @@ struct Hanging: Sendable {
       let place = Transform(
         at: [x + 0.25 * k * time, top - long - (1.2 + 4.5 * time) * k * time, 9 * k * time * time], turn: 5 * time, pitch: 4 * time,
         roll: 2 * time)
-      batches += Nut.times([0: pays > 0 ? others[otherGoal] ?? "" : lostText], at: view * place * front, size: other, dark: dark)
+      batches += Nut.times([0: lostText], at: view * place * front, size: other, dark: dark)
     }
     return batches + drawnSock(layout, view, isHigh: camera.half.x < camera.half.y, pull: pull, wind: wind, clock: clock, dark: dark)
   }

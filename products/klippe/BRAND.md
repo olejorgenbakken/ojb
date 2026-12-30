@@ -49,7 +49,7 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 **Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. The one
 that hangs at the top while driving has its number cut in, dark. Bronze,
-silver and gold are polished, and are only the sign of an upgrade, its part on the car, and a number plate. A metal sign always has a dark
+silver and gold are polished, and are only the sign of an upgrade and its part on the car. A metal sign always has a dark
 picture. Never a price, a times sign or a button.
 
 - **How rare an upgrade is, is what it is made of** (the repo owner, 2026-12-30): matt green as painted for a common one,
@@ -104,12 +104,7 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
   stone.
 - **(proposed)** The car rocks on the edge, hangs in the air or tumbles slowly for as long as the page is there. With Reduce
   Motion all of it stands still.
-- **An achievement is a number plate** on a garage door (the repo owner, 2026-12-30): painted for a common one, and else bronze, silver or
-  gold, with the corners the signs have. The sky behind its picture is the metal. On top stands the place where it was found, with the
-  landscape from there. The back is as after many years on a road: a sticker from the place and a ticket from the track.
-- **The plate has a pattern that is only seen when it leans**, another for each place. It has the colours of a rainbow, which are light and
-  not a part of the palette.
-- **Only the living have a face.** Nothing lifeless is made human, in the whole game.
+- **An achievement is a brown sign**, as for a place that is worth seeing.
 
 ## The world
 

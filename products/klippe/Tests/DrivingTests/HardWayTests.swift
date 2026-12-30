@@ -73,7 +73,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
     var pilot = Pilot(taking: .middle)
     game.place(on: choice.middlePlatform!)
     while game.status == .driving, game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-    #expect(game.status == .finished && game.tally.isHardDone && game.achievements.contains(.uphill), "seed \(track.seed), z \(game.car.z)")
+    #expect(game.status == .finished && game.tally.isHardDone, "seed \(track.seed), z \(game.car.z)")
   }
 }
 

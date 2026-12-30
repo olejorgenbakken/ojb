@@ -134,3 +134,26 @@ public enum Phenomenon: String, Named, CaseIterable, Codable, Sendable {
     }
   }
 }
+
+/// What is kept from run to run, the first time it happens.
+public enum Achievement: Hashable, Sendable, CaseIterable, Named {
+  case seen(Phenomenon)
+  /// The car was so fast that it skipped over the platforms, as a flat stone does on water.
+  case skipstone
+
+  public static var allCases: [Achievement] { Phenomenon.allCases.map { .seen($0) } + [.skipstone] }
+  public init?(name: String) {
+    guard let one = Self.allCases.first(where: { $0.name == name }) else { return nil }
+    self = one
+  }
+
+  /// As it is saved.
+  public var name: String { if case .seen(let phenomenon) = self { phenomenon.rawValue } else { "skipstone" } }
+  public var title: String { name.asName }
+}
+
+extension Game {
+  public var achievements: Set<Achievement> {
+    Set(phenomena.map { .seen($0) }).union(tally.skips > 0 ? [.skipstone] : [])
+  }
+}
