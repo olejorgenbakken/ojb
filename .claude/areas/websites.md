@@ -20,6 +20,7 @@
 - **Backrow has one page, `backrow.download/privacy`,** with its name and the name of the repo owner (the repo owner,
   2026-12-30). The front page sends there until it has something of its own. Nothing else about Backrow is public before
   `coordination` says so. The support page will say that the app downloads no films or music.
+- **No logging or analytics for the Worker `backrow`,** or its privacy text is no longer true (`adviser-legal`).
 - **`backrow.download` is connected to the Worker `backrow` in Cloudflare by hand,** as a custom domain. The token for the
   deployment does not do it. The records for e-mail in the zone are not part of it, and are left alone.
 
