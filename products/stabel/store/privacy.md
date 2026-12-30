@@ -1,13 +1,11 @@
 # Privacy
 
-- {smartphone} Kept on the device: Training, food and weight are kept on iPhone, and training on Apple Watch too. Some of it is in the backup, and can be saved in Health.
-- {send} Little is sent: Barcodes that are looked up, and requests for the food table and prices. Apple shows the developer crash reports from people who share them.
-- {eye-off} No ads or tracking: There is no account, and health data is never sold.
-- {hand} Every access is a choice: The app works without Health, location and camera.
+- {smartphone} Kept on the device: iPhone and Apple Watch. Some of it is also in the backup and Health.
+- {send} Little is sent: Barcodes, and requests for the food table and prices.
+- {eye-off} No ads or tracking: No account, and health data is never sold.
+- {hand} Every access is a choice: Health, location and camera can be refused.
 
 ## On the device {smartphone}
-
-Backup, widgets and Apple Watch.
 
 ### On iPhone {smartphone}
 
@@ -60,8 +58,6 @@ What was done in the app during the last nine weeks is listed under Changes, so 
 
 ## Health {heart}
 
-What is read and saved.
-
 ### Used for {target}
 
 - {heart} To fit the training and the food plan: Never used for ads, never sold and never sent to anyone.
@@ -98,8 +94,6 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location {map-pin}
 
-Finds the place that is near.
-
 ### In short {map-pin}
 
 - {map-pin} The current location stays on the device: Earlier versions can send it to Apple Weather, rounded to about 10 km.
@@ -118,8 +112,6 @@ The Stabel widget can also use location, with permission, to show the next sessi
 
 ## Camera and photos {camera}
 
-What the camera reads, and what is shared.
-
 ### In short {camera}
 
 - {camera} Barcodes, packages and nutrition labels are read on the phone: Pictures are not kept or sent. A barcode is sent to Open Food Facts.
@@ -133,8 +125,6 @@ A picture of a session, an exercise or a month is added to Photos when Save Imag
 
 ## Notifications and movement {bell}
 
-When a rest is over, and counting repetitions.
-
 ### In short {bell}
 
 - {bell} Notifications are made on the device: Others may see them on the Lock Screen.
@@ -147,8 +137,6 @@ A notification says when a rest or a stretch is over, and names the exercise. It
 The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set. With Count reps off under Settings, the watch does not read movement.
 
 ## What is sent {send}
-
-To whom, and when.
 
 ### Sent by the app {send}
 
@@ -174,13 +162,13 @@ The App Store, Open Food Facts and Matvaretabellen see the internet address of t
 
 ## E-mail, website and crash reports {mail}
 
-Who receives it, and for how long.
-
 ### In short {mail}
 
 - {mail} An e-mail is used to answer it: Cloudflare and Google receive it, also in the US. It is deleted within three months after the last message.
 - {globe} stabel.app has no account, cookies or tracking: Cloudflare in the US gets the internet address of the visitor.
 - {smartphone} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight.
+- {building-2} [Cloudflare](https://www.cloudflare.com/privacypolicy/): Receives e-mail, and hosts the website.
+- {building-2} [Google](https://policies.google.com/privacy): Receives the e-mail that is passed on.
 
 ### The full text {file-text}
 
@@ -189,11 +177,13 @@ Who receives it, and for how long.
 
 What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
 
+Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
+
+Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@stabel.app. Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
+
 E-mail, the website and crash reports all rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, to run a safe website, and to find and fix faults in the app. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, or to have its use limited. Anyone can also object to the use, at the same address. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority, or to the authority in the country where one lives.
 
 ## Deleting {trash-2}
-
-What goes, and what stays.
 
 ### In short {trash-2}
 
@@ -207,20 +197,14 @@ Reset, under Settings, deletes training, food and weight, or everything. It is d
 
 ## Change a choice {sliders-horizontal}
 
-- {layout-grid} [Features](stabel:features): Under Settings in Stabel. Food, weight or sleep can be turned off.
-- {settings} [Access on iPhone](stabel:access): The Settings app, for location, the camera, movement and notifications. Health is under Privacy and Security there.
-- {trash-2} [Reset](stabel:reset): Under Settings in Stabel. Deletes training, food and weight, or everything.
+- {layout-grid} [Features](stabel:features): In Settings in Stabel. Turns off food, weight or sleep.
+- {settings} [Access on iPhone](stabel:access): In the Settings app. Health is under Privacy and Security.
+- {trash-2} [Reset](stabel:reset): In Settings in Stabel. Deletes some of it, or everything.
 
 ## More information {info}
 
 - {info} Who is responsible: Ole Jørgen Bakken, help@stabel.app
-- {mail} [See, correct, delete or object](mailto:help@stabel.app): help@stabel.app
-- {scale} [Complain](https://www.datatilsynet.no): Datatilsynet, the Norwegian Data Protection Authority.
-- {building-2} [Cloudflare](https://www.cloudflare.com/privacypolicy/): Receives e-mail, and hosts the website.
-- {building-2} [Google](https://policies.google.com/privacy): Receives the e-mail that is passed on.
-
-Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
-
-Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@stabel.app. Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
+- {mail} [See, correct, delete or object](mailto:help@stabel.app)
+- {scale} [Complain](https://www.datatilsynet.no): To Datatilsynet.
 
 Last changed 30 December 2026.

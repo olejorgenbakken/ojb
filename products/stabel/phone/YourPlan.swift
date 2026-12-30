@@ -170,18 +170,23 @@ struct YourPlan: View {
   }
 
   @ViewBuilder private var goal: some View {
+    // A heading each, so that "Muscle" and "Lose" are not read as one goal.
     Section {
       picker(
-        "Training",
+        "Training goal",
         Binding {
           draft.aim.goal
         } set: {
           draft.aim.goal = $0
         }
       ) { ForEach(Goal.allCases, id: \.self) { Text($0.name).tag($0) } }
-      if hasWeight {
+    } header: {
+      Head("dumbbell.fill", "Training goal")
+    }
+    if hasWeight {
+      Section {
         picker(
-          "Weight",
+          "Body weight",
           Binding {
             draft.shown
           } set: { new in
@@ -207,18 +212,18 @@ struct YourPlan: View {
           }
           if draft.diary.needsCare != true { date }
         }
+      } header: {
+        Head("scalemass.fill", "Body weight")
       }
-    } header: {
-      Head("target", "Goal")
     }
   }
-  /// The segments have no room for the largest text.
+  /// The heading above it has the name. The segments have no room for the largest text.
   @ViewBuilder private func picker<Value: Hashable>(
     _ name: String, _ value: Binding<Value>, @ViewBuilder _ choices: () -> some View
   ) -> some View {
-    let picker = Picker(name, selection: value, content: choices)
+    let picker = Picker(name, selection: value, content: choices).labelsHidden()
     if size.isAccessibilitySize {
-      picker.pickerStyle(.menu).tint(.primary)
+      picker.pickerStyle(.menu).tint(.primary).frame(maxWidth: .infinity, alignment: .leading)
     } else {
       picker.pickerStyle(.segmented).listRowSeparator(.hidden)
     }
