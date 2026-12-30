@@ -39,8 +39,9 @@ final class Posters {
     }
   }
 
-  func image(ofPerson number: String) async -> UIImage? {
-    await image("person \(number)", askedFor: Trakt.details(ofPerson: number))
+  /// - Parameter isAsking: nothing is asked for the address of the picture when it is false.
+  func image(ofPerson number: String, isAsking: Bool = true) async -> UIImage? {
+    await image("person \(number)", askedFor: isAsking ? Trakt.details(ofPerson: number) : nil)
   }
 
   func remember(_ titles: [Trakt.Listed]) {
@@ -49,9 +50,9 @@ final class Posters {
     }
   }
 
-  func image(for work: Work) async -> UIImage? {
+  func image(for work: Work, isAsking: Bool = true) async -> UIImage? {
     guard let name = name(of: work) else { return nil }
-    return await image(name, askedFor: Trakt.details(of: work))
+    return await image(name, askedFor: isAsking ? Trakt.details(of: work) : nil)
   }
 
   /// The wide picture for the page of a title. It is kept as the posters are.
