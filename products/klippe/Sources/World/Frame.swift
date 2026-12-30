@@ -193,7 +193,7 @@ public struct World: Sendable {
   private var lastOnBench: Game?
   private var departures: [(change: Change, game: Game, start: Double)] = []
   /// How long a part takes, in seconds.
-  public static let arrival = 0.6
+  static let arrival = 0.6
   static let departure = 0.35
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?

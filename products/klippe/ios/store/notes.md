@@ -18,12 +18,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Most buttons have an icon
+- With the phone in silent mode, change the volume to hear the game until you leave it
 - Rain, dust and wind are softer to listen to, and thunder is far away
 - A track with wind pays 2 nuts more, since it is the hardest weather
 - Some things in nature can be seen at the same time
 
 ### Fixed
 
+- The iPhone taps your hand at once when you buy a part and when you choose a track
 - The engine no longer hums all the time
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
