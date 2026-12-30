@@ -139,6 +139,23 @@ extension Model {
     }
   }
 
+  /// Into the page of the chosen one, which grows out of it.
+  ///
+  /// - Parameter push: puts the page in the stack of the network.
+  func enterPage(from shown: NetworkStart, at camera: Camera, push: () -> Void) {
+    guard networkZoom == nil else { return }
+    Self.atOnce {
+      networkZoom = NetworkZoom(start: shown, progress: 1, end: camera, isInNetwork: true)
+      push()
+    }
+    feel(.enter)
+    Task {
+      // It has to be drawn there before it can move from there.
+      try? await Task.sleep(for: .milliseconds(50))
+      settleZoom(isOpening: false)
+    }
+  }
+
   private static func atOnce(_ change: () -> Void) {
     var still = Transaction()
     still.disablesAnimations = true
