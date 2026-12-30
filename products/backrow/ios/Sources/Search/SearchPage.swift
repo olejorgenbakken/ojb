@@ -83,6 +83,8 @@ struct SearchPage: View {
     .onChange(of: taps) { isTyping = true }
     .onSubmit(of: .search) { model.isFromSharing = false }
     .navigationTitle("Search")
+    // It is small when the page opens in any case, and would be large after the ×, with the field further down.
+    .navigationBarTitleDisplayMode(.inline)
     .alert("Search Trakt for what you share?", isPresented: $isAsking) {
       Button("Allow") { model.maySearchShared = true }
       Button("Don't Allow", role: .cancel) { model.maySearchShared = false }
