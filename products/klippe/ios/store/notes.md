@@ -5,6 +5,22 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
+- The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
+- Share a run as a picture
+- Write a code on the front page. A wrong letter is told at once
+
+### Better
+
+- Most buttons have an icon
+
+### Try first
+
+- Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
+- Write a code with the phone on its side. Is there room beside the keyboard?
+
 ## 202612300100
 
 ### Better
