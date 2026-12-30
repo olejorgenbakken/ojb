@@ -136,7 +136,7 @@ private struct GoalCard: View {
           Spacer(minLength: 0)
           Sign("chevron.right")
         }.contentShape(.rect)
-      }.buttonStyle(.plain).accessibilityHint("Opens the plan")
+      }.buttonStyle(.plain).accessibilityHint("Opens Your plan")
     }.sheet(isPresented: $isOpen) { YourPlan() }
   }
   private func name(_ plan: FoodPlan?, _ goal: Double?) -> String {
@@ -154,7 +154,7 @@ private struct GoalCard: View {
     guard !kitchen.signs(at: .now).contains(where: \.isFalling),
       let arrival = kitchen.arrival(at: .now), arrival.span != nil
     else { return now }
-    return "\(now) \(goal.formatted()) kg \(arrival.text), if it goes on like now."
+    return "\(now) \(goal.formatted()) kg \(arrival.text), if it goes on as now."
   }
   private func progress(to goal: Double) -> Double? {
     let diary = kitchen.diary
@@ -198,9 +198,9 @@ private struct SignSection: View {
   }
   /// The app ended a plan for losing weight.
   private var isEnded: Bool {
-    guard Shown.food.isOn, kitchen.plan != nil, let last = kitchen.diary.shifts.last else {
-      return false
-    }
+    guard Shown.food.isOn, kitchen.plan?.course == .keep,
+      let last = kitchen.diary.shifts.last
+    else { return false }
     return last.reason == .underweight && last.date > .now - 14 * Diary.day
   }
   /// What the app did about it, while that still counts.
@@ -376,12 +376,12 @@ private struct FewerSessions: View {
             use()
           } label: {
             Text("Use \(count)").frame(maxWidth: .infinity)
-          }.disabled(isWorking)
+          }.disabled(isWorking).accessibilityLabel("Use \(count) sessions a week")
           Button {
             withAnimation { kept = Date.now.timeIntervalSinceReferenceDate }
           } label: {
             Text("Keep \(planned)").frame(maxWidth: .infinity)
-          }
+          }.accessibilityLabel("Keep \(planned) sessions a week")
         }.buttonStyle(.bordered).tint(.primary)
       } header: {
         Head("lightbulb", "Suggested")

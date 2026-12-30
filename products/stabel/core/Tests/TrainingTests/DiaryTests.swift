@@ -673,6 +673,20 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     diary.correct(weighedAt: now, by: 8, .low, isWeaker: false, at: now)
     #expect(diary.plan?.course == .lose)
   }
+  @Test func onlyAWrongFigureTakesUpLosingAgain() throws {
+    var diary = try falling(0, from: 66)
+    diary.chosen?.goal = 60
+    diary.weighings = diary.weighings.map { Weighing(at: $0.at, kg: 62) }
+    diary.decide(.low, isWeaker: false, at: now)
+    #expect(diary.shifts.last?.reason == .underweight)
+    // It was right then, and there is more weight ten days later.
+    let later = now + 10 * Diary.day
+    for day in 1...10 {
+      diary.weighings.append(Weighing(at: now + Double(day) * Diary.day, kg: 70))
+    }
+    diary.correct(weighedAt: later, by: 0.1, .low, isWeaker: false, at: later)
+    #expect(diary.plan?.course == .keep)
+  }
   @Test func endingToLoseIsNeverLessFood() throws {
     // Less is written down than is eaten, so too little is learned to be burned.
     var diary = Diary.example(until: now)
