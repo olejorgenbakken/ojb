@@ -5,6 +5,7 @@ import SwiftUI
 struct TastePage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
+  @State private var network: NetworkStart?
 
   var body: some View {
     Group {
@@ -21,16 +22,12 @@ struct TastePage: View {
             }
           }
           names
-          // Two are the fewest that a name can tie together. An empty row would take room.
-          if model.isSuggesting,
-            model.library.titles.count(where: { $0.isSeen && $0.opinion == .like }) > 1
-          {
-            NetworkCard().listRowInsets(EdgeInsets())
-          }
+          if let network { NetworkCard(start: network).listRowInsets(EdgeInsets()) }
           answering
         }
       }
     }
+    .network(.taste, $network)
     .navigationTitle("Taste")
     .toolbar {
       if model.isSuggesting, !model.library.isEmpty {

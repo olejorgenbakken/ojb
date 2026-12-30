@@ -107,6 +107,11 @@ struct NetworkMap: View, Animatable {
     context.stroke(path, with: .color(width > 1 ? .primary : .grey), lineWidth: width)
   }
 
+  /// How wide the chosen one is before the camera.
+  static func width(ofChosen node: Network.Node) -> Double {
+    Network.radius(of: node) * 1.25 * (node.isTitle ? 4 / 3 : 2)
+  }
+
   /// Around a node, on the screen.
   private func frame(_ node: Network.Node, _ size: CGSize) -> CGRect? {
     guard let place = place(node.id, size) else { return nil }
