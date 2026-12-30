@@ -35,6 +35,27 @@ private let tick = 1.0 / 120
   }
 }
 
+/// A new run comes down from a cloud, and stands where a track has always begun when no thumb is there.
+@Test(arguments: Model.allCases) func theCarFallsDownToTheRoad(model: Model) {
+  for seed in 1...5 as ClosedRange<UInt64> {
+    let track = Track(seed: seed)
+    var game = Game(track: track, changes: [.springs, .wings], model: model)
+    game.arriveFromAbove()
+    let road = track.platforms[0]
+    #expect(game.isArriving && !game.isOnPlatform && game.car.y > road.top + 8)
+    var time = 0.0
+    while !game.isOnPlatform, time < 2 {
+      game.wait(by: tick)
+      time += tick
+    }
+    #expect(abs(time - 0.55) < 0.05 && game.car.z > road.start && game.tally.falls == 0, "\(time), \(game.car)")
+    for _ in 0..<240 { game.wait(by: tick) }
+    #expect(game.speed == 0 && abs(game.car.z - track.start) < 2, "\(game.car.z)")
+    game.advance(by: 1, input: Input())
+    #expect(game.car.z > track.start + 1)
+  }
+}
+
 /// Somebody who does not drive on in the middle of a track does not have the car braked.
 @Test func onlyTheLeapGoesOnByItself() {
   var game = Game(track: Track(seed: 1))

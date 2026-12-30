@@ -210,6 +210,9 @@ public struct World: Sendable {
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
+  private var cloud: Cloud?
+  /// It came through the cloud, and goes on from the last picture also when the shot is the same.
+  private var isPutElsewhere = false
   private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
@@ -237,7 +240,15 @@ public struct World: Sendable {
     guard let last else { return }
     (seen, move, clock, camera, motion) = (last.seen, last.move, last.clock, last.camera, last.motion)
     (isStill, isEdged) = (last.isStill, last.isEdged)
+    guard last.cloud != nil else { return }
+    // The light on the cloud goes on, and the camera on the road begins where the car is.
+    (cloud, sun, camera, isPutElsewhere) = (last.cloud, last.sun, Camera(), true)
   }
+
+  /// The car falls into a cloud, on its way to another track. When `isCovered`, the world of that is made after this one.
+  public mutating func enterCloud() { cloud = isStill ? nil : Cloud() }
+  /// Nothing is seen but the car and the cloud.
+  public var isCovered: Bool { cloud.map { $0.since >= Cloud.covers } ?? true }
 
   /// All that stands still along the way the car is on.
   private var rocks: [Rock.Solid] { parts.lazy.compactMap { ($0 as? Blocks)?.rocks[0].solids }.first ?? [] }
@@ -279,6 +290,8 @@ public struct World: Sendable {
     moment.stance = motion.stance
     moment.bench = bench
     if let hold { (moment.twist, moment.part, moment.page, moment.ledges) = hold }
+    // The car falls away from the part that has left it.
+    if let since = cloud?.since, let part = moment.part { moment.part = Transform(at: [0, Float(6 * since + 40 * since * since), 0]) * part }
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
@@ -300,6 +313,12 @@ public struct World: Sendable {
         batch.mesh += Self.firstMesh[index]
         batches.append(batch)
       }
+    }
+    cloud?.since += step
+    if cloud?.since ?? 0 > Cloud.lasts { cloud = nil }
+    if let cloud {
+      let lumps = cloud.lumps(before: moment.camera, around: path.place(game.car) + [0, Float(Aim.middle), 0], dark: moment.dark)
+      if !lumps.isEmpty { batches.append(Batch(mesh: Self.firstMesh[0] + Scenery.bush.mesh, instances: lumps)) }
     }
     var wanted = Blocks.air(game)
     // Thinner than when it is driven, so that the track can be seen through it.
@@ -352,7 +371,8 @@ public struct World: Sendable {
   private mutating func see(
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
   ) -> (twist: Twist, part: Transform?, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
-    if let seen, seen.shot != shot {
+    if let seen, seen.shot != shot || isPutElsewhere {
+      isPutElsewhere = false
       if shot == .fall { fall = Fall(game, among: rocks) }
       if shot == .leap { flight = game.track.after.map { Flight(game, from: $0) } }
       let way = Move.way(from: seen.shot, to: shot, edge: flight?.untilEdge ?? 0)

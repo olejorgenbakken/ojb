@@ -40,6 +40,11 @@ final class Drive: NSObject, MTKViewDelegate {
   /// What the signs around the car were placed for.
   private var placed: Placed?
 
+  /// What was drawn last.
+  private var seen: (game: Game, shot: Shot)?
+  /// What is drawn until the cloud hides it. The next track waits.
+  private var passing: (game: Game, shot: Shot)?
+
   private struct Placed: Equatable {
     let levels: [Change: Int], model: Model, parts: Int, view: Orbit.View, stand: Stand
   }
@@ -146,22 +151,46 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Gives up the run it is on.
   func restart() { restart(with: Run(seed: .random(in: Run.seeds))) }
 
+  /// Through a cloud and down to the road of the first track.
   private func restart(with next: Run) {
-    load(next)
+    pass(to: next)
     run = next
     save()
+    menu.show(run)
+    run.choose(.go)
+    if !world.isStill { game.arriveFromAbove() }
+    hands?.wait()
     menu.show(run)
   }
 
   /// The front page shows where a right code begins, and else where the run is.
-  private func showRun(of coded: Run?) { load(coded ?? run) }
+  private func showRun(of coded: Run?) { pass(to: coded ?? run) }
+
+  /// To another place. With Reduce Motion it is there at once.
+  private func pass(to run: Run) {
+    guard !world.isStill, let seen else { return load(run) }
+    if passing == nil {
+      passing = seen
+      world.enterCloud()
+    }
+    prepare(run)
+  }
 
   /// With the last track the car goes on from where it is seen on that.
   private func load(_ run: Run, after last: World? = nil) {
+    prepare(run)
+    enter(after: last)
+  }
+
+  private func prepare(_ run: Run) {
     game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
-    world = World(track: game.track, after: last)
     // A flick from before is not a jump on this track.
     if hands != nil { hands = Hands(controls: menu.settings.controls) }
+  }
+
+  private func enter(after last: World?) {
+    world = World(track: game.track, after: last)
+    passing = nil
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
   }
@@ -257,7 +286,7 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime += time
     hands?.controls = menu.settings.controls
     let isWaiting = menu.isDriving && hands?.isWaiting == true
-    let isMoving = menu.isDriving && !isWaiting
+    let isMoving = menu.isDriving && !isWaiting && passing == nil
     if isMoving, hasWaited, menu.settings.starts < PlayerSettings.learned { menu.settings.starts += 1 }
     hasWaited = isWaiting
     world.isReady = run.stage == .tracks && menu.crossing.track != nil
@@ -284,7 +313,7 @@ final class Drive: NSObject, MTKViewDelegate {
         (menu.shared, isToBeShared) = (nil, true)
       }
     } else if menu.isDriving {
-      game.wait(by: time)
+      if passing == nil { game.wait(by: time) }
     } else if [.workshop, .tracks].contains(run.stage) {
       if world.isStill { game.stop() } else if !game.isStopped { game.advance(by: time, input: Input()) }
     }
@@ -304,9 +333,10 @@ final class Drive: NSObject, MTKViewDelegate {
     #endif
     menu.isStill = world.isStill
     world.isEdged = isEdged || menu.settings.isEdged
-    let shot = menu.shot
+    let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
+    seen = (drawn, shot)
     let frame = world.frame(
-      shot == .driving ? game : shown(), step: time, sun: sun,
+      drawn, step: time, sun: sun,
       shape: Float(size.width / max(size.height, 1)), shot: shot,
       bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench())
     menu.isStill = world.isStill
@@ -314,6 +344,7 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.show(frame.shine)
     show(game, run)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
+    if passing != nil, world.isCovered { enter(after: world) }
     drawShared()
   }
 }
