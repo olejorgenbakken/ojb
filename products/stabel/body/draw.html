@@ -1,0 +1,219 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>The body, drawn without SceneKit</title>
+<script type="importmap">
+  { "imports": { "three": "/three/build/three.module.js" } }
+</script>
+<script type="module">
+  // Lamps, colours and the edges of the muscles are copied from shared/Theatre.swift and shared/Body.swift.
+  // The mirrored room, the light on the floor and the grain of the equipment are simpler than in the app.
+  import * as THREE from "three";
+  const bytes = async (at) =>
+    new Uint8Array(await (await fetch(at)).arrayBuffer());
+  const HALF = 1024;
+  const picture = (data, space) => {
+    const texture = new THREE.DataTexture(data, HALF, HALF, THREE.RGBAFormat);
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = 8;
+    texture.colorSpace = space ?? THREE.NoColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  };
+  const skins = {};
+  const load = async (skin) =>
+    (skins[skin] ??= {
+      map: await bytes(`/skins/${skin}/muscles.bin`),
+      swell: await bytes(`/skins/${skin}/swell.bin`),
+      names: (await (await fetch(`/skins/${skin}/muscles.txt`)).text()).split(
+        "\n",
+      ),
+    });
+  const clothe = async (skin, { main, helps }) => {
+    const { map, swell, names } = await load(skin);
+    const [ink, edge, relief] = [0, 1, 2].map(() =>
+      new Uint8Array(HALF * HALF * 4).fill(255),
+    );
+    const at = (i) => swell[Math.max(0, Math.min(HALF * HALF - 1, i))] / 255;
+    for (let i = 0; i < HALF * HALF; i++) {
+      const name =
+        names[map[((i / HALF) | 0) * 2 * 2048 + (i % HALF) * 2] & 63];
+      ink.set(
+        main.includes(name)
+          ? [250, 238, 25]
+          : helps.includes(name)
+            ? [252, 246, 130]
+            : [184, 184, 184],
+        i * 4,
+      );
+      edge.set([swell[HALF * HALF + i], swell[i], 0], i * 4);
+      const across = at(i + 2) + at(i + 1) - at(i - 1) - at(i - 2);
+      const down =
+        at(i + 2 * HALF) + at(i + HALF) - at(i - HALF) - at(i - 2 * HALF);
+      const long = Math.hypot(across * 2, down * 2, 1);
+      relief.set(
+        [-across * 2, down * 2, 1].map((x) => ((x / long) * 0.5 + 0.5) * 255),
+        i * 4,
+      );
+    }
+    const material = new THREE.MeshStandardMaterial({
+      map: picture(ink, THREE.SRGBColorSpace),
+      normalMap: picture(relief),
+      roughness: 0.85,
+      side: THREE.DoubleSide,
+    });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.edge = { value: picture(edge) };
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "uniform sampler2D edge;\nvoid main() {")
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          vec4 own = texture2D(edge, vMapUv);
+          float deep = own.r * 20.0;
+          float soft = max(fwidth(deep), 0.001);
+          float near = max(0.0, 1.0 - own.g / 0.3);
+          float seam = near * near * (3.0 - 2.0 * near);
+          diffuseColor.rgb = mix(vec3(0.477), diffuseColor.rgb, clamp((deep - 6.4) / soft + 0.5, 0.0, 1.0));
+          diffuseColor.rgb *= pow(1.0 - 0.34 * seam, 2.2);`,
+        );
+    };
+    return material;
+  };
+  const shape = ({ kind, size: [a, b, c, d] }) => {
+    switch (kind) {
+      case "box":
+        return new THREE.BoxGeometry(a, b, c);
+      case "sphere":
+        return new THREE.SphereGeometry(a, 48, 32);
+      case "rod":
+        return new THREE.CylinderGeometry(a, a, b, 64);
+      case "capsule":
+        return new THREE.CapsuleGeometry(a, Math.max(0, b - 2 * a), 12, 32);
+      case "ring":
+        return new THREE.TorusGeometry(a, b, 16, 72).rotateX(Math.PI / 2);
+      case "tube": {
+        const round = [
+          [a, -c / 2],
+          [b, -c / 2],
+          [b, c / 2],
+          [a, c / 2],
+          [a, -c / 2],
+        ];
+        return new THREE.LatheGeometry(
+          round.map((p) => new THREE.Vector2(...p)),
+          72,
+        ).toNonIndexed();
+      }
+      default:
+        throw new Error(`Cannot draw ${kind}`);
+    }
+  };
+  const canvas = document.createElement("canvas");
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+    preserveDrawingBuffer: true,
+  });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  window.draw = async (
+    skin,
+    name,
+    { turn, dark, wide, tall, at, high, side = 0 },
+  ) => {
+    const one = await (await fetch(`/skins/${skin}/${name}.json`)).json();
+    const scene = new THREE.Scene();
+    const room = dark ? 0x1d1f22 : 0xe9eaec;
+    scene.background = new THREE.Color(room);
+    const table = new THREE.Group();
+    table.rotation.y = -(turn ?? one.turn);
+    scene.add(table);
+    const body = new THREE.BufferGeometry();
+    const put = (key, all, parts, by) =>
+      body.setAttribute(
+        key,
+        new THREE.BufferAttribute(
+          Float32Array.from(all, (x) => x / by),
+          parts,
+        ),
+      );
+    put("position", one.points, 3, 10000);
+    put("normal", one.normals, 3, 1000);
+    put("uv", one.places, 2, 100000);
+    body.setIndex(one.faces);
+    const things = [new THREE.Mesh(body, await clothe(skin, one))];
+    for (const thing of one.things) {
+      const geometry = shape(thing);
+      if (thing.kind === "tube") {
+        geometry.computeVertexNormals();
+      }
+      const mesh = new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({
+          color: new THREE.Color().setRGB(...thing.ink, THREE.SRGBColorSpace),
+          roughness: thing.metal ? 0.32 : 0.55,
+          metalness: thing.metal ? 0.5 : 0,
+          side: THREE.DoubleSide,
+        }),
+      );
+      mesh.matrixAutoUpdate = false;
+      mesh.matrix.fromArray(thing.at);
+      things.push(mesh);
+    }
+    for (const mesh of things) {
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      table.add(mesh);
+    }
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
+      new THREE.ShadowMaterial({ opacity: dark ? 0.45 : 0.22 }),
+    );
+    floor.position.y = -8.22;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    const lamp = (much, place) => {
+      const light = new THREE.DirectionalLight(
+        0xffffff,
+        (much / 1000) * Math.PI,
+      );
+      light.position.set(...place);
+      scene.add(light);
+      return light;
+    };
+    const key = lamp(950, [-6, 19, 9]);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, {
+      left: -14,
+      right: 14,
+      top: 14,
+      bottom: -14,
+      near: 1,
+      far: 60,
+    });
+    key.shadow.radius = 5;
+    key.shadow.normalBias = 0.05;
+    lamp(450, [10, 7, -13]);
+    lamp(330, [-7, 1, -13]);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x55585c, dark ? 0.6 : 0.8));
+    const away = 60;
+    const camera = new THREE.PerspectiveCamera(
+      (2 * Math.atan(high / 2 / away) * 180) / Math.PI,
+      wide / tall,
+      1,
+      400,
+    );
+    const tilt = 0.13;
+    camera.position.set(0, at + away * Math.sin(tilt), away * Math.cos(tilt));
+    camera.position.x += side;
+    camera.lookAt(side, at, 0);
+    renderer.setSize(wide, tall, false);
+    renderer.render(scene, camera);
+    return canvas.toDataURL("image/png");
+  };
+  window.ready = true;
+</script>
