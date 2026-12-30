@@ -225,15 +225,32 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   func pace(at now: Date) -> Double? {
     slope(from: now - 28 * Self.day, to: now).map { $0.perDay * 7 }
   }
-  /// When the goal is reached if it goes on as it does, or as planned until that is known.
-  func arrival(at now: Date) -> Date? {
-    guard let plan, let goal = plan.goal, let kg else { return nil }
+  /// When the goal is reached.
+  enum Arrival: Hashable, Sendable {
+    /// Too little is known, or it is too far away.
+    case early
+    case between(Date, Date)
+  }
+  /// When the goal is reached if it goes on as it does. Nothing without a goal. It takes three weeks
+  /// with the plan, six weighings over two weeks and one in the last, and a weight that moves
+  /// towards the goal beyond chance. All of these are our own judgement.
+  func arrival(at now: Date) -> Arrival? {
+    guard needsCare != true, let chosen, let plan, let goal = plan.goal, let kg else { return nil }
+    let from = now - 28 * Self.day
+    let recent = weighings.filter { $0.at >= from && $0.at <= now }
+    guard now.timeIntervalSince(chosen.since) >= 21 * Self.day, recent.count >= 6,
+      let first = recent.first?.at, let last = recent.last?.at,
+      last.timeIntervalSince(first) >= 14 * Self.day, now.timeIntervalSince(last) <= 7 * Self.day,
+      let slope = slope(from: from, to: now)
+    else { return .early }
     let left = goal - kg
-    let pace = [self.pace(at: now), plan.pace].compactMap(\.self).first {
-      abs($0) >= 0.05 && $0 * left > 0
-    }
-    guard let pace, left / pace < 104 else { return nil }
-    return now + left / pace * 7 * Self.day
+    // Towards the goal is more than nothing, whichever way that is.
+    let speed = left < 0 ? -slope.perDay : slope.perDay
+    let chance = 2 * slope.error
+    guard left != 0, speed > chance else { return .early }
+    let (soon, late) = (abs(left) / (speed + chance), abs(left) / (speed - chance))
+    guard late <= 182, late - soon <= 56 else { return .early }
+    return .between(now + soon * Self.day, now + late * Self.day)
   }
   mutating func weigh(_ weighing: Weighing) {
     weighings.removeAll { $0.id == weighing.id }

@@ -108,31 +108,75 @@ nonisolated extension Diary {
     aim = goal
   }
   /// A plan for the food. Nothing when something it needs is unknown. `training` is the energy
-  /// that goes to it in a day.
+  /// that goes to it in a day. Without `wishes`, those of the plan that is followed are kept.
   func draft(
     _ course: FoodPlan.Course, goal: Double?, _ activity: Person.Activity, training: Double = 0,
-    forgets: Bool = false, at now: Date
+    forgets: Bool = false, wishes: FoodPlan.Wishes? = nil, at now: Date
   ) -> FoodPlan? {
     guard person.isAdult(at: now), let kg, let rests = person.rests(kg, at: now),
       let burned = burned(activity, forgets: forgets, at: now), course != .lose || canLose(at: now)
     else { return nil }
     let perDay = FoodPlan.perKg / 7
+    let wishes = allowed(wishes ?? kept(for: course), course)
+    let tempo = wishes?.tempo
+    // The fastest kept lean mass in people who lift (10.1123/ijsnem.21.2.97). From 65 years it is
+    // not offered, which is our own judgement.
+    let share =
+      tempo == .slower ? 0.0025 : tempo == .faster && !person.isOlder(at: now) ? 0.007 : 0.005
     let kcal =
       switch course {
       case .keep: burned.kcal
-      // Half a percent a week, and at most 500 kcal, as more costs lean mass
+      // Half a percent a week when nothing else is chosen, and at most 500 kcal, as more costs lean mass
       // (10.1111/sms.14075).
       // Never under what is used at rest and in training, to stay clear of too little energy
       // (10.1136/bjsports-2023-106994). That limit is our own judgement.
       case .lose:
-        max(min(rests + training, burned.kcal), burned.kcal - min(500, kg * 0.005 * perDay))
+        max(min(rests + training, burned.kcal), burned.kcal - min(500, kg * share * perDay))
       // Faster gives more fat and little more muscle (10.1186/s40798-023-00651-y).
-      case .gain: burned.kcal + min(300, max(200, kg * 0.0025 * perDay))
+      case .gain:
+        burned.kcal
+          + (tempo == .slower
+            ? 100 : tempo == .faster ? 300 : min(300, max(200, kg * 0.0025 * perDay)))
       }
     let held = course == .lose ? goal.map { max($0, lowest(.lose, at: now) ?? $0) } : goal
     return FoodPlan(
       course, goal: course == .keep ? nil : held, kcal: kcal, burned: burned.kcal,
-      isLearned: burned.isLearned, kg: kg, person: person, since: now)
+      isLearned: burned.isLearned, kg: kg, person: person, since: now, wishes: wishes)
+  }
+  /// A date is for one goal, so it does not follow to another course.
+  private func kept(for course: FoodPlan.Course) -> FoodPlan.Wishes? {
+    var wishes = plan?.wishes
+    if plan?.course != course { wishes?.by = nil }
+    return wishes
+  }
+  /// Nobody who can be harmed by it gets figures or a date of their own to go by.
+  private func allowed(
+    _ wishes: FoodPlan.Wishes?, _ course: FoodPlan.Course
+  ) -> FoodPlan.Wishes? {
+    guard needsCare != true, var wishes else { return nil }
+    if course == .keep { wishes.by = nil }
+    return wishes
+  }
+  /// When a plan that is not begun would reach its goal. A formula can miss by some hundred kcal,
+  /// so it is a span: a fifth sooner to a quarter later, which is our own judgement.
+  func planned(_ plan: FoodPlan, at now: Date) -> ClosedRange<Date>? {
+    guard needsCare != true, let goal = plan.goal, let kg else { return nil }
+    let weeks = (goal - kg) / plan.pace
+    guard abs(plan.pace) >= 0.05, weeks > 0, weeks <= 52 else { return nil }
+    return now + weeks * 0.8 * 7 * Self.day...now + weeks * 1.25 * 7 * Self.day
+  }
+  /// What the weight is likely to be on the date that was chosen, when that is too soon for the
+  /// goal. Nothing when there is time enough. It is to the nearest half kilo that is reached.
+  func likely(_ plan: FoodPlan, at now: Date) -> Double? {
+    guard needsCare != true, let goal = plan.goal, let kg, let by = plan.wishes?.by, by > now
+    else { return nil }
+    let then = kg + plan.pace * by.timeIntervalSince(now) / Self.day / 7
+    if plan.course == .lose {
+      let half = (then * 2).rounded(.up) / 2
+      return half > goal ? min(half, kg) : nil
+    }
+    let half = (then * 2).rounded(.down) / 2
+    return half < goal ? max(half, kg) : nil
   }
 
   /// Changes the plan when the figures ask for it. The energy changes at most every two weeks, so
@@ -175,7 +219,7 @@ nonisolated extension Diary {
     func to(_ kcal: Int) -> FoodPlan {
       FoodPlan(
         plan.course, goal: plan.goal, kcal: Double(kcal), burned: Double(burned),
-        isLearned: new.isLearned, kg: kg, person: person, since: now)
+        isLearned: new.isLearned, kg: kg, person: person, since: now, wishes: new.wishes)
     }
     if isWeaker, plan.course == .lose, burned - plan.kcal > 250 {
       return shift(to((burned + plan.kcal) / 2), .weaker, at: now)
@@ -234,7 +278,7 @@ nonisolated extension Diary {
     let step = new.isLearned || plan.isLearned ? max(-250, more) : more
     let to = FoodPlan(
       plan.course, goal: plan.goal, kcal: Double(plan.kcal + step), burned: Double(new.burned),
-      isLearned: new.isLearned, kg: kg, person: person, since: now)
+      isLearned: new.isLearned, kg: kg, person: person, since: now, wishes: new.wishes)
     shift(to, .corrected, at: now)
   }
   private mutating func shift(_ to: FoodPlan, _ reason: Shift.Reason, at now: Date) {
