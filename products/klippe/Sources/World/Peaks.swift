@@ -23,7 +23,7 @@ struct Peaks: Setting {
     for z in platform.posts(about: 12, in: 3) {
       let low = site.floor(box.centre.x, z) - 5
       let (high, x) = (under - 2 - low, box.centre.x)
-      let size = SIMD3(high * 0.9, high, high * 0.8)
+      let size = SIMD3(platform.isAside ? min(high * 0.9, platform.wide * 2) : high * 0.9, high, high * 0.8)
       let colour = rock[0] * Float.random(in: 0.94...1.05, using: &random)
       site.add(
         [x - size.x / 2, low, z - size.z / 2], [x + size.x / 2, low + high, z + size.z / 2], colour, mesh: Scenery.mountain.mesh,

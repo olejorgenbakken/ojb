@@ -18,6 +18,7 @@ final class PhoneController: UIViewController {
   private var drive: Drive?
   private var pauseTop: NSLayoutConstraint?
   private let silence = Silence()
+  private var knockers: [Knock.Weight: UIImpactFeedbackGenerator] = [:]
 
   init(menu: Menu) {
     self.menu = menu
@@ -51,7 +52,7 @@ final class PhoneController: UIViewController {
     drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned self] game, run in
       let now = CACurrentMediaTime()
-      top.show(game, run: run, waitsFor: self.drive?.waitsFor, missing: self.drive?.missing(in: self.view.bounds.width) ?? .init())
+      top.show(game, run: run, waitsFor: self.drive?.waitsFor, missing: self.drive?.missing(in: self.view.bounds.width) ?? .init(), paying: self.drive?.paying)
       let isHidden = self.menu.hidesNumbers(isWide: self.view.bounds.width > self.view.bounds.height)
       if numbers.view.isHidden != isHidden { numbers.view.isHidden = isHidden }
       let isDriving = self.menu.isDriving
@@ -65,7 +66,29 @@ final class PhoneController: UIViewController {
       let hidesPause = !isDriving || !isAlways && self.drive?.hands?.areResting(at: now) == false
       if pause.isHidden != hidesPause { pause.isHidden = hidesPause }
     }
-    menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
+    menu.leaving = { [unowned self] in
+      // As it is now, since the page under it is already another.
+      guard !menus.view.isHidden else { return }
+      let page = menus.view.bounds
+      let isStill = UIAccessibility.isReduceMotionEnabled
+      let (upper, lower) = self.menu.parted(page)
+      for (part, way) in [
+        (upper, CGPoint(x: 0, y: -upper.maxY)),
+        (lower, lower.minX > 0 ? CGPoint(x: lower.width, y: 0) : CGPoint(x: 0, y: lower.height)),
+      ] {
+        guard let last = menus.view.resizableSnapshotView(from: part, afterScreenUpdates: false, withCapInsets: .zero) else { continue }
+        last.frame = part
+        last.isUserInteractionEnabled = false
+        self.view.addSubview(last)
+        UIView.animate(withDuration: isStill ? 0.12 : 0.18, delay: 0, options: .curveEaseIn) {
+          if isStill { last.alpha = 0 } else { last.frame = part.offsetBy(dx: way.x, dy: way.y) }
+        } completion: { _ in
+          last.removeFromSuperview()
+        }
+      }
+    }
+    drive.knock = { [unowned self] in self.knocker($0.weight).impactOccurred(intensity: $0.strength) }
+    drive.prepareKnock = { [unowned self] in self.knocker($0).prepare() }
     menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
     NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
@@ -110,6 +133,14 @@ final class PhoneController: UIViewController {
     return button
   }
 
+  /// One for each weight, made the first time it is needed.
+  private func knocker(_ weight: Knock.Weight) -> UIImpactFeedbackGenerator {
+    if let one = knockers[weight] { return one }
+    let one = UIImpactFeedbackGenerator(style: weight.style, view: view)
+    knockers[weight] = one
+    return one
+  }
+
   // MARK: Keys
 
   override var canBecomeFirstResponder: Bool { true }
@@ -149,13 +180,14 @@ final class PhoneController: UIViewController {
   }
 }
 
-extension Haptic {
-  /// The more it means, the heavier it is.
-  fileprivate var weight: UIImpactFeedbackGenerator.FeedbackStyle {
+extension Knock.Weight {
+  fileprivate var style: UIImpactFeedbackGenerator.FeedbackStyle {
     switch self {
-    case .trackChosen: .light
-    case .bought: .medium
-    case .legendary: .heavy
+    case .soft: .soft
+    case .light: .light
+    case .rigid: .rigid
+    case .medium: .medium
+    case .heavy: .heavy
     }
   }
 }
@@ -248,7 +280,7 @@ private final class TouchView: MTKView {
       let place = one.location(in: self)
       drive?.hands?.touch(one.hash, x: place.x, y: place.y, at: one.timestamp)
     }
-    drive?.hurry()
+    drive?.skipCount()
   }
 
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {

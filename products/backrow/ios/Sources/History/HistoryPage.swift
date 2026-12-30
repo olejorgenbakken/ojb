@@ -56,9 +56,10 @@ struct HistoryPage: View {
     .sheet(isPresented: $isFiltering) { HistoryFilter() }
   }
 
-  /// Titles that can be missing, since their genres and countries are not known.
+  /// Titles that can be missing, since their genres, countries and the like are not known.
   private var left: Int {
-    model.chosen.genre == nil && model.chosen.country == nil
+    model.chosen.genre == nil && model.chosen.subgenre == nil && model.chosen.country == nil
+      && model.chosen.channel == nil && model.chosen.language == nil
       ? 0 : model.library.groupsToAsk(model.allGroups).count
   }
 
@@ -136,15 +137,25 @@ private struct HistoryFilter: View {
     NavigationStack {
       Form {
         choice(
-          "Opinion", \.state,
+          "Opinion", "hand.thumbsup", \.state,
           [.liked, .disliked, .unanswered].filter { options.states.contains($0) }
         ) { $0.name }
-        choice("Kind", \.kind, options.kinds.sorted { $0.name < $1.name }) {
+        choice("Kind", "movieclapper", \.kind, options.kinds.sorted { $0.name < $1.name }) {
           $0 == .film ? "Films" : $0 == .game ? "Games" : $0.name
         }
-        choice("Decade", \.decade, options.decades.sorted(by: >)) { "\($0)s" }
-        group("Genre", \.genre, Trakt.Group.name(ofSlug:), \.genres)
-        group("Country", \.country, Trakt.Group.name(ofCountry:), \.countries)
+        choice("Decade", Lead.Kind.decade.symbol, \.decade, options.decades.sorted(by: >)) {
+          "\($0)s"
+        }
+        group("Genre", Lead.Kind.genre.symbol, \.genre, Trakt.Group.name(ofSlug:), \.genres)
+        group(
+          "Subgenre", Lead.Kind.subgenre.symbol, \.subgenre, Trakt.Group.name(ofSlug:),
+          \.subgenres)
+        group(
+          "Country", Lead.Kind.country.symbol, \.country, Trakt.Group.name(ofCountry:), \.countries)
+        group(
+          "Language", Lead.Kind.language.symbol, \.language, Trakt.Group.name(ofLanguage:),
+          \.languages)
+        group("Channel", Lead.Kind.channel.symbol, \.channel, { $0 }, \.channels)
         if model.chosen != Narrowing() {
           Button("Clear filters") { model.chosen = Narrowing() }
         }
@@ -165,11 +176,11 @@ private struct HistoryFilter: View {
   }
 
   private func choice<Value: Hashable>(
-    _ name: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
+    _ name: String, _ symbol: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
     _ word: @escaping (Value) -> String
   ) -> some View {
     @Bindable var model = model
-    return Picker(name, selection: $model.chosen[dynamicMember: part]) {
+    return Picker(name, systemImage: symbol, selection: $model.chosen[dynamicMember: part]) {
       Text("Any").tag(Value?.none)
       // What is chosen is always there, so that it can be read.
       ForEach(values, id: \.self) { Text(word($0)).tag(Optional($0)) }
@@ -177,18 +188,18 @@ private struct HistoryFilter: View {
   }
 
   private func group(
-    _ name: String, _ part: WritableKeyPath<Narrowing, String?>,
+    _ name: String, _ symbol: String, _ part: WritableKeyPath<Narrowing, String?>,
     _ word: @escaping (String) -> String, _ values: KeyPath<Narrowing.Options, Set<String>>
   ) -> some View {
     NavigationLink {
       GroupChoice(name: name, part: part, word: word, values: values)
     } label: {
-      ValueRow(name, model.chosen[keyPath: part].map(word) ?? "Any")
+      ValueRow(name, model.chosen[keyPath: part].map(word) ?? "Any", symbol: symbol)
     }
   }
 }
 
-/// Genres or countries. They are not known for all titles, so the rest is asked for while this is
+/// Genres, countries and the like. They are not known for all titles, so the rest is asked for while this is
 /// open, and only then.
 private struct GroupChoice: View {
   @Environment(Model.self) private var model

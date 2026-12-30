@@ -29,7 +29,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Next confirms the displayed weight, repetitions and repetitions left. The controls for
   repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
-- **A set and a whole session can be removed afterwards**, with Undo and a clear word on what disappears.
+- **A set and a whole session can be removed afterwards**, with a clear word on what disappears.
   A workout already in Apple Health may stay there, and the app says so. Decided on 2026-12-29.
 - **The weight of a set can be typed**, by a tap on the number. The buttons stay. Decided on 2026-12-29.
 - **The logging screen keeps the 3D figure and the current set controls.** Approved: "Behold 3D-figuren

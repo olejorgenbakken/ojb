@@ -78,6 +78,15 @@ nonisolated struct FoodFiles: Sendable {
     try LogFiles.leaveOutOfBackup(hidden)
     try JSONEncoder().encode(answer).write(to: care, options: .atomic)
   }
+  static let names = ["food", "body", "care"]
+  /// Deletes the answer about pregnancy, breastfeeding and eating disorders, and what could not be
+  /// read and was kept aside. Nothing else does.
+  func removeCareAndUnread() throws {
+    for file in [care, oldCare] where FileManager.default.fileExists(atPath: file.path) {
+      try FileManager.default.removeItem(at: file)
+    }
+    try LogFiles.removeUnread(in: [hidden]) { name in Self.names.contains { name.hasPrefix($0) } }
+  }
 
   /// It may hold what a backup may not take.
   private func setAside(_ file: URL, at now: Date) throws {

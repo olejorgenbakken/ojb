@@ -5,6 +5,7 @@ struct Canyon: Setting {
   let depth = 20.0
   let reach = 80.0
   let isWater = true
+  let isClose = true
   /// Red dust.
   let carried = Carried(size: [0.5, 0.06, 0.1], colour: SIMD3(hex: 0xE0A084), high: 7, tumbles: false)
 
@@ -44,7 +45,8 @@ struct Canyon: Setting {
       for side in [-1.0, 1] {
         for step in 0..<3 {
           let high = top - 5 + Double(step) * 14 + .random(in: -3...3, using: &random)
-          let near = 15 + Double(step) * 13 + .random(in: 0...4, using: &random)
+          let below = site.track.below.filter { $0.start < z + 9 && $0.end > z - 9 }.map { side * $0.centre.x + $0.size.x / 2 }.max() ?? 0
+          let near = max(below + 2, 15 + Double(step) * 13 + .random(in: 0...4, using: &random))
           let x = side < 0 ? (-near - 16)...(-near) : near...(near + 16)
           // Only low rock where another way goes, until there is room for a wall between them.
           guard site.isFree(side * (near + 8), z, 24) else { continue }

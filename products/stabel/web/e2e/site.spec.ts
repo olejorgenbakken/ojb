@@ -7,6 +7,20 @@ const paths = ["/", "/privacy", "/support", "/library", "/404"];
 const notFound = (page: Page) =>
   page.getByRole("heading", { name: "404: Page not found" });
 
+/** Also those in a group that is closed. */
+const addresses = (page: Page) =>
+  page
+    .locator("a[href]")
+    .evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? ""));
+
+/** Every part of a page that a link can lead to. */
+const partsOf = async (page: Page, address: string) => {
+  const ids = await page
+    .locator("[id]")
+    .evaluateAll((all) => all.map(({ id }) => id));
+  return ids.map((id) => `${address}#${id}`);
+};
+
 for (const path of paths) {
   for (const width of [320, 1440]) {
     for (const colorScheme of ["light", "dark"] as const) {
@@ -23,6 +37,12 @@ for (const path of paths) {
             fontSizes: { standard: textSize },
           });
           await page.goto(path);
+          // What is closed is not looked at otherwise.
+          await page.locator("details").evaluateAll((all) => {
+            for (const group of all) {
+              group.setAttribute("open", "");
+            }
+          });
 
           const overflow = await page.evaluate(
             () =>
@@ -45,7 +65,7 @@ for (const path of paths) {
 
   test(`${path} from the keyboard`, async ({ page }) => {
     await page.goto(path);
-    const links = page.getByRole("link");
+    const links = page.locator("a[href]:visible, summary:visible");
     const count = await links.count();
     expect(count).toBeGreaterThan(0);
     for (let index = 0; index < count; index += 1) {
@@ -83,6 +103,10 @@ test("every link leads somewhere, and nothing comes from others", async ({
   page.on("request", (request) => hosts.add(new URL(request.url()).origin));
 
   const found = new Set(["/"]);
+  // A part of a page is looked for on the page, and not opened by itself. Chrome's tab crashes now
+  // and then when the front page is opened many times in a row.
+  const parts = new Set<string>();
+  const there: Array<string> = [];
   for (const address of found) {
     // The browser downloads some files instead of showing them.
     if (address.endsWith(".json")) {
@@ -93,27 +117,30 @@ test("every link leads somewhere, and nothing comes from others", async ({
     }
     // oxlint-disable-next-line no-await-in-loop
     const response = await page.goto(address);
-    // Only a new part of the same page has no answer.
-    expect(response?.status() ?? 200, address).toBe(200);
+    expect(response?.status(), address).toBe(200);
     // oxlint-disable-next-line no-await-in-loop
     await expect(notFound(page), address).toHaveCount(0);
-    const { hash } = new URL(address, baseURL);
-    if (hash) {
-      // oxlint-disable-next-line no-await-in-loop
-      await expect(page.locator(hash), address).toHaveCount(1);
-    }
     // oxlint-disable-next-line no-await-in-loop
-    const links = await page
-      .getByRole("link")
-      .evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? ""));
-    for (const link of links) {
+    there.push(...(await partsOf(page, address)));
+    // oxlint-disable-next-line no-await-in-loop
+    for (const link of await addresses(page)) {
       const { origin, pathname, hash: part } = new URL(link, page.url());
       if (origin === baseURL) {
-        found.add(pathname + part);
+        found.add(pathname);
+        if (part) {
+          parts.add(pathname + part);
+        }
       }
     }
   }
 
+  for (const part of parts) {
+    expect(
+      there.filter((one) => one === part),
+      part,
+    ).toHaveLength(1);
+  }
+  expect(parts.size).toBeGreaterThan(0);
   expect([...found]).toEqual(expect.arrayContaining(["/library", "/privacy"]));
   expect([...hosts]).toEqual([baseURL]);
   expect(await page.context().cookies()).toEqual([]);

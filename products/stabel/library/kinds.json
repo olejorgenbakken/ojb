@@ -191,7 +191,7 @@
     "id": "lamb",
     "icon": "🍖",
     "is": "meat",
-    "names": ["lamb", "mutton", "lam", "fårekjøtt", "sau"],
+    "names": ["lamb", "mutton", "lam", "fårekjøtt"],
     "groups": ["3.2"]
   },
   {

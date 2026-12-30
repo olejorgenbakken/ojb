@@ -7,8 +7,14 @@ import SwiftUI
 struct SettingsView: View {
   @Bindable var menu: Menu
   @Environment(\.fit) private var fit
-  /// An iPhone can, and an iPad and a Mac cannot.
-  private static let canPlayHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+  /// An iPhone can, and so can what is under the fingers on a Mac. An iPad cannot.
+  private static let canPlayHaptics: Bool = {
+    #if os(macOS)
+      true
+    #else
+      CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    #endif
+  }()
 
   var body: some View {
     VStack(spacing: 16) {

@@ -11,8 +11,15 @@ extension Trakt {
     public let runtime: Int?
     /// Two small letters, as the language is.
     public let country: String?
-    public let language: String?
+    /// The one it was made in. Trakt has `xx` when nobody speaks.
+    public var language: String? { spoken == "xx" ? nil : spoken }
+    private let spoken: String?
     public let genres: [String]?
+    /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
+    public var subgenres: [String]? { named?.filter(Trakt.isShown) }
+    private let named: [String]?
+    /// Where a series was first shown, such as `HBO`.
+    public let channel: String?
     /// The age limit where it was made, such as `PG-13`.
     public let certification: String?
     /// What everybody at Trakt has given it, of ten. Zero when nobody has.
@@ -21,6 +28,13 @@ extension Trakt {
     public internal(set) var picture: URL?
     /// An address, often at YouTube.
     let trailer: String?
+
+    enum CodingKeys: String, CodingKey {
+      case overview, runtime, country, genres, certification, rating, trailer
+      case named = "subgenres"
+      case channel = "network"
+      case spoken = "language"
+    }
 
     /// Only a page that opens in the browser.
     public var trailerPage: URL? {
@@ -52,6 +66,11 @@ extension Trakt {
     /// Zero is what stands outside the seasons.
     public let number: Int
     public let episodes: Int
+  }
+
+  /// The erotic subgenres are not in the app, for the age rating in the App Store. Their titles are.
+  static func isShown(_ subgenre: String) -> Bool {
+    !["ecchi", "pink-film", "sexploitation"].contains(subgenre)
   }
 
   /// Reads the answer to ``details(of:)``.
@@ -105,7 +124,7 @@ extension Trakt {
     return found
   }
 
-  /// Who directed a film and wrote its music, or who created a series, and the first in the
+  /// Who directed a film, wrote it, filmed it and made its music, or who created a series, and the first in the
   /// cast.
   public static func makers(
     of kind: Work.Kind, in answer: Data, cast count: Int = 3
@@ -115,15 +134,13 @@ extension Trakt {
     let cast = (workers.cast ?? []).compactMap(\.value).prefix(count).map {
       Lead(.actor, String($0.person.ids.trakt), $0.person.name)
     }
-    let jobs: [(String, String, Lead.Kind)] =
-      kind == .film
-      ? [
-        ("directing", "Director", .director), ("sound", "Original Music Composer", .composer),
-      ] : [("created by", "Creator", .creator)]
-    let makers = jobs.flatMap { group, job, kind in
-      (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
-        Lead(kind, String($0.person.ids.trakt), $0.person.name)
-      }
+    let kinds: [Lead.Kind] =
+      kind == .film ? [.director, .writer, .cinematographer, .composer] : [.creator]
+    let makers = kinds.flatMap { kind in
+      guard let (group, jobs) = kind.jobs else { return [Lead]() }
+      return (crew[group] ?? []).compactMap(\.value)
+        .filter { !jobs.isDisjoint(with: $0.jobs ?? []) }
+        .map { Lead(kind, String($0.person.ids.trakt), $0.person.name) }
     }
     return makers + cast
   }
@@ -136,13 +153,16 @@ extension Trakt {
     var found: [Listed] = []
     var places: [Work.ID: Int] = [:]
     for (role, entries) in groups {
-      for title in entries.compactMap(\.title) {
+      for entry in entries {
+        guard let title = entry.title else { continue }
         var listed = Listed(title, kind)
         if let place = places[listed.id] {
           if !found[place].roles.contains(role) { found[place].roles.append(role) }
+          found[place].jobs.formUnion(entry.jobs)
         } else {
           places[listed.id] = found.count
           listed.roles = [role]
+          listed.jobs = Set(entry.jobs)
           found.append(listed)
         }
       }
@@ -150,9 +170,14 @@ extension Trakt {
     return found
   }
 
-  public static func studios(in answer: Data) throws -> [String] {
-    struct Studio: Decodable { let name: String }
-    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value?.name)
+  public static func studios(in answer: Data) throws -> [Lead] {
+    struct Studio: Decodable {
+      struct Numbers: Decodable { let slug: String }
+      let name: String
+      let ids: Numbers
+    }
+    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value)
+      .map { Lead(.studio, $0.ids.slug, $0.name) }
   }
 
   /// Those with episodes, and what stands outside them last.
@@ -191,5 +216,20 @@ extension Trakt {
   private struct Career: Decodable {
     let cast: [Entry]?
     let crew: [String: [Entry]]?
+  }
+}
+
+extension Lead.Kind {
+  /// The jobs themselves and where Trakt has them. An assistant, or who made up the characters, is
+  /// in the same group.
+  var jobs: (group: String, names: Set<String>)? {
+    switch self {
+    case .director: ("directing", ["Director"])
+    case .creator: ("created by", ["Creator"])
+    case .writer: ("writing", ["Screenplay", "Writer"])
+    case .cinematographer: ("camera", ["Director of Photography"])
+    case .composer: ("sound", ["Original Music Composer"])
+    default: nil
+    }
   }
 }

@@ -12,7 +12,6 @@ The six places are built, with their rules, and are approved for TestFlight by t
 | Sound of roofs | The same, tuned higher                             | A town far below, and a clock that strikes       | `Tones`         |
 | Canyon         | Layers and deep water                              | Perhaps an arch over the road. Not chosen        | `Canyon.swift`  |
 | Forest, night  | Greyer than the other places                       | More of its own green, without a darker road     | `Palette.swift` |
-| Machines       | Two colours on the bonnet, hard to tell apart      | A shape for each                                 | `Blocks.swift`  |
 | The edge       | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures      | `Blocks.swift`  |
 | On an iPhone   | Drawn on Linux by a copy of the shader             | Seen on a screen, with the time each frame takes |                 |
 
@@ -29,13 +28,13 @@ The six places are built, with their rules, and are approved for TestFlight by t
 `Sources/Klippe` cannot be compiled on Linux. The colours, the type, the cards, the ring, the panels and the logo are
 written, and drawn in a browser with the same sizes. A Mac has to build them and take the pictures.
 
-| What            | Look for                                                                       | Files                      |
-| --------------- | ------------------------------------------------------------------------------ | -------------------------- |
-| Type            | Both fonts are used, and not San Francisco                                     | `Look.swift`, `main.swift` |
-| Workshop        | Room for the car on the smallest iPhone, and the ring is not cut               | `Menu.swift`               |
-| Long names      | `Viewpoint` and `Priority 3` on a small card, and all at the largest text size | `Menu.swift`               |
-| Day and night   | The page changes with the hour of the game, and the logo with it               | `Look.swift`, `Menu.swift` |
-| Cards of tracks | Title and nuts can be read on each sky                                         | `Menu.swift`, `Ink.swift`  |
+| What            | Look for                                                                        | Files                      |
+| --------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| Type            | Both fonts are used, and not San Francisco                                      | `Look.swift`, `main.swift` |
+| Workshop        | Room for the car on the smallest iPhone, and the ring is not cut                | `Menu.swift`               |
+| Long names      | `Viewpoint` and `Autopilot 3` on a small card, and all at the largest text size | `Menu.swift`               |
+| Day and night   | The page changes with the hour of the game, and the logo with it                | `Look.swift`, `Menu.swift` |
+| Cards of tracks | Title and nuts can be read on each sky                                          | `Menu.swift`, `Ink.swift`  |
 
 ## 4. The rest of the game
 

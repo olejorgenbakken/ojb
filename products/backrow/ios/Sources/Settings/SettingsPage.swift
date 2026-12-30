@@ -9,36 +9,54 @@ struct SettingsPage: View {
   @State private var isExporting = false
 
   var body: some View {
+    ScrollViewReader { rows in
+      form.onAppear {
+        guard let row = model.rowInSettings else { return }
+        model.rowInSettings = nil
+        rows.scrollTo(row)
+      }
+    }
+  }
+
+  @ViewBuilder private var form: some View {
     @Bindable var model = model
     Form {
-      Section("Suggestions") {
+      Section {
         // The tint of the app is white in dark mode, as the knob is.
-        Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
-        Text(
-          """
-          To find suggestions, Trakt is asked up to 60 questions at a time, about films and series \
-          that are liked, not liked, or seen without an opinion, and about the people, genres, \
-          decades, countries and lists they lead to, also those that are disliked. In the posters to choose from, Trakt is sometimes \
-          asked for a genre or a decade that much is marked in. Trakt gets no name, but the \
-          internet address of this \(UIDevice.current.model).
-          """
-        )
-        .foregroundStyle(Color.grey)
-        Text(
-          """
-          When this is off, Trakt still gets searches, filters, the pages that are opened, and \
-          which posters are fetched. The filters for genre and country in History ask Trakt about \
-          seen titles, up to 300 at a time.
-          """
-        )
-        .foregroundStyle(Color.grey)
+        Toggle("Suggestions", systemImage: "movieclapper", isOn: $model.isSuggesting).tint(.green)
+          .id("backrow:suggestions")
+        if model.isSuggesting {
+          Picker("From", systemImage: "clock", selection: $model.following.reach) {
+            ForEach(Following.Reach.allCases, id: \.self) { Text($0.name) }
+          }
+          Picker("How known", systemImage: "star", selection: $model.following.fame) {
+            ForEach(Following.Fame.allCases, id: \.self) { Text($0.name) }
+          }
+        }
+        if let asked = PrivacyText.inApp.asked {
+          NavigationLink(value: Route.privacy(asked)) {
+            Label(asked.name, systemImage: asked.symbol)
+          }
+        }
+      } footer: {
+        Text(about).foregroundStyle(Color.grey)
       }
       Section {
-        Toggle("Haptics", isOn: $model.hasHaptics).tint(.green)
+        Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
+          .tint(.green)
       }
-      Section("Data") {
+      if PrivacyText.inApp.isWhole {
+        Section {
+          NavigationLink(value: Route.privacy(.inApp)) {
+            Label("Privacy", systemImage: "hand.raised")
+          }
+        }
+      }
+      Section {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
-        Button("Delete everything", role: .destructive) { isAsking = true }
+          .id("backrow:export")
+        Button("Delete everything", systemImage: "trash", role: .destructive) { isAsking = true }
+          .id("backrow:delete")
           .confirmationDialog(
             "Delete everything", isPresented: $isAsking, titleVisibility: .visible
           ) {
@@ -51,10 +69,15 @@ struct SettingsPage: View {
               Everything here is deleted from this \(UIDevice.current.model). Not reversible.
               """)
           }
-      }
-      Section("Source") {
+      } footer: {
         // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
-        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+        Text(
+          """
+          Backrow uses Trakt but is not endorsed or certified by Trakt. Places, subjects, \
+          sources, awards, times and the pages of studios are from Wikidata.
+          """
+        )
+        .foregroundStyle(Color.grey)
       }
     }
     .navigationTitle("Settings")
@@ -68,12 +91,42 @@ struct SettingsPage: View {
     }
   }
 
+  private var about: String {
+    let asked =
+      "To find suggestions, Trakt is asked about titles that are liked, not liked or seen."
+    guard model.isSuggesting, model.limit.isSet else { return asked }
+    return """
+      \(asked) Suggestions stay within the limits in Screen Time, and titles without an age rating \
+      are left out.
+      """
+  }
+
   private func export() async {
     do {
       file = ExportFile(data: try await model.export())
       isExporting = true
     } catch {
       model.problem = "Not exported. \(Model.reason(error))"
+    }
+  }
+}
+
+extension Following.Reach {
+  var name: String {
+    switch self {
+    case .lately: "Liked lately"
+    case .mixed: "Old and new"
+    case .whole: "Everything liked"
+    }
+  }
+}
+
+extension Following.Fame {
+  var name: String {
+    switch self {
+    case .wellKnown: "Well known"
+    case .mixed: "Known or not"
+    case .lesserKnown: "Lesser known"
     }
   }
 }

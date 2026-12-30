@@ -68,6 +68,21 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   /// Puts parts back after a track: one after each second track, one after each, and then two.
   case garage
 
+  /// The name on its sign. What is saved keeps the first one it had.
+  public var title: String {
+    switch self {
+    case .tripod: "Lowrider"
+    case .rocket: "Jets"
+    case .scrap: "Weights"
+    case .priority: "Airbag"
+    case .brink: "Beacon"
+    case .monsoon: "Chaser"
+    case .hopper: "Autopilot"
+    case .homing: "Satnav"
+    default: rawValue.asName
+    }
+  }
+
   /// Where on the car there is only room for one.
   public enum Place: CaseIterable, Sendable { case wheels, roof }
 

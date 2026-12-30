@@ -30,14 +30,29 @@ final class Drive: NSObject, MTKViewDelegate {
   private var game: Game
   private var world: World
   private var arePreviewsHigh = false
+  /// Plays one knock in the hand, and gets ready for one that is on its way.
+  var knock: (Knock) -> Void = { _ in }
+  var prepareKnock: (Knock.Weight) -> Void = { _ in }
+  private var prepared: Knock.Weight?
+  private var palm = Palm()
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
+  /// The nuts are counted at the finish, and a touch does not wait for it.
   private var isHurried = false
+  /// What was selected in the last frame, and seconds since that changed.
+  private var (touched, untouched) = (Counter(), 0.0)
   /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
   private var drawn: [Plan] = []
   private var lastTime = CACurrentMediaTime()
+  /// The run is over, and the picture of it is not made yet.
+  private var isToBeShared = false
   /// What the signs around the car were placed for.
   private var placed: Placed?
+
+  /// What was drawn last.
+  private var seen: (game: Game, shot: Shot)?
+  /// What is drawn until the cloud hides it. The next track waits.
+  private var passing: (game: Game, shot: Shot)?
 
   private struct Placed: Equatable {
     let levels: [Change: Int], model: Model, parts: Int, view: Orbit.View, stand: Stand
@@ -80,15 +95,23 @@ final class Drive: NSObject, MTKViewDelegate {
     game = run.game(at: Self.daytime(in: place))
     world = World(track: game.track)
     super.init()
-    try renderer.load(world.meshes)
     view.delegate = self
     drawPreviews(isWide: view.isWide)
-    drawShared()
+    isToBeShared = true
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
     menu.restartWith = { [weak self] in self?.restart(with: $0) }
     menu.moved = { [weak self] in self?.sound.act(.move) }
     menu.coding = { [weak self] in self?.showRun(of: $0) }
+    menu.hurry = { [weak self] in self?.hurry() }
+    menu.felt = { [weak self] haptic in
+      guard let self else { return }
+      #if os(macOS)
+        // The finger is there only when it has pressed something.
+        guard [.fastened, .bought, .welded, .signPutUp, .trackChosen, .switchedOn].contains(haptic) else { return }
+      #endif
+      palm.feel(haptic, isStill: world.isStill)
+    }
     menu.resumed = { [weak self] in self?.hands?.wait() }
   }
 
@@ -100,9 +123,17 @@ final class Drive: NSObject, MTKViewDelegate {
     if option == .newRun { return restart() }
     var next = run
     next.choose(option)
-    // Without room for the new track, nothing is chosen.
-    if next.stage == .ready, !load(next) { return }
+    let last = run.stage
     run = next
+    if run.stage == .ready {
+      load(run, after: world)
+      // The run is kept as it is before the track, and the car goes there at once.
+      save()
+      run.choose(.go)
+    }
+    if run.stage == .driving { arrive(from: last) }
+    // It hung in the air after the last track, and the run goes on.
+    if last == .won { game.stop() }
     if run.stage == .tracks, option == .tracks || run.plans != drawn { drawPreviews(isWide: arePreviewsHigh) }
     if run.stage != .driving { save() }
     menu.show(run)
@@ -111,8 +142,20 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Seconds since the nuts of the track began to be counted at the finish, or nothing when they are not.
   var paying: Double? { world.paying }
 
-  /// A touch does not wait for the nuts to be counted. Before that, it can be a jump that came too late.
-  func hurry() { if paying != nil { isHurried = true } }
+  /// Before the count it can be a jump that came too late.
+  func skipCount() { if paying != nil { isHurried = true } }
+
+  /// Down from the ledge to the road, where the car waits for the player. With Reduce Motion it stands there already.
+  private func arrive(from stage: Run.Stage) {
+    if !world.isStill { game.arrive(rolling: stage != .ready) }
+    hands?.wait()
+  }
+
+  /// A touch does not wait for the camera or for the car.
+  private func hurry() {
+    world.settle()
+    if run.stage != .driving { game.stop() }
+  }
 
   /// After a call, another app or a turn of the phone the car stands still, until it is driven again.
   func rest() {
@@ -123,7 +166,8 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// What the car stands still for.
   var waitsFor: String? {
-    guard menu.isDriving, let hands, hands.isWaiting else { return nil }
+    // Not while there is something to see.
+    guard menu.isDriving, let hands, hands.isWaiting, !game.isArriving else { return nil }
     return hands.controls == .twoThumbs ? "Hold both thumbs on the screen to drive on" : "Hold a thumb on the screen to drive on"
   }
 
@@ -136,28 +180,50 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Gives up the run it is on.
   func restart() { restart(with: Run(seed: .random(in: Run.seeds))) }
 
+  /// Through a cloud and down to the road of the first track.
   private func restart(with next: Run) {
-    guard load(next) else { return }
+    pass(to: next)
     run = next
     save()
+    menu.show(run)
+    run.choose(.go)
+    if !world.isStill { game.arriveFromAbove() }
+    hands?.wait()
     menu.show(run)
   }
 
   /// The front page shows where a right code begins, and else where the run is.
-  private func showRun(of coded: Run?) { _ = load(coded ?? run) }
+  private func showRun(of coded: Run?) { pass(to: coded ?? run) }
 
-  private func load(_ run: Run) -> Bool {
-    let newGame = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
-    let newWorld = World(track: newGame.track)
-    guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
-    game = newGame
-    world = newWorld
+  /// To another place. With Reduce Motion it is there at once.
+  private func pass(to run: Run) {
+    guard !world.isStill, let seen else { return load(run) }
+    if passing == nil {
+      passing = seen
+      world.enterCloud()
+    }
+    prepare(run)
+  }
+
+  /// With the last track the car goes on from where it is seen on that.
+  private func load(_ run: Run, after last: World? = nil) {
+    prepare(run)
+    enter(after: last)
+  }
+
+  private func prepare(_ run: Run) {
     isHurried = false
+    game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
     // A flick from before is not a jump on this track.
     if hands != nil { hands = Hands(controls: menu.settings.controls) }
+    palm.begin()
+  }
+
+  private func enter(after last: World?) {
+    world = World(track: game.track, after: last)
+    passing = nil
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
-    return true
   }
 
   /// Behind the tracks to choose from. Without them the cards are plain. Cards that stand beside each other are high.
@@ -176,19 +242,25 @@ final class Drive: NSObject, MTKViewDelegate {
       for (index, one) in zip(changed, zip(games, previews)) { (menu.games[index], menu.previews[index]) = one }
     }
     drawn = run.plans
-    // The meshes of the track it is on are needed again.
-    try? renderer.load(world.meshes)
     lastTime = CACurrentMediaTime()
+  }
+
+  /// The car as it stands or hangs where a track ended, or as the run has it.
+  private func shown() -> Game {
+    var shown = (menu.coded ?? run).shown(on: game.track)
+    if game.status != .driving { shown.follow(game) }
+    return shown
   }
 
   /// The picture of a run that is over. It is made here, and nothing goes to a server.
   private func drawShared() {
-    menu.shared = nil
+    guard isToBeShared, world.isSettled else { return }
+    isToBeShared = false
     guard [.over, .won].contains(run.stage) else { return }
     let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
     var still = world
     still.isStill = true
-    let frame = still.frame(run.shown(on: game.track), step: 0, sun: sun, shape: 1, shot: menu.shot)
+    let frame = still.frame(shown(), step: 0, sun: sun, shape: 1, shot: menu.shot)
     let ink: Ink = run.stage == .over ? .light : Ink(isNight: still.isNight)
     let size = 1080
     guard let scene = try? renderer.image(of: frame, width: size, height: size, change: { ink.prepare(&$0, width: size, height: size) })
@@ -213,8 +285,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private func bench(in size: CGSize, step: Double) -> Bench {
     menu.orbit.advance(by: step, isStill: world.isStill)
     var bench = Bench(view: menu.orbit.view, stand: stand(in: size), selected: menu.counter.framed, isCarSelected: menu.counter.thing == .car)
-    let standing = run.shown(on: game.track)
-    if !menu.orbit.isAtRest {
+    let standing = shown()
+    if !menu.orbit.isAtRest || !world.isSettled || game.status == .finished && !game.isStopped {
       // Not each time, so that nothing is drawn again for no reason.
       if placed != nil { (menu.around, placed) = (nil, nil) }
     } else {
@@ -245,9 +317,10 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime += time
     hands?.controls = menu.settings.controls
     let isWaiting = menu.isDriving && hands?.isWaiting == true
-    let isMoving = menu.isDriving && !isWaiting
+    let isMoving = menu.isDriving && !isWaiting && passing == nil
     if isMoving, hasWaited, menu.settings.starts < PlayerSettings.learned { menu.settings.starts += 1 }
     hasWaited = isWaiting
+    world.isReady = run.stage == .tracks && menu.crossing.track != nil
     world.thumbs = isWaiting ? hands?.thumbs(in: view.bounds.width) : nil
     if isMoving {
       let ways = game.track.ways.count
@@ -262,22 +335,38 @@ final class Drive: NSObject, MTKViewDelegate {
         UserDefaults.standard.set(menu.seen.map(\.name), forKey: Self.seenKey)
         announce(achievement)
       }
-      if game.isStopped, game.status == .finished, world.paid == nil {
+      // With keys nothing is held that can be felt.
+      if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
+      // They are counted while the car rolls out.
+      if game.isDone, game.status == .finished, world.paid == nil {
         let pay = run.pay(for: game)
         func sum(_ lines: [Run.Pay]) -> Int { lines.reduce(0) { $0 + $1.nuts } }
         world.paid = (sum(pay.filter { $0.reason != .times }), sum(pay))
       }
-      if game.isStopped, game.status != .finished || world.isPaid || isHurried {
+      if game.isDone, game.status != .finished || world.isPaid || isHurried {
         run.end(game)
         if run.stage == .won { sound.act(.win) }
         save()
         menu.show(run)
-        drawShared()
+        (menu.shared, isToBeShared) = (nil, true)
       }
+    } else if menu.isDriving {
+      if passing == nil {
+        if let thumbs = world.thumbs { palm.wait(thumbs: (thumbs.left ? 1 : 0) + (thumbs.right ? 1 : 0)) }
+        game.wait(by: time)
+      }
+    } else if [.workshop, .tracks].contains(run.stage) {
+      if world.isStill { game.stop() } else if !game.isStopped { game.advance(by: time, input: Input()) }
+    }
+    let knocks = palm.knocks(after: time)
+    if menu.settings.hasHaptics {
+      knocks.forEach(knock)
+      if let next = palm.next, next != prepared { prepareKnock(next) }
+      prepared = palm.next
     }
     sound.volume = menu.settings.volume
     // It fades out while the car stands still on a track, except where it is made louder.
-    if isMoving || run.stage != .driving || menu.isSettingUp { sound.update(game: game, step: time) }
+    if isMoving || game.isOnItsOwn || run.stage != .driving || menu.isSettingUp { sound.update(game: game, step: time) }
 
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
     let sun = Sun(at: date, from: place)
@@ -291,15 +380,25 @@ final class Drive: NSObject, MTKViewDelegate {
     #endif
     menu.isStill = world.isStill
     world.isEdged = isEdged || menu.settings.isEdged
-    let shot = menu.shot
+    let clock = Calendar.current.dateComponents([.hour, .minute], from: date)
+    world.hour = Double(clock.hour ?? 0) + Double(clock.minute ?? 0) / 60
+    untouched = touched == menu.counter ? untouched + time : 0
+    touched = menu.counter
+    (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
+    let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
+    seen = (drawn, shot)
     let frame = world.frame(
-      shot == .driving ? game : (menu.coded ?? run).shown(on: game.track), step: time, sun: sun,
+      drawn, step: time, sun: sun,
       shape: Float(size.width / max(size.height, 1)), shot: shot,
       bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench())
+    if world.isFlockUp { sound.act(.wings) }
+    menu.isStill = world.isStill
     menu.show(isNight: world.isNight)
     menu.show(frame.shine)
     show(game, run)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
+    if passing != nil, world.isCovered { enter(after: world) }
+    drawShared()
   }
 }
 

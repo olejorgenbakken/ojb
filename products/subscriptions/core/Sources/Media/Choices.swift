@@ -3,15 +3,54 @@ extension Trakt {
   public struct Group: Hashable, Sendable {
     /// As Trakt writes it in an address.
     public var genre: String?
+    public var subgenre: String?
     /// The first year, such as 1990.
     public var decade: Int?
     /// Two small letters.
     public var country: String?
+    /// As Trakt writes it in an address, such as `studio-ghibli`.
+    public var studio: String?
+    /// The name of it, since Trakt has nothing else with a series.
+    public var channel: String?
+    /// Two small letters.
+    public var language: String?
 
-    public init(genre: String? = nil, decade: Int? = nil, country: String? = nil) {
+    public init(
+      genre: String? = nil, subgenre: String? = nil, decade: Int? = nil, country: String? = nil,
+      studio: String? = nil, channel: String? = nil, language: String? = nil
+    ) {
       self.genre = genre
+      self.subgenre = subgenre
       self.decade = decade
       self.country = country
+      self.studio = studio
+      self.channel = channel
+      self.language = language
+    }
+
+    /// If a title from the list is in the group. Trakt gives all titles for a channel that it does not
+    /// know, and those where it is one of several. A language only has to be spoken.
+    public func holds(_ title: Listed) -> Bool {
+      (channel == nil || title.channel == channel)
+        && (language == nil || title.language == language)
+    }
+  }
+}
+
+extension Lead {
+  /// What the most watched titles of it are asked for with. Nothing for the rest.
+  public var group: Trakt.Group? {
+    switch kind {
+    case .genre: Trakt.Group(genre: number)
+    case .subgenre: Trakt.Group(subgenre: number)
+    case .decade: Trakt.Group(decade: Int(number))
+    case .country: Trakt.Group(country: number)
+    case .studio: Trakt.Group(studio: number)
+    case .channel: Trakt.Group(channel: number)
+    case .language: Trakt.Group(language: number)
+    case .series, .title, .person, .director, .creator, .writer, .cinematographer, .composer,
+      .actor, .place, .subject, .source, .award, .period:
+      nil
     }
   }
 }

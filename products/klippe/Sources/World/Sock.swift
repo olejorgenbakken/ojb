@@ -39,8 +39,9 @@ struct Sock: Sendable {
 
   /// One length of the sleeve along z from 0 to 1, with a radius of 1 that narrows. It is seen on both sides, and has few and
   /// flat ones, as the car.
+  static let taper: Float = 0.947
   private static func sleeve(ends: [Float]) -> Mesh {
-    let (sides, taper) = (10, Float(0.947))
+    let sides = 10
     var mesh = Mesh()
     for side in 0..<sides {
       let (from, to) = (Float(side) / Float(sides) * 2 * .pi, Float(side + 1) / Float(sides) * 2 * .pi)

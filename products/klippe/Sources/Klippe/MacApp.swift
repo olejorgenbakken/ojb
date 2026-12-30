@@ -50,7 +50,7 @@ struct Desk: NSViewRepresentable {
     drive.announce = { top.announce($0) }
     drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned view] game, run in
-      top.show(game, run: run)
+      top.show(game, run: run, paying: view.drive?.paying)
       let isHidden = menu.hidesNumbers(isWide: view.bounds.width > view.bounds.height)
       if numbers.isHidden != isHidden { numbers.isHidden = isHidden }
       if menus.isHidden != menu.isDriving { menus.isHidden = menu.isDriving }
@@ -68,6 +68,7 @@ struct Desk: NSViewRepresentable {
         overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       ])
     }
+    drive.knock = { _ in NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
     pause.isHidden = true
     pause.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(pause)

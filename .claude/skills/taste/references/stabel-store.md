@@ -13,7 +13,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   feature that takes a lot of time or effort". He asked for the tip jar on 2026-12-28.
   Provisional: three amounts, last under Settings and mentioned nowhere else.
   `store/pricing.md` has the rest.
-- **The camera is approved for scanning barcodes on food.**
+- **The camera is approved for scanning food: barcodes, the front of a package and nutrition labels.**
 - **Privacy and the note about seeing a doctor are on the page for what is shown.** Approved.
 - **The exercise texts from wger are rewritten in our own words.**
 - **Food on the watch is information inside Stabel, and nothing is logged there.** His words: "food

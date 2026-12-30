@@ -22,7 +22,6 @@ struct FoodPlanForm: View {
   /// Nothing until it is chosen, and then what the app suggests is used.
   @State private var course: FoodPlan.Course?
   @State private var goal: Double?
-  @State private var old: Diary?
   /// What is part of food is chosen when food is first set up.
   @State private var isFirst = Kitchen.shared.diary.plan == nil
   @FocusState private var isTyping: Bool
@@ -238,19 +237,8 @@ struct FoodPlanForm: View {
   }
   private func button(_ plan: FoodPlan, isFollowed: Bool) -> some View {
     HStack(spacing: 12) {
-      if isFollowed, let old {
-        Button("Undo", systemImage: "arrow.uturn.backward") {
-          withAnimation {
-            kitchen.restore(old)
-            (person, kg, course, goal) = (old.person, PersonFacts.known, nil, nil)
-            self.old = nil
-          }
-        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
-          .font(.sans(19, .headline)).controlSize(.large)
-      }
       Button {
         withAnimation {
-          old = kitchen.diary
           person.settle()
           kitchen.follow(plan, person, kg: kg == PersonFacts.known ? nil : kg)
           kg = PersonFacts.known

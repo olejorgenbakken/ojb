@@ -86,6 +86,9 @@ import UserNotifications
       (log, isUnread) = (read.log, false)
       if problem == storageProblem { problem = nil }
       storageProblem = nil
+      #if os(iOS)
+        Journal.shared.note(log)
+      #endif
       if let error = read.problem {
         problem =
           "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
@@ -159,6 +162,9 @@ import UserNotifications
         publishTraining()
       #endif
       if sync { Pair.shared.sendTraining(log) }
+      #if os(iOS)
+        Journal.shared.note(log)
+      #endif
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
       (isUnsaved, storageProblem) = (true, problem)
@@ -289,10 +295,15 @@ import UserNotifications
     }
     guard merged != log else { return false }
     take(merged)
+    #if os(iOS)
+      Journal.shared.note(log)
+    #endif
     return true
   }
   private func take(_ merged: Log) {
     let previous = log.active
+    // Everything was deleted on the iPhone, and so is what was kept aside here.
+    if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
     let sameSet =
       previous?.id == log.active?.id && previous?.at == log.active?.at
@@ -353,11 +364,11 @@ import UserNotifications
     }
     save()
   }
-  /// A session as it was before a set or all of it was removed, until something else is.
+  /// The session that is on, as it was before a set was removed, until something else is.
   private(set) var removed: Workout?
   #if os(iOS)
     func remove(_ sets: Set<String>? = nil, from workout: Workout) {
-      removed = workout
+      removed = log.active?.id == workout.id ? workout : nil
       log.remove(sets, from: workout.id, at: .now)
       if log.active?.id == workout.id { prepare() }
       save()
@@ -368,6 +379,61 @@ import UserNotifications
       log.bringBack(workout, at: .now)
       if log.active?.id == workout.id { prepare() }
       save()
+    }
+  #endif
+  #if os(iOS)
+    /// Takes back something from Changes, or does it again.
+    func undo(_ deed: Deed) {
+      guard !isUnread else { return }
+      let before = log
+      var session: Workout?
+      if case .pain(_, let told) = deed.turns.first, let pained, pained.pain.key == told.key {
+        // What the pain took out of the session comes back with it.
+        session = pained.first
+      }
+      log.undo(deed, session, at: .now)
+      guard log != before else { return }
+      if let made, !log.spots.contains(where: { $0.id == made.spot.id }) { log.choose(made.before) }
+      (pained, removed, made) = (nil, nil, nil)
+      if log.active != before.active { prepare() }
+      save()
+      Surfaces.shared.update(.forLog(log))
+    }
+    /// Whether a session is on, here or on the watch.
+    var isTraining: Bool {
+      log.active != nil || onWatch.map { !log.isOver($0) } == true
+    }
+    /// Deletes all training. The other device does the same when it hears of it.
+    func reset() -> Bool {
+      guard !isUnread, !isTraining else { return false }
+      guard Journal.shared.forget(food: false) else {
+        problem = Journal.shared.problem
+        return false
+      }
+      let before = log
+      Pair.shared.cancelTraining()
+      log.clear(at: .now)
+      save()
+      #if DEBUG
+        if isPretending { return true }
+      #endif
+      guard lastSaveSucceeded else {
+        log = before
+        // One of the two files may have been written.
+        try? files.write(before)
+        Journal.shared.remember(before)
+        Pair.shared.sendTraining(before)
+        return false
+      }
+      (pained, removed, made, short) = (nil, nil, nil, nil)
+      for key in ["short", "askedNear"] { UserDefaults.standard.removeObject(forKey: key) }
+      do {
+        try files.removeUnread()
+      } catch {
+        // The rest is deleted, so it is told as done with this beside it.
+        problem = "Some old files were not deleted. \(error.localizedDescription)"
+      }
+      return true
     }
   #endif
   private func prepare() {
@@ -685,10 +751,9 @@ import UserNotifications
     for choice: Aim, _ log: Log, _ library: [String: Exercise]
   ) async -> Proposal { log.proposal(for: choice, in: library, now: .now) }
   /// The next sessions follow the goal. One that is going on is finished as it began.
-  func optimize(to aim: Aim) -> Change? {
+  func optimize(to aim: Aim) {
     log.follow(aim, at: .now)
     save()
-    return log.changes.last
   }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
@@ -749,6 +814,9 @@ import UserNotifications
   /// told, or another session starts or ends.
   struct Pained {
     var pain: Pain, old: Pain?, before: Workout?
+    /// The session before it was told the first time, and when. Told again within ten minutes it is
+    /// one row in Changes, which takes back all of it.
+    var first: Workout?, since: Date
     /// How many exercises it took out of the session, and whether it made some lighter.
     var out: Int, isLighter: Bool
     #if OWN
@@ -786,12 +854,16 @@ import UserNotifications
   func tell(_ pain: Pain, _ change: (inout Log) -> Void) {
     let before = log.active.flatMap { $0.isOver ? nil : $0 }
     let old = log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
+    let last = pained.flatMap {
+      $0.pain.key == pain.key && $0.first?.id == before?.id && -$0.since.timeIntervalSinceNow < 600
+        ? $0 : nil
+    }
     change(&log)
     let (was, now) = (before?.entries ?? [], log.active?.entries ?? [])
     let left = Set(now.filter { !$0.isDone }.map(\.lift))
     pained = Pained(
       pain: log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft } ?? pain,
-      old: old, before: before,
+      old: old, before: before, first: last?.first ?? before, since: last?.since ?? .now,
       out: was.count { !$0.isDone && !left.contains($0.lift) },
       isLighter: now.contains { entry in
         entry.start.most != nil
@@ -864,7 +936,7 @@ import UserNotifications
     }
     return gains
   }
-  /// The place that was just made, for Undo on Today.
+  /// The place that was just made, which Today tells about.
   private(set) var made: (spot: Spot, count: Int, before: UUID?)?
   /// One yes to a new place and to what the sessions become there.
   func use(_ spot: Spot, _ week: [There]) {
@@ -879,21 +951,9 @@ import UserNotifications
     save()
     return log.spots.first { $0.id == spot.id } ?? spot
   }
-  func undoMade() {
-    guard let made else { return }
-    log.remove(made.spot, at: .now)
-    log.choose(made.before)
-    self.made = nil
-    save()
-  }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)
     if made?.spot.id == spot.id { made = nil }
-    save()
-  }
-  func bringBack(_ spot: Spot, isHere: Bool) {
-    log.save(spot, at: .now)
-    if isHere { log.choose(spot.id) }
     save()
   }
   func arrive(at point: Spot.Point) {

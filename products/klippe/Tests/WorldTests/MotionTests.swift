@@ -233,3 +233,94 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   #expect(Moves.nuts(from: 0, to: 90) == (360, 0.4))
   #expect(Moves.nuts(from: 4, to: 4) == (0, 0))
 }
+
+/// The car is seen all the way from one page to the next, so nothing on it may jump when the page changes.
+@Test func whatMovesGoesOnWhenThePageChanges() {
+  var motion = Motion()
+  let (before, after) = (car(), car([.wings: 1]))
+  // It lands hard as it crosses the finish.
+  let frames = drive(before, seconds: 6)
+  for frame in frames { motion.drive(frame.game, thumbs: (true, false), step: step, isStill: false) }
+  var last = motion.stance
+  func follows(_ now: Stance) -> Bool {
+    defer { last = now }
+    return abs(now.heave - last.heave) < 0.05 && abs(now.lean - last.lean) < 0.05 && abs(now.hang - last.hang) < 0.05 && abs(now.yaw - last.yaw) < 0.05
+  }
+  for _ in 0..<30 {
+    motion.stand(before, on: Bench(), step: step, isStill: false)
+    #expect(follows(motion.stance))
+  }
+  // Bought, and on to the tracks before it is fast.
+  for _ in 0..<6 {
+    motion.stand(after, on: Bench(), step: step, isStill: false)
+    #expect(follows(motion.stance))
+  }
+  #expect(motion.stance.parts[.wings]?.away ?? 0 > 0)
+  motion.wait(isReady: false, step: step, isStill: false)
+  #expect(motion.stance.parts[.wings]?.away ?? 0 > 0)
+  for _ in 0..<40 { motion.wait(isReady: true, step: step, isStill: false) }
+  #expect(motion.stance.parts[.wings] == nil && motion.stance.heave < -0.1 && motion.stance.lamps == [1, 1])
+  last = motion.stance
+  motion.drive(after, thumbs: nil, step: step, isStill: false)
+  #expect(follows(motion.stance))
+}
+
+@Test func whatWorksShinesInOrder() throws {
+  let start = car([.piston: 3, .echo: 2, .rocket: 1, .airjump: 1])
+  for (step, isStill) in [(1.0 / 30, false), (1.0 / 60, false), (1.0 / 120, true)] {
+    let frames = drive(start, seconds: 40, isStill: isStill, step: step)
+    func shine(_ change: Change, _ frame: Int) -> Float { frames[frame].stance.parts[change]?.shine ?? 0 }
+    let lands = try #require(frames.indices.dropFirst().first { index in
+      frames[index].game.tally.boosts > frames[index - 1].game.tally.boosts && frames[index].game.landings > frames[index - 1].game.landings
+        && !frames[max(0, index - Int(0.7 / step))..<index].contains { $0.game.tally.boosts < frames[index - 1].game.tally.boosts }
+    })
+    let window = lands...min(frames.count - 1, lands + Int(0.5 / step))
+    let first = try #require(window.first { shine(.piston, $0) > 0 }), then = try #require(window.first { shine(.echo, $0) > 0 })
+    #expect(abs(Double(then - first) * step - 0.09) <= step + 0.001)
+    #expect(window.contains { shine(.piston, $0) > 0.5 })
+    #expect(shine(.piston, window.upperBound) == 0)
+    #expect(frames.allSatisfy { ($0.stance.parts[.echo]?.give ?? 0) == 0 } == isStill)
+  }
+}
+
+@Test func whatIsWeldedGoesIntoTheOther() {
+  #expect(Moves.weld(0) == (0, 0) && Moves.weld(Moves.weldHits) == (1, 0) && Moves.weld(.infinity) == (1, 0))
+  #expect(abs(stride(from: 0, to: 0.3, by: 0.001).map { Moves.weld($0).up }.max()! - 46) < 0.1)
+  let sizes = stride(from: 0, to: Moves.weldLasts, by: 0.002).map(Moves.hit)
+  #expect(sizes.max()! > 1.1 && sizes.max()! <= 1.2 && sizes.min()! > 0.9)
+  #expect(Moves.hit(0.2) == 1 && Moves.hit(.infinity) == 1 && abs(Moves.hit(Moves.weldLasts) - 1) < 0.02)
+}
+
+/// Off the road until it falls, and then as long as asked.
+private func fallen(_ levels: [Change: Int], step: Double, isStill: Bool) throws -> [(since: Double, stance: Stance, game: Game)] {
+  var (game, motion, frames, since) = (car(levels), Motion(), [(since: Double, stance: Stance, game: Game)](), 0.0)
+  while since < 1.3 {
+    let falls = game.tally.falls
+    game.advance(by: step, input: falls == 0 && since == 0 ? Input(steer: 1) : Input())
+    motion.drive(game, thumbs: nil, step: step, isStill: isStill)
+    if falls > 0 { since += step }
+    if game.tally.falls == 1 { frames.append((since, motion.stance, game)) }
+    try #require(game.status == .driving)
+  }
+  return frames
+}
+
+@Test func whatTookTheFallIsSeen() throws {
+  for step in [1.0 / 30, 1.0 / 120] {
+    let bag = try fallen([.priority: 2], step: step, isStill: false)
+    #expect(bag.contains { $0.stance.airbag == 1 } && bag.allSatisfy { $0.stance.hook == nil })
+    #expect(bag.allSatisfy { ($0.stance.airbag > 0) == ($0.since > 0 && $0.since < 0.28 - 1e-6) })
+    #expect(bag[0].stance.parts[.priority] != nil || bag[1].stance.parts[.priority] != nil)
+    let still = try fallen([.priority: 2], step: step, isStill: true)
+    #expect(still.allSatisfy { $0.stance.airbag == 0 && $0.stance.lift == 0 })
+    #expect(still.filter { $0.since < 0.95 }.allSatisfy { $0.stance.parts[.priority]?.shine == 1 })
+    #expect(still.last!.stance.parts[.priority] == nil)
+    // It takes no fall before × is high enough, so nothing hangs in it.
+    #expect(try fallen([.towing: 1], step: step, isStill: false).allSatisfy { $0.stance.hook == nil || $0.game.parts == car().parts })
+  }
+}
+
+@Test func theSignsThatPaidAreAwayBeforeTheNutFalls() {
+  #expect(Moves.paid(0) == 90 && Moves.paid(Moves.paidLasts) == 90 && Moves.paid(.infinity) == 90 && Moves.paid(-1) == 90)
+  #expect(stride(from: 0.4, to: 0.9, by: 0.01).allSatisfy { abs(Moves.paid($0)) < 6 })
+}

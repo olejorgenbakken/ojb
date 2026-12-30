@@ -20,6 +20,9 @@ backrow.download. `ci` owns them, and how they are built and hosted. Its session
 - **Backrow:** no name, mark or text in public before `coordination` says so. #156 has what its privacy
   page must contain, and #148 the mark. The support page says that the app downloads no films or music.
 
+- **The glyphs on the privacy page** are in `products/stabel/web/public/icons.svg`, from Lucide. The build stops when
+  `privacy.md` names one that is not there, or has a line or a part that cannot be read.
+
 ## After a change
 
 `Websites` puts `main` on Cloudflare in about a minute, and its last step asks both sites if they answer

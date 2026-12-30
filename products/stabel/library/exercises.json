@@ -1478,6 +1478,7 @@
   ]
  },
  {
+  "level": "advanced",
   "id": "alternating-renegade-row",
   "name": "Alternating renegade row",
   "also": [],
@@ -1502,8 +1503,8 @@
   ],
   "support": "free",
   "back": 1,
-  "level": "advanced",
   "oneSided": true,
+  "move": "free renegade",
   "how": [
    "Take a high plank with each hand on a stable kettlebell handle and feet wide",
    "Row one kettlebell to the ribs without turning the hips",
@@ -11303,6 +11304,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free drivers",
   "how": [
    "Hold a weight plate with both hands in front of your chest",
    "Extend your arms and rotate the plate to one side like a steering wheel",
@@ -12159,6 +12161,7 @@
   "support": "supported",
   "back": 0,
   "oneSided": true,
+  "move": "free cableconcentration",
   "how": [
    "Sit facing a low cable with one elbow braced against your inner thigh",
    "Curl the handle toward your shoulder",
@@ -12742,6 +12745,8 @@
   ]
  },
  {
+  "level": "beginner",
+  "length": "short",
   "id": "cable-incline-pushdown",
   "name": "Cable incline pushdown",
   "also": [],
@@ -12761,8 +12766,7 @@
   ],
   "support": "supported",
   "back": 0,
-  "level": "beginner",
-  "length": "short",
+  "move": "free inclinepushdown",
   "how": [
    "Lie on an incline bench facing away from the high cable, holding the bar overhead",
    "Pull the bar down to the thighs with almost straight arms",
@@ -15482,6 +15486,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "car-drivers",
   "name": "Car drivers",
   "also": [],
@@ -15502,7 +15507,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
+  "move": "free drivers",
   "how": [
    "Stand and hold a weight plate by its sides with arms straight at shoulder height",
    "Turn the plate to one side like a steering wheel",
@@ -17433,6 +17438,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "close-grip-push-up-off-a-dumbbell",
   "name": "Close-grip push-up off a dumbbell",
   "also": [
@@ -17462,7 +17468,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "intermediate",
+  "move": "free closebell",
   "how": [
    "Stand a stable dumbbell on its end and place both hands on top, body straight",
    "Lower the chest towards the dumbbell with the elbows close to the ribs",
@@ -17583,6 +17589,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free commando",
   "how": [
    "Hold the pull-up bar with one hand in front of the other",
    "Pull yourself up with your head to one side of the bar",
@@ -17726,6 +17733,8 @@
   ]
  },
  {
+  "level": "advanced",
+  "isHeld": true,
   "id": "copenhagen-plank",
   "name": "Copenhagen plank",
   "also": [
@@ -17754,9 +17763,8 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "advanced",
-  "isHeld": true,
   "oneSided": true,
+  "move": "free copenhagen",
   "how": [
    "Lie on your side with the inside of your top leg supported on a bench",
    "Lift your hips and support your body on your forearm and top leg",
@@ -19507,6 +19515,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "decline-reverse-crunch",
   "name": "Decline reverse crunch",
   "also": [],
@@ -19527,7 +19536,7 @@
   ],
   "support": "supported",
   "back": 0,
-  "level": "beginner",
+  "move": "free declineraise",
   "how": [
    "Lie on a decline bench, head at the high end, and hold on",
    "Bring bent knees to the chest and curl the hips off the bench",
@@ -21591,6 +21600,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "dumbbell-cross-body-romanian-deadlift",
   "name": "Dumbbell cross body Romanian deadlift",
   "also": [
@@ -21618,8 +21628,8 @@
   ],
   "support": "free",
   "back": 2,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free crossrdl",
   "how": [
    "Hold a dumbbell in one hand and stand with weight on the opposite leg",
    "Hinge at the hip with the back flat and lower the dumbbell across toward the supporting foot",
@@ -22492,6 +22502,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "dumbbell-goblet-alternating-curtsy-lunge",
   "name": "Dumbbell goblet alternating curtsy lunge",
   "also": [
@@ -22517,8 +22528,8 @@
   ],
   "support": "free",
   "back": 1,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free curtsygoblet",
   "how": [
    "Hold a dumbbell at your chest and stand with feet hip-width apart",
    "Step one leg diagonally behind the other and bend both knees",
@@ -25102,7 +25113,7 @@
   "support": "free",
   "back": 1,
   "oneSided": true,
-  "move": "sidelunge dumbbells",
+  "move": "free sidesquat",
   "how": [
    "Stand holding dumbbells with your feet wide",
    "Bend one knee and sit toward that side while the other leg remains extended",
@@ -27620,6 +27631,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "exercise-ball-pull-in",
   "name": "Exercise ball pull-in",
   "also": [],
@@ -27641,7 +27653,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
+  "move": "free ballpull",
   "how": [
    "Start in a push-up position with the shins on the ball",
    "Brace and roll the ball in by drawing the knees towards the chest",
@@ -27718,6 +27730,7 @@
   "support": "free",
   "back": 0,
   "oneSided": true,
+  "move": "free bandpoint",
   "how": [
    "Sit with one leg extended and loop a band around the ball of your foot",
    "Hold the band ends and point your foot away against the resistance",
@@ -35536,6 +35549,8 @@
   ]
  },
  {
+  "level": "beginner",
+  "isHeld": true,
   "id": "isometric-neck-exercise-front-and-back",
   "name": "Isometric neck exercise, front and back",
   "also": [],
@@ -35554,8 +35569,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
-  "isHeld": true,
+  "move": "free neckfront",
   "how": [
    "Sit tall with both palms on the forehead",
    "Press the head lightly into the hands without letting it move, and hold",
@@ -35571,6 +35585,8 @@
   ]
  },
  {
+  "level": "beginner",
+  "isHeld": true,
   "id": "isometric-neck-exercise-sides",
   "name": "Isometric neck exercise, sides",
   "also": [],
@@ -35589,8 +35605,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
-  "isHeld": true,
+  "move": "free neckside",
   "how": [
    "Sit tall with one palm against the side of the head above the ear",
    "Press the head gently sideways into the palm without moving, and hold",
@@ -36376,6 +36391,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "kettlebell-alternating-curtsy-lunge",
   "name": "Kettlebell alternating curtsy lunge",
   "also": [
@@ -36402,8 +36418,8 @@
   ],
   "support": "free",
   "back": 1,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free curtsygoblet",
   "how": [
    "Hold a kettlebell at your chest and stand with feet hip-width apart",
    "Step one leg diagonally behind the other and bend both knees",
@@ -37444,6 +37460,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "kettlebell-renegade-rows",
   "name": "Kettlebell renegade rows",
   "also": [
@@ -37471,8 +37488,8 @@
   ],
   "support": "free",
   "back": 1,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free renegade",
   "how": [
    "Hold stable kettlebell handles in a high plank with feet apart",
    "Pull one kettlebell toward your side without rotating your hips",
@@ -38109,6 +38126,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "kettlebell-turkish-get-up",
   "name": "Kettlebell Turkish get-up",
   "also": [
@@ -38134,8 +38152,8 @@
   "load": "kettlebell",
   "needs": [],
   "joints": "compound",
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free getup",
   "how": [
    "Lie on your back holding a kettlebell above one shoulder",
    "Keep the weight overhead as you rise through a seated position and half-kneeling to standing",
@@ -38152,6 +38170,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "kettlebell-turkish-get-up-lunge-style",
   "name": "Kettlebell Turkish get-up (lunge style)",
   "also": [],
@@ -38178,8 +38197,8 @@
   ],
   "support": "free",
   "back": 1,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free getup",
   "how": [
    "Lie down with a kettlebell pressed up in one hand, that knee bent",
    "Rise onto the elbow, then the hand, and sweep the straight leg back to kneel",
@@ -40827,6 +40846,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "leg-lift",
   "name": "Leg lift",
   "also": [],
@@ -40847,8 +40867,8 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
   "oneSided": true,
+  "move": "free legbehind",
   "how": [
    "Stand tall and hold a wall or a sturdy support",
    "Lift one straight leg behind the body without leaning forward",
@@ -42709,6 +42729,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "lying-cable-curl",
   "name": "Lying cable curl",
   "also": [],
@@ -42727,7 +42748,7 @@
   ],
   "support": "supported",
   "back": 0,
-  "level": "intermediate",
+  "move": "free lyingcablecurl",
   "how": [
    "Lie on the back, feet towards a low pulley, and hold the bar underhand",
    "Curl it to the chest with the upper arms by the sides",
@@ -45059,6 +45080,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "machine-triceps-extension",
   "name": "Machine triceps extension",
   "also": [
@@ -45082,7 +45104,7 @@
   ],
   "support": "guided",
   "back": 0,
-  "level": "beginner",
+  "move": "free tricepsmachine",
   "how": [
    "Sit with the upper arms on the machine's pad and the elbows level with its pivot",
    "Push the handles down until the arms are almost straight",
@@ -45971,6 +45993,7 @@
   ]
  },
  {
+  "level": "advanced",
   "id": "muscle-up",
   "name": "Muscle-up",
   "also": [
@@ -46004,7 +46027,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "advanced",
+  "move": "free muscleup",
   "how": [
    "Hang from the bar with a firm overhand grip",
    "Pull explosively until the bar reaches the lower chest",
@@ -46282,6 +46305,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "neck-extension",
   "name": "Neck extension",
   "also": [
@@ -46308,7 +46332,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
+  "move": "free neckback",
   "how": [
    "Sit upright and look forward",
    "Gently tip your head backward through a comfortable range",
@@ -46342,6 +46366,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free neckback",
   "how": [
    "Sit upright and look forward",
    "Gently tip your head backward through a comfortable range",
@@ -47091,6 +47116,7 @@
   "load": "body",
   "needs": [],
   "joints": "isolation",
+  "move": "free onehang",
   "how": [
    "Grip a pull-up bar with one hand, the feet lightly supported on the floor or a box",
    "Let the body sink until the side of the back stretches",
@@ -48663,6 +48689,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "physioball-hip-bridge",
   "name": "Physioball hip bridge",
   "also": [],
@@ -48685,7 +48712,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "beginner",
+  "move": "free ballthrust",
   "how": [
    "Rest the head and upper back on the ball, feet flat and hips low",
    "Push through the heels to lift the hips level",
@@ -49472,6 +49499,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free updown",
   "how": [
    "Start in a forearm plank with your body straight",
    "Press up onto one hand and then the other",
@@ -50587,6 +50615,7 @@
   "support": "supported",
   "back": 0,
   "oneSided": true,
+  "move": "free pronekick",
   "how": [
    "Lie face down with your legs straight",
    "Lift one leg from the hip without arching your lower back",
@@ -50822,6 +50851,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free pseudoplanche",
   "how": [
    "Start in a push-up position with your shoulders leaning forward over your hands",
    "Bend your elbows to lower your chest while maintaining the forward lean",
@@ -60363,6 +60393,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "single-arm-hammer-strength-iso-lateral-row",
   "name": "Single-arm hammer strength iso-lateral row",
   "also": [
@@ -60390,8 +60421,8 @@
   ],
   "support": "guided",
   "back": 0,
-  "level": "beginner",
   "oneSided": true,
+  "move": "free isorow",
   "how": [
    "Sit facing the machine with your chest against the pad",
    "Pull one handle toward your torso",
@@ -63081,6 +63112,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "sissy-squat",
   "name": "Sissy squat",
   "also": [
@@ -63108,7 +63140,7 @@
   ],
   "support": "guided",
   "back": 1,
-  "level": "intermediate",
+  "move": "free sissy",
   "how": [
    "Stand holding a stable support",
    "Bend your knees forward and lean your torso back as your heels rise",
@@ -64785,6 +64817,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "smith-machine-pistol-squat",
   "name": "Smith machine pistol squat",
   "also": [],
@@ -64809,8 +64842,8 @@
   ],
   "support": "guided",
   "back": 1,
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free smithpistol",
   "how": [
    "Set the Smith machine bar across the upper back, one leg out in front",
    "Sit down on the standing leg as far as control allows",
@@ -64826,6 +64859,7 @@
   ]
  },
  {
+  "level": "beginner",
   "id": "smith-machine-reverse-calf-raises",
   "name": "Smith machine reverse calf raises",
   "also": [],
@@ -64844,7 +64878,7 @@
   ],
   "support": "guided",
   "back": 0,
-  "level": "beginner",
+  "move": "free smithshin",
   "how": [
    "Stand with heels on a block, Smith bar across the upper back, below the neck",
    "Pull the toes up towards the shins",
@@ -68191,6 +68225,7 @@
   "support": "free",
   "back": 0,
   "oneSided": true,
+  "move": "free legturned",
   "how": [
    "Stand upright holding a support for balance",
    "Turn one leg outward at the hip and lift it in front",
@@ -69094,6 +69129,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "free stepjack",
   "how": [
    "Stand with your arms at your sides",
    "Step one foot out while raising your arms overhead",
@@ -70957,6 +70993,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "suspension-body-saw",
   "name": "Suspension body saw",
   "also": [
@@ -70982,7 +71019,7 @@
   ],
   "support": "free",
   "back": 0,
-  "level": "intermediate",
+  "move": "free bodysaw",
   "how": [
    "Place your feet in the straps and support yourself on your forearms",
    "Keep your body straight as you move it backward and forward",
@@ -73508,6 +73545,7 @@
   "load": "body",
   "needs": [],
   "joints": "isolation",
+  "move": "free touchers",
   "how": [
    "Lie on the back with both legs raised, knees soft",
    "Reach slowly towards the toes, lifting the shoulders off the floor",
@@ -74412,6 +74450,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "free tricepsmachine",
   "how": [
    "Adjust the triceps machine and hold the handles",
    "Extend your elbows against the resistance",
@@ -75165,6 +75204,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "turkish-get-up-dumbbell",
   "name": "Turkish get-up (dumbbell)",
   "also": [
@@ -75186,8 +75226,8 @@
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
-  "level": "intermediate",
   "oneSided": true,
+  "move": "free getup dumbbell",
   "how": [
    "Lie on your back holding a dumbbell above one shoulder",
    "Keep the weight overhead as you rise through a seated position and half-kneeling to standing",
@@ -75662,6 +75702,7 @@
   "support": "free",
   "back": 0,
   "oneSided": true,
+  "move": "free crosspull",
   "how": [
    "Stand beside a high cable and hold the handle with the farther hand",
    "Pull the handle diagonally down across your body",
@@ -78589,6 +78630,7 @@
   ]
  },
  {
+  "level": "intermediate",
   "id": "zercher-squat",
   "name": "Zercher squat",
   "also": [
@@ -78621,7 +78663,7 @@
   ],
   "support": "free",
   "back": 2,
-  "level": "intermediate",
+  "move": "free zercher",
   "how": [
    "Set the safety pins, then hold the bar in the crooks of the elbows, close to the body",
    "Squat with the chest high until the elbows near the thighs",

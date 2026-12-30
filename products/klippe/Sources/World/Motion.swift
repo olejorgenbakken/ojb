@@ -62,6 +62,11 @@ struct Stance: Equatable, Sendable {
   var (hang, steer): (Float, Float) = (0, 0)
   /// How much the lamps at the back shine, to the left and to the right.
   var lamps = SIMD2(repeating: Motion.lamp)
+  /// After a fall that Priority took some of: how much of its airbag is blown up, from 0 to 1.
+  var airbag: Float = 0
+  /// After a fall that Towing took: how far over the road the car hangs, in metres, and how far over the car its hook is. There is no
+  /// chain without a hook.
+  var (lift, hook): (Float, Float?) = (0, nil)
   var parts: [Change: Part] = [:]
   var leaving: [Gone] = []
 
@@ -78,6 +83,10 @@ struct Motion: Sendable {
   private static let comes = 0.28
   static let fast = 0.46
   private static let gone = 0.62
+  /// Seconds until a car that is towed is down on the road, and how high up it hangs at first.
+  private static let (lowered, hangs): (Double, Float) = (0.18, 1.1)
+  /// How long a part that works shines.
+  private static let shines = 0.28
   /// How much the lamps at the back shine as usual, and when they are dark and lit.
   static let lamp: Float = 0.4
   private static let (dark, lit): (Float, Float) = (0.05, 1)
@@ -96,6 +105,11 @@ struct Motion: Sendable {
   private var departures: [(gone: Stance.Gone, falls: Bool, since: Double)] = []
   /// What was touched, and how long ago.
   private var answer: (change: Change, since: Double)?
+  /// What works right now, and seconds since. Below 0 it is about to.
+  private var works: [Change: Double] = [:]
+  private var sinceBoost = Double.infinity
+  /// What took the last fall, and seconds since.
+  private var helped: (by: Change, since: Double)?
   private var waited = 0.0
   /// Seconds the lamps stay lit after the car was let go.
   private var litFor = 0.0
@@ -110,7 +124,7 @@ struct Motion: Sendable {
 
   /// `thumbs` says which of them are down, while the car waits for them.
   mutating func drive(_ game: Game, thumbs: (left: Bool, right: Bool)?, step: Double, isStill: Bool) {
-    if stood != nil { self = Motion() }
+    stood = nil
     let last = driven ?? game
     driven = game
     let (slide, ahead) = (Float(game.slide), max(Float(game.speed), 12))
@@ -142,24 +156,111 @@ struct Motion: Sendable {
     steer.pull(to: max(-0.45, min(0.45, 1.1 * slip)), .exact, step: step)
 
     // What works on the car is seen on it.
-    let works: [(Change, Bool, Float)] = [
+    let open: [(Change, Bool, Float)] = [
       (.airjump, !isDown && game.airJumpsLeft == 0, 0.62), (.wings, game.isGliding, 0.24),
     ]
-    for (change, isOn, far) in works where game.level(change) > 0 {
+    for (change, isOn, far) in open where game.level(change) > 0 {
       give(change, to: isOn ? far : 0, step: step, isStill: isStill)
     }
+    for change in gives.keys where !open.contains(where: { $0.0 == change }) { give(change, to: 0, step: step, isStill: isStill) }
+    order(from: last, to: game, step: step, isStill: isStill)
+    help(from: last, to: game, step: step, isStill: isStill)
     settle(isStill: isStill)
-    stance.parts = gives.mapValues { Stance.Part(give: $0.spring.x) }.filter { $0.value.give != 0 }
+    stance.leaving = []
+    stance.parts = gives.filter { $0.value.spring.x != 0 }.mapValues { Stance.Part(give: $0.spring.x) }
+    for (change, since) in works where since > 0 { stance.parts[change, default: Stance.Part()].shine = Self.shine(since) }
   }
 
-  /// Ready to leap, with its lamps lit. Without time it is so already, as in a picture.
+  /// What took a fall is seen before the car drives on. Streak at its best only shines, since it keeps what nobody sees.
+  private mutating func help(from last: Game, to game: Game, step: Double, isStill: Bool) {
+    if game.tally.falls > last.tally.falls, game.status == .driving {
+      helped = nil
+      if game.parts == last.parts, game.level(.towing) > 0 { helped = (.towing, 0) } else if game.level(.priority) > 0 { helped = (.priority, 0) }
+      if game.level(.streak) > Change.highestLevel { works[.streak] = 0 }
+    } else if let one = helped {
+      helped = one.since > 1 ? nil : (one.by, one.since + step)
+    }
+    (stance.airbag, stance.lift, stance.hook) = (0, 0, nil)
+    guard let helped else { return }
+    let since = helped.since
+    // It is lit for longer when nothing moves.
+    if isStill { works[helped.by] = since < 1 ? 0.06 : Self.shines } else if since == 0 { works[helped.by] = 0 }
+    guard !isStill else { return }
+    if helped.by == .priority {
+      stance.airbag = Float(since < 0.06 ? since / 0.06 : max(0, min(1, (0.28 - since) / 0.12)))
+    } else if since < Self.lowered + 0.4 {
+      let left = max(0, 1 - since / Self.lowered)
+      // Down and slower towards the road, and then the hook goes up again by itself.
+      (stance.lift, stance.hook) = (Self.hangs * Float(left * left), 24 * Float(max(0, since - Self.lowered)))
+    }
+  }
+
+  /// What did it goes first, then what counts it, and then what it pays. So it is seen that they belong together.
+  private mutating func order(from last: Game, to game: Game, step: Double, isStill: Bool) {
+    works = works.mapValues { $0 + step }.filter { $0.value < Self.shines }
+    sinceBoost += step
+    let hasBoosted = game.tally.boosts > last.tally.boosts
+    func gave(_ change: Change) -> Bool { game.tally.given[change] ?? 0 > last.tally.given[change] ?? 0 }
+    var now: [(change: Change, wait: Double)] = []
+    if hasBoosted, game.landings > last.landings, game.tally.skips == last.tally.skips { now.append((.piston, 0)) }
+    if hasBoosted, game.airJumpsLeft < last.airJumpsLeft { now.append((.rocket, 0)) }
+    // So many right after each other are told by the first alone.
+    if sinceBoost > 0.6 {
+      if hasBoosted { now.append((.echo, 0.09)) }
+      if gave(.streak) { now.append((.streak, 0.09)) }
+      if gave(.radar) { now.append((.radar, 0.18)) }
+      if game.tally.mended > last.tally.mended { now.append((.dynamo, 0.18)) }
+    }
+    if hasBoosted { sinceBoost = 0 }
+    for one in now where game.level(one.change) > 0 { works[one.change] = -one.wait }
+    for (change, since) in works where !isStill && since >= 0 && since < step { nudge(change, 6.4) }
+  }
+
+  /// Ready to leap, with its lamps lit, or at rest on any other page. What it was doing when the page changed is done first.
+  /// Without time it is so already, as in a picture.
   mutating func wait(isReady: Bool, step: Double, isStill: Bool) {
-    if stood != nil || driven != nil { self = Motion() }
+    (driven, stood, answer) = (nil, nil, nil)
     let (low, light): (Float, Float) = isReady ? (-0.13, Self.lit) : (0, Self.lamp)
-    if step == 0 { (heave, lamps) = (Spring(at: low), [Spring(at: light), Spring(at: light)]) }
+    if step == 0 || isStill {
+      self = Motion()
+      (heave, lamps) = (Spring(at: low), [Spring(at: light), Spring(at: light)])
+      return settle(isStill: isStill)
+    }
+    rest(low: low, light: light, step: step)
+    fasten(step: step)
+  }
+
+  /// Back to how it stands, from whatever it did.
+  private mutating func rest(low: Float = 0, light: Float = lamp, turn: Float = 0, step: Double) {
     heave.pull(to: low, .body, within: Self.heaves, step: step)
+    nose.pull(to: 0, .body, step: step)
+    lean.pull(to: 0, .body, step: step)
     for side in lamps.indices { lamps[side].pull(to: light, .exact, step: step) }
-    settle(isStill: isStill)
+    hang.pull(to: 0, .exact, step: step)
+    yaw.pull(to: 0, .exact, step: step)
+    steer.pull(to: turn, .exact, step: step)
+    for change in gives.keys { give(change, to: 0, step: step, isStill: false) }
+    settle(isStill: false)
+  }
+
+  /// What is on its way to or from the car, or gives way on it.
+  private mutating func fasten(shine: Float = 0, step: Double) {
+    for (change, since) in arrivals {
+      arrivals[change] = since + step
+      guard since + step >= Self.fast else { continue }
+      arrivals[change] = nil
+      push(2.9)
+    }
+    for index in departures.indices { departures[index].since += step }
+    departures.removeAll { $0.since >= ($0.falls ? Self.gone : Self.fast) }
+    stance.parts = arrivals.mapValues(Self.arriving)
+    for (change, one) in gives where one.spring.x != 0 { stance.parts[change, default: Stance.Part()].give = one.spring.x }
+    if shine > 0 { stance.parts[.lamps, default: Stance.Part()].shine = shine }
+    stance.leaving = departures.map { one in
+      var gone = one.gone
+      gone.part = one.falls ? Self.falling(one.since) : Self.arriving(Self.fast - one.since)
+      return gone
+    }
   }
 
   private mutating func give(_ change: Change, to goal: Float, step: Double, isStill: Bool) {
@@ -170,6 +271,7 @@ struct Motion: Sendable {
 
   private mutating func settle(isStill: Bool) {
     (stance.heave, stance.nose, stance.lean, stance.hang) = isStill ? (0, 0, 0, 0) : (heave.x, nose.x, lean.x, hang.x)
+    if driven == nil { (stance.airbag, stance.lift, stance.hook, helped) = (0, 0, nil, nil) }
     (stance.yaw, stance.steer, stance.lamps) = (yaw.x, steer.x, [lamps[0].x, lamps[1].x])
   }
 
@@ -177,7 +279,7 @@ struct Motion: Sendable {
 
   /// What was on the car when the workshop opened is there already.
   mutating func stand(_ game: Game, on bench: Bench, step: Double, isStill: Bool) {
-    if driven != nil { self = Motion() }
+    driven = nil
     let last = stood ?? (game, bench)
     stood = (game, bench)
     guard !isStill else {
@@ -189,37 +291,16 @@ struct Motion: Sendable {
     if isOther || isTouched { finish() }
     if isOther { change(from: last.game, to: game) } else if isTouched { touch(bench, game) }
 
-    for (change, since) in arrivals {
-      arrivals[change] = since + step
-      guard since + step >= Self.fast else { continue }
-      arrivals[change] = nil
-      push(2.9)
-    }
-    for index in departures.indices { departures[index].since += step }
-    departures.removeAll { $0.since >= ($0.falls ? Self.gone : Self.fast) }
-
     var (shine, turn): (Float, Float) = (0, 0)
     if let answer {
       let since = answer.since + step
       self.answer = since > 0.5 ? nil : (answer.change, since)
       // They light and fade once. They never blink, since the car has no face.
-      if answer.change == .lamps { shine = Float(since < 0.06 ? since / 0.06 : pow(max(0, 1 - (since - 0.06) / 0.4), 2)) }
+      if answer.change == .lamps { shine = Self.shine(since, for: 0.46) }
       if answer.change == .steering { turn = since < 0.16 ? 0.5 : since < 0.36 ? -0.5 : 0 }
     }
-    steer.pull(to: turn, .exact, step: step)
-    heave.pull(to: 0, .body, within: Self.heaves, step: step)
-    nose.pull(to: 0, .body, step: step)
-    lean.pull(to: 0, .body, step: step)
-    for change in gives.keys { give(change, to: 0, step: step, isStill: false) }
-    settle(isStill: false)
-    stance.parts = arrivals.mapValues(Self.arriving)
-    for (change, one) in gives where one.spring.x != 0 { stance.parts[change, default: Stance.Part()].give = one.spring.x }
-    if shine > 0 { stance.parts[.lamps, default: Stance.Part()].shine = shine }
-    stance.leaving = departures.map { one in
-      var gone = one.gone
-      gone.part = one.falls ? Self.falling(one.since) : Self.arriving(Self.fast - one.since)
-      return gone
-    }
+    rest(turn: turn, step: step)
+    fasten(shine: shine, step: step)
   }
 
   /// A new touch does not wait for the last one.
@@ -233,7 +314,7 @@ struct Motion: Sendable {
     let risen = new.changes.intersection(old.changes).filter { new.level($0) > old.level($0) }
     for change in come.isEmpty ? risen : come { arrivals[change] = 0 }
     // The wheels and the car itself stay, whatever is done to them.
-    for change in old.changes.subtracting(new.changes).subtracting([.steering, .springs, .tripod]) {
+    for change in old.changes.subtracting(new.changes).subtracting([.steering, .springs]) {
       departures.append((Stance.Gone(change: change, game: old), !come.isEmpty || new.model != old.model, 0))
     }
   }
@@ -259,7 +340,12 @@ struct Motion: Sendable {
   }
 
   /// One short push where it is fastened.
-  private mutating func nudge(_ change: Change) { gives[change] = (Spring(speed: 3.2), Spring.Kind(pace: 34, rest: 0.22)) }
+  private mutating func nudge(_ change: Change, _ speed: Float = 3.2) { gives[change] = (Spring(speed: speed), Spring.Kind(pace: 34, rest: 0.22)) }
+
+  /// It lights at once and goes out, one time.
+  private static func shine(_ since: Double, for long: Double = shines) -> Float {
+    Float(since < 0.06 ? since / 0.06 : pow(max(0, 1 - (since - 0.06) / (long - 0.06)), 2))
+  }
 
   /// Fast until it is right over its place, and then as far as the nuts take it.
   private static func arriving(_ since: Double) -> Stance.Part {

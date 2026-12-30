@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import World
 
-/// What is said while driving, and the thumbs that are missing. The nuts, `×` and the windsock are in the world, as `Hanging`.
+/// What is said while driving, the thumbs that are missing, and what paid at the finish. The nuts, `×` and the windsock are in the world, as `Hanging`.
 @MainActor @Observable
 final class Top {
   /// In whole metres a second, to the right.
@@ -16,12 +16,18 @@ final class Top {
   /// The thumbs the car waits for, the first times. Later the lamps at the back of the car say it alone.
   private(set) var missing = Hands.Missing()
 
+  /// Seconds since the nuts began to be counted at the finish, and the game they are from.
+  private(set) var paying: Double?
+  @ObservationIgnored fileprivate var game: Game?
+
   @ObservationIgnored private var saidWait: String?
   @ObservationIgnored private var told = Told()
 
   /// `waitsFor` is only said.
-  func show(_ game: Game, run: Run, waitsFor: String? = nil, missing: Hands.Missing = .init()) {
+  func show(_ game: Game, run: Run, waitsFor: String? = nil, missing: Hands.Missing = .init(), paying: Double? = nil) {
     let isDriving = run.stage == .driving
+    self.game = paying == nil ? nil : game
+    set(\.paying, paying)
     set(\.wind, Int(game.wind.rounded()))
     set(\.parts, game.parts)
     set(\.nuts, run.nuts)
@@ -69,10 +75,21 @@ struct TopView: View {
         }
         .frame(width: space.size.width, height: space.size.height / 4)
         MissingThumbs(missing: top.missing).ignoresSafeArea()
+        paid.ignoresSafeArea()
       }
       .environment(\.fit, fit)
     }
     .allowsHitTesting(false)
+  }
+
+  /// Those that paid stand beside the nut that is counted, and are away before it falls.
+  private var paid: some View {
+    GeometryReader { screen in
+      if let time = top.paying, let game = top.game {
+        let place = World.besideNuts(width: screen.size.width, height: screen.size.height)
+        PaidView(game: game, time: time).offset(x: place.x, y: place.y)
+      }
+    }
   }
 
   /// They are drawn with the world, so this is only where VoiceOver finds them.

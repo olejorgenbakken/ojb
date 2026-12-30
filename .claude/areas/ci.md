@@ -48,6 +48,10 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
 - **The release build is made only before an upload,** in `stabel.yml`. Code that only fails there is found then,
   and nothing is uploaded. `archive` tries it without a key.
+- **No foreign package goes into Stabel, Backrow or Klippe before the build is cut from the keys.** `release.sh` has the
+  key to App Store Connect in its environment while it builds, and a plug-in in a package can read it. Today only our own
+  code runs there. Before the first package, the archive is built in a step without the key, and signed and uploaded in a
+  later step of the same job. The archive is never an artifact (`adviser-security`, 2026-12-30).
 - **GitHub reads a required check only in the newest run of its workflow on a commit.** A push and "ready" in the
   same second can make the runs in the other order. So `check` runs on a draft too, and is never skipped.
   Seen on #205 on 2026-12-29: it was green, and the merge was refused.

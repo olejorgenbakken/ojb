@@ -39,7 +39,7 @@ private func camera(_ shape: Float = 0.46) -> Camera {
   return world.frame(Game(track: Track(seed: 3)), step: 0, sun: sun, shape: shape).camera
 }
 
-private let meshes = Blocks(track: Track(seed: 3), path: Path(Track(seed: 3))).meshes
+private let meshes = Blocks.meshes
 
 /// From the left and the top of the screen, as shares of it.
 private struct Seen {
@@ -202,7 +202,7 @@ private func points(_ side: Double) -> Seen {
     guard game.track.ways.isEmpty, let choice = game.track.nextChoice else { continue }
     let left = game.track.platforms[choice.leftPlatform].start - game.car.z
     // Drawn from well before, so that it has the time it has in the game to make room.
-    guard left > 10, left < 120 else { continue }
+    guard left > 12, left < 120 else { continue }
     let frame = world.frame(game, step: 0.1, sun: sun, shape: shape)
     guard left < 60 else { continue }
     let drawn = signs.drawn(game, path: path).signs.flatMap { batch in batch.instances.map { (signs.meshes[batch.mesh], $0) } }
@@ -272,9 +272,13 @@ private func read(_ batches: [Batch]) -> String {
 }
 
 /// Losing `×` takes the black one off its end, and one without anything in it comes on. All of it then rests.
-@Test func aFallTakesTheTimesOff() {
+@Test func aFallTakesTheTimesOff() throws {
   let camera = camera()
-  var game = Game(track: Track(seed: 3))
+  // The first `×` is well before the end, so that there is a gap left to fall into.
+  let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
+    track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
+  })
+  var game = Game(track: track)
   var (pilot, hanging) = (Pilot(takingLeft: true), Hanging())
   pilot.isGreedy = true
   func next(_ input: Input) {
@@ -286,7 +290,8 @@ private func read(_ batches: [Batch]) -> String {
   for _ in 0..<20 { next(pilot.input(for: game)) }
   #expect(hanging.flight == nil && hanging.times == game.tally.times)
   let falls = game.tally.falls
-  while game.tally.falls == falls { next(Input()) }
+  while game.tally.falls == falls, game.status == .driving { next(Input()) }
+  #expect(game.tally.falls > falls)
   #expect(hanging.lost != nil && hanging.times == game.tally.times)
   let still = game
   for _ in 0..<120 { hanging.follow(still, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
@@ -342,4 +347,14 @@ private func read(_ batches: [Batch]) -> String {
   }
   // A dot has four corners, and so has each end of a line.
   #expect(Digits.outlines(of: ".")[0].count == 4 && Digits.outlines(of: "×")[0].count == 12)
+}
+
+/// The windsock beside the car in the workshop is the same one: a band for each part that is left, and a rag where one is lost.
+@Test func thePoleInTheWorkshopHasABandForEachPart() {
+  for parts in 1...4 {
+    let track = Track(seed: 3)
+    var world = World(track: track)
+    let frame = world.frame(Game(track: track, parts: parts), step: 0, sun: sun, shape: 0.46, shot: .workshop)
+    #expect(frame.batches.count(Blocks.sock) == 3 * parts + 1 && frame.batches.count(Blocks.rag) == (parts < 4 ? 1 : 0))
+  }
 }

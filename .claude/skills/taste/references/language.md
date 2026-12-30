@@ -103,6 +103,15 @@ They are in `store/notes.md` of the app, with the coming build under `Next`:
 without `Try first`. What came and went between them is left out. Apple has no such field for a first version.
 It is pasted in by hand, like the rest of `listing.md`.
 
+## Privacy text
+
+Every app has one that is very easy to understand (the repo owner, 2026-12-30):
+
+- in good groups, with an icon where it helps
+- with links to the places where a choice is changed, and to more information
+
+What is true and required stays in it. `stabel` makes the form, and the other apps follow it.
+
 ## Commits and documentation
 
 Conventional commits, in English, imperative mood: `fix(tokens): derive surface
