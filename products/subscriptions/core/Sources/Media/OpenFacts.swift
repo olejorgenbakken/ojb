@@ -84,6 +84,27 @@ public struct OpenFacts: Sendable {
   }
 }
 
+extension Library {
+  func known(imdb number: String, _ kind: Work.Kind) -> Title? {
+    known(Work(id: "", kind: kind, numbers: [.imdb: number]))
+  }
+
+  /// The titles of something from the file, for its page. What is in the library is there at once, and
+  /// the rest is numbers at IMDb that Trakt must be asked about.
+  public func titles(of lead: Lead) -> (known: [Trakt.Listed], rest: [String]) {
+    var (known, rest) = ([Trakt.Listed](), [[String]]())
+    for kind in [Work.Kind.film, .series] {
+      rest.append(
+        openFacts.titles(of: lead, kind).filter { number in
+          guard let title = self.known(imdb: number, kind) else { return true }
+          known.append(Trakt.Listed(work: title.work))
+          return false
+        })
+    }
+    return (known, Self.byTurns(rest))
+  }
+}
+
 extension Lead {
   /// Those that come from the file and not from Trakt.
   public static let openKinds: Set<Kind> = [.place, .subject, .source, .award, .period]

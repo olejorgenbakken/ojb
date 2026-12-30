@@ -5,6 +5,8 @@ public import Foundation
 public struct Library: Sendable {
   /// The last changed first.
   public let titles: [Title]
+  /// What Wikidata says, for everybody.
+  let openFacts: OpenFacts
   private let places: [Work.ID: Int]
   private let same: [Work.ID: Work.ID]
   private let numbers: [Work.Number: Work.ID]
@@ -17,7 +19,8 @@ public struct Library: Sendable {
     public var gone: Set<Fact.ID> = []
   }
 
-  public init(facts: [Fact], works: [Work]) {
+  public init(facts: [Fact], works: [Work], openFacts: OpenFacts = .none) {
+    self.openFacts = openFacts
     let same = Work.same(in: works)
     let facts = Dictionary(grouping: facts) { same[$0.work] ?? $0.work }
     var joined: [Work.ID: Work] = [:]
