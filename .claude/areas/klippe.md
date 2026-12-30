@@ -70,7 +70,9 @@ the pictures for the App Store (#491).
   type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
 - **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
 - No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
-- `ground`, `depth` and `haze` in a type are not drawn yet. `Blocks.swift` must read them, and the repo owner chooses the haze.
+- **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
+  six types. The trees are to have the height and the width they have in nature. How the ground lies under the road is not chosen yet.
+- `ground`, `depth` and `haze` in a type are not drawn yet, since `Blocks.swift` does not read them. The rest is in #523.
 
 ## How it is built
 

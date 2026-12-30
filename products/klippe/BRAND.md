@@ -123,11 +123,14 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
   | ------ | --------------------------------- | -------------------------- | ----------------------- | ----------- |
   | Canyon | High walls in layers, deep water  | Stacks of flat stone       | The layers              | Red brown   |
   | Desert | Long dunes                        | Old timber                 | Very large ribs         | Orange      |
-  | Forest | Tall trunks close by, moss        | Wide stumps                | Trunks along the road   | Deep green  |
+  | Forest | Trees close by, light haze        | Trestles of round logs     | Trunks along the road   | Deep green  |
   | Peaks  | Steep points with snow, low cloud | The tops of mountains      | The points              | Blue grey   |
   | Sea    | Open water close below, skerries  | Piles, and boats at anchor | A lighthouse and buoys  | Blue        |
   | Roofs  | An old town                       | Houses                     | Lit windows and a tower | Brick red   |
 
+- **The forest** is one of six that grow in nature, and the seed chooses: spruce, pine, mixed, beech, mountain birch or wet. Each has
+  its own trees, ground and colour, so pine, beech and mountain birch are not deep green. Trees have the shape and the height they have
+  in nature, and are never stretched to reach up to the road (the repo owner, 2026-12-30).
 - **(proposed)** What is beside the road keeps half of its own colour at night, and lamps and windows are lit from the
   evening on. The road itself is only moonlight, so that it is the brightest there is.
 - The road is at least 1.8 times as bright as what is beside it, so sand and snow are darker than they are outside.
