@@ -160,10 +160,14 @@ import os
     where transfer.file.metadata?[trainingKey] as? String == trainingKind {
       stopped.insert(transfer.file.fileURL)
       transfer.cancel()
+      // It holds pain, and the system may never tell that it was cancelled.
+      try? FileManager.default.removeItem(at: transfer.file.fileURL)
     }
     trainingInFlight = nil
   }
   private func finishTraining(_ file: URL, error: String?) {
+    // Another one went in its place, and its file is gone.
+    if stopped.remove(file) != nil { return }
     if trainingInFlight == file { trainingInFlight = nil }
     do {
       let directory = try trainingDirectory

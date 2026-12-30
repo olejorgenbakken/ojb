@@ -51,8 +51,50 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(abs(try #require(converted.kcal) - 1000 / 3) < 0.0001)
     #expect(converted.protein == 10)
     #expect(FoodLabel.read([["", "per serving"], ["Protein", "3 g"]]) == nil)
-    #expect(FoodLabel.read([["", "per 100 ml"], ["Protein", "3 g"]]) == nil)
     #expect(FoodLabel.read([["Protein", "100 g"], ["Fat", "3 g"]]) == nil)
+  }
+  @Test func aMillilitreIsCountedAsAGram() throws {
+    let label = try #require(
+      FoodLabel.read([["", "per 100 ml", "per 330 ml"], ["Protein", "3 g", "9.9 g"]]))
+    #expect(label.isVolume && label.protein == 3 && !label.isWhole)
+    let title = try #require(
+      FoodLabel.read([["Næringsinnhold per 100 ml", ""], ["Energi", "42 kcal"]]))
+    #expect(title.isVolume && title.kcal == 42)
+    // What is per weight goes first.
+    let both = try #require(
+      FoodLabel.read([["", "per 100 ml", "per 100 g"], ["Protein", "3 g", "2.9 g"]]))
+    #expect(!both.isVolume && both.protein == 2.9)
+    #expect(FoodLabel.read([["", "per serving (330 ml)"], ["Protein", "3 g"]]) == nil)
+  }
+  @Test func theTableSaysWhatAKindWeighsAndHowItIsEaten() {
+    func food(_ id: Int, _ kind: String, _ portions: [Edible.Portion]) -> Edible {
+      Edible(id: "\(id)", name: "", per100: Nutrients(), portions: portions, kind: kind)
+    }
+    let oil = (0..<4).map {
+      food($0, "oil", [.init(name: "decilitre", grams: 90), .init(name: "tablespoon", grams: 10)])
+    }
+    // They differ too much for one to stand for the others.
+    let sauce = [20, 60, 150, 300].map {
+      food(Int($0) + 9, "sauce", [.init(name: "portion", grams: $0)])
+    }
+    let berries = (20..<24).map { food($0, "berry", [.init(name: "decilitre", grams: 55)]) }
+    var own = food(8, "honey", [.init(name: "decilitre", grams: 140)])
+    own.id = "own:1"
+    let all = oil + sauce + berries + [own, own]
+    #expect(all.weight(ofVolume: "oil") == 90)
+    #expect(all.helpings(of: "oil", kcal: nil) == [.init(name: "tablespoon", grams: 10)])
+    // A syrup is not drunk by the glass.
+    #expect(all.helpings(of: "oil", kcal: 200).isEmpty)
+    #expect(all.helpings(of: "sauce", kcal: nil).isEmpty)
+    // A drink with the name of a berry is not berries, and what is typed in is not the table.
+    #expect(all.weight(ofVolume: "berry") == nil && all.weight(ofVolume: "honey") == nil)
+  }
+  @Test func aLabelIsKnownByItsRows() {
+    #expect(
+      FoodLabel.isSeen(in: ["Næringsinnhold per 100 g", "Energi 1046 kJ", "Fett 3 g", "Salt 1 g"]))
+    #expect(FoodLabel.isSeen(in: ["per 100 ml", "Energi", "Karbohydrater", "Protein"]))
+    #expect(!FoodLabel.isSeen(in: ["High protein", "Low fat", "Yoghurt 100 g"]))
+    #expect(!FoodLabel.isSeen(in: []))
   }
   @Test func labelLeavesUncertainValuesEmpty() throws {
     let label = try #require(

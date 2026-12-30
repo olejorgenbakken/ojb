@@ -184,3 +184,44 @@ nonisolated extension [Edible] {
     return Array((found + close).prefix(count))
   }
 }
+
+nonisolated extension [Edible] {
+  /// What 100 ml of a kind weighs in grams, as the food table has it. It has 90 g for oil. A decilitre
+  /// of berries or oats is half air, and what is sold by volume with such a name is a drink of it.
+  func weight(ofVolume kind: String) -> Double? {
+    guard ["oil", "ice-cream", "honey", "ketchup"].contains(kind) else { return nil }
+    let all = grams(of: kind, in: ["decilitre"])["decilitre"] ?? []
+    return all.count < 2 ? nil : all[(all.count - 1) / 2]
+  }
+  /// The sizes a kind of food is mostly eaten in, such as a glass or a piece, to choose between. The
+  /// smallest comes first. One that differs much between foods of the kind is left out. There are none
+  /// when `kcal` in 100 g says that it is a syrup or a powder, which is mixed before it is eaten.
+  func helpings(of kind: String, kcal: Double?) -> [Edible.Portion] {
+    let usual = filter { $0.isTable(kind) }.map(\.per100.kcal).sorted()
+    guard !usual.isEmpty else { return [] }
+    let middle = usual[usual.count / 2]
+    if let kcal, kcal > Swift.max(middle * 2, middle + 50) { return [] }
+    // A cup is a small pack of butter here and a whole tub of cream, and a glass of sauce is the jar.
+    let names = [
+      "portion", "glass (small)", "glass", "glass (large)", "slice", "pcs", "tablespoon", "box",
+      "box (small)",
+    ].filter { kind != "sauce" || $0 != "glass" }
+    let all = grams(of: kind, in: Set(names)).filter {
+      $0.value.count >= 2 && $0.value[$0.value.count * 3 / 4] <= $0.value[$0.value.count / 4] * 1.6
+    }
+    // Those that most of the foods have, and the most common name when two weigh the same.
+    var seen: Set<Double> = []
+    return all.sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }
+      .map { Edible.Portion(name: $0.key, grams: $0.value[($0.value.count - 1) / 2]) }
+      .filter { seen.insert($0.grams).inserted }.prefix(4).sorted { $0.grams < $1.grams }
+  }
+  private func grams(of kind: String, in names: Set<String>) -> [String: [Double]] {
+    let all = lazy.filter { $0.isTable(kind) }.flatMap(\.portions).filter {
+      names.contains($0.name)
+    }
+    return Dictionary(grouping: all, by: \.name).mapValues { $0.map(\.grams).sorted() }
+  }
+}
+nonisolated extension Edible {
+  fileprivate func isTable(_ kind: String) -> Bool { source == .table && self.kind == kind }
+}

@@ -24,7 +24,7 @@ private func names(_ text: String, _ count: Int = 40) -> [String] {
     ("Lemon sole, raw", "lean-fish"), ("Rice cake", "rice-cake"), ("Tomatoes", "tomato"),
     ("cocoa and hazelnuts spreads", "chocolate-spread"),
     // In Norwegian, also in one word.
-    ("Laks", "salmon"), ("Kornbrød", "bread"), ("Jordbærsyltetøy", "jam"),
+    ("Laks", "salmon"), ("Kornbrød", "bread"), ("Jordbærsyltetøy", "jam"), ("Soyasaus", "sauce"),
   ]) func theNameSaysWhatItIs(_ name: String, _ kind: String) {
     #expect(kinds.kind(named: name) == kind)
   }

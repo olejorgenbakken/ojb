@@ -125,7 +125,7 @@ struct Welcome: View {
   }
   private func accept(starts: Bool) {
     if let result {
-      _ = store.optimize(to: result.aim)
+      store.optimize(to: result.aim)
       if kind != store.log.spot.kind {
         _ = store.added(.usual(kind))
         // What was shown is what is agreed to.
