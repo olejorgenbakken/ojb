@@ -16,5 +16,8 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
   goes under `## Next` in the notes of the app.
 - **A new session** gets the task, the pull request, the order of the steps, what the repo owner has said, and when to
   write back. The branch is set with `source_revision` and `outcome_branch`. The old one is archived when all is pushed.
+- **Archiving:** each time a task says it is finished, and when a turn ends, the finished ones are archived: the change is
+  in `main` or the answer is given, `unpushed_work` in `get_session` is false, and the links to its artifacts are here.
+  One that the repo owner has yet to answer or see is written in the issue. An artifact is kept when its session is archived.
 
 Session: `session_01Y4CEwYT4nd4mXMNHj6CcZn`

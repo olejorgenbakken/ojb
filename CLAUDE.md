@@ -201,8 +201,12 @@ without asking the repo owner, and picks the model and the effort:
 - **At most one task in each app at a time**, since two would edit the same files.
 - **It starts with** this file, the file for its area in `.claude/areas/`, and the issues it is given. It loads the
   `taste` skill when it makes a judgement call.
-- **It ends when its change is in `main`**, and `coordination` archives it. What was decided is then in the area's
-  file, and what is left is an issue. Text that repeats itself or is no longer true is cut in the same change.
+- **It ends when its change is in `main`.** What was decided is then in the area's file, and what is left is an issue.
+  Text that repeats itself or is no longer true is cut in the same change.
+- **A page for the repo owner goes to `coordination`** (the repo owner, 2026-12-30): the link to each artifact, what it
+  shows, and what they must answer. `coordination` shows it to them. A picture or film that is only in the
+  session is made into a private artifact first, since it is lost when the session is archived.
+- **`coordination` archives a session that is finished, without asking** (the repo owner, 2026-12-30).
 - **What is not in a file is lost.** So nothing the repo owner says is left only in a conversation.
 - **What every session must know is in this file, and nothing else is**, since every step reads it. What concerns one app
   is in its area's file, taste is in the `taste` skill, and what is left to do is an issue. What cannot be public is
