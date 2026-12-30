@@ -54,8 +54,8 @@ final class Sound {
   }
 
   /// For what the player tries to choose, before the run does it. A choice that cannot be made is heard too.
-  func choose(_ option: Run.Option, in run: Run) {
-    cue.choose(option, in: run)
+  func choose(_ option: Run.Option, in run: Run, fastening: Double) {
+    cue.choose(option, in: run, fastening: fastening)
   }
 
   /// For what is not chosen, as moving in the menu.

@@ -385,6 +385,19 @@ private func driving(
   }
 }
 
+/// Which way it came from is not heard in there, so that the place does not give itself away before it is seen.
+@Test func aTunnelSoundsTheSameFromEverywhere() {
+  func play(_ biome: Biome, isInTunnel: Bool) -> Take {
+    var cue = driving()
+    (cue.biome, cue.isInTunnel, cue.hasMusic) = (biome, isInTunnel, false)
+    return Band(style: .toybox).play(cue, seconds: 3).part(1, 2)
+  }
+  let inside = Biome.allCases.map { play($0, isInTunnel: true) }
+  #expect(inside.allSatisfy { $0.left == inside[0].left })
+  let outside = play(.canyon, isInTunnel: false).level
+  #expect(inside[0].level > 1.1 * outside && inside[0].level < 2 * outside, "\(inside[0].level / outside)")
+}
+
 @Test func offIsSilentAndSoIsAGameThatStopped() {
   let band = Band(style: .gravel)
   var cue = driving()
@@ -510,6 +523,16 @@ private func plainTrack() -> Track {
   cue.choose(.newOffers, in: run)
   #expect(cue.action == .refuse)
   #expect(cue.actions == 2)
+}
+
+/// The sound of a purchase waits for the part, and nothing else does.
+@Test func whatCannotBeBoughtIsToldAtOnce() {
+  let run = Run(seed: 1)
+  var cue = Cue()
+  cue.act(.buy)
+  #expect(cue.wait == 0 && cue.level == 1)
+  cue.choose(.newOffers, in: run, fastening: 0.46)
+  #expect(cue.action == .refuse && cue.wait == 0)
 }
 
 /// What `homing` steers is not the player's own landing, and the next one is.

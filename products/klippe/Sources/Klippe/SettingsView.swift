@@ -7,8 +7,14 @@ import SwiftUI
 struct SettingsView: View {
   @Bindable var menu: Menu
   @Environment(\.fit) private var fit
-  /// An iPhone can, and an iPad and a Mac cannot.
-  private static let canPlayHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+  /// An iPhone can, and so can what is under the fingers on a Mac. An iPad cannot.
+  private static let canPlayHaptics: Bool = {
+    #if os(macOS)
+      true
+    #else
+      CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    #endif
+  }()
 
   var body: some View {
     VStack(spacing: 16) {
@@ -66,7 +72,7 @@ struct SettingsView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .modifier(Chosen(isSelected: isSelected))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
@@ -105,7 +111,7 @@ struct SettingsView: View {
   private var colours: some View {
     Toggle(isOn: $menu.settings.isEdged) {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Dark edges on nuts and ×")
+        Text("Dark edges on nuts")
         Text("For colour blindness. Always on with Differentiate Without Colour in the settings of the system").textFont(16, .callout)
       }
       .frame(maxWidth: .infinity, alignment: .leading)

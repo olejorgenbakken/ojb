@@ -103,34 +103,21 @@ struct Painter {
   }
 
   private func pixel(_ x: Int, _ y: Int) -> SIMD3<Float> {
-    let half = frame.camera.half
+    let (half, shift) = (frame.camera.half, frame.camera.shift)
     var sum = SIMD3<Float>.zero
     for part in 0..<(fine * fine) {
       let (column, row) = (x * fine + part % fine, y * fine + part / fine)
       let u = (Float(column) + 0.5) / Float(width * fine) * 2 - 1
       let v = 1 - (Float(row) + 0.5) / Float(height * fine) * 2
-      let ray = forward + right * u * half.x + up * v * half.y
+      let ray = forward + right * (u - shift.x) * half.x + up * (v - shift.y) * half.y
       let here = seen[row * width * fine + column]
       let colour =
         here.depth < .infinity
         ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
         : fogged(sky(ray.normalized), ray.normalized, 900)
-      sum += toned(edged(colour, [(u + 1) / 2, (1 - v) / 2]))
+      sum += toned(colour)
     }
     return sum / Float(fine * fine)
-  }
-
-  /// `at` is from 0 to 1 across and down the view.
-  private func edged(_ colour: SIMD3<Float>, _ at: SIMD2<Float>) -> SIMD3<Float> {
-    let edges = frame.edges
-    // In shares of the width, but no more on a wide screen than on a square one.
-    let side = min(at.x, 1 - at.x) * max(1, frame.camera.half.x / frame.camera.half.y)
-    let slow: Float = 0.3 * sin(at.y * 18 + edges.phase)
-    let quick: Float = 0.15 * sin(at.y * 41 + edges.phase * 1.7)
-    let wave: Float = 0.55 + slow + quick
-    let shimmer: Float = edges.shimmer * wave * (1 - smoothstep(0, 0.13, side))
-    let burst: Float = edges.burst * (1 - smoothstep(0, 0.27, side))
-    return mix(colour, [1, 0.55, 0.08], saturate(0.85 * shimmer + 0.75 * burst))
   }
 
   /// Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
@@ -256,6 +243,7 @@ struct Painter {
       lit += light.sun * facing.squareRoot() * open
       if ground > 0 { lit += light.sun * glitter(on, ray, footprint) * ground * open }
     }
+    lit += SIMD3<Float>(1, 0.86, 0.62) * (headlight(place, normal) * 0.4)
     // The sky on what turns away from the eye, so that dark things look round.
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
     // At night there is little colour in what has no light of its own. That is weaker below, or a thing that shines would be flat.
@@ -268,6 +256,21 @@ struct Painter {
       own = mix(own, pointwiseMax(own * 0.85, sky), share) * (1 + 0.25 * ripples(on, footprint))
     }
     return fogged(mix(own, air(ray), haze(place, away.length, tint.w)), ray, away.length)
+  }
+
+  /// The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
+  /// slower than a real one would.
+  private func headlight(_ place: SIMD3<Float>, _ normal: SIMD3<Float>) -> Float {
+    let (beam, way) = (frame.beam, frame.beamWay.xyz)
+    guard beam.w > 0 else { return 0 }
+    let to = place - beam.xyz
+    let ahead = to.dot(way)
+    let aside = (to - way * ahead).length
+    let wide: Float = 2.7 + 0.13 * max(0, ahead)
+    let reach: Float = 1 - smoothstep(0.55 * beam.w, beam.w, ahead)
+    let across: Float = 1 - smoothstep(0.7 * wide, 1.25 * wide, aside)
+    let facing: Float = max(normal.y, max(0, -normal.dot(to / max(to.length, 0.01))))
+    return frame.beamWay.w * smoothstep(-1, 5, ahead) * reach * across * (0.3 + 0.7 * facing)
   }
 
   /// A layer of fog that ends at one height, with nothing in the air above it. `far` is where the ray ends.
@@ -399,14 +402,14 @@ struct Painter {
 
   private mutating func paint(_ vertices: [Vertex], _ triangles: [Triangle]) {
     let (eye, right, up, forward) = (eye, right, up, forward)
-    let half = frame.camera.half
+    let (half, shift) = (frame.camera.half, frame.camera.shift)
     let (width, height) = (width * fine, height * fine)
     /// Where it is in the picture, and one divided by its depth.
     func point(_ place: SIMD3<Float>, _ depth: Float) -> SIMD3<Float> {
       let from = place - eye
       return [
-        (from.dot(right) / (depth * half.x) + 1) / 2 * Float(width),
-        (1 - from.dot(up) / (depth * half.y)) / 2 * Float(height), 1 / depth,
+        (from.dot(right) / (depth * half.x) + 1 + shift.x) / 2 * Float(width),
+        (1 - from.dot(up) / (depth * half.y) - shift.y) / 2 * Float(height), 1 / depth,
       ]
     }
     let depths = vertices.map { ($0.position - eye).dot(forward) }
@@ -484,23 +487,21 @@ struct Painter {
     }
   }
 
-  /// A PNG without compression. With words on it, the sky is prepared for them.
-  func png(under words: Ink? = nil) -> Data {
-    // Blue, green, red and one that is not used, as in the app.
-    var shown = [UInt8](repeating: 0, count: width * height * 4)
+  /// A PNG without compression.
+  func png() -> Data {
+    var shown = [UInt8](repeating: 0, count: width * height * 3)
     for index in 0..<(width * height) {
       for channel in 0..<3 {
         let value = max(0, min(1, pixels[index][channel]))
         let one = value < 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
-        shown[index * 4 + 2 - channel] = UInt8(one * 255 + 0.5)
+        shown[index * 3 + channel] = UInt8(one * 255 + 0.5)
       }
     }
-    words?.prepare(&shown, width: width, height: height)
     var raw: [UInt8] = []
     raw.reserveCapacity(height * (width * 3 + 1))
     for y in 0..<height {
       raw.append(0)
-      for x in 0..<width { for channel in 0..<3 { raw.append(shown[(y * width + x) * 4 + 2 - channel]) } }
+      raw += shown[(y * width * 3)..<((y + 1) * width * 3)]
     }
     func big(_ value: UInt32) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: value >> (24 - 8 * $0)) } }
     let table = (0..<256).map { start -> UInt32 in

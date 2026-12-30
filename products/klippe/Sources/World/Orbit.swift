@@ -28,8 +28,9 @@ public struct Orbit: Equatable, Sendable {
   public private(set) var view = home
   private var speed = View(yaw: 0, pitch: 0, zoom: 0)
   private var goal: Double?
-  private var isHeld = false
-  private var sinceTouch = Double.infinity
+  public private(set) var isHeld = false
+  /// Seconds since the car was touched.
+  public private(set) var sinceTouch = Double.infinity
 
   public init() {}
 
@@ -128,8 +129,12 @@ public struct Bench: Sendable {
   /// What is selected, and the car with it.
   public var selected: Change?
   public var wanted: Game?
+  /// The car itself is.
+  public var isCarSelected: Bool
 
-  public init(view: Orbit.View = Orbit.home, stand: Stand = .phone, selected: Change? = nil, wanted: Game? = nil) {
-    (self.view, self.stand, self.selected, self.wanted) = (view, stand, selected, wanted)
+  public init(
+    view: Orbit.View = Orbit.home, stand: Stand = .phone, selected: Change? = nil, wanted: Game? = nil, isCarSelected: Bool = false
+  ) {
+    (self.view, self.stand, self.selected, self.wanted, self.isCarSelected) = (view, stand, selected, wanted, isCarSelected)
   }
 }

@@ -7,58 +7,51 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
-- The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
-- Share a run as a picture
-- Write a code on the front page. A wrong letter is told at once
-- Radar gives nuts for boosts at high speed
-- Rumble paints three strips before each edge, and they shine when the car reaches them
-- There is one place on the wheels and one on the roof, and the workshop says what comes off for a new one
-- In the workshop the car stands in the place you came to, with the signs of what is on it around it
-- Uncommon, rare and legendary upgrades are of bronze, silver and gold, on the sign and on the car
-- The picture on a sign shows the level as how many there are, also on the road, so the plate below has only the name
-- The luggage has a gap for each part that is lost
-- The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
-- The workshop now and then has a tool that is used at once: Weld, Swap or Copy
-- The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
-- Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
+- A new car, a small homemade pickup, and six other kinds to rebuild to
+- Each upgrade is a real thing on the car, one more for each level. It moves or lights up when it works
+- Eight have new names: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav
+- Uncommon, rare and legendary are of bronze, silver and gold
+- At the top hang two nuts, with the nuts of the track and ×, and a windsock with a band for each part left
+- What a fall took can hang on a post further on, and an old car beside the road may have a part
+- Choose a track and its world is built around the car. Touch it again to go back
+- The road has rhythms, such as short hops, stairs, islands and one long leap. A way may lead into a tunnel
+- The ways give signs that change the next track. Two are kept
+- Weather settles on the road and the car, and each place has its own weather, sound and life
 - Three new things to discover, in three of the places
-- Each place has its own weather and its own sound
+- Weld, Swap and Copy are used at once in the workshop, and show what is lost before you buy
+- Radar gives nuts for boosts at high speed, and Rumble paints strips before each edge
+- The front page shows where the run goes on. The end page shows how far it went, and shares a picture
 
 ### Better
 
-- Most buttons have an icon
-- The tracks to choose from fill the screen. Touch one to see its name and its signs, and then go
-- Put a sign up at a track by touching both in any order, or by dragging it there
+- The car has weight: it sinks when it lands, and parts are screwed on
+- The car is on the screen from the finish to the workshop and the next track, and a new run starts at once
+- There is less on the screen while you drive. Pause is there when no finger is down
+- Tail lamps light for each thumb that holds the screen
+- You feel a fall, a higher ×, a landing at the very edge and a part that is bought
 - × starts at 1 and multiplies all that the track pays
-- Some of what keeps the car safe takes ×, and it is never under 0.5
-- There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
-- Bends count as boosts for Dynamo and Radar
-- Repairs are no longer sold. A part lies on the road now and then when more than one is lost
-- Garage puts parts back after a track
-- Steering stops × at 2, and Hopper ends the row of landings
-- Monsoon brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
-- Things in the workshop cost more
-- Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
-- Names have a capital only first
-- With the phone in silent mode, change the volume to hear the game until you leave it
-- Rain, dust and wind are softer to listen to, and thunder is far away
-- A track with wind pays 2 nuts more, since it is the hardest weather
-- Some things in nature can be seen at the same time
+- Repairs are no longer sold, and things in the workshop cost more
+- There are fewer upgrades, and none that do the same. A run under way loses those that are gone, and gets no nuts for them. Many have changed, so read them again
+- There is one place on the wheels and one on the roof
+- Lamps light up what is hard to see
+- Touch a thing in the workshop to see what it is. The button at the bottom buys, removes or gets new offers
+- In silent mode, change the volume to hear the game until you leave it
+- Rain, dust and wind are softer to listen to
 
 ### Fixed
 
-- The iPhone taps your hand at once when you buy a part and when you choose a track
+- The iPhone taps your hand when you buy a part or choose a track
 - The engine no longer hums all the time
+- A bounce on the sea is not a fall
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first
 
-- Look around in the workshop, turn the car and touch the large button fast. Does it ever do more than you meant?
-- Put a sign up at a track, by touch and by dragging. Is it clear when it is used up?
-- With the phone in silent mode, change the volume while the game is open. Does the sound come?
+- Drive some tracks. Do you see the wind, your nuts and × without looking for them?
+- Buy a few parts. Is it clear what each one does, on the car and on the sign?
+- Choose tracks and go back. Is the change too slow the fifth time?
+- Fall, and look for what you lost. Is it worth going after?
 - Drive in rain and snow for a while. Is it smooth, and is any sound tiring?
-- Lose a run and share the picture. Is it right in light and dark?
 
 ## 202612300100
 

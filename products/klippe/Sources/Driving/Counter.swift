@@ -208,6 +208,11 @@ public struct Counter: Equatable, Sendable {
     }
   }
 
+  /// What is chosen costs more than there is.
+  public func isShort(in run: Run) -> Bool {
+    if case .good(let good) = thing { run.price(of: good, on: picked.first).nuts > run.nuts } else { false }
+  }
+
   private func words(for item: Item, tooFew: String?, in run: Run) -> Words {
     guard let one = picked.first else {
       let asks = switch item {
@@ -231,6 +236,23 @@ public struct Counter: Equatable, Sendable {
     case .uncommon: "a rare one"
     case .rare, .legendary: "a legendary one"
     }
+  }
+
+  /// What a tool will make of the sign it is used on.
+  public enum Coming: Equatable, Sendable {
+    /// The same with a higher level, which `level(of:in:)` gives.
+    case higher
+    /// Another one that is this rare. Which one is not known before it is paid.
+    case another(Change.Rarity)
+  }
+
+  /// What comes off then goes into the other.
+  public var isWelding: Bool { tool == .weld }
+
+  /// Nothing for what no tool is used on.
+  public func coming(_ change: Change, in run: Run) -> Coming? {
+    guard let tool, picked.first == change else { return nil }
+    return tool == .swap ? Change.Rarity(rawValue: change.rarity.rawValue + 1).map(Coming.another) : .higher
   }
 
   /// The level on a sign beside the car: what it gets, when it is chosen to rise.

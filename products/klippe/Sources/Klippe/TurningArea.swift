@@ -38,7 +38,10 @@ struct TurningArea: NSViewRepresentable {
       let before = way
       way += abs(event.deltaX) + abs(event.deltaY)
       guard way > 4 else { return }
-      if before <= 4 { workshop.orbit.hold() }
+      if before <= 4 {
+        workshop.hurry()
+        workshop.orbit.hold()
+      }
       workshop.orbit.drag(event.deltaX, event.deltaY)
       let time = max(0.004, event.timestamp - last)
       speed.dx += (event.deltaX / time - speed.dx) * 0.4
@@ -113,7 +116,9 @@ struct TurningArea: UIViewRepresentable {
 
     @objc private func turn(_ pan: UIPanGestureRecognizer) {
       switch pan.state {
-      case .began: menu.orbit.hold()
+      case .began:
+        menu.hurry()
+        menu.orbit.hold()
       case .changed:
         let moved = pan.translation(in: self)
         pan.setTranslation(.zero, in: self)
@@ -128,7 +133,9 @@ struct TurningArea: UIViewRepresentable {
 
     @objc private func zoom(_ pinch: UIPinchGestureRecognizer) {
       switch pinch.state {
-      case .began: menu.orbit.hold()
+      case .began:
+        menu.hurry()
+        menu.orbit.hold()
       case .changed:
         menu.orbit.pinch(pinch.scale)
         pinch.scale = 1
