@@ -14,6 +14,8 @@ struct Hanging: Sendable {
   /// The nuts as counted, seconds after that began: when they are multiplied, and when each leaves.
   private static let multiplying = (from: 0.35, long: 0.5)
   static let done = 2.05
+  /// How long the nut waits after that for the one on the page of the workshop.
+  static let stays = 1.5
   /// Metres to the signs of a choice where all of it begins to make room, and where it has done so.
   static let room = (from: 150.0, to: 95.0)
 
@@ -49,7 +51,9 @@ struct Hanging: Sendable {
   private var (lastCar, speed): (SIMD3<Double>?, SIMD3<Double>) = (nil, .zero)
 
   /// Whether there is nothing of it to see.
-  var isGone: Bool { isThere <= 0 || paying.map { $0 >= Self.done } ?? false }
+  var isGone: Bool { isThere <= 0 || paying.map { $0 >= Self.done + Self.stays } ?? false }
+  /// Whether the nut lies where the workshop has its own, before that has come.
+  var hasLanded: Bool { isPaid && !isStill && !isGone }
   /// Whether all has been counted.
   var isPaid: Bool { paying.map { $0 >= (isStill ? 0.8 : Self.done) } ?? false }
 
@@ -71,6 +75,7 @@ struct Hanging: Sendable {
       swing = Spring(at: side)
     }
     guard hasBegun else { return }
+    if !isDriving, hasLanded { return paying! += step }
     isThere = max(0, min(1, isThere + (isDriving ? step / 0.7 : -step / 0.4)))
     if isStill { isThere = isDriving ? 1 : 0 }
     guard isDriving else { return }
