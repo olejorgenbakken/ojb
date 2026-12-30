@@ -373,9 +373,8 @@ struct TitlePage: View {
       Locale(identifier: "en").localizedString(forLanguageCode: $0)
     }
     let rating = more.details?.rating ?? 0
-    let imdb = known.numbers[.imdb].flatMap { URL(string: "https://www.imdb.com/title/\($0)/") }
-    if runtime > 0 || language != nil || !more.studios.isEmpty || rating > 0 || imdb != nil
-      || title?.rating != nil
+    if runtime > 0 || language != nil || !more.studios.isEmpty || rating > 0 || title?.rating != nil
+      || !more.links.isEmpty
     {
       part("Facts") {
         Card {
@@ -388,7 +387,7 @@ struct TitlePage: View {
           if rating > 0 { ValueRow("Average at Trakt", outOfTen(rating)) }
           // What an account had given it, from the first versions of the app.
           if let given = title?.rating { ValueRow("Given at Trakt", outOfTen(given)) }
-          if let imdb { Link("IMDb", destination: imdb) }
+          if !more.links.isEmpty { LinksRow(links: more.links) }
         }
       }
     }

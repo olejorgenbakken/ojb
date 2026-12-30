@@ -10,6 +10,7 @@ struct TitlesPage: View {
   @State private var found: [Trakt.Listed]?
   @State private var failure: String?
   @State private var tries = 0
+  @State private var links: [Trakt.Link]?
   @State private var chosen = Narrowing()
   @State private var network: NetworkStart?
   /// How it was when "Mark" was chosen, so that nothing moves while it is on.
@@ -32,6 +33,7 @@ struct TitlesPage: View {
         Card {
           LeadRow(lead: lead, place: .ownPage)
           if listing.lead != nil, model.isSuggesting { NetworkRow(start: network) }
+          if case .person = listing { LinksRow(links: links) }
         }
         .padding([.horizontal, .top])
       }
@@ -60,6 +62,7 @@ struct TitlesPage: View {
       }
     }
     .task(id: tries) { await fetch() }
+    .task(id: model.isOnline) { await fetchLinks() }
     .onChange(of: model.isOnline) { if model.isOnline, failure != nil { retry() } }
   }
 
@@ -175,6 +178,13 @@ struct TitlesPage: View {
   private func retry() {
     failure = nil
     tries += 1
+  }
+
+  private func fetchLinks() async {
+    guard case .person(let person) = listing, links == nil else { return }
+    let found = await Web.page(Trakt.about(person), Trakt.links(ofPersonIn:))
+    // Not there without a connection, and asked for again when it is back.
+    if case .success(let found) = found, !Task.isCancelled { links = found ?? [] }
   }
 
   private func fetch() async {

@@ -167,6 +167,18 @@ struct SearchPage: View {
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
+      if let address = URL(string: name), ["http", "https"].contains(address.scheme?.lowercased()) {
+        // One from another service is not sent anywhere, since it can say something private.
+        var titles: [Trakt.Listed] = []
+        if let shared = Shared(address) {
+          titles = try await Web.ask(shared.request) { try shared.titles(in: $0) } ?? []
+        }
+        if Task.isCancelled { return }
+        model.remember(titles)
+        found = .all(leads: [], works: titles.map(\.work))
+        answered = question
+        return
+      }
       async let people = Web.part(Trakt.searchPeople(name)) {
         (leads: try Trakt.leads(in: $0), portraits: try Trakt.portraits(in: $0))
       }

@@ -10,6 +10,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
 - Suggestions follow who wrote a film and who filmed it, from two films that are liked
 
+- "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, the official page, Instagram or Trakt
+- Paste an address from IMDb, TMDB, Trakt, Letterboxd or Wikipedia in Search to find the title
+
 ### Better
 
 - Suggestions on Taste say why in a few words, with a small picture or a symbol
@@ -26,6 +29,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Open "What stood out" for a film with many subgenres. Are the groups easy to find your way in?
 - Dislike a subgenre, and go to Taste. Are there fewer of them in the suggestions?
 - Read the suggestions on Taste. Do the few words say enough?
+- Open "Links" for a film and tap Letterboxd. Is it the right film? It could not be tried before the upload
 - Choose a subgenre in the filter of History. Does the count of what is left to look up go down?
 
 ## 202612300756

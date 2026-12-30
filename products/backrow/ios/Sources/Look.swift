@@ -354,6 +354,54 @@ struct Onward<Words: View>: View {
   }
 }
 
+/// One line that opens a menu of pages outside the app.
+struct LinksRow: View {
+  @Environment(\.openURL) private var openURL
+  /// Nothing until Trakt has said which there are.
+  let links: [Trakt.Link]?
+
+  var body: some View {
+    let all = links ?? []
+    Menu {
+      ForEach(all) { link in
+        Button {
+          openURL(link.address)
+        } label: {
+          Text(link.name)
+          // Named after its own address, and the services are not.
+          if link.name.contains(".") { Text("Official page") }
+        }
+      }
+    } label: {
+      HStack {
+        VStack(alignment: .leading) {
+          Text("Links")
+          Text(words).font(.subheadline).foregroundStyle(Color.grey)
+        }
+        Spacer()
+        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+          .foregroundStyle(Color.grey).accessibilityHidden(true)
+      }
+      .contentShape(.rect)
+    }
+    .menuOrder(.fixed)
+    .buttonStyle(.plain)
+    .disabled(all.isEmpty)
+  }
+
+  /// The line is as high before they are there, so that nothing moves.
+  private var words: String {
+    guard let links else { return " " }
+    let first = links.prefix(2).map(\.name)
+    return switch links.count {
+    case 0: "None at Trakt"
+    case 1: first[0]
+    case 2: "\(first[0]) and \(first[1])"
+    default: "\(first[0]), \(first[1]) and \(links.count - 2) more"
+    }
+  }
+}
+
 /// A name with what it is beside it. Apple's own is too pale.
 struct ValueRow: View {
   let name: String, value: String

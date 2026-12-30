@@ -143,6 +143,11 @@ second step. No upload is made without a yes.
   the page of the title. The words are provisional.
 - **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
   and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
+- **Links out are one line, "Links", that opens a menu** (the repo owner, 2026-12-30, from sketches): Letterboxd for films,
+  Wikipedia, IMDb, the official page under its own host, Instagram and Trakt, from what Trakt says. Provisional: the order,
+  and no Facebook, X or TikTok. Studios have no page at Trakt, so theirs come with the file from Wikidata.
+- **An address pasted in Search finds its title**, and one from elsewhere is not sent. It is the first step of the share
+  sheet. Apple names no way for a share extension to open its app, so that one has to show the title itself.
 - **"What stood out" is in groups**, and "More like this" is one button and not a row that scrolls sideways (the same
   day). The button opens the same groups without the people. The names and the order of the groups are provisional.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is

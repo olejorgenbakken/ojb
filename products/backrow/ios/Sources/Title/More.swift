@@ -12,6 +12,7 @@ struct More {
   var similar: [Trakt.Listed] = []
   var studios: [String] = []
   var seasons: [Trakt.Season] = []
+  var links: [Trakt.Link] = []
 
   var isEmpty: Bool { details == nil && people.isEmpty && similar.isEmpty }
 
@@ -22,7 +23,9 @@ struct More {
   ///
   /// - Throws: only when there is nothing to show for it.
   static func fetch(_ work: Work) async throws -> More {
-    async let details = Web.page(Trakt.details(of: work), Trakt.details(in:))
+    async let details = Web.page(Trakt.details(of: work)) {
+      (try Trakt.details(in: $0), try Trakt.links(work.kind, in: $0))
+    }
     async let people = Web.page(Trakt.people(of: work)) {
       (
         try Trakt.people(in: $0), try Trakt.makers(of: work.kind, in: $0, cast: 10),
@@ -43,7 +46,7 @@ struct More {
         return nil
       }
     }
-    more.details = read(await details)
+    if let (details, links) = read(await details) { (more.details, more.links) = (details, links) }
     (more.people, more.names, more.portraits) = read(await people) ?? ([], [], [:])
     more.series = read(await series) ?? nil
     more.similar = read(await similar) ?? []
