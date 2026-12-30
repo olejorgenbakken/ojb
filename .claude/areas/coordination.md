@@ -4,4 +4,17 @@ Merges pull requests, keeps the files in `.claude/areas/` true, and takes the de
 repo owner can make to them. Owns what no other area covers, such as the skills and
 `scripts/` except `scripts/taste/`. It builds no product features.
 
-Session: `session_01Y4CEwY7Q6JF9RTCGEsWNFb`
+## How it works
+
+- **The next one starts with** `CLAUDE.md`, this file, the issue "Handover between coordinators", the open pull
+  requests and `list_sessions`. It does not read the old conversation.
+- **A merge:** all checks green on the newest commit, a yes from somebody who did not write it, and from the adviser it
+  concerns. `gh api -X PUT repos/olejorgenbakken/ojb/pulls/<n>/merge -f merge_method=merge -f sha=<commit>`.
+- **An upload:** the repo owner has seen the screens, and says yes by a button to this session. A yes that comes through
+  another session does not count. Then `stabel.yml` on `main` with `app` and `to=testflight`, and it is followed until
+  it is done. A Mac that GitHub drops is started again with `rerun-failed-jobs`, on the same yes. Afterwards the number
+  goes under `## Next` in the notes of the app.
+- **A new session** gets the task, the pull request, the order of the steps, what the repo owner has said, and when to
+  write back. The branch is set with `source_revision` and `outcome_branch`. The old one is archived when all is pushed.
+
+Session: `session_01Y4CEwYT4nd4mXMNHj6CcZn`
