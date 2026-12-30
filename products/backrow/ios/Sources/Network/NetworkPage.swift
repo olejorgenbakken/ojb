@@ -4,19 +4,18 @@ import SwiftUI
 /// All that is liked and disliked, and what ties it together.
 struct NetworkPage: View {
   @Environment(Model.self) private var model
-  @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.accessibilityReduceMotion) private var isStill
   let start: NetworkStart
   @Binding var path: [Route]
 
-  @State private var plan: NetworkPlan?
+  @State private var plan: NetworkPlan
   @State private var chosen: Network.Node.ID?
-  @State private var images: [Network.Node.ID: UIImage] = [:]
+  @State private var images: [Network.Node.ID: UIImage]
   @State private var camera = Camera()
-  @State private var spread = 0.6
+  @State private var spread: Double
   @State private var size = CGSize.zero
-  @State private var kinds = NetworkPlan.kinds
+  @State private var kinds: Set<Lead.Kind>
   /// Questions that are left.
   @State private var left = 0
   @State private var failure: String?
@@ -29,8 +28,16 @@ struct NetworkPage: View {
   @GestureState private var isDragging = false
   @GestureState private var isPinching = false
 
-  /// What the panel covers at the bottom.
-  private let covered = 190.0
+  init(start: NetworkStart, path: Binding<[Route]>) {
+    self.start = start
+    _path = path
+    _plan = State(initialValue: start.plan)
+    _chosen = State(initialValue: start.chosen)
+    _images = State(initialValue: start.images)
+    _kinds = State(initialValue: start.place.kinds)
+    // From a page they are in their places already.
+    _spread = State(initialValue: start.place == .taste ? 0.6 : 1)
+  }
 
   private nonisolated struct Need: Equatable {
     let kinds: Set<Lead.Kind>, tries: Int, isOnline: Bool
@@ -38,7 +45,7 @@ struct NetworkPage: View {
 
   var body: some View {
     Group {
-      if let plan, plan.network.nodes.isEmpty, left == 0 {
+      if plan.network.nodes.isEmpty, left == 0 {
         ContentUnavailableView {
           Text(
             failure.map { "The names come from Trakt. \($0)" }
@@ -48,8 +55,8 @@ struct NetworkPage: View {
         } actions: {
           if failure != nil, model.isOnline { Button("Retry") { tries += 1 } }
         }
-      } else if let plan, isList || textSize.isAccessibilitySize {
-        list(plan)
+      } else if isList || textSize.isAccessibilitySize {
+        list
       } else {
         map
       }
@@ -65,7 +72,7 @@ struct NetworkPage: View {
 
   private var map: some View {
     let map = NetworkMap(
-      plan: plan ?? NetworkPlan(network: .empty), chosen: chosen, images: images, camera: camera,
+      plan: plan, chosen: chosen, images: images, camera: camera,
       spread: spread)
     return
       map
@@ -104,13 +111,13 @@ struct NetworkPage: View {
       .onChange(of: isPinching) { if !isPinching { pinched = 1 } }
       .ignoresSafeArea()
       // The drawing has nothing to read, so VoiceOver gets the same as the list.
-      .accessibilityRepresentation { if let plan { list(plan) } }
+      .accessibilityRepresentation { list }
       .overlay(alignment: .bottom) { panel }
   }
 
   private var panel: some View {
     VStack(alignment: .leading) {
-      if let node = chosen.flatMap({ plan?.network[$0] }) {
+      if let node = chosen.flatMap({ plan.network[$0] }) {
         Text(node.name).font(.title3.weight(.semibold))
         words(about: node)
         Button("Open page") { open(node) }.buttonStyle(.bordered).buttonBorderShape(.capsule)
@@ -151,7 +158,7 @@ struct NetworkPage: View {
 
   /// All that a person did on the titles here, such as "Director, Actor".
   private func role(of node: Network.Node) -> String? {
-    guard case .name(let lead) = node.thing, lead.isPerson, let plan else { return nil }
+    guard case .name(let lead) = node.thing, lead.isPerson else { return nil }
     var kinds: [Lead.Kind] = []
     for kind in plan.network.lines.filter({ $0.name == node.id }).flatMap(\.kinds)
     where !kinds.contains(kind) { kinds.append(kind) }
@@ -161,7 +168,7 @@ struct NetworkPage: View {
   // MARK: The list
 
   /// The chosen one and what it is tied to, or all of the names.
-  private func list(_ plan: NetworkPlan) -> some View {
+  private var list: some View {
     let network = plan.network
     let node = chosen.flatMap { network[$0] }
     let ids =
@@ -209,7 +216,13 @@ struct NetworkPage: View {
 
   @ToolbarContentBuilder private var tools: some ToolbarContent {
     ToolbarItem(placement: .cancellationAction) {
-      Button("Close", systemImage: "xmark") { dismiss() }
+      Button("Close", systemImage: "xmark") {
+        model.closeNetwork(
+          NetworkStart(
+            place: start.place, plan: plan, chosen: start.chosen, images: images,
+            sentence: start.sentence, origin: start.origin),
+          from: camera)
+      }
     }
     ToolbarItemGroup(placement: .topBarTrailing) {
       Button("Show the whole network", systemImage: "arrow.up.left.and.arrow.down.right") {
@@ -254,12 +267,7 @@ struct NetworkPage: View {
     withAnimation(isStill ? nil : .smooth) { camera = fitting() }
   }
 
-  /// The chosen one and those around it, or all of them.
-  private func fitting() -> Camera {
-    guard let plan else { return camera }
-    let ids = chosen.map { [$0] + (plan.network[$0]?.near ?? []) } ?? plan.network.nodes.map(\.id)
-    return .showing(ids.compactMap { plan.places[$0] }, in: size, below: covered)
-  }
+  private func fitting() -> Camera { plan.camera(around: chosen, in: size) }
 
   // MARK: Fetching
 
@@ -280,25 +288,20 @@ struct NetworkPage: View {
 
   /// Those that stand stay where they are, so that nothing moves away from a finger.
   private func place() async {
-    let isFirst = plan == nil
     let new = await NetworkPlan.make(
       model.library, model.allGroups, model.following, of: kinds,
-      around: start.work.map { ($0, start.leads) }, keeping: plan?.places ?? [:])
+      around: start.place.centre, keeping: plan.places)
     if Task.isCancelled { return }
     plan = new
-    if isFirst {
-      chosen = start.chosen
-      camera = fitting()
-    }
     if chosen.map({ new.network[$0] == nil }) == true { choose(nil) }
-    if isFirst || spread < 1 {
+    if spread < 1 {
       withAnimation(isStill ? nil : .smooth(duration: 0.7)) { spread = 1 }
     }
   }
 
   /// Around the chosen one Trakt is asked where the pictures are. For the rest only what is known.
   private func fetchImages() async {
-    guard let network = plan?.network else { return }
+    let network = plan.network
     let near = chosen.map { [$0] + (network[$0]?.near ?? []) } ?? []
     for (ids, isAsking) in [(near, true), (network.nodes.map(\.id), false)] {
       let missing = ids.filter { images[$0] == nil }.compactMap { network[$0] }

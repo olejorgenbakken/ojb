@@ -95,7 +95,7 @@ final class Chooser {
           let answer = try await Web.data(
             for: Trakt.list(page.kind, in: page.group, page: page.number))
           let titles = try Trakt.listed(page.kind, in: answer)
-          model.posters.remember(titles.compactMap(\.self))
+          model.remember(titles.compactMap(\.self))
           choices.take(titles, from: page) { before?.known($0)?.isSeen == true }
           all[question] = choices
         }
