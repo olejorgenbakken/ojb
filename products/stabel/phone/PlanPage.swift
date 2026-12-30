@@ -145,7 +145,7 @@ private struct GoalCard: View {
           HStack {
             row(
               .symbol(one.symbol, one == .little ? .food : .weight), one.name, one.about,
-              status: hasWeight ? nil : .near)
+              status: hasWeight && one != .little ? nil : .near)
             Spacer(minLength: 0)
             Sign("chevron.right")
           }.contentShape(.rect)
