@@ -17,7 +17,10 @@ log=$(mktemp) || exit
   echo "error: UI stabel app $built"
   xcrun simctl install "$id" "$built" || echo "error: UI stabel not installed"
   perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
-    -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 || true
+    -skip-testing:UITests/SearchTests/testZDark -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 || true
+  xcrun simctl ui "$id" appearance dark || true
+  perl -e 'alarm shift; exec @ARGV' 400 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
+    -only-testing:UITests/SearchTests/testZDark -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 360 || true
   echo "error: UI done"
   exit 1
 ) 2>&1 | tee "$log"

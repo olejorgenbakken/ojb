@@ -162,7 +162,7 @@ final class Model {
       if given.bool(forKey: "forget") { maySearchShared = nil }
       if given.bool(forKey: "cover") { isAnswering = true }
       Task {
-        try? await Task.sleep(for: .seconds(5))
+        try? await Task.sleep(for: .seconds(given.bool(forKey: "late") ? 25 : 5))
         show(fake == "none" ? .noTitle(in: "link") : .field(fake))
       }
       return

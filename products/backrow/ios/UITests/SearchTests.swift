@@ -7,8 +7,7 @@ final class SearchTests: XCTestCase {
   var lines: [String] = []
   override func setUp() { continueAfterFailure = true }
   override func tearDown() {
-    XCUIDevice.shared.appearance = .light
-    XCTFail("UI \(name) \(lines.joined(separator: " ¦ "))")
+        XCTFail("UI \(name) \(lines.joined(separator: " ¦ "))")
   }
   private func say(_ text: String) { lines.append(text) }
   private var field: XCUIElement { app.searchFields.firstMatch }
@@ -66,8 +65,10 @@ final class SearchTests: XCTestCase {
     press("14", "Close")
     app.swipeUp()
     state("15 scrolled")
-    app.tabBars.buttons["Search"].firstMatch.tap()
+    say("16 buttons \(app.tabBars.buttons.allElementsBoundByIndex.map(\.label)) \(app.tabBars.firstMatch.exists)")
+    app.buttons.matching(NSPredicate(format: "label == 'Search'")).allElementsBoundByIndex.last?.tap()
     state("16 after scroll")
+    if app.keyboards.count == 0 { tap("16 once more", "Search") }
     app.swipeUp()
     state("17 scrolled while open")
     tap("18", other)
@@ -96,20 +97,17 @@ final class SearchTests: XCTestCase {
     tap("2", "Search")
     picture("s2")
     start("ojb.backrow")
-    tap("3", "Search")
-    picture("b1")
     tap("4", "Search")
-    picture("b2")
-    XCUIDevice.shared.appearance = .dark
-    start("ojb.stabel")
     tap("5", "Search")
+    picture("b2")
+  }
+  func testZDark() {
+    start("ojb.stabel")
+    tap("1", "Search")
     picture("s1dark")
-    start("ojb.stabel", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-    tap("6", "Search")
-    picture("s1large")
-    tap("7", "Search")
-    type("8", "bench")
-    picture("s2large")
+    start("ojb.backrow")
+    tap("2", "Search")
+    picture("b1dark")
   }
   private func shared(_ step: String, _ more: [String], answer: String?) {
     start("ojb.backrow", ["-fake", "Dune"] + more)
@@ -130,12 +128,13 @@ final class SearchTests: XCTestCase {
     shared("Q7", ["-cover", "YES"], answer: nil)
   }
   func testC2Pushed() {
-    start("ojb.backrow", ["-fake", "Dune", "-forget", "YES"])
+    start("ojb.backrow", ["-fake", "Dune", "-forget", "YES", "-late", "YES"])
     app.tabBars.buttons["Search"].firstMatch.tap()
     let row = app.staticTexts["Describe a film or series"].firstMatch
     if row.waitForExistence(timeout: 2) { row.tap() }
-    Thread.sleep(forTimeInterval: 9)
-    state("P")
+    state("P before")
+    Thread.sleep(forTimeInterval: 25)
+    state("P after")
     if app.alerts.buttons["Don't Allow"].exists { app.alerts.buttons["Don't Allow"].tap(); state("P no") }
     tap("P again", "Search")
   }

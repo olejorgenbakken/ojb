@@ -31,7 +31,6 @@ struct SearchPage: View {
         if words.isEmpty { suggestions } else { results(words) }
       }
       .listSectionSpacing(22)
-      .scrollDismissesKeyboard(.immediately)
       .safeAreaBar(edge: .top) { field }
       .onChange(of: text) { showsAll = false }
       // The system has gone back to this page before it comes here.
@@ -52,8 +51,9 @@ struct SearchPage: View {
     return HStack(spacing: 12) {
       HStack(spacing: 8) {
         Button("Search", systemImage: "magnifyingglass") { isTyping = true }
-          .keyboardShortcut("f").foregroundStyle(.secondary).accessibilityHidden(true)
-        TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(.secondary))
+          .keyboardShortcut("f").accessibilityHidden(true)
+        // The style `.secondary` would be laid over the grey it has, and cannot be read.
+        TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.secondary))
           .focused($isTyping).submitLabel(.search).accessibilityAddTraits(.isSearchField)
         if isTyping, !text.isEmpty {
           Button("Clear text", systemImage: "xmark.circle.fill") { text = "" }
@@ -62,7 +62,7 @@ struct SearchPage: View {
       }
       .labelStyle(.iconOnly).buttonStyle(.plain).font(.sans(19, .headline))
       .padding(.horizontal, 16).padding(.vertical, 13)
-      .background(.fill.tertiary, in: .capsule)
+      .background(Color(.secondarySystemGroupedBackground), in: .capsule)
       .contentShape(.capsule).onTapGesture { isTyping = true }
       if isTyping || !text.isEmpty {
         SideButton("Close", "xmark") {
