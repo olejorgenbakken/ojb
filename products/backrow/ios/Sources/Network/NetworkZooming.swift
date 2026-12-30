@@ -45,7 +45,6 @@ struct NetworkZooming: ViewModifier, Animatable {
       )
       // It is gone before it is as small as the node, which has the picture.
       .opacity(isStill ? 1 - progress : min(1, max(0, (0.8 - progress) / 0.5)))
-      .allowsHitTesting(zoom == nil)
       .background {
         ZStack {
           Color(.systemBackground)
@@ -117,37 +116,13 @@ private struct NetworkPinching: ViewModifier {
   @Environment(Model.self) private var model
   let start: NetworkStart?
   @State private var size = CGSize.zero
-  @State private var last = (magnification: 1.0, velocity: 0.0)
   /// The page follows these fingers, and not a zoom that is on its way already.
   @State private var isMine = false
-  /// The system sets it back also when it takes the fingers over.
-  @GestureState private var isPinching = false
 
   func body(content: Content) -> some View {
     content
       .scrollDisabled(isMine)
-      .simultaneousGesture(
-        MagnifyGesture().updating($isPinching) { _, state, _ in state = true }.onChanged { pinch in
-          last = (pinch.magnification, pinch.velocity)
-          if !isMine {
-            // Fingers that go apart are not for this.
-            guard let start, model.networkZoom == nil, pinch.magnification < 0.97 else { return }
-            model.beginZoom(start)
-            isMine = true
-          }
-          guard let zoom = model.networkZoom, let way = NetworkZooming.Way(zoom, in: size)
-          else { return }
-          model.networkZoom?.progress = way.progress(ofPinch: pinch.magnification)
-        },
-        isEnabled: start != nil || isMine
-      )
-      .onChange(of: isPinching) {
-        guard !isPinching, isMine else { return }
-        isMine = false
-        // A quick one goes on by itself, and one that has turned goes back.
-        model.settleZoom(
-          isOpening: last.velocity < -0.5 || last.magnification < 0.7 && last.velocity < 0.5)
-      }
+      .gesture(Pinch { follow($0) })
       .background {
         Color.clear.ignoresSafeArea()
           .onGeometryChange(for: CGSize.self) {
@@ -156,6 +131,53 @@ private struct NetworkPinching: ViewModifier {
             size = $0
           }
       }
+  }
+
+  private func follow(_ pinch: UIPinchGestureRecognizer) {
+    switch pinch.state {
+    case .began, .changed:
+      if !isMine {
+        // Fingers that go apart are not for this.
+        guard let start, model.networkZoom == nil, pinch.scale < 0.97 else { return }
+        model.beginZoom(start)
+        isMine = true
+      }
+      guard let zoom = model.networkZoom, let way = NetworkZooming.Way(zoom, in: size)
+      else { return }
+      model.networkZoom?.progress = way.progress(ofPinch: pinch.scale)
+    default:
+      guard isMine else { return }
+      isMine = false
+      // A quick one goes on by itself, and one that has turned, or was cut off, goes back.
+      model.settleZoom(
+        isOpening: pinch.state == .ended
+          && (pinch.velocity < -0.5 || pinch.scale < 0.7 && pinch.velocity < 0.5))
+    }
+  }
+}
+
+/// The one from UIKit, since it measures on the screen. The page that the fingers are on becomes
+/// smaller under them, and `MagnifyGesture` does not say what it measures in.
+private struct Pinch: UIGestureRecognizerRepresentable {
+  let follow: (UIPinchGestureRecognizer) -> Void
+
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    /// The page can be on its way up or down when the second finger comes.
+    func gestureRecognizer(
+      _ one: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool { true }
+  }
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPinchGestureRecognizer {
+    let pinch = UIPinchGestureRecognizer()
+    pinch.delegate = context.coordinator
+    return pinch
+  }
+
+  func handleUIGestureRecognizerAction(_ pinch: UIPinchGestureRecognizer, context: Context) {
+    follow(pinch)
   }
 }
 
