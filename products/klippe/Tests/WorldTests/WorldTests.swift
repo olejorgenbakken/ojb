@@ -60,6 +60,23 @@ func everyFrameCanBeDrawn(biome: Biome) {
   }
 }
 
+/// On one of twelve tracks at sea and nowhere else, and then the road points at it for a while.
+@Test func theBigOneIsSeldomAndSeen() {
+  let big = (1...1200 as ClosedRange<UInt64>).filter { Track(seed: $0, biome: .sea).hasBigOne }
+  #expect((75...130).contains(big.count))
+  #expect(!Track(seed: big[0], biome: .desert).hasBigOne)
+  for seed in big.prefix(12) {
+    let track = Track(seed: seed, biome: .sea)
+    let whole = track.taking(.left)
+    // It stays where it was when more of the track is made.
+    let places = [track, whole].map { track -> [SIMD3<Double>] in
+      let rock = Blocks(track: track, path: Path(track)).rocks[0]
+      return rock.still.filter { $0.mesh == Scenery.mountain.mesh }.map { [$0.z, Double($0.block.transform.w.x), Double($0.block.transform.w.z)] }
+    }
+    #expect(places[0].count == 8 && places[0] == places[1], "seed \(seed)")
+  }
+}
+
 /// From the last platform, with nothing close to the road in front of them.
 @Test(arguments: Biome.allCases)
 func theNextPlacesStandBehindTheFinish(biome: Biome) throws {

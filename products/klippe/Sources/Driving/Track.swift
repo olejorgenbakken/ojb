@@ -144,6 +144,11 @@ public struct Track: Equatable, Sendable {
   /// Prototype: what each platform is part of, and those beside the road that can be left alone.
   public private(set) var phrases: [Int: Phrase] = [:]
   public private(set) var aside: Set<Int> = []
+  /// Something very large lies in the sea, on one of twelve tracks there. It is not told about anywhere.
+  public var hasBigOne: Bool {
+    var random = SeededRandom(state: seed ^ 0xB160)
+    return biome == .sea && random.happens(1.0 / 12)
+  }
   /// The places the next tracks go through, which can be seen far behind the finish.
   public var horizon: [Biome] = []
   /// Where the road is down in the sea of fog, and where it slopes.
