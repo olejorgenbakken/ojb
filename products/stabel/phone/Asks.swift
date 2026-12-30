@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// What waits for an answer, or can be taken back. Plan shows the first, and Changes has the rest.
+/// What waits for an answer. Plan shows the first, and Log has the rest. What the place changes is
+/// asked under the session, on Training.
 enum Ask: Identifiable {
   case place([Missing])
   /// The food plan has stopped until it is answered.
   case care
   case swap(Change)
   case food
-  case changed(Change)
-  case ate(Shift)
 
   typealias Missing = (from: Exercise, to: Exercise?)
   var id: String {
@@ -16,35 +15,18 @@ enum Ask: Identifiable {
     case .place: "place"
     case .care: "care"
     case .food: "food"
-    case .swap(let change), .changed(let change): change.id.uuidString
-    case .ate(let shift): shift.id.uuidString
-    }
-  }
-  /// What was done already is in Changes by itself.
-  var isWaiting: Bool {
-    switch self {
-    case .place, .care, .swap, .food: true
-    case .changed, .ate: false
+    case .swap(let change): change.id.uuidString
     }
   }
   /// The most important first.
-  static func all(_ missing: [Missing], isFoodLater: Bool) -> [Ask] {
+  static func all(isFoodLater: Bool) -> [Ask] {
     let store = Store.shared
     let kitchen = Kitchen.shared
-    let since = Date.now - 3 * 86_400
-    var all: [Ask] = missing.isEmpty ? [] : [.place(missing)]
+    var all: [Ask] = []
     let hasNoPlan = Shown.food.isOn && kitchen.isOpen && kitchen.plan == nil && !isFoodLater
     if hasNoPlan, kitchen.careNeedsAnswer { all.append(.care) }
     if let question = store.question { all.append(.swap(question)) }
     if hasNoPlan, !kitchen.careNeedsAnswer { all.append(.food) }
-    if let change = store.log.changes.last(where: { $0.answer == .yes && $0.date > since }) {
-      all.append(.changed(change))
-    }
-    if Shown.food.isOn, kitchen.plan != nil, let shift = kitchen.diary.shifts.last,
-      shift.date > since, kitchen.diary.canUndo(shift)
-    {
-      all.append(.ate(shift))
-    }
     return all
   }
 }
@@ -66,8 +48,6 @@ struct AskSection: View {
       case .food:
         food("Set up food", "How much to eat for what you train for", "Set up")
       case .swap(let change): Question(change: change)
-      case .changed(let change): opening { ChangeRow(change: change) }
-      case .ate(let shift): opening { ShiftRow(shift: shift) }
       }
       if more > 0 {
         Button(action: open) {
@@ -76,20 +56,11 @@ struct AskSection: View {
           } end: {
             Sign("chevron.right")
           }.frame(minHeight: 44).contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityHint("Opens Changes")
+        }.buttonStyle(.plain).accessibilityHint("Opens Log")
       }
     } header: {
       header
     }.sheet(isPresented: $planning) { YourPlan() }
-  }
-  /// What was changed is taken back in Changes.
-  private func opening(_ row: () -> some View) -> some View {
-    Button(action: open) {
-      HStack {
-        row()
-        Sign("chevron.right")
-      }.contentShape(.rect)
-    }.buttonStyle(.plain).accessibilityHint("Opens Changes")
   }
   @ViewBuilder private var header: some View {
     switch ask {
@@ -97,8 +68,6 @@ struct AskSection: View {
     case .care, .food: Head("fork.knife", "Food")
     case .swap(let change):
       Head("arrow.left.arrow.right", "Swap?", change.asks(in: store.log))
-    case .changed(let change): Head("arrow.triangle.2.circlepath", "Changed", change.why)
-    case .ate(let shift): Head("arrow.triangle.2.circlepath", "Changed", shift.reason.name)
     }
   }
   @ViewBuilder private func swaps(_ missing: [Ask.Missing]) -> some View {
@@ -120,7 +89,7 @@ struct AskSection: View {
       Label(
         missing.count == 1 ? "Swap" : "Swap \(missing.count)",
         systemImage: "arrow.left.arrow.right"
-      ).fontWeight(.medium).frame(maxWidth: .infinity)
+      ).labelStyle(.titleAndIcon).fontWeight(.medium).frame(maxWidth: .infinity)
     }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brandText)
   }
   @ViewBuilder private func food(_ name: String, _ why: String, _ answer: String) -> some View {

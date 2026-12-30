@@ -24,7 +24,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   question says "More sets of" with the exercise that gets them.
 - **A new place is one page, opened by "New place".** Home, Hotel and Gym are on top, the figure shows what goes
   and what comes in, with "24 of 31 exercises change", and one yes holds for every session. When nothing changes it
-  says so. The pictures of equipment show it alone, without the figure. Decided on 2026-12-29. Provisional: it opens on Gym, nothing moves with reduced motion, and Today says what changed
+  says so. The pictures of equipment show it alone, without the figure. Decided on 2026-12-29. Provisional: it opens on Gym, nothing moves with reduced motion, and the card on Training says what changed
   until a session starts or another place is chosen.
 - **With the largest text the answer is a line of its own over the button.** There is no figure, and the
   equipment is in rows. Chosen on 2026-12-29 from two.
@@ -45,6 +45,6 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   2026-12-29. With `adviser-training`: 90%, and half on a cable, with the reason in the session until the first set.
   The strength over time is from the place with the most times in eight weeks, and says which. Provisional: a shared
   picture says "at one place" and never which, and there is no page to change where older sets count.
-- **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Plan, and is under
-  Changes with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
+- **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Plan, and is in
+  Log with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
   settled with `adviser-training` and is in the README.

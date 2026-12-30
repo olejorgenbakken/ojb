@@ -13,10 +13,6 @@ import SwiftUI
   var welcomes = false
   /// The tab to go to.
   var page: Page?
-  /// What is open on top of Training. Plan opens the page for sleep there.
+  /// What is open on top of Training.
   var trainingPath = NavigationPath()
-  func openSleep() {
-    trainingPath = NavigationPath([Place.sleep])
-    page = .training
-  }
 }

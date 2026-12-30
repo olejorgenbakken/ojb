@@ -1,22 +1,17 @@
 import SwiftUI
 
-/// The goal, and what to do next to get there. What comes first follows what is known about the day.
+/// The goal and how it goes, one suggestion, and the week. The session is on Training, and what is
+/// left to eat is on Food.
 struct PlanPage: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   @AppStorage("foodLater") private var isFoodLater = false
-  @State private var pain = false
+  /// When Log was last open, so that what the app changed since is seen from here.
+  @AppStorage("logSeen") private var seen = 0.0
   @State private var log = false
-  @State private var missing: [Ask.Missing] = []
   @State private var choosing = false
-  @State private var picking = false
-  @State private var isWhole = false
   @State private var path = NavigationPath()
   var body: some View {
-    let isEnough =
-      store.active == nil && store.log.daysAway(at: .now) == nil
-      && store.log.hasTrainedEnough(at: .now)
-    let signs = kitchen.signs(at: .now)
     NavigationStack(path: $path) {
       List {
         if let problem = store.problem {
@@ -25,39 +20,28 @@ struct PlanPage: View {
         if let problem = kitchen.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
-        GoalCard(signs: signs)
-        // Food comes first when the training is done.
-        if isEnough { food }
-        if let workout = store.workout {
-          UpNext(workout: workout, isPicking: $picking, isWhole: $isWhole, missing: missing) {
-            path.append(Place.exercise($0))
-          }
+        GoalCard(signs: kitchen.signs(at: .now))
+        suggested
+        WeekSection { path.append($0) }
+        Section {
+          Button {
+            log = true
+          } label: {
+            Ends {
+              Label("Log", systemImage: "clock.arrow.circlepath")
+            } end: {
+              HStack(spacing: 8) {
+                if news > 0 { Text("\(news) changed").foregroundStyle(.secondary) }
+                Sign("chevron.right")
+              }
+            }.contentShape(.rect)
+          }.buttonStyle(.plain).accessibilityHint("Opens what was done and changed")
         }
-        Hurting()
-        if !isEnough { food }
-        let asks = Ask.all(missing, isFoodLater: isFoodLater).filter { !$0.isSaid(by: signs) }
-        if let first = asks.first {
-          AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
-        }
-        if store.active == nil, store.log.hurting.isEmpty, let fewer = store.log.fewer(at: .now) {
-          FewerSessions(count: fewer)
-        }
-        WeekSection { path.append(Place.day($0)) }
       }
-      // The next day it is as it was.
-      .onChange(of: isEnough) { isWhole = false }
-      .task(
-        id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
-          + [store.active == nil ? "" : "on"]
-      ) {
-        withAnimation { missing = store.missing }
-      }
-      .listSectionSpacing(22)
+      .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Plan")
       .opensPlaces()
       .toolbar {
-        Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
-        Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
         Button("Settings", systemImage: "gearshape") { choosing = true }.tint(.primary)
       }
       .sheet(isPresented: $choosing) {
@@ -74,13 +58,10 @@ struct PlanPage: View {
       } content: {
         SettingsPage()
       }
-      .sheet(isPresented: $pain) { PainSheet() }
-      .sheet(isPresented: $picking) { SessionPicker() }
-      .sheet(isPresented: $log) { Changes(missing: missing) }
-      .task {
-        guard ProcessInfo.processInfo.arguments.contains("-pain") else { return }
-        try? await Task.sleep(for: .seconds(1.5))
-        pain = true
+      .sheet(isPresented: $log) {
+        seen = Date.now.timeIntervalSinceReferenceDate
+      } content: {
+        Changes()
       }
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-changes") { log = true }
@@ -88,18 +69,31 @@ struct PlanPage: View {
       }
     }
   }
-  @ViewBuilder private var food: some View {
-    if kitchen.isOpen { FoodToday { path.append(Place.weight) } }
-  }
-}
-extension Ask {
-  /// The change is told together with why it was made.
-  fileprivate func isSaid(by signs: [Diary.Sign]) -> Bool {
-    if case .ate(let shift) = self, case .fast = shift.reason, !shift.isOff {
-      signs.contains(where: \.isFalling)
-    } else {
-      false
+  /// One at a time: what waits for an answer, then a plan that can be kept, then a tip.
+  @ViewBuilder private var suggested: some View {
+    let asks = Ask.all(isFoodLater: isFoodLater)
+    if let first = asks.first {
+      AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
+    } else if store.active == nil, store.log.hurting.isEmpty, let fewer = store.log.fewer(at: .now)
+    {
+      FewerSessions(count: fewer)
+    } else if let tip = AdviceRow() {
+      Section {
+        tip
+      } header: {
+        Head("lightbulb", "Suggested")
+      }
     }
+  }
+  /// What the app changed by itself in the last three days, and has not been looked at.
+  private var news: Int {
+    let since = max(Date.now - 3 * 86_400, Date(timeIntervalSinceReferenceDate: seen))
+    let shifts = Shown.food.isOn ? kitchen.diary.shifts.count { $0.date > since && !$0.isOff } : 0
+    let easier = store.log.changes.count {
+      guard case .easyWeek = $0.kind else { return false }
+      return $0.answer == .yes && $0.date > since
+    }
+    return shifts + easier
   }
 }
 extension Diary.Sign {
@@ -134,7 +128,7 @@ private struct GoalCard: View {
             Spacer(minLength: 8)
             Sign("chevron.right")
           }
-          Facts { figures(aim) }
+          progress(aim)
         }.padding(.vertical, 4).contentShape(.rect)
       }.buttonStyle(.plain).accessibilityHint("Opens Your plan")
         .sheet(isPresented: $isOpen) { YourPlan() }
@@ -167,11 +161,65 @@ private struct GoalCard: View {
   private var goal: Double? {
     let diary = kitchen.diary
     guard Shown.food.isOn, Shown.weight.isOn, diary.needsCare != true,
-      diary.person.isAdult(at: .now), !signs.contains(.underweight)
+      diary.person.isAdult(at: .now), !diary.isUnderweight
     else { return nil }
     return kitchen.plan?.goal
   }
   private var hasWeight: Bool { goal != nil && kitchen.diary.kg != nil }
+  @ViewBuilder private func progress(_ aim: Aim) -> some View {
+    let trend = kitchen.diary.trend.filter { $0.date > .now - 56 * Diary.day }
+    let climbs = store.log.climbs(of: Muscle.trained.map(\.parts), until: .now)
+    if let goal, let kg = kitchen.diary.kg, trend.count > 1 {
+      let isFalling = signs.contains(where: \.isFalling)
+      let span = isFalling ? nil : kitchen.arrival(at: .now)?.span
+      WayChart(
+        points: trend, color: .weight, fill: .weight.opacity(0.13), now: "\(kg.weight) kg",
+        goal: (goal, "\(goal.formatted()) kg"), span: span, when: arrival)
+      if !signs.contains(where: { $0 != .little }) {
+        Facts {
+          Moved("\((kg - trend[0].value).signed) kg", "Weight")
+          if climbs.count > 1 { Moved(strength(climbs), "Strength") }
+          sessions
+        }.accessibilityElement(children: .combine)
+      }
+    } else if let first = climbs.first, let best = first.times.last {
+      let unit = best.body > 0 ? "reps" : "kg"
+      WayChart(
+        points: first.times.map { .init(date: $0.date, value: $0.best) }, color: .brandText,
+        fill: .brand.opacity(0.35),
+        now: "\(Int(best.best.rounded())) \(unit)", name: "\(first.lift.name), estimated best")
+      Facts {
+        ForEach(climbs.prefix(2), id: \.lift.id) { one in
+          let gain = one.times.gain ?? 0
+          Moved(
+            "\(gain > 0 ? "+" : "")\(gain) \((one.times.last?.body ?? 0) > 0 ? "reps" : "kg")"
+              .replacing("-", with: "\u{2212}"), one.lift.name)
+        }
+        sessions
+      }.accessibilityElement(children: .combine)
+    } else {
+      Facts { figures(aim) }
+    }
+  }
+  /// The middle one, so that a single exercise that is new does not decide it.
+  private func strength(_ climbs: [(lift: Lift, times: [Exposure])]) -> String {
+    let parts = climbs.compactMap { one -> Double? in
+      guard let first = one.times.first, let last = one.times.last, first.strength > 0 else {
+        return nil
+      }
+      return last.strength / first.strength - 1
+    }.sorted()
+    guard !parts.isEmpty else { return "" }
+    let middle = (parts[(parts.count - 1) / 2] + parts[parts.count / 2]) / 2
+    return middle.formatted(
+      .percent.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false)))
+  }
+  @ViewBuilder private var sessions: some View {
+    if let kept = store.log.kept(until: .now) {
+      Moved("\(kept.done) of \(kept.planned)", "Sessions")
+    }
+  }
+  /// Until there is something to draw.
   @ViewBuilder private func figures(_ aim: Aim) -> some View {
     if let goal, let kg = kitchen.diary.kg {
       // Something about the weight has to be looked at, and not about the food.
@@ -198,6 +246,17 @@ private struct GoalCard: View {
   }
 }
 
+/// How much something changed over the time the chart shows.
+private struct Moved: View {
+  var value: String, name: String
+  init(_ value: String, _ name: String) { (self.value, self.name) = (value.whole, name) }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(value).font(.sans(20, .title3, bold: true)).monospacedDigit().oneLine(0.7)
+      Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary).oneLine(0.7)
+    }.frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
 /// A figure that says where the plan stands, with its icon beside it.
 private struct Figure: View {
   var mark: Mark, value: String, name: String, status: Status?
@@ -326,7 +385,7 @@ private struct SignPage: View {
       List {
         Section { seen }.monospacedDigit().labeledContentStyle(GreyValue())
         if sign.isFalling, let more = sign.more {
-          did(row(.topic(.food), more, "It can be undone under Changes"))
+          did(row(.topic(.food), more, "It can be undone in Log"))
         } else if sign == .underweight, sign.isEnded {
           did(row(.topic(.weight), "The plan now keeps the weight"))
         }
@@ -384,105 +443,6 @@ private struct SignPage: View {
   @ViewBuilder private func words(_ value: String, _ about: String) -> some View {
     Text(value.whole).font(.sans(48, .largeTitle, bold: true))
     Text(about).foregroundStyle(.secondary)
-  }
-}
-
-/// What there is left to eat, and a meal that fits. After a session it is the protein that is left.
-private struct FoodToday: View {
-  var openWeight: () -> Void
-  private let store = Store.shared
-  private let kitchen = Kitchen.shared
-  @State private var selected: Serving?
-  @State private var logged: [NextMeals.Eaten] = []
-  var body: some View {
-    let diary = kitchen.diary
-    // Food has the weight in its plan.
-    let weighs = Shown.weight.isOn && !Shown.food.isOn
-    let left =
-      Shown.calories.isOn || Shown.nutrients.isOn ? kitchen.remaining(at: .now) : nil
-    let night =
-      Shown.recovery.isOn
-      ? kitchen.body.sleep.days.last { Calendar.current.isDateInToday($0.date) }?.value : nil
-    let hasTrained =
-      store.active == nil
-      && store.log.workouts.contains { Calendar.current.isDateInToday($0.began) }
-    let protein =
-      hasTrained && Shown.nutrients.isOn
-      // It has to fit in the energy that is left.
-      ? left.flatMap { $0.protein >= 15 && $0.kcal >= $0.protein * 4 ? $0 : nil }
-        .map { Int($0.protein.rounded()) } : nil
-    let next =
-      Shown.food.isOn && diary.isBegun ? Array(kitchen.next().prefix(hasTrained ? 2 : 1)) : []
-    let hasFacts = left != nil || night != nil || weighs
-    if hasFacts || !next.isEmpty {
-      Section {
-        if let protein {
-          IconRow {
-            Icon(.symbol("fish.fill", .food), size: 44)
-            VStack(alignment: .leading, spacing: 1) {
-              Text("\(protein) g protein left today").fontWeight(.medium).monospacedDigit()
-              Text(
-                kitchen.plan?.course == .lose
-                  ? "It helps keep muscle while the weight goes down."
-                  : "It helps the muscle the training builds."
-              ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-            }
-          }.accessibilityElement(children: .combine)
-        } else if hasFacts {
-          facts(left, night, weighs).padding(.vertical, 4).listRowSeparator(.hidden)
-        }
-        if !next.isEmpty || NextMeals.last(logged) != nil {
-          if protein == nil {
-            Text("Eat next").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              .accessibilityAddTraits(.isHeader)
-              .listRowSeparator(.visible, edges: .top).listRowSeparator(.hidden, edges: .bottom)
-          }
-          NextMeals(next: next, selected: $selected, logged: $logged)
-        }
-      } header: {
-        if protein != nil {
-          Head("arrow.right", "Next")
-        } else if Shown.food.isOn {
-          Head("fork.knife", "Food today")
-        } else {
-          Head("clock", "The day")
-        }
-      }.opensMeal($selected)
-    }
-  }
-  private func facts(_ left: Nutrients?, _ night: Double?, _ weighs: Bool) -> some View {
-    Facts {
-      if let left, Shown.calories.isOn {
-        let kcal = left.kcal < 0 ? kitchen.diary.total(on: .now).kcal : left.kcal
-        opens("Food", openFood) {
-          Fact(
-            .topic(.food), Int(kcal.rounded()).formatted(),
-            left.kcal < 0 ? "kcal eaten" : "kcal left")
-        }
-      }
-      if let left, Shown.nutrients.isOn {
-        opens("Food", openFood) {
-          Fact(
-            .symbol("fish.fill", .food), "\(Int(max(0, left.protein).rounded())) g",
-            "Protein left", left.protein < 1 ? .good : nil)
-        }
-      }
-      if let night {
-        opens("Sleep", Model.shared.openSleep) { Fact(.topic(.sleep), night.hours, "Slept") }
-      }
-      if weighs {
-        opens("Weight", openWeight) {
-          Fact(.topic(.weight), kitchen.diary.kg.map { "\($0.weight) kg" } ?? "None", "Weight")
-        }
-      }
-    }
-  }
-  private func openFood() { Model.shared.page = .food }
-  private func opens(
-    _ page: String, _ open: @escaping () -> Void, @ViewBuilder _ fact: () -> some View
-  ) -> some View {
-    Button(action: open) { fact().contentShape(.rect) }
-      .buttonStyle(.plain).accessibilityHint("Opens \(page)")
   }
 }
 
@@ -549,7 +509,7 @@ private struct FewerPage: View {
         } header: {
           Head("checkmark", "What stays")
         } footer: {
-          Text("It can be undone under Changes.").foregroundStyle(.secondary)
+          Text("It can be undone in Log.").foregroundStyle(.secondary)
         }
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)

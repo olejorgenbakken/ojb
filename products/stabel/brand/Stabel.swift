@@ -10,6 +10,9 @@ extension Color {
   static let recovery = Color(light: 0x4c3ca3, dark: 0xaba7fe)
   static let heart = Color(light: 0x931157, dark: 0xff8abb)
   static let weight = Color(light: 0x025366, dark: 0x0ebfe6)
+  static let macroProtein = Color(light: 0x266614, dark: 0x63b55b)
+  static let macroCarbs = Color(light: 0xe07404, dark: 0xcf630d)
+  static let macroFat = Color(light: 0xad36a7, dark: 0xd773d0)
   static let near = Color(light: 0xfe9647, dark: 0xfe9647)
   static let danger = Color(light: 0x930416, dark: 0xff958e)
 

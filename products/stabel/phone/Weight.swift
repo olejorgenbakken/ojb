@@ -33,74 +33,125 @@ struct KnownBalance: View {
   }
 }
 
-/// The weight so far, and where it goes.
-struct GoalChart: View {
+/// How something went over eight weeks, and where it goes from here.
+struct WayChart: View {
+  var points: [Vital.Day]
+  /// The line, and what is under it.
+  var color: Color, fill: Color
+  /// What the last point says.
+  var now: String
+  /// What the figures are, when the last one does not say it.
+  var name: String?
+  var goal: (value: Double, name: String)?
+  /// When the goal is reached, as a span. Without it the goal is a line and has no date.
+  var span: ClosedRange<Date>?, when: String?
   @Environment(\.dynamicTypeSize) private var size
-  private let kitchen = Kitchen.shared
   var body: some View {
-    let diary = kitchen.diary
-    let trend = diary.trend.filter { $0.date > .now - 90 * Diary.day }
-    let goal = kitchen.plan?.goal
-    let arrival = kitchen.arrival(at: .now)
-    let end = arrival?.span?.upperBound
-    let all = trend.map(\.value) + (end == nil ? [] : [goal].compactMap(\.self))
-    let summary: String =
-      if let last = trend.last, let goal, end != nil {
-        "Weight \(last.value.weight) kg, goal \(goal.weight) kg \(arrival?.text ?? "")"
-      } else if let last = trend.last {
-        "Weight \(last.value.weight) kg"
-      } else { "Weight" }
-    if size.isAccessibilitySize, let last = trend.last {
-      Text("\(last.value.weight) kg").font(.sans(17, .body, bold: true))
-        .accessibilityHidden(true)
-    }
-    Chart {
-      ForEach(trend) {
-        LineMark(
-          x: .value("Day", $0.date), y: .value("Trend", $0.value), series: .value("", "trend"))
-      }
-      .foregroundStyle(Color.weight).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-      if let last = trend.last {
-        if let goal, let end {
-          ForEach([last, .init(date: end, value: goal)]) {
-            LineMark(
-              x: .value("Day", $0.date), y: .value("Forecast", $0.value),
-              series: .value("", "forecast"))
+    if let first = points.first, let last = points.last {
+      if let name { Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary) }
+      let values = points.map(\.value) + [goal?.value].compactMap(\.self)
+      let low = values.min() ?? 0
+      let high = values.max() ?? 0
+      let room = max(1, high - low)
+      let bottom = low - room * 0.2
+      let end = span?.upperBound ?? last.date
+      let part = last.date.timeIntervalSince(first.date) / max(1, end.timeIntervalSince(first.date))
+      Chart {
+        ForEach(points) {
+          AreaMark(
+            x: .value("Day", $0.date), yStart: .value("From", bottom),
+            yEnd: .value("Value", $0.value), series: .value("", "under"))
+        }.foregroundStyle(fill)
+        if let goal {
+          if let span {
+            way(last, to: goal.value, span)
+          } else {
+            RuleMark(y: .value("Goal", goal.value)).foregroundStyle(.secondary)
+              .lineStyle(.init(lineWidth: 2, dash: [3, 5]))
+              .annotation(position: .top, alignment: .trailing, spacing: 2) { word(goal.name) }
           }
-          .foregroundStyle(.secondary).lineStyle(.init(lineWidth: 2, dash: [3, 5]))
-          .accessibilityHidden(true)
-          PointMark(x: .value("Day", end), y: .value("Goal", goal)).foregroundStyle(.clear)
-            .symbolSize(0)
-            .accessibilityHidden(true)
-            .annotation(
-              position: .top, alignment: .leading, spacing: 0,
-              overflowResolution: .init(x: .fit, y: .fit)
-            ) {
-              Image(systemName: "flag.fill").font(.system(size: 15))
-            }
         }
+        ForEach(points) {
+          LineMark(
+            x: .value("Day", $0.date), y: .value("Value", $0.value), series: .value("", "way"))
+        }
+        .foregroundStyle(color).lineStyle(.init(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
         PointMark(x: .value("Day", last.date), y: .value("Now", last.value))
-          .foregroundStyle(Color.weight).symbolSize(100)
-          .annotation(position: .topTrailing, overflowResolution: .init(x: .fit, y: .fit)) {
-            if !size.isAccessibilitySize {
-              Text(last.value.weight).font(.sans(17, .body, bold: true))
-            }
-          }
-      }
-    }
-    .accessibilityLabel(summary)
-    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    .chartXScale(range: .plotDimension(startPadding: 2, endPadding: 24))
-    .chartYScale(domain: (all.min() ?? 0) - 1...(all.max() ?? 0) + 2).chartYAxis(.hidden)
-    .chartXAxis {
-      if !size.isAccessibilitySize {
-        AxisMarks(values: .automatic(desiredCount: 4)) {
-          AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
-            .foregroundStyle(Color.grey)
+          .foregroundStyle(color).symbolSize(110)
+          .annotation(
+            position: .top, alignment: part > 0.3 ? .trailing : .leading, spacing: 4,
+            overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+          ) { word(now) }
+        if let goal, let span {
+          PointMark(x: .value("Day", span.upperBound), y: .value("Goal", goal.value))
+            .foregroundStyle(.clear).symbolSize(0)
+            .annotation(
+              position: .top, alignment: .trailing, spacing: 4,
+              overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+            ) { word(goal.name) }
         }
       }
+      .chartXScale(domain: first.date...max(end, first.date + 86_400))
+      .chartYScale(domain: bottom...(high + room * 0.45))
+      .chartXAxis(.hidden).chartYAxis(.hidden).chartLegend(.hidden)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+      .frame(height: size.isAccessibilitySize ? 180 : 116)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(
+        [now, goal.map { "goal \($0.name)" }, when].compactMap(\.self).joined(separator: ", "))
+      if size.isAccessibilitySize {
+        if let when { Text(when).foregroundStyle(.secondary).accessibilityHidden(true) }
+      } else {
+        days(first.date, last.date, part)
+      }
     }
-    .frame(height: 130)
+  }
+  /// Between the soonest and the latest it is reached, since one line would say more than is known.
+  @ChartContentBuilder private func way(
+    _ last: Vital.Day, to goal: Double, _ span: ClosedRange<Date>
+  )
+    -> some ChartContent
+  {
+    let whole = max(1, span.upperBound.timeIntervalSince(last.date))
+    let slow =
+      last.value + (goal - last.value) * span.lowerBound.timeIntervalSince(last.date) / whole
+    let edges = [
+      (day: last.date, from: last.value, to: last.value),
+      (day: span.lowerBound, from: slow, to: goal), (day: span.upperBound, from: goal, to: goal),
+    ]
+    ForEach(edges.indices, id: \.self) {
+      AreaMark(
+        x: .value("Day", edges[$0].day), yStart: .value("Latest", edges[$0].from),
+        yEnd: .value("Soonest", edges[$0].to), series: .value("", "span"))
+    }.foregroundStyle(fill)
+    ForEach([last, .init(date: span.upperBound, value: goal)]) {
+      LineMark(
+        x: .value("Day", $0.date), y: .value("Forecast", $0.value),
+        series: .value("", "forecast"))
+    }.foregroundStyle(.secondary).lineStyle(.init(lineWidth: 2, dash: [3, 5]))
+  }
+  private func word(_ text: String) -> some View {
+    Text(text.whole).font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
+  }
+  /// The first day, now, and when the goal is reached, each where it is in the chart and with room. A
+  /// last point that is more than a week old is not now.
+  private func days(_ first: Date, _ last: Date, _ part: Double) -> some View {
+    let isLast = span == nil
+    let isNow = last > .now - 7 * Diary.day
+    return ZStack {
+      if part > 0.25 {
+        Text(first, format: .dateTime.day().month(.abbreviated))
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      if isLast || part < 0.55 {
+        Text(isNow ? "Now" : last.formatted(.dateTime.day().month(.abbreviated)))
+          .frame(maxWidth: .infinity, alignment: isLast ? .trailing : .leading)
+          .visualEffect { text, place in
+            text.offset(x: isLast || part < 0.1 ? 0 : place.size.width * part - 14)
+          }
+      }
+      if let when { Text(when).frame(maxWidth: .infinity, alignment: .trailing) }
+    }.font(.sans(13, .caption)).foregroundStyle(.secondary).accessibilityHidden(true)
   }
 }
 extension Diary.Arrival {
@@ -264,7 +315,7 @@ struct WeightPage: View {
             }.buttonStyle(.plain).accessibilityHint("Change")
               .swipeActions {
                 RemoveButton {
-                  // The figure is in no file here, so Changes cannot bring it back.
+                  // The figure is in no file here, so Log cannot bring it back.
                   if one.isFromHealth { removing = one } else { remove(one) }
                 }
               }

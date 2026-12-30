@@ -42,8 +42,16 @@ function colour(name: string, mode: Mode): Rgb8 {
   return toRgb8(resolve(token, mode));
 }
 
+/** Parts of a chart. The name beside each is the text. */
+const parts = tokens.flatMap(({ name }) =>
+  name.startsWith("macro-") ? [name] : [],
+);
+
 const inks = tokens.flatMap(({ name }) =>
-  PAGES.includes(name) || FILLS.includes(name) || name.startsWith("on-")
+  PAGES.includes(name) ||
+  FILLS.includes(name) ||
+  parts.includes(name) ||
+  name.startsWith("on-")
     ? []
     : [name],
 );
@@ -53,6 +61,15 @@ for (const mode of MODES) {
     for (const token of tokens) {
       it(`${token.name} is inside sRGB`, () => {
         assert.ok(isInGamut(resolve(token, mode)));
+      });
+    }
+
+    for (const name of parts) {
+      it(`${name} is seen on a card`, () => {
+        const card = IOS[mode][1];
+        assert.ok(card);
+        const measured = contrastRatio(colour(name, mode), card);
+        assert.ok(measured >= 3, `${measured.toFixed(2)}:1`);
       });
     }
 

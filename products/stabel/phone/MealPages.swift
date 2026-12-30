@@ -203,7 +203,7 @@ struct Logged {
   }
 }
 
-/// What was just done. The way back is in Changes.
+/// What was just done. The way back is in Log.
 struct Told: View {
   var what: String
   init(_ what: String) { self.what = what }
@@ -217,7 +217,7 @@ struct RemoveButton: View {
       .tint(.red)
   }
 }
-/// What was just done in the session that is on, with a way back. The rest is taken back in Changes.
+/// What was just done in the session that is on, with a way back. The rest is taken back in Log.
 struct Undoable: View {
   var what: String, undo: () -> Void
   var body: some View {
