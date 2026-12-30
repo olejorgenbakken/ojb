@@ -100,7 +100,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
   }
   let (hard, easy) = (workshop(hard: true), workshop(hard: false))
   #expect(hard.pay.contains { $0.reason == .hard && $0.nuts == Run.hardPay } && !easy.pay.contains { $0.reason == .hard })
-  #expect(hard.offers.count == 3 && easy.offers.count == 3 && hard.offers.contains { $0.rarity != .common })
+  #expect(hard.offers.count == easy.offers.count && hard.offers.contains { $0.rarity != .common })
 }
 
 /// With two of them, the car reaches just over what is asked, and it does not have to jump after the edge.

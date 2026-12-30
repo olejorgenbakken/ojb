@@ -607,13 +607,6 @@ private struct WorkshopView: View {
   private var state: some View {
     HStack(spacing: 12) {
       PartsView(parts: run.parts)
-      if run.options.contains(.repair) {
-        SmallButton(menu: menu, option: .repair) {
-          Image(systemName: "wrench.adjustable.fill").accessibilityHidden(true)
-          Text("Repair")
-          NutsView(nuts: run.price(.repair))
-        }
-      }
       if fit.isWide {
         // As much of it as there is room for.
         ViewThatFits(in: .horizontal) {

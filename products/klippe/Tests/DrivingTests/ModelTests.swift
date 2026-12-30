@@ -54,6 +54,7 @@ private func workshop(_ other: Model, on model: Model = .rally, _ levels: [Chang
   func game(_ model: Model, _ changes: Set<Change> = []) -> Game { Game(track: road, changes: changes, model: model) }
   #expect(game(.soapbox).tally.times == 1.5 && game(.rally).tally.times == 1)
   #expect(game(.buggy).airJumps == 1 && game(.buggy, [.airjump]).airJumps == 2)
+  #expect(Model.buggy.parts == 3 && Game(track: road, parts: 3, model: .buggy).turning == 1)
   #expect(game(.bus).turning < game(.rally).turning)
   #expect(game(.paper).canGlide && !game(.rally).canGlide)
   let windy = Track(seed: 3, weather: .windy)

@@ -18,7 +18,7 @@ public struct Cue: Equatable, Sendable {
 
   /// What the player does in the menu.
   public enum Action: Sendable {
-    case move, choose, buy, remove, repair, newOffers
+    case move, choose, buy, remove, newOffers
     /// It costs too much, or there is no slot for it.
     case refuse
     /// The last track is finished.
@@ -99,6 +99,7 @@ public struct Cue: Equatable, Sendable {
   private var boostsSoFar = 0
   private var boostedAt = -1000.0
   private var ways = 0
+  private var items = 0
   private var signsSeen = 0
   private var hasJumped = false
   /// The platform it is on, or was on last.
@@ -153,7 +154,7 @@ public struct Cue: Equatable, Sendable {
     fullSpeed = game.speed
     fallsSoFar = game.tally.falls
     if z > 0 { boostsSoFar = game.tally.boosts }
-    ways = game.track.ways.count
+    (ways, items) = (game.track.ways.count, game.items.count)
   }
 
   /// Nothing from the track before counts on this one.
@@ -242,7 +243,8 @@ public struct Cue: Equatable, Sendable {
       (left, right) = (rarity(choice.left), rarity(choice.right))
     }
     guard track.ways.count > ways, let side = track.ways.last else { return }
-    let item = game.raised == nil ? track.choices[track.ways.count - 1][side].item : nil
+    // One that there was no room for is still there.
+    let item = game.raised == nil && game.items.count > items ? game.items.last : nil
     gifts &+= 1
     gift = game.raised != nil ? .speed : item == nil ? .road : .nuts
     rarity = game.raised?.rarity.rawValue ?? (item == nil ? 0 : 1)
@@ -263,7 +265,6 @@ public struct Cue: Equatable, Sendable {
     case .remove: act(.remove)
     case .putUp, .takeBack, .use: act(.choose)
     case .rebuild, .weld, .swap, .copy: act(.buy)
-    case .repair: act(.repair)
     case .newOffers: act(.newOffers)
     }
   }

@@ -44,13 +44,36 @@ private func whole(_ track: Track) -> Track {
   return track
 }
 
-@Test func whatTheWaysGiveIsKeptAndTheNewestStay() {
+@Test func aThirdNoticeStaysWhereItIs() throws {
   let game = finished(items: 2)
-  #expect(game.items.count == game.track.ways.count && game.items.count >= Run.held)
+  #expect(game.items.count == Run.held && game.items == Array(whole(Track(seed: 3, trait: .loaded)).choices.compactMap(\.left.item).prefix(Run.held)))
   var run = Run(seed: 1)
   run.choose(.go)
   run.end(game)
-  #expect(run.items == game.items.suffix(Run.held))
+  #expect(run.items == game.items)
+  // One is held already, so there is room for one.
+  run = try workshop(items: [.quarry])
+  run.choose(.tracks)
+  run.choose(.track(0))
+  var next = run.game()
+  var pilot = Pilot(takingLeft: true)
+  while !next.isStopped { next.advance(by: 1.0 / 60, input: pilot.input(for: next)) }
+  #expect(next.items.count <= 1)
+  run.choose(.go)
+  run.end(next)
+  #expect(run.items == [.quarry] + next.items)
+}
+
+@Test func thereAreNeverMoreThanThreeThingsForSale() {
+  for seed in 1...200 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    run.choose(.go)
+    run.end(finished())
+    for _ in 0..<3 {
+      #expect(run.shelf.count + (run.tool == nil ? 0 : 1) + (run.otherModel == nil ? 0 : 1) == 3 && (run.tool == nil || run.otherModel == nil))
+      run.choose(.newOffers)
+    }
+  }
 }
 
 @Test func noticesChangeWhatTheTrackIs() throws {
@@ -144,7 +167,7 @@ private func whole(_ track: Track) -> Track {
     run.choose(.track(0))
     run.choose(.go)
     run.end(finished())
-    #expect(run.offers.contains { run.rarity(of: $0) >= .rare } && run.offers.count == 3)
+    #expect(run.offers.contains { run.rarity(of: $0) >= .rare } && run.offers.count >= 2)
   }
 }
 
@@ -178,17 +201,16 @@ private func whole(_ track: Track) -> Track {
   #expect(poor == before)
 }
 
-@Test func toolsAreOnlySoldAndNeverGiven() {
+@Test func toolsAreOnlySoldAndNeverGiven() throws {
+  #expect((1...100 as ClosedRange<UInt64>).allSatisfy { whole(Track(seed: $0)).choices.allSatisfy { $0.left.item?.kind != .tool && $0.right.item?.kind != .tool } })
   var there = 0
   for seed in 1...200 as ClosedRange<UInt64> {
-    var run = Run(seed: seed)
-    run.choose(.go)
-    let game = finished()
-    run.end(game)
-    if let tool = run.tool { #expect(tool.kind == .tool); there += 1 }
-    for choice in whole(Track(seed: seed)).choices { for side in [Side.left, .right] { #expect(choice[side].item?.kind != .tool) } }
+    var run = try workshop(seed, [.turbo: 1, .springs: 1])
+    run.choose(.newOffers)
+    if run.tool != nil { there += 1 }
   }
-  #expect((70...130).contains(there), "\(there)")
+  // Half of those without a car.
+  #expect((55...95).contains(there), "\(there)")
 }
 
 /// What an older version saved goes on with what there still is.
