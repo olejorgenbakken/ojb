@@ -89,7 +89,7 @@ struct AskSection: View {
       Label(
         missing.count == 1 ? "Swap" : "Swap \(missing.count)",
         systemImage: "arrow.left.arrow.right"
-      ).fontWeight(.medium).frame(maxWidth: .infinity)
+      ).labelStyle(.titleAndIcon).fontWeight(.medium).frame(maxWidth: .infinity)
     }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brandText)
   }
   @ViewBuilder private func food(_ name: String, _ why: String, _ answer: String) -> some View {

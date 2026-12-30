@@ -89,7 +89,11 @@ struct PlanPage: View {
   private var news: Int {
     let since = max(Date.now - 3 * 86_400, Date(timeIntervalSinceReferenceDate: seen))
     let shifts = Shown.food.isOn ? kitchen.diary.shifts.count { $0.date > since && !$0.isOff } : 0
-    return shifts + store.log.changes.count { $0.answer == .yes && $0.date > since }
+    let easier = store.log.changes.count {
+      guard case .easyWeek = $0.kind else { return false }
+      return $0.answer == .yes && $0.date > since
+    }
+    return shifts + easier
   }
 }
 extension Diary.Sign {

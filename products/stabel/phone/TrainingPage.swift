@@ -43,6 +43,7 @@ struct Training: View {
         try? await Task.sleep(for: .seconds(1.5))
         open(.pain)
       }
+      .onChange(of: picking) { if picking { focus = nil } }
       .sheet(isPresented: $picking) { SessionPicker() }
       // The page under the sheet can be used, and the sheet does not follow to another one.
       .onChange(of: Model.shared.trainingPath.count) { focus = nil }
@@ -77,7 +78,9 @@ struct Training: View {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
       if let workout = store.workout {
-        UpNext(workout: workout, isPicking: $picking, isWhole: $isWhole, missing: missing)
+        UpNext(workout: workout, isPicking: $picking, isWhole: $isWhole, missing: missing) {
+          focus = nil
+        }
       }
       if !missing.isEmpty { AskSection(ask: .place(missing)) }
       Hurting()
@@ -86,7 +89,7 @@ struct Training: View {
       } header: {
         Head("figure.stand", "Ready to train")
       }.listRowBackground(Color.clear)
-      SessionsSection()
+      SessionsSection { focus = nil }
       MovementSection()
       if kitchen.isOpen { PatternSection() }
       // It is needed seldom, so it is quiet and last. What hurts is on top, under the session.
@@ -484,6 +487,8 @@ private struct MuscleSheet: View {
 
 /// The sessions of the plan, the next one first, and those that were done.
 private struct SessionsSection: View {
+  /// Closes the sheet for a muscle first.
+  var letGo: () -> Void
   private let store = Store.shared
   @State private var shown: Workout?
   var body: some View {
@@ -493,6 +498,7 @@ private struct SessionsSection: View {
       ForEach(store.sessions, id: \.plan) { one in
         let hours = one.hours(log)
         Button {
+          letGo()
           shown = one
         } label: {
           Ends {

@@ -265,6 +265,8 @@ struct UpNext: View {
   /// All of it is shown, also when enough is done.
   @Binding var isWhole: Bool
   var missing: [Ask.Missing]
+  /// Closes the sheet for a muscle, which leaves the page in use, so that another can open.
+  var letGo: () -> Void
   @Environment(Model.self) private var model
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
@@ -275,12 +277,14 @@ struct UpNext: View {
   /// All the exercises are looked at.
   @State private var looking = false
   init(
-    workout: Workout, isPicking: Binding<Bool>, isWhole: Binding<Bool>, missing: [Ask.Missing]
+    workout: Workout, isPicking: Binding<Bool>, isWhole: Binding<Bool>, missing: [Ask.Missing],
+    letGo: @escaping () -> Void
   ) {
     self.workout = workout
     _isPicking = isPicking
     _isWhole = isWhole
     self.missing = missing
+    self.letGo = letGo
   }
   private func begin() {
     store.start()
@@ -410,30 +414,35 @@ struct UpNext: View {
     .frame(maxWidth: .infinity, minHeight: 52, alignment: isLarge ? .leading : .center)
     .contentShape(.rect)
   }
-  private var choices: some View {
-    let layout =
-      size.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
-    let spot = store.log.spot
-    return layout {
-      if store.active == nil {
-        minutes
-        Divider()
-      }
-      Button {
-        placing = true
-      } label: {
-        choice(spot.kind.symbol, spot.name)
-      }.accessibilityLabel("Place, \(spot.name)").accessibilityHint("Changes the place")
-      if store.active == nil, !store.sessions.isEmpty {
-        Divider()
-        Button {
-          isPicking = true
-        } label: {
-          choice("arrow.left.arrow.right", "Switch")
-        }.accessibilityLabel("Switch session")
+  /// The line between them follows the stack it is in.
+  @ViewBuilder private var choices: some View {
+    Group {
+      if size.isAccessibilitySize {
+        VStack(spacing: 0) { each }
+      } else {
+        HStack(spacing: 8) { each }
       }
     }.buttonStyle(.plain).listRowSeparator(.hidden)
+  }
+  @ViewBuilder private var each: some View {
+    let spot = store.log.spot
+    if store.active == nil {
+      minutes
+      Divider()
+    }
+    Button {
+      placing = true
+    } label: {
+      choice(spot.kind.symbol, spot.name)
+    }.accessibilityLabel("Place, \(spot.name)").accessibilityHint("Changes the place")
+    if store.active == nil, !store.sessions.isEmpty {
+      Divider()
+      Button {
+        isPicking = true
+      } label: {
+        choice("arrow.left.arrow.right", "Switch")
+      }.accessibilityLabel("Switch session")
+    }
   }
   private static func text(_ time: Store.Time) -> String {
     let out = time.out.isEmpty ? nil : "without \(time.out.formatted(.list(type: .and)))"
@@ -512,7 +521,7 @@ struct UpNext: View {
     let name = store.active == nil ? "Start" : "Continue"
     if !workout.entries.isEmpty {
       startButton(name) {
-        Label(name, systemImage: "play.fill")
+        Label(name, systemImage: "play.fill").labelStyle(.titleAndIcon)
           .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
           .padding(.vertical, 6)
       }.mainButton(.borderedProminent).listRowSeparator(.hidden)
@@ -560,6 +569,7 @@ struct UpNext: View {
     }
     .onScene().listRowBackground(SceneColour())
     .sheet(isPresented: $placing) { SpotList() }
+    .onChange(of: placing || looking || asking) { _, isOpen in if isOpen { letGo() } }
     .sheet(isPresented: $looking) { SessionExercises(workout: workout) }
   }
 }
