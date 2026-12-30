@@ -85,7 +85,7 @@ extension Library {
     _ answers: [Question.ID: Answer], _ order: Order = .lastChanged
   ) -> [Trakt.Listed] {
     let listed = titles.filter(\.isSeen).map { title in
-      let leads = answers["details \(title.id)"]?.leads ?? []
+      let leads = answers["about \(title.id)"]?.leads ?? []
       return Trakt.Listed(
         work: title.work, genres: leads.filter { $0.kind == .genre }.map(\.number),
         subgenres: leads.filter { $0.kind == .subgenre }.map(\.number),
