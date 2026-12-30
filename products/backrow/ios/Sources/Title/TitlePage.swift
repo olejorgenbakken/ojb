@@ -7,7 +7,7 @@ struct TitlePage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
   let work: Work
-  @State private var more: More?
+  @State private var found: More?
   @State private var failure: String?
   @State private var tries = 0
   @State private var picture: UIImage?
@@ -23,13 +23,19 @@ struct TitlePage: View {
 
   private var title: Title? { model.library.known(work) }
   private var known: Work { title?.work ?? work }
+  /// At once when it has been open before, or was fetched ahead.
+  private var more: More? { found ?? model.pages[work.id] }
+  /// A list has most of what stands at the top, before the page has its own answer.
+  private var details: Trakt.Details? {
+    more?.details ?? (more == nil ? model.details[work.id] : nil)
+  }
   private var isSeen: Bool { title?.isSeen == true }
   private var isLarge: Bool { size.isAccessibilitySize }
   private var isWaiting: Bool {
     more == nil && failure == nil && Trakt.details(of: known) != nil
   }
   /// Also while it is on its way, and when it could not be fetched, so that nothing moves.
-  private var hasPicture: Bool { picture != nil || isWaiting || more?.details?.picture != nil }
+  private var hasPicture: Bool { picture != nil || isWaiting || details?.picture != nil }
 
   var body: some View {
     ScrollView {
@@ -41,8 +47,8 @@ struct TitlePage: View {
             answer
           }
           if let failure { missing(failure) }
+          if more != nil || details != nil { about(more ?? More(details: details)) }
           if isWaiting { waiting }
-          if let more { about(more) }
           if !isWaiting {
             groups(more?.details)
             NetworkCard(centre: (known, leads))
@@ -76,7 +82,7 @@ struct TitlePage: View {
       suggestion = suggestion ?? model.taste.next.first { $0.id == work.id }
     }
     .task(id: tries) { await fetch() }
-    .task(id: more?.details?.picture) { await fetchPicture() }
+    .task(id: details?.picture) { await fetchPicture() }
     .onChange(of: model.isOnline) {
       guard model.isOnline else { return }
       if failure != nil { retry() }
@@ -119,11 +125,11 @@ struct TitlePage: View {
 
   /// "Film, 2017, 1 h 52 min, PG-13". The length of a series is that of an episode, under Facts.
   private var detail: String {
-    let minutes = known.kind == .series ? 0 : more?.details?.runtime ?? 0
+    let minutes = known.kind == .series ? 0 : details?.runtime ?? 0
     let hours = minutes >= 60 ? "\(minutes / 60) h" : nil
     let rest = minutes % 60 > 0 ? "\(minutes % 60) min" : nil
     let length = [hours, rest].compactMap(\.self).joined(separator: " ")
-    return [known.detail, length, more?.details?.certification ?? ""].filter { !$0.isEmpty }
+    return [known.detail, length, details?.certification ?? ""].filter { !$0.isEmpty }
       .joined(separator: ", ")
   }
 
@@ -222,7 +228,7 @@ struct TitlePage: View {
   /// Still shapes where it will be.
   private var waiting: some View {
     VStack(alignment: .leading, spacing: 28) {
-      RoundedRectangle(cornerRadius: 8).frame(height: 88)
+      if (details?.overview ?? "").isEmpty { RoundedRectangle(cornerRadius: 8).frame(height: 88) }
       if !isLarge {
         HStack(spacing: 12) {
           ForEach(0..<3, id: \.self) { _ in
@@ -247,7 +253,7 @@ struct TitlePage: View {
 
   /// What it is about first, and then what leads onward. A part with nothing in it is not there.
   @ViewBuilder private func about(_ more: More) -> some View {
-    if more.isEmpty, more.missing == nil {
+    if !isWaiting, more.isEmpty, more.missing == nil {
       Text("Trakt has nothing more about this one.").foregroundStyle(Color.grey)
     }
     let overview = more.details?.overview ?? ""
@@ -414,12 +420,11 @@ struct TitlePage: View {
     // Only once, also when the page is shown again after one that was opened from it.
     guard more == nil || more?.missing != nil, Trakt.details(of: known) != nil else { return }
     do {
-      let found = try await More.fetch(known)
+      let more = try await More.fetch(known)
       if Task.isCancelled { return }
-      model.posters.remember(found.similar)
-      model.posters.remember(found.portraits)
-      more = found
-      failure = found.missing.map(Model.reason)
+      model.keep(more, for: work)
+      found = more
+      failure = more.missing.map(Model.reason)
     } catch {
       if !Task.isCancelled { failure = Model.reason(error) }
     }
@@ -427,7 +432,7 @@ struct TitlePage: View {
 
   private func fetchPicture() async {
     if picture != nil { return }
-    let found = await model.posters.wide(known, at: more?.details?.picture)
+    let found = await model.posters.wide(known, at: details?.picture)
     if !Task.isCancelled, let found { picture = found }
   }
 }

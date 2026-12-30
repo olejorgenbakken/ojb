@@ -18,11 +18,13 @@ Posters, the wide pictures on the pages of titles, and pictures of people are ke
 
 What Trakt answered for suggestions is kept in the same cache: which titles are alike, who made them and who is in them, their genres and countries, which official lists they are in, and what is in the lists that were asked for. What Trakt answered for the filters in History is kept there too: the genres and countries of seen titles. Both can include a title that is no longer liked or seen. An answer older than 30 days is deleted the next time the app is opened. When suggestions are turned off, the answers for suggestions are deleted, and those for the filters stay. "Delete everything" deletes all of it.
 
+What Trakt answered for the pages of titles, people and groups that were opened is kept in a cache of its own on the device, also outside the backup, so that a page is there at once the next time and without a connection. It can show which pages were opened. The pages of the titles that Taste suggests are fetched and kept before they are opened. All of it stays, also when suggestions are turned off, until the system needs the room, "Delete everything" is chosen, or the app is deleted. Searches are not kept.
+
 Whether suggestions and haptics are on is also kept, and stays after "Delete everything".
 
 ## What is sent to Trakt
 
-Trakt is a service for films and series. Posters, pictures of people, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the pictures. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
+Trakt is a service for films and series. Posters, pictures of people, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is kept in the cache of the device. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
 
 - the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films
 - a question for the names of the genres, when Search is opened
@@ -32,7 +34,8 @@ Trakt is a service for films and series. Posters, pictures of people, search, su
 - the numbers of seen films and series whose genres are not known on the device, when the filter for genre or country in History is opened, and only then. It is one question for each title, at most 300 at a time, also when suggestions are off
 - the number of a film or series when its poster is needed and is not on the device
 - the number of a person when their picture is needed and is not on the device, and the address of the picture. This can show which people are in the library, but not whether they are liked or disliked
-- the number of a film or series whose page is opened, to show what it is about, who made it and what is like it
+- the number of a film or series whose page is opened, to show what it is about, who made it and what is like it. When what is kept is more than a day old, it is asked for again
+- the same about the titles that Taste suggests, before their pages are opened, when Taste is shown and suggestions are on
 - the number of a person or an official list, and the genre, decade or country, whose page is opened
 - the internet address of the device, as every web page does
 - the version of the app and the system, and the language, which the system sends with a request
@@ -50,7 +53,7 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 "Export" under Settings makes a file with everything in the library, also what suggestions follow. The file has no dates. It goes only where it is saved.
 
-"Delete everything" under Settings deletes the library, what suggestions follow, the pictures, and what Trakt answered for suggestions and for the filters in History. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
+"Delete everything" under Settings deletes the library, what suggestions follow, the pictures, and what Trakt answered for suggestions, for pages and for the filters in History. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
 
 ## Links
 

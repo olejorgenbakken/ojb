@@ -7,12 +7,15 @@ struct TitlesPage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
   let listing: Listing
-  @State private var titles: [Trakt.Listed]?
+  @State private var found: [Trakt.Listed]?
   @State private var failure: String?
   @State private var tries = 0
   @State private var chosen = Narrowing()
   /// How it was when "Mark" was chosen, so that nothing moves while it is on.
   @State private var before: Library?
+
+  /// At once when it has been open before.
+  private var titles: [Trakt.Listed]? { found ?? model.listings[listing] }
 
   var body: some View {
     let library = before ?? model.library
@@ -170,9 +173,10 @@ struct TitlesPage: View {
     // The page is shown again when one that was opened from it is closed.
     guard titles == nil else { return }
     do {
-      let found = try await listing.fetch()
-      model.posters.remember(found)
-      titles = found
+      let titles = try await listing.fetch()
+      model.remember(titles)
+      model.listings[listing] = titles
+      found = titles
       failure = nil
     } catch {
       if !Task.isCancelled { failure = Model.reason(error) }

@@ -39,6 +39,7 @@ struct TastePage: View {
     .task(id: moment) {
       guard moment.isShown else { return }
       await model.fetchSuggestions()
+      await model.preparePages()
     }
   }
 

@@ -13,6 +13,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- Pages are quicker: one that was open before is there at once, also without a connection, the pages of suggestions are ready before they are opened, and a title from a list starts with what it is about
 - Taste is shorter: what to see next, then one line each for people, films and series, genres, decades and countries, which open the posters
 - "From history" is gone from Taste. One card opens the swiping, which is the way to like and dislike many titles
 - The choices of what suggestions lean towards are behind one button at the top of Taste
@@ -24,6 +25,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
+- Open a suggestion, a similar title from its page, and then the first one again. Does anything stand empty, or move after it came?
 - Open the network from Taste, drag it, pinch it, and tap a title and a name. Is it smooth, and is the chosen one easy to see?
 - Open the page of a title that shares a director with one that is liked. Is the network there?
 - Tap the search button, search, and leave it. Does the field grow out of the button and go back?

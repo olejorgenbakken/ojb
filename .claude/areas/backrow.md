@@ -108,6 +108,11 @@ second step. No upload is made without a yes.
   titles, 100 questions each time, and which tie Taste shows (the maker or series with the most liked titles).
 - **More parts of taste** are chosen by the repo owner on 2026-12-30: subgenre, writer, cinematographer, studio, network,
   language, and then Wikidata. They are in issue 427.
+- **A page is never empty when the app knows what goes there** (the repo owner, 2026-12-30). A page that was open is kept
+  for the session in `Model.pages` and `Model.listings`, and the answers on the disk by `Web.keptData`. An answer more
+  than a day old is shown, and the new one waits for the next time, so that nothing moves. A list gives the page its
+  first part (`Trakt.Listed.details`), and `preparePages` fetches those Taste suggests. Tried on Linux: 0.8 seconds for a
+  film the first time, 0.03 from the disk. Provisional: one day, 100 MB.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.

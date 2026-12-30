@@ -21,13 +21,16 @@ struct TraktListsTests {
   @Test func `a title is read with a count beside it and without`() throws {
     let film = """
       {"title":"A Film","year":1994,"ids":{"trakt":5,"imdb":"tt1"},"genres":["crime"],
-       "images":{"poster":["walter-r2.trakt.tv/a"]}}
+       "runtime":90,"images":{"poster":["walter-r2.trakt.tv/a"],"fanart":["media.trakt.tv/b"]}}
       """
     let work = Work(
       id: "trakt film 5", kind: .film, title: "A Film", year: 1994,
       numbers: [.trakt: "5", .imdb: "tt1"])
     let expected = Trakt.Listed(
-      work: work, genres: ["crime"], poster: URL(string: "https://walter-r2.trakt.tv/a"))
+      work: work, genres: ["crime"], poster: URL(string: "https://walter-r2.trakt.tv/a"),
+      details: try Trakt.details(in: Data(film.utf8)))
+    #expect(expected.details?.runtime == 90)
+    #expect(expected.details?.picture == URL(string: "https://media.trakt.tv/b"))
     for answer in ["[\(film)]", #"[{"watcher_count":3,"movie":\#(film)}]"#] {
       #expect(try Trakt.listed(.film, in: Data(answer.utf8)) == [expected])
     }
