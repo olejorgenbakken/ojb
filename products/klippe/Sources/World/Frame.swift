@@ -257,6 +257,8 @@ public struct World: Sendable {
   public static let pageComes = 1.2
   /// How hard the nut hit the ground in this frame, from 0 to 1, or nothing.
   public var nutHit: Double? { hanging.hit }
+  /// The black nut that a fall took, until it is left behind.
+  var loose: Hanging.Loose? { hanging.left }
   /// Where it is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
   public private(set) var nutFall: SIMD2<Float>?
   public var roll = 0.0
@@ -406,8 +408,7 @@ public struct World: Sendable {
     hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
     hanging.aim(at: purse, half: moment.camera.half)
     nutFall = hanging.fall(on: moment.camera.half)
-    let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
-    hanging.drop(from: moment.camera, beside: path.place(game.car), on: path.transform(at: ledge.edge), step: step)
+    hanging.lose(from: moment.camera, beside: game, on: path, step: step)
     // The same nut all the way, for as long as the workshop is there.
     if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.
@@ -419,7 +420,12 @@ public struct World: Sendable {
     // On a page that stands still, all of it is as it is in the workshop.
     if shot == .driving { doing.follow(game, clock: clock, step: step, isStill: isStill) } else { doing = Car.Doing(clock: isStill ? 0 : Float(clock)) }
     moment.doing = doing
-    var batches = hanging.fallen(dark: moment.dark)
+    let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
+    var batches: [Batch] = []
+    if let one = hanging.left {
+      let place = path.transform(at: one.place, turn: 0.3, pitch: Float(one.tip))
+      batches += Nut.times([0: one.words], at: place, size: Float(one.size), dark: moment.dark)
+    }
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
         batch.mesh += Self.firstMesh[index]

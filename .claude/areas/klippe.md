@@ -52,8 +52,9 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   how far up it is, is that number of the most this car can get on the chosen track (`mostNuts` in `Game.swift`). The windsock
   has a band for each part. The pause button shows when no thumb is down.
 - At the finish the same nut counts, and what paid stands beside it. The black one pushes it up, and then it goes down and off the
-  thread. It falls to the ground beside the car as the brass one does, and lies there until the next track (`Hanging.drop`).
-  In the workshop the windsock is on a pole.
+  thread. In the workshop the windsock is on a pole.
+- **The × nut that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road or falls past it, and is
+  left behind (the repo owner, 2026-12-30).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
 - **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons

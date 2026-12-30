@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- The black × nut falls onto the stone beside the car, bounces and stays there
+- The × nut that you lose in a fall drops onto the road, bounces and is left behind. It no longer flies away ahead of you
 - On Mac, iPad and an iPhone on its side, the workshop is as on an iPhone held upright: what is for sale is at the bottom left, and the two buttons stand one over the other at the right
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
