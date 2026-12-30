@@ -10,6 +10,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Plan has a graph of the last eight weeks and where they lead, with the weight or the strength
 - The week shows training, food, sleep and steps for each day, and begins with today
 - Protein, carbohydrate and fat have a colour each, and the ring on Food shows the energy from each
+- Music on Apple Watch: swipe left from the exercise in a session to change the song, pause or turn it up
 
 ### Better
 
