@@ -27,10 +27,19 @@ struct BackrowApp: App {
 private struct Pages: View {
   @Environment(Model.self) private var model
   @Environment(\.accessibilityReduceMotion) private var isStill
+  /// Counts the taps on Search while it is open, since each of them opens the field.
+  @State private var searchTaps = 0
 
   var body: some View {
     @Bindable var model = model
-    TabView(selection: $model.tab) {
+    // A tap on the tab that is open sets it once more.
+    let choice = Binding {
+      model.tab
+    } set: { new in
+      if new == .search, model.tab == .search { searchTaps += 1 }
+      model.tab = new
+    }
+    TabView(selection: choice) {
       Tab("Taste", systemImage: "hand.thumbsup", value: .taste) {
         TastePage().inStack($model.tastePath)
       }
@@ -38,7 +47,7 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage().inStack($model.searchPath)
+        SearchPage(taps: searchTaps).inStack($model.searchPath)
       }
     }
     .task { await model.watchNetwork() }
