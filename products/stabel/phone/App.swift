@@ -18,6 +18,7 @@ enum Page: String {
   @Environment(\.timeZone) private var timeZone
   @State private var model = Model.shared
   @State private var tab = Page.first
+  @State private var again = 0
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
@@ -76,7 +77,14 @@ enum Page: String {
     }
   }
   private var tabs: some View {
-    TabView(selection: $tab) {
+    TabView(
+      selection: Binding {
+        tab
+      } set: { new in
+        if new == .search, tab == .search { again += 1 }
+        tab = new
+      }
+    ) {
       Tab("Plan", systemImage: "target", value: .plan) { PlanPage() }
       Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
       if Shown.food.isOn {
@@ -84,7 +92,7 @@ enum Page: String {
           NavigationStack { Food().opensPlaces() }
         }
       }
-      Tab(value: .search, role: .search) { SearchPage() }
+      Tab(value: .search, role: .search) { SearchPage(again: again) }
     }
   }
   var body: some Scene {

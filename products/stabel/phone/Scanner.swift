@@ -53,7 +53,7 @@ struct Scanner: View {
     }
   }
   /// A build that does not say why it needs the camera may not open it.
-  static let isSupported =
+  static let isSupported = UserDefaults.standard.string(forKey: "mode") != nil ||
     DataScannerViewController.isSupported
     && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
   /// The same wherever the camera is opened, since it reads the same everywhere.

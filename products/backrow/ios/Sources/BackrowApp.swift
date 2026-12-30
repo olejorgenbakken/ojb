@@ -9,12 +9,14 @@ struct BackrowApp: App {
   var body: some Scene {
     WindowGroup {
       Pages().environment(model).tint(.primary)
+        // From the share sheet, when the app is in front already.
+        .onOpenURL { _ in model.takeOver() }
     }
     .onChange(of: phase, initial: true) { _, phase in
       if phase == .active {
         Task {
           await model.open()
-          await model.takeOver()
+          model.takeOver()
         }
       }
     }
@@ -24,7 +26,6 @@ struct BackrowApp: App {
 /// The three tabs.
 private struct Pages: View {
   @Environment(Model.self) private var model
-  @State private var searched = ""
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
@@ -37,13 +38,13 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage(text: searched).inStack($model.searchPath)
-          // On this tab alone. On the tabs together the field comes along to the others.
-          .searchable(text: $searched, prompt: "Titles, people, genres")
+        if ["plain", "drawer", "bottom"].contains(UserDefaults.standard.string(forKey: "mode") ?? "") {
+          PlainSearch()
+        } else {
+          SearchPage().inStack($model.searchPath)
+        }
       }
     }
-    // The button by itself at the end grows into the field.
-    .tabViewSearchActivation(.searchTabSelection)
     .task { await model.watchNetwork() }
     .modifier(
       NetworkZooming(
@@ -152,6 +153,26 @@ extension View {
       case .alike(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: false)
       case .settings: SettingsPage()
       case .privacy(let text): PrivacyPage(text: text)
+      }
+    }
+  }
+}
+
+/// As in Stabel, with nothing else, or with the field in another place.
+private struct PlainSearch: View {
+  @State private var text = ""
+  private let mode = UserDefaults.standard.string(forKey: "mode") ?? ""
+  var body: some View {
+    NavigationStack {
+      let list = List { ForEach(0..<30, id: \.self) { Text("Plain \($0) \(text)") } }.navigationTitle("Search")
+      switch mode {
+      case "drawer":
+        list.searchable(
+          text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Exercise or food")
+      case "bottom":
+        list.searchable(text: $text, prompt: "Exercise or food")
+          .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+      default: list.searchable(text: $text, prompt: "Exercise or food")
       }
     }
   }

@@ -11,8 +11,6 @@ struct SettingsPage: View {
   var body: some View {
     ScrollViewReader { rows in
       form.onAppear {
-        // The share sheet can have changed it beside the app.
-        model.readMaySearchShared()
         guard let row = model.rowInSettings else { return }
         model.rowInSettings = nil
         rows.scrollTo(row)
@@ -45,23 +43,18 @@ struct SettingsPage: View {
       }
       Section {
         Toggle(
-          "Search at once for what is shared", systemImage: "magnifyingglass",
+          "Search Trakt for what you share", systemImage: "magnifyingglass",
           isOn: Binding {
-            model.maySearchShared
+            model.maySearchShared == true
           } set: {
-            model.setMaySearchShared($0)
+            model.maySearchShared = $0
           }
         )
         .tint(.green)
         .id("backrow:shared")
       } footer: {
-        Text(
-          """
-          When it is on, words from pictures, texts and articles shared to Backrow are sent to Trakt. \
-          They can be private.
-          """
-        )
-        .foregroundStyle(Color.grey)
+        Text("Links to a title, such as from IMDb, are looked up also when this is off.")
+          .foregroundStyle(Color.grey)
       }
       Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)

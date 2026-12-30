@@ -3,6 +3,10 @@ import SwiftUI
 /// One field for every exercise, and for food while it is on. What is likely now is there before
 /// anything is typed.
 struct SearchPage: View {
+  let again: Int
+  @FocusState private var isTyping: Bool
+  @State private var told = ""
+  private let mode = UserDefaults.standard.string(forKey: "mode") ?? "principal"
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   private let library = Library.shared
@@ -17,7 +21,8 @@ struct SearchPage: View {
     let words = text.trimmingCharacters(in: .whitespaces)
     let prompt = Shown.food.isOn ? "Exercise or food" : "Exercise"
     NavigationStack(path: $path) {
-      List {
+      let list = List {
+        Text("told \(told)")
         if Shown.food.isOn, let problem = kitchen.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
@@ -29,13 +34,35 @@ struct SearchPage: View {
         if words.isEmpty { suggestions } else { results(words) }
       }
       .listSectionSpacing(22)
-      .searchable(text: $text, prompt: prompt)
       .onChange(of: text) { showsAll = false }
+      .onChange(of: again) {
+        told += "again\(again) path\(path.count) "
+        if path.isEmpty { isTyping = true }
+      }
+      .onChange(of: path.count) { told += "path\(path.count) " }
       .navigationTitle("Search")
       .opensPlaces()
       .toolbar {
-        if hasFood, Scanner.isSupported {
-          Button("Scan", systemImage: Scanner.symbol) { adding = .scan }.tint(.primary)
+        if mode != "own", hasFood, Scanner.isSupported {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button("Scan", systemImage: Scanner.symbol) { adding = .scan }.tint(.primary)
+          }
+        }
+        if mode == "item" { DefaultToolbarItem(kind: .search, placement: .principal) }
+      }
+      Group {
+        switch mode {
+        case "principal":
+          list.searchable(text: $text, placement: .toolbarPrincipal, prompt: prompt)
+            .searchFocused($isTyping).navigationBarTitleDisplayMode(.inline)
+        case "item":
+          list.searchable(text: $text, placement: .toolbar, prompt: prompt)
+            .searchFocused($isTyping).navigationBarTitleDisplayMode(.inline)
+        case "drawer":
+          list.searchable(
+            text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt
+          ).searchFocused($isTyping)
+        default: list.safeAreaBar(edge: .top) { bar(prompt) }
         }
       }
       .sheet(item: $adding) { AddFood(start: $0) }
@@ -44,6 +71,26 @@ struct SearchPage: View {
     .task { await library.load() }
     // The next visit is about something else.
     .onDisappear { logged = nil }
+  }
+  private func bar(_ prompt: String) -> some View {
+    HStack(spacing: 12) {
+      HStack(spacing: 8) {
+        Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+        TextField(prompt, text: $text).focused($isTyping).submitLabel(.search)
+          .accessibilityAddTraits(.isSearchField)
+      }
+      .font(.sans(19, .headline)).padding(.horizontal, 16).padding(.vertical, 13)
+      .background(.fill.tertiary, in: .capsule)
+      if isTyping || !text.isEmpty {
+        Button("Close", systemImage: "xmark") {
+          text = ""
+          isTyping = false
+        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+      } else if hasFood, Scanner.isSupported {
+        Button("Scan", systemImage: Scanner.symbol) { adding = .scan }
+          .labelStyle(.iconOnly).font(.sans(19, .headline)).buttonStyle(.bordered).tint(.primary)
+      }
+    }.padding(.horizontal, 16).padding(.bottom, 8)
   }
   @ViewBuilder private var suggestions: some View {
     if hasFood { EatenNow() }

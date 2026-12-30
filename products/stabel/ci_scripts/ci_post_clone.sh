@@ -6,33 +6,27 @@ cd "$(dirname "$0")/.." || exit
 log=$(mktemp) || exit
 (
   set -e
-  git fetch -q --depth 1 origin main
-  # When git cannot tell, it is changed. All that is under `paths` in swift.yml and subscriptions-core.yml must fit here.
-  changed() { ! git diff --quiet FETCH_HEAD HEAD -- "$@"; }
-  backrow=no
-  if changed :/products/backrow :/products/subscriptions/core :/packages/tokens :/products/stabel/release.sh \
-    :/products/stabel/ci_scripts :/.github/workflows; then
-    backrow=yes
-  fi
-  if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
-    # Linux has run nearly all of these. The rest give the same answer until something they read is changed.
-    if changed :/products/stabel/core :/products/stabel/library :/products/stabel/reps :/products/stabel/ci_scripts :/.github/workflows; then
-      xcrun swift test --package-path core -Xswiftc -O
-    fi
-    xcrun swift test --package-path .
-    xcrun swift test --package-path ../../packages/tokens/apple
-  fi
-  if [ $backrow = yes ]; then
-    xcrun swift test --package-path ../subscriptions/core
-    ./release.sh preview backrow
-  fi
+  cd ../backrow/ios
+  id=$(xcrun simctl list devices available | awk '/^-- /{on=/^-- iOS 27/} on && /iPhone/' | grep -oE '[0-9A-F-]{36}' | head -1) || true
+  [ -n "$id" ] || { echo "error: UI no iPhone with iOS 27"; exit 1; }
+  echo "error: UI device $(xcrun simctl list devices available | grep "$id")"
+  xcrun simctl boot "$id" || true
+  xcodebuild build -quiet -project ../../stabel/Stabel.xcodeproj -scheme Stabel -destination "id=$id" -derivedDataPath /tmp/stabel \
+    CODE_SIGNING_ALLOWED=NO 2>&1 | grep -a 'error:' | head -5 | sed 's/error:/error: UI stabel build/' || true
+  built=$(find /tmp/stabel/Build/Products -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)
+  echo "error: UI stabel app $built"
+  xcrun simctl install "$id" "$built" || echo "error: UI stabel not installed"
+  perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
+    -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 || true
+  echo "error: UI done"
+  exit 1
 ) 2>&1 | tee "$log"
 code=$?
 [ $code != 0 ] || exit 0
 # The check at GitHub would only say that this failed. It shows what does not compile, so the errors are put in the app.
 export LC_ALL=C
 errors=$(grep -aE 'error:|✘' "$log" | sed "s|$(cd ../.. && pwd)/||g" | tr '"\\' "''" | tr -d '\r' |
-  awk '!seen[$0]++' | head -20)
+  awk '!seen[$0]++' | head -120)
 [ -n "$errors" ] && [ -f phone/App.swift ] || exit $code
 # ci_post_xcodebuild.sh makes it red also if the app compiles.
 touch ci_scripts/failed || exit $code

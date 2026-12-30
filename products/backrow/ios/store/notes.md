@@ -8,11 +8,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### New
 
 - "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
-- Share a link, a text or a picture to Backrow from another app to save a film or series for later, or to mark it as seen
+- Share a link, a text or a picture to Backrow from another app to open the film or series, or Search with the words filled in
+- Search takes links to people at IMDb, TMDB, Trakt and Letterboxd, and numbers at IMDb such as tt0111161
 
 ### Try first
 
-- Share a film from IMDb to Backrow, and then a picture of a poster. Is the right one found?
+- Share a film from IMDb to Backrow, then a page from a streaming service, and then a picture of a poster. Does Backrow open each time, and are the words right?
 - Open Search, choose "Describe a film or series", download the files and describe a film from memory, in English. Is the right one among the first?
 
 ## 202612301752
