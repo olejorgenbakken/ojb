@@ -57,8 +57,10 @@ public struct Stories: Sendable {
     guard let pieces = WordPieces(vocabulary: head.vocabulary), !head.middle.isEmpty,
       head.middle.count.isMultiple(of: 8), count > 0,
       head.lengths.count == count, head.parts.count == count, head.fame.count == count,
-      head.lengths.allSatisfy({ $0 >= 0 }), head.parts.allSatisfy({ (0...100).contains($0) }),
-      head.starts.count == terms.count, head.counts.count == terms.count, head.words >= 0,
+      head.lengths.allSatisfy({ (0...1_000_000).contains($0) }),
+      head.parts.allSatisfy({ (0...100).contains($0) }),
+      head.starts.count == terms.count, head.counts.count == terms.count,
+      (0...file.count).contains(head.words),
       head.starts.allSatisfy({ (0...head.words).contains($0) }),
       head.counts.allSatisfy({ (0...count).contains($0) }),
       file.count == 12 + size + head.words + head.parts.reduce(0, +) * head.middle.count / 8

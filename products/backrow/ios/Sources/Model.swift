@@ -316,7 +316,7 @@ final class Model {
       self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
-      try self.finder.delete()
+      try await self.finder.delete()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.

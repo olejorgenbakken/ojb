@@ -15,7 +15,7 @@ import Media
   }
 
   private(set) var state = State.unknown
-  @ObservationIgnored private var fetching: Task<Void, any Error>?
+  @ObservationIgnored private var fetching: Task<StoryReader, any Error>?
 
   /// Made by the scripts in `products/subscriptions/open-data`, and in a release at GitHub. The files of
   /// one release belong together, and a new one gets a new name and new sums here.
@@ -61,21 +61,27 @@ import Media
     let progress = Progress(totalUnitCount: Self.size)
     progress.kind = .file
     state = .fetching(progress)
-    do {
-      let work = Task { try await Self.fetch(progress) }
-      fetching = work
-      defer { fetching = nil }
-      try await work.value
+    let work = Task {
+      try await Self.fetch(progress)
       guard let reader = await Self.read() else { throw Changed() }
-      state = .ready(reader)
-    } catch {
-      state = .missing
-      throw error
+      return reader
     }
+    fetching = work
+    let result = await work.result
+    // When it was deleted meanwhile, `delete` says what is there now.
+    guard fetching == work else { throw CancellationError() }
+    fetching = nil
+    state = (try? result.get()).map(State.ready) ?? .missing
+    _ = try result.get()
   }
 
-  func delete() throws {
-    fetching?.cancel()
+  func delete() async throws {
+    let work = fetching
+    fetching = nil
+    work?.cancel()
+    // It can be past the last place where it stops, and would put the files back.
+    _ = await work?.result
+    state = .unknown
     if FileManager.default.fileExists(atPath: Self.all.path) {
       try FileManager.default.removeItem(at: Self.all)
     }
@@ -112,11 +118,11 @@ import Media
     // One from an older version of the app is not needed.
     if manager.fileExists(atPath: all.path) { try manager.removeItem(at: all) }
     try manager.createDirectory(at: all, withIntermediateDirectories: true)
-    try manager.moveItem(at: new, to: folder)
     // They can be fetched again, so they are not in the backup.
     var kept = all
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     try kept.setResourceValues(values)
+    try manager.moveItem(at: new, to: folder)
   }
 }
