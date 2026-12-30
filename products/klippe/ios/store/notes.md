@@ -14,11 +14,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The pause button is at the left, below the windsock
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
-
 - The view ends in haze, most of all in the forest. Hills and trees come out of it, and near the finish it opens so that you see the next places
 
 ### Fixed
 
+- The game no longer stops when a sign that stands at a track is used, or when you go on to that track
 - The windsock in the workshop rises out of the ground, and does not jump up
 - The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
 - Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way
@@ -30,6 +30,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+- Use Forecast or Detour at a track. Then put up another sign there, and drive to that track. Does the game go on?
 
 ## 202612302056
 

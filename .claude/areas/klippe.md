@@ -91,3 +91,8 @@ the pictures for the App Store (#491).
 - **A stored property of a class is never passed as `inout` to what can read it again.** A release build can read it even where the source
   would not, and Swift stops the app, while a debug build goes on. It stopped the choice of track in 202612301942, and was seen on Linux
   with `Renderer.swift` in release and a stand-in for Metal that draws nothing. Nothing else runs `Renderer.hang` before a phone.
+- **A closure in a view must not look for a place in `menu.run`.** SwiftUI calls that of a `ForEach`, or of a view on its way out, again when
+  the run changes, before the page is made again, so `hand[sign]` and `run.plans[index]` stopped the app when a sign was used or its
+  track chosen, in 202612302056. `TracksView` has the run it was made with. An upgrade that has just come off the car has level 0, and
+  `Pictures` draws that as level 1. Both crashes were seen in a simulator (`d6cc44d`), and are gone in `a1aa606`,
+  which puts up and uses signs and leaves each page for another run. `Trial.swift` there can be used again.
