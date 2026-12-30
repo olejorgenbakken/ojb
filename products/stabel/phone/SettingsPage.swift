@@ -48,6 +48,9 @@ struct SettingsPage: View {
           if AppStore.canMakePayments {
             NavigationLink("Tip the developer") { TipPage() }
           }
+        }
+        Section {
+          NavigationLink("Reset") { ResetPage { dismiss() } }
         } footer: {
           DoctorNote()
         }

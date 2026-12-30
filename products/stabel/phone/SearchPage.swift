@@ -23,10 +23,7 @@ struct SearchPage: View {
         }
         if hasFood, let logged, logged.isThere {
           Section {
-            Undoable(what: "Logged") {
-              logged.undo()
-              self.logged = nil
-            }
+            Told("Logged")
           }
         }
         if words.isEmpty { suggestions } else { results(words) }

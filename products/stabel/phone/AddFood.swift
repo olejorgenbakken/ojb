@@ -46,7 +46,6 @@ struct AddFood: View {
   @FocusState private var isTyping: Bool
   @AccessibilityFocusState private var focus: String?
   @State private var added: Logged?
-  @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   var body: some View {
     ScrollViewReader { content($0) }
   }
@@ -65,28 +64,9 @@ struct AddFood: View {
           if let problem = kitchen.problem {
             Label(problem, systemImage: "exclamationmark.triangle.fill")
           }
-          if let change = favouriteChange {
-            Section {
-              LabeledContent(change.wasFavourite ? "Favourite removed" : "Favourite added") {
-                Button("Undo") {
-                  if change.wasFavourite {
-                    kitchen.favourite(change.food)
-                  } else {
-                    kitchen.unfavourite(change.food)
-                  }
-                  if kitchen.diary.favourites.contains(change.food.id) == change.wasFavourite {
-                    favouriteChange = nil
-                  }
-                }
-              }
-            }
-          }
           if let added, added.isThere {
             Section {
-              Undoable(what: "Logged") {
-                added.undo()
-                self.added = nil
-              }.id("logged")
+              Told("Logged").id("logged")
             }
           }
           if !isFromPackage, Products.url(code) != nil {
@@ -235,10 +215,10 @@ struct AddFood: View {
     }
   }
   private func toggleFavourite(_ food: Edible) {
-    let wasFavourite = kitchen.diary.favourites.contains(food.id)
-    if wasFavourite { kitchen.unfavourite(food) } else { kitchen.favourite(food) }
-    if kitchen.diary.favourites.contains(food.id) != wasFavourite {
-      favouriteChange = (food, wasFavourite)
+    if kitchen.diary.favourites.contains(food.id) {
+      kitchen.unfavourite(food)
+    } else {
+      kitchen.favourite(food)
     }
   }
   private func row(_ food: Edible, _ grams: Double) -> some View {
@@ -289,11 +269,9 @@ struct AddFood: View {
         systemImage: kitchen.diary.favourites.contains(food.id) ? "star.slash" : "star"
       ) {
         toggleFavourite(food)
-      }.tint(.food)
+      }.tint(kitchen.diary.favourites.contains(food.id) ? .red : .food)
       if food.source != .table, kitchen.diary.foods.contains(where: { $0.id == food.id }) {
-        Button("Remove", systemImage: "trash", role: .destructive) {
-          withAnimation { kitchen.forget(food) }
-        }
+        RemoveButton { kitchen.forget(food) }
       }
     }
     .accessibilityAction(

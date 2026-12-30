@@ -393,7 +393,8 @@ struct ServingsPage: View {
               .multilineTextAlignment(.trailing).monospacedDigit().frame(maxWidth: 100)
             Text("g").foregroundStyle(.secondary)
           }.alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-        }.onDelete { rows.remove(atOffsets: $0) }
+            .swipeActions { [id = row.id] in RemoveButton { rows.removeAll { $0.id == id } } }
+        }
         Button("Add serving", systemImage: "plus") {
           let row = Row()
           rows.append(row)
