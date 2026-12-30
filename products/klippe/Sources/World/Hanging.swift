@@ -13,6 +13,7 @@ struct Hanging: Sendable {
   static let wait = 0.7
   /// The nuts as counted, seconds after that began: when they are multiplied, and when each leaves.
   private static let multiplying = (from: 0.35, long: 0.5)
+  private static let falling = 1.42
   static let done = 2.05
   /// How long the nut waits after that for the one on the page of the workshop.
   static let stays = 1.5
@@ -32,6 +33,8 @@ struct Hanging: Sendable {
   /// Seconds since the nuts began to be counted at the finish. Below 0 it waits for that.
   private(set) var paying: Double?
 
+  /// Where the workshop has its own nut, and how large that is: from the middle of the screen, in halves of it, and in half heights.
+  private var purse = Stand.phone.purse
   private var hasBegun = false
   private var isStill = false
   /// How far down from the edge they have come, from 0 to 1.
@@ -40,8 +43,13 @@ struct Hanging: Sendable {
   /// What `times` is going to be, which is not cut before the sign is there.
   private var due = 1.0
   /// In sides of each nut, and what is cut in each side.
-  private var (turn, goal, faces) = (Spring(), 0, [Int: String]())
-  private var (other, otherGoal, others) = (Spring(), 0, [Int: String]())
+  // Not in one line: Swift 6.4.4 stops with "Broken module found" in a debug build when a `Spring` is beside an `Int`.
+  private var turn = Spring()
+  private var goal = 0
+  private var faces: [Int: String] = [:]
+  private var other = Spring()
+  private var otherGoal = 0
+  private var others: [Int: String] = [:]
   /// How far up the thread the black one is, and the one that rests on it. Below 0 it hangs loose.
   private var (climb, carried, loose, knock) = (Spring(), Spring(), Spring(), Spring())
   /// Which way the windsock points, from -1 to 1. It goes around its pin, and never turns over.
@@ -85,6 +93,11 @@ struct Hanging: Sendable {
     feel(game.car, step: step)
     multiply(game.tally.times, step: step)
     move(step)
+  }
+
+  /// It goes there when it falls. The page of the workshop tells where exactly first when it has landed.
+  mutating func aim(at new: SIMD3<Float>, step: Double) {
+    purse = (paying ?? 0) > Self.falling ? purse + (new - purse) * Float(1 - exp(-20 * step)) : new
   }
 
   private mutating func pay(_ paid: (before: Int, after: Int), step: Double) {
@@ -287,17 +300,17 @@ struct Hanging: Sendable {
     }
 
     var batches = Self.plate(view * Transform(at: [x, top + pull, 0]), size: k, dark: dark)
-    let falls = Float(max(0, min(1, (pays - 1.42) / 0.42)))
+    let falls = Float(max(0, min(1, (pays - Self.falling) / 0.42)))
     var covered = [-pull...0]
     if falls == 0 { covered.append(brassAt - high / 2...brassAt + high / 2) }
     if let blackAt { covered.append(blackAt + sag - otherHigh / 2...blackAt + sag + otherHigh / 2) }
     batches += Self.thread(hold, long: long, wide: 0.335 * k, under: covered, size: k, dark: dark)
     // To the nuts of the workshop, where it ends as small as they are.
     let from = SIMD3<Float>(x, top - brassAt, 0)
-    let spot = SIMD3<Float>(0.7 * camera.half.x, -0.236 * camera.half.y, 0) * Self.away
+    let spot = SIMD3<Float>(purse.x * camera.half.x, purse.y * camera.half.y, 0) * Self.away
     let dropped = Transform(
       at: [from.x + (spot.x - from.x) * falls, from.y + (spot.y - from.y) * falls * falls, 0], roll: 0.5 * falls,
-      scale: SIMD3(repeating: 1 - 0.72 * falls))
+      scale: SIMD3(repeating: 1 + (purse.z * camera.half.y * Self.away / wide - 1) * falls))
     batches += Nut.drawn(
       faces, at: (falls > 0 ? view * dropped : hold * Transform(at: [0, -brassAt - comes * (long - brassAt), 0])) * front * round(run + comes),
       size: wide, turn: turn.x, goal: goal, dark: dark)

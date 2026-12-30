@@ -85,8 +85,8 @@ final class Menu {
   @ObservationIgnored var wrote: () -> Void = {}
   /// The words are there. After the road the picture turns to the page first, and nothing lies over the car.
   private(set) var isOpen = true { didSet { if isOpen, !oldValue { feelPlates() } } }
-  /// Where the nuts are counted in the workshop, for what is paid at the finish.
-  @ObservationIgnored var purse = CGRect.zero
+  /// Where the nuts are counted in the workshop, for what is paid at the finish. Nothing until this screen has shown it.
+  @ObservationIgnored var purse: CGRect?
   /// A touch does not wait for the camera.
   @ObservationIgnored var hurry: () -> Void = {}
   /// Called while the last page is still there, so that it can fade.

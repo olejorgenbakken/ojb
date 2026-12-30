@@ -31,7 +31,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - You feel a fall, a higher ×, a landing at the very edge and a part that is bought
 - × starts at 1 and multiplies all that the track pays
 - Repairs are no longer sold, and things in the workshop cost more
-- There are fewer upgrades, and none that do the same. A run under way loses those that are gone. Many have changed, so read them again
+- There are fewer upgrades, and none that do the same. A run under way loses those that are gone, and gets no nuts for them. Many have changed, so read them again
 - There is one place on the wheels and one on the roof
 - Lamps light up what is hard to see
 - Touch a thing in the workshop to see what it is. The button at the bottom buys, removes or gets new offers

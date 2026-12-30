@@ -147,6 +147,8 @@ final class PhoneController: UIViewController {
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    // As small as the window on a Mac. An iPhone has none.
+    view.window?.windowScene?.sizeRestrictions?.minimumSize = CGSize(width: 400, height: 480)
     becomeFirstResponder()
   }
 
