@@ -5,6 +5,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
+
+### Try first
+
+- Open Search, choose "Describe a film or series", download the files and describe a film from memory, in English. Is the right one among the first?
+
 ## 202612301752
 
 ### New
@@ -21,8 +29,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The chosen one in the network gives a soft light in its own colours, which runs out along its lines
 - Haptics in the network, when one is chosen and when a page opens
 - "Privacy" in Settings says in short lines what is kept, what is sent and who sees it, with links to where each choice is changed
-
-- "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
 
 ### Better
 
