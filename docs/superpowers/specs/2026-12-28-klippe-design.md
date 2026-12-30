@@ -264,6 +264,23 @@ Proposed, not confirmed, and in the sketch:
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
 
+### The front page and the end page
+
+Decided by the repo owner on 2026-12-29, from drawings.
+
+- **The front page:** the car stands on an edge, in the place and at the hour of the run. One touch goes on. A new run is
+  asked about once, on the page. A code is written there too: what is wrong is said while it is written, and a right one
+  shows where its run begins, which is the canyon in every run.
+- **Before the first track ever** there is only "Drive", and two marks for steering and jumping.
+- **The end page:** the car is in the air when all eight tracks are done, and falls when the last part is lost. It shows how
+  far, the nuts, the longest jump, the highest `×` and what is on the car. A touch says what each is.
+- **"New run" is the main button on both**, and "Endless" is beside it after eight tracks.
+- **What is shared is a picture** that is made on the device, with the code as text. No server.
+- **The page for all achievements waits** for Game Center. Until then they are listed in the settings.
+
+**Proposed:** the car moves slowly on these pages. A jump is counted from the last touch of a platform to the first of the
+next, and the record begins at nothing for a run that was saved before it was counted.
+
 ## Sound
 
 The repo owner chose **`toybox`** on 2026-12-29, out of three directions they listened to: a small wooden car,
