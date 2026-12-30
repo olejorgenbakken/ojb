@@ -45,7 +45,7 @@ struct GoalChart: View {
     let end = arrival?.span?.upperBound
     let all = trend.map(\.value) + (end == nil ? [] : [goal].compactMap(\.self))
     let summary: String =
-      if let last = trend.last, let goal, let end {
+      if let last = trend.last, let goal, end != nil {
         "Weight \(last.value.weight) kg, goal \(goal.weight) kg \(arrival?.text ?? "")"
       } else if let last = trend.last {
         "Weight \(last.value.weight) kg"
