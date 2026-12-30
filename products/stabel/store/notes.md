@@ -7,6 +7,17 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- 42 more exercises are shown on the body, such as the Turkish get-up, the muscle-up and the Zercher squat
+
+### Try first
+
+1. Open the Turkish get-up in the exercises, and see that the body gets up without a jump
+2. Open the muscle-up and the Zercher squat, and see that the bar is where it should be
+
+## 202612300618
+
+### Better
+
 - Food shows what was eaten today right under the numbers, and water is in the same card
 - Again on Food has a plus on each row, with Undo under it
 - Food begins with setting it up until something is logged

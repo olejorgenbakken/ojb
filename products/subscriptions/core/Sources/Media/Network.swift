@@ -130,6 +130,7 @@ extension Network {
       heat *= 0.985
     }
     for _ in 0..<100 where Self.part(&bodies) {}
+    Self.settle(&bodies)
     return Dictionary(uniqueKeysWithValues: zip(nodes.map(\.id), bodies.map(\.at)))
   }
 
@@ -166,6 +167,31 @@ extension Network {
       }
     }
     return hasMoved
+  }
+
+  /// Those that are shut in between some that stand still cannot be pushed apart, so each of them
+  /// goes to the nearest place that is free.
+  private static func settle(_ bodies: inout [Body]) {
+    func isFree(_ point: Point, _ place: Int, room: Double) -> Bool {
+      bodies.indices.allSatisfy { other in
+        let gap = bodies[place].radius + bodies[other].radius + room
+        let x = point.x - bodies[other].at.x
+        let y = point.y - bodies[other].at.y
+        return other == place || x * x + y * y >= gap * gap
+      }
+    }
+    for place in bodies.indices
+    where !bodies[place].isStill && !isFree(bodies[place].at, place, room: 15) {
+      let from = bodies[place].at
+      var turn = 1.0
+      while !isFree(bodies[place].at, place, room: 16) {
+        // Out in a spiral, a little further for each turn.
+        let away = 5 * turn.squareRoot()
+        bodies[place].at = Point(
+          x: from.x + cos(turn * 2.399963) * away, y: from.y + sin(turn * 2.399963) * away)
+        turn += 1
+      }
+    }
   }
 
   /// All push each other away, lines pull together, and the middle pulls a little on them all.

@@ -25,6 +25,9 @@ struct NetworkPage: View {
   /// How far the fingers had come the last time, since a drag and a pinch come together.
   @State private var dragged = CGSize.zero
   @State private var pinched = 1.0
+  /// The system sets these back also when it takes the fingers over, and `onEnded` never comes.
+  @GestureState private var isDragging = false
+  @GestureState private var isPinching = false
 
   /// What the panel covers at the bottom.
   private let covered = 190.0
@@ -79,14 +82,15 @@ struct NetworkPage: View {
         }
       )
       .simultaneousGesture(
-        DragGesture(minimumDistance: 6).onChanged { drag in
-          camera.x -= (drag.translation.width - dragged.width) / camera.zoom
-          camera.y -= (drag.translation.height - dragged.height) / camera.zoom
-          dragged = drag.translation
-        }.onEnded { _ in dragged = .zero }
+        DragGesture(minimumDistance: 6).updating($isDragging) { _, state, _ in state = true }
+          .onChanged { drag in
+            camera.x -= (drag.translation.width - dragged.width) / camera.zoom
+            camera.y -= (drag.translation.height - dragged.height) / camera.zoom
+            dragged = drag.translation
+          }
       )
       .simultaneousGesture(
-        MagnifyGesture().onChanged { pinch in
+        MagnifyGesture().updating($isPinching) { _, state, _ in state = true }.onChanged { pinch in
           // What is between the fingers stays there.
           let still = camera.point(pinch.startLocation, size)
           camera.zoom = min(3, max(0.15, camera.zoom * pinch.magnification / pinched))
@@ -94,8 +98,10 @@ struct NetworkPage: View {
           let moved = camera.point(pinch.startLocation, size)
           camera.x += still.x - moved.x
           camera.y += still.y - moved.y
-        }.onEnded { _ in pinched = 1 }
+        }
       )
+      .onChange(of: isDragging) { if !isDragging { dragged = .zero } }
+      .onChange(of: isPinching) { if !isPinching { pinched = 1 } }
       .ignoresSafeArea()
       // The drawing has nothing to read, so VoiceOver gets the same as the list.
       .accessibilityRepresentation { if let plan { list(plan) } }
@@ -296,7 +302,7 @@ struct NetworkPage: View {
     let near = chosen.map { [$0] + (network[$0]?.near ?? []) } ?? []
     for (ids, isAsking) in [(near, true), (network.nodes.map(\.id), false)] {
       let missing = ids.filter { images[$0] == nil }.compactMap { network[$0] }
-      await withTaskGroup { group in
+      await withTaskGroup(of: (Network.Node.ID, UIImage?).self) { group in
         var rest = missing[...]
         let posters = model.posters
         func next() {

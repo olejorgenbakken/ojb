@@ -106,6 +106,7 @@ second step. No upload is made without a yes.
   drag to the right goes back in a stack. Genres, decades and countries are off until they are turned on under "What to
   show", because they tie everything together. Text at an accessibility size and VoiceOver get a list. Provisional: 100
   titles, 100 questions each time, and which tie Taste shows (the maker or series with the most liked titles).
+  `adviser-legal` said yes on 2026-12-30, when Settings, `answers.md` and the listing name its questions too.
 - **More parts of taste** are chosen by the repo owner on 2026-12-30: subgenre, writer, cinematographer, studio, network,
   language, and then Wikidata. They are in issue 427.
 - **A page is never empty when the app knows what goes there** (the repo owner, 2026-12-30). A page that was open is kept
