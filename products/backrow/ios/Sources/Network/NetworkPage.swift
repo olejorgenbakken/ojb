@@ -23,9 +23,11 @@ struct NetworkPage: View {
   @State private var tries = 0
   @State private var isList = false
   /// How far the fingers had come the last time, since a drag and a pinch come together.
-  /// The system sets them back, also when it takes the fingers over.
-  @GestureState private var dragged = CGSize.zero
-  @GestureState private var pinched = 1.0
+  @State private var dragged = CGSize.zero
+  @State private var pinched = 1.0
+  /// The system sets these back also when it takes the fingers over, and `onEnded` never comes.
+  @GestureState private var isDragging = false
+  @GestureState private var isPinching = false
 
   /// What the panel covers at the bottom.
   private let covered = 190.0
@@ -80,23 +82,26 @@ struct NetworkPage: View {
         }
       )
       .simultaneousGesture(
-        DragGesture(minimumDistance: 6).updating($dragged) { drag, last, _ in
-          camera.x -= (drag.translation.width - last.width) / camera.zoom
-          camera.y -= (drag.translation.height - last.height) / camera.zoom
-          last = drag.translation
-        }
+        DragGesture(minimumDistance: 6).updating($isDragging) { _, state, _ in state = true }
+          .onChanged { drag in
+            camera.x -= (drag.translation.width - dragged.width) / camera.zoom
+            camera.y -= (drag.translation.height - dragged.height) / camera.zoom
+            dragged = drag.translation
+          }
       )
       .simultaneousGesture(
-        MagnifyGesture().updating($pinched) { pinch, last, _ in
+        MagnifyGesture().updating($isPinching) { _, state, _ in state = true }.onChanged { pinch in
           // What is between the fingers stays there.
           let still = camera.point(pinch.startLocation, size)
-          camera.zoom = min(3, max(0.15, camera.zoom * pinch.magnification / last))
-          last = pinch.magnification
+          camera.zoom = min(3, max(0.15, camera.zoom * pinch.magnification / pinched))
+          pinched = pinch.magnification
           let moved = camera.point(pinch.startLocation, size)
           camera.x += still.x - moved.x
           camera.y += still.y - moved.y
         }
       )
+      .onChange(of: isDragging) { if !isDragging { dragged = .zero } }
+      .onChange(of: isPinching) { if !isPinching { pinched = 1 } }
       .ignoresSafeArea()
       // The drawing has nothing to read, so VoiceOver gets the same as the list.
       .accessibilityRepresentation { if let plan { list(plan) } }
