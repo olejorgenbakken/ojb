@@ -297,8 +297,7 @@ struct SignView: View {
           })
           path.closeSubpath()
         }
-        let shade = Color(.sRGBLinear, red: Double(colour.x), green: Double(colour.y), blue: Double(colour.z))
-        context.fill(path, with: .color(shade))
+        context.fill(path, with: .color(Color(linear: colour)))
       }
       fill([look.outline], look.edge)
       fill([look.panel], look.board)

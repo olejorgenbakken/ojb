@@ -543,8 +543,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     frame.batches.filter { $0.mesh == Blocks.ring }.flatMap(\.instances).count { $0.look.y > 0.2 }
   }
   let peaks = frame(.clear, .night, .peaks)
-  #expect(peaks.aurora > 0.9 && peaks.fog.y > 0.9)
-  #expect(frame(.rain, .night, .peaks).aurora == 0 && frame(.clear, .night, .sea).aurora == 0)
+  #expect(peaks.aurora.x > 0.9 && peaks.fog.y > 0.9)
+  #expect(frame(.rain, .night, .peaks).aurora.x == 0 && frame(.clear, .night, .sea).aurora.x == 0)
   #expect(shining(frame(.clear, .night, .sea)) > 20 && shining(frame(.rain, .night, .sea)) > 20 && shining(frame(.rain, .morning, .sea)) == 0)
   let streets = frame(.clear, .morning, .roofs).fog
   #expect(streets.y > 0.9 && streets.x < -4)
@@ -838,5 +838,52 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
     #expect(framed > without && (framed - without).isMultiple(of: 12), "\(change)")
     _ = count([change])
     #expect(count([change], Bench(selected: change)) > count([change]), "\(change)")
+  }
+}
+
+/// Upright, the picture that is shared, a window on a Mac, and a phone on its side.
+@Test(arguments: [Shot.edge, .leap, .fall], [0.46, 1, 1.6, 2.17] as [Float])
+func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) throws {
+  let pose = try #require(Pose(shot))
+  let wanted = (shape < 1 ? pose.high : shape > 1 ? pose.wide : Pose.square) * 2 - 1
+  for (index, biome) in Biome.allCases.enumerated() {
+    let track = Track(seed: UInt64(index + 1), daytime: .evening, biome: biome)
+    // Some of what is largest, and no parts left at the end.
+    let game = Game(track: track, changes: [.wings, .springs, .waterski], parts: shot == .fall ? 0 : 4)
+    let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    var world = World(track: track)
+    world.isStill = true
+    func car(_ frame: Frame) -> [Instance] { frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances) }
+    let frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: shot)
+    let body = car(frame).map { $0.transform.w.xyz }
+    let middle = body.reduce(SIMD3<Float>(), +) / Float(body.count)
+    let seen = frame.camera.matrix * SIMD4(middle, 1)
+    #expect(seen.w > 0 && abs(seen.x / seen.w - wanted.x) < 0.3 && abs(-seen.y / seen.w - wanted.y) < 0.3, "\(biome)")
+    #expect(frame.batches.reduce(0) { $0 + $1.instances.count } <= 4000)
+
+    // With Reduce Motion it stands still, and without it moves.
+    #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) == car(frame))
+    world.isStill = false
+    #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) != car(frame))
+  }
+}
+
+/// The weather of the place is there too, and nothing in it moves with Reduce Motion.
+@Test(arguments: [Shot.edge, .leap, .fall])
+func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
+  let night = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  for (biome, weather) in [(Biome.sea, Weather.rain), (.peaks, .rain), (.peaks, .clear), (.desert, .dust)] {
+    let track = (1...80 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: .night, biome: biome) }
+      .first { biome != .peaks || weather != .clear || $0.phenomena.contains(.aurora) }!
+    let game = Game(track: track, parts: shot == .fall ? 0 : 4)
+    var world = World(track: track)
+    world.isStill = true
+    let frame = world.frame(game, step: 0, sun: night, shape: 0.46, shot: shot)
+    #expect(weather == .clear ? frame.aurora.x > 0.9 && frame.aurora.y > 0.5 : frame.rain > 0.9 || frame.haze > 0.1)
+    func places(_ frame: Frame) -> [Transform] { frame.batches.flatMap(\.instances).map(\.transform) }
+    let later = world.frame(game, step: 1, sun: night, shape: 0.46, shot: shot)
+    #expect(places(later) == places(frame) && later.clock == frame.clock && later.clouds == frame.clouds, "\(biome)")
+    world.isStill = false
+    #expect(weather == .clear || places(world.frame(game, step: 1, sun: night, shape: 0.46, shot: shot)) != places(frame))
   }
 }

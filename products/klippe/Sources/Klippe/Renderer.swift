@@ -24,7 +24,7 @@ private let shader = """
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
     float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
-    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z: the northern lights
+    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z, w: `Frame.aurora`
     float4 water;     // What is seen below the edge of the sky
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
   };
@@ -110,7 +110,7 @@ private let shader = """
       float one = float(curtain);
       float time = scene.weather.z * (0.05f + 0.02f * one) + one * 4;
       float wide = 0.02f * sin(turn * 4 + time);
-      float low = -0.06f + 0.03f * one + wide + 0.008f * sin(turn * 11 - time * 1.6f);
+      float low = scene.fog.w - 0.06f + 0.03f * one + wide + 0.008f * sin(turn * 11 - time * 1.6f);
       float over = height - low;
       float folds = 0.4f + 0.6f * lumps(float2(turn * 26 + time, one * 7));
       float far = smoothstep(0.25f, 0.75f, lumps(float2(turn * 2.5f - time * 0.5f, one * 7 + 3)));
@@ -344,7 +344,7 @@ private struct Scene {
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
-    fog = [frame.fog.x, frame.fog.y, frame.aurora, 0]
+    fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
     water = SIMD4(frame.water, 0)
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
   }

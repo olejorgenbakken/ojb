@@ -42,6 +42,12 @@ public enum Shot: Sendable {
   case workshop
   /// A track to choose, seen from above its start and without what is on the screen while driving.
   case preview
+  /// The car at the edge of a platform, about to tip over. The front page.
+  case edge
+  /// In the air past the last platform, seen from below. The end of a run that was finished.
+  case leap
+  /// On its way down, seen from above. The end of a run without parts left.
+  case fall
 }
 
 /// Where the car fell, and what it left there.
@@ -113,6 +119,8 @@ public struct Moment: Sendable {
   var bench = Bench()
   var splash: Splash?
   var air = Air()
+  /// How the car is held in a shot that is not from the track.
+  var pose: Pose?
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
@@ -157,8 +165,8 @@ public struct Frame: Sendable {
   public var rain: Float
   /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
   public var fog: SIMD2<Float>
-  /// How bright the northern lights are, from 0 to 1.
-  public var aurora: Float
+  /// How bright the northern lights are, from 0 to 1, and how much higher they are than on the road.
+  public var aurora: SIMD2<Float>
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -223,6 +231,10 @@ public struct World: Sendable {
     _ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving, bench: Bench = Bench()
   ) -> Frame {
     let isWorkshop = shot == .workshop
+    var game = game
+    var pose = Pose(shot)?.above(game.track.biome.setting.depth)
+    // What is seen is around the platform the car leaves, and the last one is as far as the road is known.
+    if pose != nil { game.place(on: shot == .leap ? game.track.platforms.count - 1 : 1) }
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
@@ -243,6 +255,11 @@ public struct World: Sendable {
     case .driving: camera.follow(game, on: path, step: step, shape: shape)
     case .workshop: camera.show(game, on: path, bench: bench, shape: shape)
     case .preview: camera.overlook(game.track, on: path, shape: shape)
+    case .edge, .leap, .fall:
+      if let still = pose {
+        camera.look(at: still, from: game.platform.edge(on: path), shape: shape)
+        if !isStill { pose = still.moved(by: clock) }
+      }
     }
     var moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
@@ -250,6 +267,7 @@ public struct World: Sendable {
     moment.arriving = arriving(game, isWorkshop: isWorkshop)
     moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
     moment.bench = bench
+    moment.pose = pose
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
@@ -310,7 +328,7 @@ public struct World: Sendable {
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: isWorkshop ? 0 : moment.dark,
       haze: air.x, clouds: [max(overcast, isWorkshop ? 0 : 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02],
       rain: overcast, fog: isWorkshop ? .zero : fog,
-      aurora: isWorkshop || game.track.biome != .peaks ? 0 : Float(weather.glow) * moment.dark, edges: shot == .driving ? edges : Edges(), batches: batches)
+      aurora: [isWorkshop || game.track.biome != .peaks ? 0 : Float(weather.glow) * moment.dark, pose?.aurora ?? 0], edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.

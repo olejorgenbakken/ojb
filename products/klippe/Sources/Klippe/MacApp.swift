@@ -61,6 +61,7 @@ struct Desk: NSViewRepresentable {
         overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       ])
     }
+    menu.wrote = { [unowned view] in view.takeKeys() }
     view.drive = drive
     return view
   }
@@ -82,7 +83,7 @@ final class GameView: MTKView {
     takeKeys()
   }
 
-  @objc private func takeKeys() { window?.makeFirstResponder(self) }
+  @objc func takeKeys() { window?.makeFirstResponder(self) }
   @objc private func rest() { drive?.rest() }
 
   override func keyDown(with event: NSEvent) {

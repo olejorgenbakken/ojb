@@ -242,7 +242,7 @@ pays 2 nuts more at the finish, and one with rain, snow or dust 1.
 
 ### Achievements
 
-Kept from run to run, the first time. Each phenomenon is one, and `SKIPSTONE`: the car flies over a whole platform at
+Kept from run to run, the first time, and shown as a brown sign on the end page of that run. All of them are in the settings. Each phenomenon is one, and `SKIPSTONE`: the car flies over a whole platform at
 108 km/h or more, and **skips** on over the next five as a flat stone does on water, with a boost each time.
 `Achievement`, `Game.skip`.
 
@@ -355,27 +355,33 @@ A sign shows the rarity as bars, not as a word. In the workshop the word stands 
 
 ## On the screen
 
-| Name         | What it is                                                                                                                    | Swift name       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| menu         | The box at the bottom when the player is not driving. On a wide screen it is at the left, beside the car.                     | `Menu`           |
-| pause        | The menu over a track that stands still.                                                                                      | `Menu.isPaused`  |
-| settings     | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                        | `PlayerSettings` |
-| dark edges   | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                            | `isEdged`        |
-| haptic       | A tap in the hand for a chosen track, a part that is bought and something legendary for sale, the last one heaviest.          | `Haptic`         |
-| fit          | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.          | `Fit`            |
-| plate        | Deep water behind words over the road, since the world is both dark and light.                                                | `Plate`          |
-| top          | What is shown while driving: nuts, the speed, and what is new.                                                                | `Top`            |
-| speed ring   | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost. | `SpeedRing`      |
-| speed effect | A symbol for each thing that works on the speed right now.                                                                    | `SpeedEffect`    |
-| Turning      | 100% is a whole car without changes.                                                                                          | "Turning"        |
-| Jump height  | Metres.                                                                                                                       | "Jump height"    |
-| Parts left   | How many parts the car has.                                                                                                   | "Parts left"     |
-| windsock     | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window. | `Windsock`       |
-| ink          | Light or dark words on the sky of a preview, whichever changes the sky the least.                                             | `Ink`            |
-| brand        | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                   | `Brand`          |
-| ring         | A line in lichen around the card that is selected.                                                                            | `Ring`           |
-| small sign   | A sign at the top or in the workshop, as it is on the road.                                                                   | `SignView`       |
-| On the car   | Every change with its name and level, in the menu.                                                                            | `owned`          |
+| Name           | What it is                                                                                                                     | Swift name         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| menu           | All that is shown when the player is not driving.                                                                              | `Menu`             |
+| front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose. | `FrontView`        |
+| end page       | The car in the air when all tracks are done, and the same car falling when the last part is lost.                              | `EndView`          |
+| shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.        | `Shot`, `Pose`     |
+| record         | The best of a run: the longest jump, the highest `×` and all nuts that were earned.                                            | `Run.Record`       |
+| shared picture | The car, how far it came, the record, the signs, the logo and the code. Made on the device.                                    | `SharedPicture`    |
+| veil           | What makes the sky lighter or darker under the words on the front page and the end page.                                       | `Veil`             |
+| pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                      | `Menu.isPaused`    |
+| settings       | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                         | `PlayerSettings`   |
+| dark edges     | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                             | `isEdged`          |
+| haptic         | A tap in the hand for a chosen track, a part that is bought and something legendary for sale, the last one heaviest.           | `Haptic`           |
+| fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.           | `Fit`              |
+| plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`            |
+| top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`              |
+| speed ring     | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost.  | `SpeedRing`        |
+| speed effect   | A symbol for each thing that works on the speed right now.                                                                     | `SpeedEffect`      |
+| Turning        | 100% is a whole car without changes.                                                                                           | "Turning"          |
+| Jump height    | Metres.                                                                                                                        | "Jump height"      |
+| Parts left     | How many parts the car has.                                                                                                    | "Parts left"       |
+| windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`         |
+| ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`              |
+| brand          | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                    | `Brand`            |
+| ring           | A line in lichen around the card that is selected.                                                                             | `Ring`             |
+| small sign     | A sign at the top or in the workshop, as it is on the road.                                                                    | `SignView`         |
+| On the car     | Every change with its level: with its name in the pause, and as a sign on the end page.                                        | `owned`, `CarSign` |
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
@@ -391,7 +397,7 @@ level and the bars.
 | green square                 | A modifier. Only in the workshop and at the top.                             | `modifier`   |
 | white square with a red line | A loss, or a burden on the picture of a track.                               | `loss`       |
 
-The menu says "Track 3 finished", "Run over" or "Run finished".
+VoiceOver says "Run over" or "Run finished" on the end page, where all others see the car.
 
 ## Sound
 
@@ -434,9 +440,9 @@ What weather and places sound like, in every style:
 | Up, Down              | Move in the menu                                                                                  | `menu.press`          |
 | Left, Right           | Move in the menu too. In the workshop, move among what is on the car. In the settings, the volume | `menu.press`          |
 | A, D                  | Turn the car in the workshop                                                                      | `menu.press`          |
-| Space, Enter          | Choose in the menu                                                                                | `menu.chooseSelected` |
+| Space, Enter          | Choose in the menu, and go on from the front page                                                 | `menu.chooseSelected` |
 | Backspace             | Take what is selected off the car                                                                 | `menu.removeSelected` |
-| R, Command-N          | A new run. It asks first, when there is something to lose                                         | `menu.askForNewRun`   |
+| R, Command-N          | A new run. It asks once, when there is something to lose                                          | `menu.askForNewRun`   |
 | M                     | Sound on or off                                                                                   | `menu.toggleSound`    |
 | Command-comma         | Settings                                                                                          | `menu.showSettings`   |
 | T, only from the code | Move the clock one hour ahead                                                                     | `hoursAhead`          |
