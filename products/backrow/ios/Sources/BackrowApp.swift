@@ -19,6 +19,7 @@ struct BackrowApp: App {
 /// The three tabs.
 private struct Pages: View {
   @Environment(Model.self) private var model
+  @State private var searched = ""
 
   var body: some View {
     @Bindable var model = model
@@ -30,9 +31,13 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage().inStack($model.searchPath)
+        SearchPage(text: searched).inStack($model.searchPath)
+          // On this tab alone. On the tabs together the field comes along to the others.
+          .searchable(text: $searched, prompt: "Titles, people, genres")
       }
     }
+    // The button by itself at the end grows into the field.
+    .tabViewSearchActivation(.searchTabSelection)
     .task { await model.watchNetwork() }
     .modifier(InFront(isInFront: !model.isAnswering))
     .fullScreenCover(isPresented: $model.isAnswering) {

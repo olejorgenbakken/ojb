@@ -2,8 +2,8 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
+  let text: String
   @Environment(Model.self) private var model
-  @State private var text = ""
   @State private var genres: [Trakt.Genre] = []
   @State private var found = Found.nothing
   @State private var answered: Question?
@@ -49,8 +49,6 @@ struct SearchPage: View {
         }
       }
     }
-    // On this page alone. On the tabs together it lies over the others too.
-    .searchable(text: $text, prompt: "Titles, people, genres")
     .navigationTitle("Search")
     .task(id: question) { await search() }
     .task(id: model.isOnline) { await fetchGenres() }
