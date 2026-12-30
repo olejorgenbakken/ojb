@@ -31,27 +31,32 @@ struct HandoverTests {
   @Test(arguments: [
     ("The Film https://www.imdb.com/title/tt0000007/", Shared.imdb("tt0000007")),
     ("https://example.com/a https://trakt.tv/shows/the-series", .trakt("the-series", .series)),
-    ("“The Film”\nhttps://example.com/watch", .words("The Film")),
-    ("The Film (1994) | A Shop", .words("The Film (1994)")),
-    ("Spider-Woman - A Site", .words("Spider-Woman")),
+    ("The Film https://example.com/watch", nil),
+    ("The Film", nil),
   ])
-  func `a shared text says what to look for`(text: String, found: Shared) {
+  func `only an address of a title says by itself what to look for`(text: String, found: Shared?) {
     #expect(Shared(text: text) == found)
   }
 
   @Test(arguments: [
-    "", " \n", "https://example.com/secret",
-    "Dear you, this is a long letter that somebody wrote, and it is not the name of any film at all.",
+    ("“The Film”\nhttps://example.com/watch", "The Film"),
+    ("The Film (1994) | A Shop", "The Film (1994)"),
+    ("Spider-Woman - A Site", "Spider-Woman"),
+    ("", nil), (" \n", nil), ("https://example.com/secret", nil),
+    (
+      "Ida is ill - this is a long letter that somebody wrote, and it is not the name of any film.",
+      nil
+    ),
   ])
-  func `a long text, or an address alone, is not sent`(text: String) {
-    #expect(Shared(text: text) == nil)
+  func `a short text suggests a name, and a long one does not`(text: String, name: String?) {
+    #expect(Shared.name(in: text) == name)
   }
 
   @Test func `the tallest lines of a poster are its title`() {
-    let lines: [(text: String, height: Double)] = [
-      ("IDA FALK", 0.03), ("THE PAPER", 0.1), ("LIGHTHOUSE", 0.12), ("a", 0.4), ("1994", 0.02),
-    ]
-    #expect(Shared.names(in: lines) == ["THE PAPER LIGHTHOUSE", "LIGHTHOUSE", "THE PAPER"])
-    #expect(Shared.names(in: []).isEmpty)
+    #expect(
+      Shared.name(in: [
+        ("IDA FALK", 0.03), ("THE PAPER", 0.1), ("LIGHTHOUSE", 0.12), ("a", 0.4), ("1994", 0.02),
+      ]) == "THE PAPER LIGHTHOUSE")
+    #expect(Shared.name(in: [(text: String, height: Double)]()) == nil)
   }
 }

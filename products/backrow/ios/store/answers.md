@@ -33,6 +33,7 @@ added to your app".
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
 - Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that come out of them. The network sends the numbers of up to 100 titles with a like or a dislike. The filters for genre, subgenre, country, language and channel in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group, or the IMDb numbers of its titles when it is of a place, a subject, a source, an award or a time. Suggestions send up to 12 such numbers, and Trakt can guess an interest from them. So do up to five suggested titles, before they are opened. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
+- What is shared to Backrow from another app sends Trakt the number or name in a link to a title, or the words in the field when "Search Trakt" is tapped. A picture stays on the device. Trakt is not a partner as Apple defines it.
 - The files for "Describe a film or series" are fetched from GitHub after a tap. GitHub gets the internet address, and is not a partner as Apple defines it. The description stays on the device.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
@@ -100,7 +101,7 @@ displayed in free and paid apps and must be cached".
 > Search has "Describe a film or series". It downloads about 45 MB from GitHub once, after a tap, and then
 > searches on the device.
 >
-> Backrow is in the share sheet for links, texts and pictures. It finds the title and saves it for later
+> Backrow is in the share sheet for links, texts and pictures. It asks Trakt for the title and saves it for later
 > or marks it as seen, and the app shows it the next time it is opened.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete

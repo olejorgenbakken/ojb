@@ -1,46 +1,40 @@
 import Foundation
 
 extension Shared {
-  /// If it is about one title, and not words that can find several.
-  public var isExact: Bool { if case .words = self { false } else { true } }
-
-  /// What a text that was shared can be searched for as: the first address in it that is about a title, or
-  /// the text itself when it is short. A long one can say something private, and is not sent.
+  /// The first address in a text that is about a title.
   public init?(text: String) {
-    let addresses = text.matches(of: /https?:\/\/[^\s<>"]+/.ignoresCase())
-    for address in addresses {
+    for address in text.matches(of: /https?:\/\/[^\s<>"]+/.ignoresCase()) {
       if let found = URL(string: String(address.0)).flatMap({ Shared($0) }) {
         self = found
         return
       }
     }
-    let rest = text.replacing(/https?:\/\/[^\s<>"]+/.ignoresCase(), with: " ")
-    guard let name = Self.name(in: rest) else { return nil }
-    self = .words(name)
+    return nil
   }
 
-  /// What to search for from the lines in a picture, such as a poster, the best first.
+  /// A name to suggest from a text without such an address, for a person to read before it is searched for. A
+  /// long text is not a name.
+  ///
+  /// "The Film" from "The Film | A Shop", since the name of the site stands last in the title of a page.
+  public static func name(in text: String) -> String? {
+    let words = text.replacing(/https?:\/\/[^\s<>"]+/.ignoresCase(), with: " ")
+      .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    guard words.count <= 80 else { return nil }
+    let first = words.split(separator: /\s[|–—·\-]\s/, maxSplits: 1).first.map(String.init) ?? words
+    let name = first.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”«»:,.-|"))
+    return name.isEmpty ? nil : name
+  }
+
+  /// A name to suggest from the lines in a picture, such as a poster. The title is usually the largest, and can
+  /// be on more than one line.
   ///
   /// - Parameter lines: from the top, and how tall each is.
-  public static func names(in lines: [(text: String, height: Double)]) -> [String] {
+  public static func name(in lines: [(text: String, height: Double)]) -> String? {
     let lines = lines.filter {
       $0.text.count(where: \.isLetter) > 1 || $0.text.contains(/[0-9]{2}/)
     }
-    let tallest = lines.map(\.height).max() ?? 0
-    // A title can be on more than one line.
-    let large = lines.filter { $0.height > tallest * 0.7 }.map(\.text).joined(separator: " ")
-    var names: [String] = []
-    for text in [large] + lines.sorted(by: { $0.height > $1.height }).map(\.text) {
-      if let name = name(in: text), !names.contains(name) { names.append(name) }
-    }
-    return Array(names.prefix(3))
-  }
-
-  /// "The Film" from "The Film | A Shop". The name of the site stands last in the title of a page.
-  private static func name(in text: String) -> String? {
-    let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    let first = words.split(separator: /\s[|–—·\-]\s/, maxSplits: 1).first.map(String.init) ?? words
-    let name = first.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”«»:,.-|"))
-    return name.isEmpty || name.count > 80 ? nil : name
+    guard let tallest = lines.max(by: { $0.height < $1.height }) else { return nil }
+    let large = lines.filter { $0.height > tallest.height * 0.7 }.map(\.text)
+    return name(in: large.joined(separator: " ")) ?? name(in: tallest.text)
   }
 }

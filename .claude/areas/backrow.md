@@ -222,9 +222,10 @@ second step. No upload is made without a yes.
   sheet. Apple names no way for a share extension to open its app, so that one has to show the title itself.
 - **The share sheet has two buttons**, "Save for later" and "Mark as seen" (the repo owner, 2026-12-30, option 1 of three
   sketches, issue 447). `Share` is a program of its own, `ojb.backrow.share`, and puts a `Handover` in the group
-  `group.ojb.backrow`. Only the app writes to the store, and it takes over when it comes to the front. A link gives a number
-  or a name, a short text is a name, and a picture is read with Vision for its tallest lines. **Provisional:** a text of
-  more than 80 characters is not searched for, since it can be private. The search by description is not in it yet: its
+  `group.ojb.backrow`. Only the app writes to the store, and it takes over when it comes to the front. A link to a
+  title is looked up at once. The words from a text, or the tallest in a picture, which Vision reads, stand in a field and
+  are not sent before "Search Trakt" is tapped, since they can be private (`adviser-legal`, 2026-12-30). **Provisional:**
+  that step, which the sketches did not have, and that a text of more than 80 characters leaves the field empty. The search by description is not in it yet: its
   files and its model would have to fit in the little memory a share extension gets.
 - **"Describe a film or series" finds a title from what is remembered of it** (the repo owner, 2026-12-30, issue 433): on
   the device, with a language model, in files that are fetched once after a tap. `plots.py`, `stories.py` and `model.py`

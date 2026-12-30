@@ -9,53 +9,36 @@ struct Given: Sendable {
 }
 
 /// Finds the title, and asks what to do with it. The app saves it the next time it is open.
+///
+/// An address of a title is looked up at once. A text and a picture can hold something private, so the words
+/// from them stand in a field, and are not sent before "Search Trakt" is tapped.
 struct SharePage: View {
-  private enum Step {
-    case looking
-    case choosing([Trakt.Listed])
+  private enum Step: Equatable {
+    case reading, asking, searching
+    case found([Trakt.Listed])
     case nothing(String)
   }
 
   let read: () async -> Given
   let close: () -> Void
-  @State private var step = Step.looking
+  @State private var step = Step.reading
+  @State private var words = ""
+  @State private var hasField = false
+  @State private var isFromPicture = false
   @State private var problem: String?
 
   var body: some View {
     NavigationStack {
       Group {
-        switch step {
-        case .looking: Text("Searching").foregroundStyle(Color.grey)
-        case .nothing(let why):
-          ContentUnavailableView(
-            "Not found", systemImage: "magnifyingglass", description: Text(why))
-        case .choosing(let titles):
-          if titles.count == 1 {
-            TitleChoice(title: titles[0], choose: choose)
-          } else {
-            List {
-              Section {
-                ForEach(titles) { title in
-                  NavigationLink {
-                    TitleChoice(title: title, choose: choose)
-                  } label: {
-                    HStack {
-                      Picture(address: title.poster, width: 44)
-                      VStack(alignment: .leading) {
-                        Text(title.work.name)
-                        Text(title.work.detail).font(.subheadline).foregroundStyle(Color.grey)
-                      }
-                    }
-                  }
-                }
-              } header: {
-                Text("Which one?").textCase(nil)
-              }
-            }
+        if !hasField, case .found(let titles) = step, let title = titles.first, titles.count == 1 {
+          TitleChoice(title: title, choose: choose)
+        } else {
+          List {
+            if hasField { field }
+            results
           }
         }
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
       .navigationTitle("Backrow")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -79,6 +62,47 @@ struct SharePage: View {
     .task { await look() }
   }
 
+  private var name: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  private var field: some View {
+    Section {
+      TextField("Film or series", text: $words)
+        .submitLabel(.search)
+        .onSubmit(search)
+      Button("Search Trakt", action: search).disabled(name.isEmpty || step == .searching)
+    } footer: {
+      if isFromPicture {
+        Text("Read from the picture, which stays on this device.")
+      }
+    }
+  }
+
+  @ViewBuilder private var results: some View {
+    switch step {
+    case .asking: EmptyView()
+    case .reading, .searching: Text("Searching").foregroundStyle(Color.grey)
+    case .nothing(let why): Text(why).foregroundStyle(Color.grey)
+    case .found(let titles):
+      Section {
+        ForEach(titles) { title in
+          NavigationLink {
+            TitleChoice(title: title, choose: choose)
+          } label: {
+            HStack {
+              Picture(address: title.poster, width: 44)
+              VStack(alignment: .leading) {
+                Text(title.work.name)
+                Text(title.work.detail).font(.subheadline).foregroundStyle(Color.grey)
+              }
+            }
+          }
+        }
+      } header: {
+        Text("Which one?").textCase(nil)
+      }
+    }
+  }
+
   private func choose(_ choice: Handover.Choice, _ work: Work) {
     do {
       guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
@@ -91,34 +115,42 @@ struct SharePage: View {
 
   private func look() async {
     let given = await read()
+    if let address = given.texts.lazy.compactMap({ Shared(text: $0) }).first {
+      await find(address)
+      return
+    }
+    words = given.texts.lazy.compactMap { Shared.name(in: $0) }.first ?? ""
+    if words.isEmpty, let picture = given.picture,
+      let name = try? await Self.name(in: picture)
+    {
+      (words, isFromPicture) = (name, true)
+    }
+    (hasField, step) = (true, .asking)
+  }
+
+  private func search() {
+    guard !name.isEmpty, step != .searching else { return }
+    let question = Shared.words(name)
+    step = .searching
+    Task { await find(question) }
+  }
+
+  private func find(_ question: Shared) async {
     do {
-      var questions = given.texts.compactMap { Shared(text: $0) }
-      if questions.isEmpty, let picture = given.picture {
-        questions = try await Self.names(in: picture).map(Shared.words)
-      }
-      // A number says exactly which one, and words can find several.
-      questions = questions.filter(\.isExact) + questions.filter { !$0.isExact }
-      for question in questions {
-        let titles = try question.titles(in: await Web.data(for: question.request))
-        if !titles.isEmpty {
-          step = .choosing(Array(titles.prefix(10)))
-          return
-        }
-      }
-      step = .nothing(
-        questions.isEmpty
-          ? "Nothing in it names a film or a series."
-          : "Trakt has no film or series with that name.")
+      let titles = try question.titles(in: await Web.data(for: question.request))
+      step = titles.isEmpty ? .nothing("Not found.") : .found(Array(titles.prefix(10)))
     } catch let error as Web.Refused {
       step = .nothing("\(error.service) answered \(error.status).")
     } catch {
       step = .nothing(
         (error as? URLError)?.isOffline == true ? "Offline." : error.localizedDescription)
     }
+    // Another name can be tried when an address leads nowhere.
+    if case .nothing = step { hasField = true }
   }
 
   /// The picture is read on the device, and never sent.
-  @concurrent private static func names(in picture: Data) async throws -> [String] {
+  @concurrent private static func name(in picture: Data) async throws -> String? {
     let lines = try await RecognizeTextRequest().perform(on: picture)
       .sorted { $0.boundingBox.origin.y > $1.boundingBox.origin.y }
       .compactMap { line in
@@ -126,7 +158,7 @@ struct SharePage: View {
           (text: $0.string, height: Double(line.boundingBox.height))
         }
       }
-    return Shared.names(in: lines)
+    return Shared.name(in: lines)
   }
 }
 
