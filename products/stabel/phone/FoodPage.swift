@@ -24,6 +24,7 @@ struct Food: View {
           if diary.isBegun, Shown.calories.isOn || Shown.nutrients.isOn {
             today(diary).listRowSeparator(.hidden)
           }
+          logging
           water(diary)
           if diary.total(on: .now).kcal > 0 {
             AllNutrients(name: "Today", bites: diary.eaten(on: .now))
@@ -54,14 +55,6 @@ struct Food: View {
     }
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Food")
-    .toolbar {
-      if !kitchen.isUnread {
-        if Scanner.isSupported {
-          Button("Scan", systemImage: "barcode.viewfinder") { adding = .scan }.tint(.primary)
-        }
-        Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
-      }
-    }
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { FoodPlanPage() }
     #if DEBUG
@@ -82,6 +75,24 @@ struct Food: View {
         }
       }
     #endif
+  }
+  /// What is done most often here, so it has the main button of the page.
+  private var logging: some View {
+    HStack(spacing: 12) {
+      Button {
+        adding = .search
+      } label: {
+        Label("Log food", systemImage: "plus").labelStyle(.titleAndIcon)
+          .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity).padding(.vertical, 6)
+      }.mainButton(.borderedProminent)
+      if Scanner.isSupported {
+        Button {
+          adding = .scan
+        } label: {
+          Image(systemName: "barcode.viewfinder").font(.sans(19, .headline)).padding(.vertical, 6)
+        }.buttonStyle(.bordered).tint(.primary).accessibilityLabel("Scan")
+      }
+    }.listRowSeparator(.hidden)
   }
   /// The food plan, or the way to the first one.
   private var plan: some View {

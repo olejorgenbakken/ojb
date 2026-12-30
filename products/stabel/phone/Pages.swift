@@ -254,7 +254,7 @@ struct Today: View {
         if let first = asks.first {
           AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
         }
-        WeekSection()
+        WeekSection { path.append(Place.day($0)) }
       }
       .task(
         id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
@@ -267,13 +267,8 @@ struct Today: View {
       .opensPlaces()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
-        Menu("More", systemImage: "ellipsis") {
-          if store.active == nil, !store.sessions.isEmpty {
-            Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
-          }
-          Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
-          Button("Settings", systemImage: "gearshape") { choosing = true }
-        }.tint(.primary)
+        Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
+        Button("Settings", systemImage: "gearshape") { choosing = true }.tint(.primary)
       }
       .sheet(isPresented: $choosing) {
         // What was turned on is read from Health, and what was turned off is let go of.
@@ -703,6 +698,14 @@ struct UpNext: View {
         exercises
       }
       if !size.isAccessibilitySize { actions }
+      if store.active == nil, !store.sessions.isEmpty {
+        Button {
+          isPicking = true
+        } label: {
+          Label("Another session", systemImage: "arrow.left.arrow.right")
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+        }.buttonStyle(.plain).listRowSeparator(.hidden)
+      }
     }
     .onScene().listRowBackground(SceneColour())
     .sheet(isPresented: $placing) { SpotList() }
