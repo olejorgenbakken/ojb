@@ -11,11 +11,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The week on Today opens each of the last seven days, with training, sleep, steps and food
 - Another session is in the card for the session on Today
 - The buttons at the top of Today, a finished session and Exercises are out in the open, without a menu
+- 42 more exercises are shown on the body, such as the Turkish get-up, the muscle-up and the Zercher squat
 
 ### Try first
 
 1. On Food, press Log food, and log something
 2. On Today, tap a day under The week, and go to another day from there
+3. Open the Turkish get-up in the exercises, and see that the body gets up without a jump
+4. Open the muscle-up and the Zercher squat, and see that the bar is where it should be
 
 ## 202612300618
 
