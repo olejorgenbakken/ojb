@@ -36,9 +36,9 @@ place it has come to, on a stone, and the signs of what is on it stand around it
 the stone are three things for sale. A touch there, or on a sign by the car, only shows what it is. The two buttons at the
 bottom do something with one touch: the large one is New offers, Buy or Remove after what is chosen, and the arrow goes on to
 the tracks. What is bought goes from the shop to its place by the car, while the part comes to the car from the side where it
-belongs. What is sold leaves its place empty. The tracks are pictures of themselves to the edges of the screen, with the
-nuts and the windsock on each. A touch makes one larger, with its name and its conditions, and then the button says "Go to
-track 4/8". What each condition does is learned on the way. A sign from the hand and a track are touched in any order, or the
+belongs. What is sold leaves its place empty. The tracks are pictures of themselves over the car, with the
+nuts and the windsock on each. A touch on one makes its place all there is, with its name and its conditions, and then the
+button says "Go to track 4/8". One more touch on the scene goes back to the pictures. What each condition does is learned on the way. A sign from the hand and a track are touched in any order, or the
 sign is dragged there. It stands ready beside the road with a dashed edge, can be taken back, and is used when the player goes.
 `Detour` and `Forecast` show something new, so the button is "Use Detour" first.
 
@@ -51,7 +51,7 @@ sign is dragged there. It stands ready beside the road with a dashed edge, can b
 | frame      | The dark edges around the part that is chosen in the workshop. What is solid is on the car, and an empty frame is where an offer would be.                                                                                                                    |
 | tracks     | Where the next track is chosen.                                                                                                                                                                                                                               | `Stage.tracks`           |
 | burden     | What makes some of the tracks to choose from harder. It comes with the track and is not chosen by itself, and there is always a track without. Legendary offers come more often in the next workshop, 45 of 1000 and not 5.                                   | `Burden`                 |
-| preview    | The picture behind each track to choose from: the track itself, seen from above its start.                                                                                                                                                                    | `Shot.preview`           |
+| outlook    | Where the next track is chosen: the places over the car, on boards. The one that is chosen comes to the eye, its road is built towards the car, and the ledge changes block by block. It takes 0.85 seconds, and goes backwards from anywhere.                |
 | conditions | What is known about a track before it is driven. The road, the weather, the burden and what stands there each have a sign and a name, the wind is on the windsock, and the hour is in the picture. A phenomenon is never there, since it is found on the way. | `facts`                  |
 | crossing   | What is chosen among the tracks, and what the large button does with it.                                                                                                                                                                                      | `Crossing`               |
 | hand       | The signs that are held. There is room for two, and each keeps its place until it is used.                                                                                                                                                                    | `Crossing.hand`          |
@@ -381,6 +381,7 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose. | `FrontView`      |
 | end page       | The car in the air when all tracks are done, and the same car falling when the last part is lost.                              | `EndView`        |
 | shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.        | `Shot`, `Pose`   |
+| ledge          | What the car stands on after the finish and where a track is chosen. It is made of what the place is made of.                  | `Ledge`          |
 | cloud          | What the car falls through to another track, when a run begins or a code shows its own.                                        | `Cloud`          |
 | away           | What is on a page and has not come to its place, or has left it. It moves over the edge, and fades only with Reduce Motion.    | `isAway`, `Away` |
 | record         | The best of a run: the longest jump, the highest `×` and all nuts that were earned.                                            | `Run.Record`     |
@@ -401,7 +402,7 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | stance         | How the car stands on its springs, and where each of its parts is on the way on or off. It does not know its shape.            | `Stance`         |
 | fast           | What a part is when it is screwed on, 0.46 seconds after it is bought.                                                         | `Motion.fast`    |
 | face           | What goes in when a button is touched. The car has none.                                                                       | `Face`           |
-| ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`            |
+| ink            | Light or dark words on the sky of a picture, whichever changes the sky the least.                                              | `Ink`            |
 | brand          | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                    | `Brand`          |
 | ring           | A line in lichen around the card that is selected.                                                                             | `Ring`           |
 | alloy          | What an uncommon, a rare or a legendary upgrade is made of. It reflects the place and the hour.                                | `Alloy`, `Shine` |

@@ -37,7 +37,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Buttons go in when they are touched
 - The picture no longer shakes when the car lands
 - Most buttons have an icon
-- The tracks to choose from fill the screen. Touch one to see its name and its signs, and then go
+- Choose a track and its whole place comes to the car, with the road and the ground. Touch the scene to go back
 - Put a sign up at a track by touching both in any order, or by dragging it there
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
@@ -57,6 +57,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
+- A Nightfall sign makes the place dark when it is put up. Before, it was first dark on the road
 - The iPhone taps your hand when a part you buy is fast on the car, and at once when you choose a track
 - The engine no longer hums all the time
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
@@ -66,6 +67,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Land many times in a row, and buy a few parts. Is anything too much, too slow or in the way?
 - Start a track after the third time. Do the lamps tell you which thumb is missing?
 - Look around in the workshop, turn the car and touch the large button fast. Does it ever do more than you meant?
+- Choose a track, go back in the middle of it and choose another. Is it smooth, and is the car always there?
 - Put a sign up at a track, by touch and by dragging. Is it clear when it is used up?
 - With the phone in silent mode, change the volume while the game is open. Does the sound come?
 - Drive in rain and snow for a while. Is it smooth, and is any sound tiring?

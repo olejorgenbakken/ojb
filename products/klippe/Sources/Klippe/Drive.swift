@@ -29,11 +29,18 @@ final class Drive: NSObject, MTKViewDelegate {
   private var run: Run
   private var game: Game
   private var world: World
-  private var arePreviewsHigh = false
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
-  /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
-  private var drawn: [Plan] = []
+  /// Where the next track is chosen, and what its places were made for. A sign at one changes only that one.
+  private var outlook: Outlook?
+  private var made: [Plan] = []
+  /// The track the car goes to when all of its place is there.
+  private var going: Run.Option?
+  /// The page the pictures were drawn for, or nothing when they must be drawn again.
+  private var pictured: Pictured?
+  /// What was drawn last, and with Reduce Motion how much of it is still seen over what takes its place.
+  private var layers: [Layer] = []
+  private var veil = 0.0
   private var lastTime = CACurrentMediaTime()
   /// The run is over, and the picture of it is not made yet.
   private var isToBeShared = false
@@ -44,6 +51,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private var seen: (game: Game, shot: Shot)?
   /// What is drawn until the cloud hides it. The next track waits.
   private var passing: (game: Game, shot: Shot)?
+
+  private struct Pictured: Equatable { let width: Int, height: Int, top: Float }
 
   private struct Placed: Equatable {
     let levels: [Change: Int], model: Model, parts: Int, view: Orbit.View, stand: Stand
@@ -87,7 +96,6 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track)
     super.init()
     view.delegate = self
-    drawPreviews(isWide: view.isWide)
     isToBeShared = true
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
@@ -100,8 +108,11 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// Does what the player chose, and saves it. A track that is left before its end starts again.
   func choose(_ option: Run.Option) {
-    sound.choose(option, in: run, fastening: world.isStill ? 0 : World.fastening)
+    // It was heard when it was pressed.
+    if going != option { sound.choose(option, in: run, fastening: world.isStill ? 0 : World.fastening) }
     guard run.canChoose(option) else { return }
+    if case .track(let index) = option, outlook != nil, !isThere(index) { return going = option }
+    going = nil
     // Not from the run before, or everybody who used the same code would get the same runs after it.
     if option == .newRun { return restart() }
     var next = run
@@ -109,7 +120,7 @@ final class Drive: NSObject, MTKViewDelegate {
     let last = run.stage
     run = next
     if run.stage == .ready {
-      load(run, after: world)
+      if let there = outlook?.seen { stand(in: there) } else { load(run, after: world) }
       // The run is kept as it is before the track, and the car goes there at once.
       save()
       run.choose(.go)
@@ -117,7 +128,6 @@ final class Drive: NSObject, MTKViewDelegate {
     if run.stage == .driving { arrive(from: last) }
     // It hung in the air after the last track, and the run goes on.
     if last == .won { game.stop() }
-    if run.stage == .tracks, option == .tracks || run.plans != drawn { drawPreviews(isWide: arePreviewsHigh) }
     if run.stage != .driving { save() }
     menu.show(run)
   }
@@ -131,6 +141,7 @@ final class Drive: NSObject, MTKViewDelegate {
   /// A touch does not wait for the camera or for the car.
   private func hurry() {
     world.settle()
+    outlook?.home.world.settle()
     if run.stage != .driving { game.stop() }
   }
 
@@ -168,6 +179,7 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// To another place. With Reduce Motion it is there at once.
   private func pass(to run: Run) {
+    if let there = outlook?.seen { stand(in: there) }
     guard !world.isStill, let seen else { return load(run) }
     if passing == nil {
       passing = seen
@@ -184,9 +196,11 @@ final class Drive: NSObject, MTKViewDelegate {
 
   private func prepare(_ run: Run) {
     game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
-    // A flick from before is not a jump on this track.
-    if hands != nil { hands = Hands(controls: menu.settings.controls) }
+    forgetHands()
   }
+
+  /// A flick from before is not a jump on this track.
+  private func forgetHands() { if hands != nil { hands = Hands(controls: menu.settings.controls) } }
 
   private func enter(after last: World?) {
     world = World(track: game.track, after: last)
@@ -195,23 +209,58 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime = CACurrentMediaTime()
   }
 
-  /// Behind the tracks to choose from. Without them the cards are plain. Cards that stand beside each other are high.
-  private func drawPreviews(isWide: Bool) {
-    let isTurned = arePreviewsHigh != isWide
-    arePreviewsHigh = isWide
-    guard run.stage == .tracks else { return drawn = [] }
-    let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
-    let isNew = isTurned || drawn.count != run.plans.count || menu.previews.count != run.plans.count
-    let changed = run.plans.indices.filter { isNew || drawn[$0] != run.plans[$0] }
-    let games = changed.map { run.preview(of: $0, at: Self.daytime(in: place, hoursAhead: hoursAhead)) }
-    let previews = (try? renderer.previews(of: games, sun: sun, areHigh: isWide)) ?? []
-    if isNew {
-      (menu.games, menu.previews) = (games, previews)
-    } else if previews.count == changed.count {
-      for (index, one) in zip(changed, zip(games, previews)) { (menu.games[index], menu.previews[index]) = one }
+  // MARK: The choice of track
+
+  /// All of the place is there, with the car in it.
+  private func isThere(_ index: Int) -> Bool { outlook.map { $0.isThere && $0.open == index } ?? false }
+
+  /// The track begins where the car stands already.
+  private func stand(in there: Outlook.Place) {
+    ((game, world), outlook) = ((there.game, there.world), nil)
+    // The track has its own hour.
+    world.hour = nil
+    forgetHands()
+  }
+
+  private func overlook(in view: MTKView, step: Double, sun: Sun) -> [Layer] {
+    let size = view.drawableSize
+    let page = Pictured(width: Int(size.width), height: Int(size.height), top: Float(view.safeAreaInsets.top / max(1, view.bounds.height)))
+    let shape = Float(size.width / size.height)
+    func place(_ index: Int) -> Outlook.Place {
+      let game = run.preview(of: index, at: Self.daytime(in: self.place, hoursAhead: hoursAhead))
+      return Outlook.Place(game, in: World(track: game.track))
     }
-    drawn = run.plans
-    lastTime = CACurrentMediaTime()
+    // All are made when the page comes, so that nobody waits for the one that is chosen.
+    if outlook?.places.count != run.plans.count { outlook = nil }
+    let isNew = outlook == nil
+    var now = outlook ?? Outlook(home: Outlook.Place(shown(), in: world), places: run.plans.indices.map(place))
+    // Not held twice, or all of it would be copied each time.
+    outlook = nil
+    now.home.game = shown()
+    now.set(isStill: world.isStill, isEdged: world.isEdged)
+    let changed = isNew ? [] : run.plans.indices.filter { run.plans[$0] != made[$0] }
+    for index in changed { now.renew(index, place(index)) }
+    // Something else was touched while it waited.
+    if isNew || going != menu.crossing.track.map(Run.Option.track) { going = nil }
+    if isNew || !changed.isEmpty {
+      (made, pictured, menu.games) = (run.plans, nil, now.places.map(\.game))
+      // The time it took is not a part of any movement.
+      lastTime = CACurrentMediaTime()
+    }
+    let open = now.open
+    if now.advance(by: step, to: menu.crossing.track, isGoing: going != nil) {
+      renderer.keep(layers, width: page.width, height: page.height)
+      veil = 1
+    }
+    // The one that was open may have become night.
+    if pictured != page || open != nil && now.open == nil {
+      renderer.hang(now.pictures(sun: sun, shape: shape, top: page.top), width: page.width, height: page.height)
+      pictured = page
+    }
+    menu.opened = now.time
+    let layers = now.layers(step: step, sun: sun, shape: shape, top: page.top)
+    outlook = now
+    return layers
   }
 
   /// The car as it stands or hangs where a track ended, or as the run has it.
@@ -274,9 +323,7 @@ final class Drive: NSObject, MTKViewDelegate {
     return Stand(size: page, across: Float(room.minX)...Float(room.maxX), down: Float(room.minY)...Float(room.maxY), edge: edge)
   }
 
-  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
-    if (size.width > size.height) != arePreviewsHigh { drawPreviews(isWide: size.width > size.height) }
-  }
+  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
   func draw(in view: MTKView) {
     let now = CACurrentMediaTime()
@@ -289,7 +336,6 @@ final class Drive: NSObject, MTKViewDelegate {
     let isMoving = menu.isDriving && !isWaiting && passing == nil
     if isMoving, hasWaited, menu.settings.starts < PlayerSettings.learned { menu.settings.starts += 1 }
     hasWaited = isWaiting
-    world.isReady = run.stage == .tracks && menu.crossing.track != nil
     world.thumbs = isWaiting ? hands?.thumbs(in: view.bounds.width) : nil
     if isMoving {
       let ways = game.track.ways.count
@@ -335,20 +381,26 @@ final class Drive: NSObject, MTKViewDelegate {
     world.isEdged = isEdged || menu.settings.isEdged
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
     seen = (drawn, shot)
-    let frame = world.frame(
-      drawn, step: time, sun: sun,
-      shape: Float(size.width / max(size.height, 1)), shot: shot,
-      bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench())
+    veil = max(0, veil - time / 0.2)
+    if shot == .ledge, passing == nil, size.width > 0, size.height > 0 {
+      layers = overlook(in: view, step: time, sun: sun)
+    } else {
+      outlook = nil
+      layers = [
+        Layer(
+          world.frame(
+            drawn, step: time, sun: sun,
+            shape: Float(size.width / max(size.height, 1)), shot: shot,
+            bench: shot == .workshop ? bench(in: view.bounds.size, step: time) : Bench()))
+      ]
+    }
     menu.isStill = world.isStill
-    menu.show(isNight: world.isNight)
-    menu.show(frame.shine)
+    menu.show(isNight: (outlook?.seen.world ?? world).isNight)
+    if let front = layers.last { menu.show(front.frame.shine) }
     show(game, run)
-    if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
+    if let drawable = view.currentDrawable { renderer.draw(layers, veil: veil, into: drawable) }
+    if let going, case .track(let index) = going, isThere(index) { choose(going) }
     if passing != nil, world.isCovered { enter(after: world) }
     drawShared()
   }
-}
-
-extension MTKView {
-  fileprivate var isWide: Bool { bounds.width > bounds.height }
 }

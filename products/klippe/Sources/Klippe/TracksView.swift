@@ -2,17 +2,16 @@ import Driving
 import SwiftUI
 import World
 
-/// Two or three tracks, each a picture of itself to the edges of the screen. Before one is chosen there is only what it gives and
-/// the wind on it. The one that is chosen is larger, with its name and its signs, and then there is a way on. Nothing says
-/// what fits the car, and there is no way back to the workshop. `Crossing` says what a touch does.
+/// Two or three tracks, each a picture of its place over the car. The pictures are drawn with the world, and here is what lies on
+/// them: what a track gives and the wind on it. When one is chosen its place is all there is, with its name and its signs, and then
+/// there is a way on. A touch on the scene goes back. Nothing says what fits the car, and there is no way back to the
+/// workshop. `Crossing` says what a touch does, and `Outlook` how the world moves.
 struct TracksView: View {
   let menu: Menu
   @Environment(\.fit) private var fit
   @Environment(\.accessibilityReduceMotion) private var isStill
-  @Environment(\.dynamicTypeSize) private var letters
-  @State private var frames: [Int: CGRect] = [:]
-  /// How high the buttons at the bottom are, with the words over them.
-  @State private var bar = 0.0
+  /// What lies on the pictures is let down with them when the page comes.
+  @State private var isHere = false
   @State private var lifted: Lifted?
   /// The sign that was just put up, and when.
   @State private var tapped: (sign: Int, at: Date)?
@@ -23,10 +22,21 @@ struct TracksView: View {
     var at: CGPoint
   }
 
-  private struct Edges {
-    let top: Double, leading: Double, bottom: Double, trailing: Double
-    init(_ edges: EdgeInsets) {
-      (top, leading, bottom, trailing) = (Double(edges.top), Double(edges.leading), Double(edges.bottom), Double(edges.trailing))
+  /// All of the screen, and what of it has something over it.
+  private struct Page {
+    let size: CGSize
+    let edges: EdgeInsets
+    let areas: [CGRect]
+
+    init(_ space: GeometryProxy, tracks: Int) {
+      let edges = space.safeAreaInsets
+      let size = CGSize(width: space.size.width + edges.leading + edges.trailing, height: space.size.height + edges.top + edges.bottom)
+      (self.edges, self.size) = (edges, size)
+      areas = Outlook.areas(tracks, shape: Float(size.width / max(1, size.height)), top: Float(edges.top / max(1, size.height))).map { area in
+        CGRect(
+          x: Double(area.low.x) * size.width, y: Double(area.low.y) * size.height,
+          width: Double(area.size.x) * size.width, height: Double(area.size.y) * size.height)
+      }
     }
   }
 
@@ -41,31 +51,32 @@ struct TracksView: View {
 
   var body: some View {
     GeometryReader { space in
-      let edges = Edges(space.safeAreaInsets)
-      let (wide, high) = (Double(space.size.width) + edges.leading + edges.trailing, Double(space.size.height) + edges.top + edges.bottom)
+      let page = Page(space, tracks: run.plans.count)
       ZStack(alignment: .bottomTrailing) {
-        // They are let down over the place, as a board is.
-        tracks(wide, high, edges).comes(from: .top)
-        controls(edges)
-          .frame(maxWidth: fit.isWide ? CGFloat(max(360, min(wide * 0.42, 600))) : .infinity)
-          .onGeometryChange(for: Double.self, of: { $0.size.height }) { bar = $0 }
+        ForEach(run.plans.indices, id: \.self) { index in track(index, on: page) }
+        controls(page)
+          .frame(maxWidth: fit.isWide ? CGFloat(max(360, min(page.size.width * 0.42, 600))) : .infinity)
           .comes(from: .bottom)
         if let lifted, hand.indices.contains(lifted.sign) {
           SignView(item: hand[lifted.sign].item, size: 64)
             .rotationEffect(.degrees(-5))
             // Over the finger, so that it is seen.
             .position(x: lifted.at.x, y: lifted.at.y - 24)
+            .transition(.identity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
       }
-      .frame(width: wide, height: high)
+      .frame(width: page.size.width, height: page.size.height)
       .coordinateSpace(.named(Self.page))
       .ignoresSafeArea()
     }
+    .transformEnvironment(\.isAway) { if !isHere, !menu.isPicture { $0 = true } }
+    .onAppear { withAnimation(isStill ? .easeOut(duration: 0.2) : .snappy(duration: 0.4, extraBounce: 0.05)) { isHere = true } }
     .textFont()
     .monospacedDigit()
-    .animation(isStill ? nil : .smooth(duration: 0.3), value: crossing)
+    .animation(isStill ? .easeOut(duration: 0.2) : .smooth(duration: 0.3), value: crossing)
+    .accessibilityAction(.escape) { menu.goBack() }
     .onChange(of: hand) { old, new in
       let put = new.indices.first { new[$0].at != nil && old.indices.contains($0) && old[$0].item == new[$0].item && old[$0].at != new[$0].at }
       if let put { tapped = (put, .now) }
@@ -76,68 +87,63 @@ struct TracksView: View {
     }
   }
 
+  // MARK: The time things take
+
+  /// What moves for `seconds` when the world has opened for `after`. On the way back it is the other way around, and both can begin
+  /// in the middle.
+  private func pace(_ seconds: Double, after: Double, isBack: Bool, _ animation: Animation) -> Animation {
+    if isStill { return .easeOut(duration: 0.2) }
+    return animation.delay(max(0, isBack ? menu.opened - after - seconds : after - menu.opened))
+  }
+
+  /// What is only there when a track is chosen.
+  private func shown(_ seconds: Double, after: Double) -> AnyTransition {
+    .asymmetric(
+      insertion: AnyTransition(Away()).animation(pace(seconds, after: after, isBack: false, .snappy(duration: seconds, extraBounce: 0.12))),
+      removal: AnyTransition(Away()).animation(pace(seconds, after: after, isBack: true, .easeIn(duration: seconds))))
+  }
+
   // MARK: The tracks
 
-  private func tracks(_ wide: Double, _ high: Double, _ edges: Edges) -> some View {
-    let lengths = lengths(in: fit.isWide ? wide : high, edges)
-    let layout = fit.isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-    return layout {
-      ForEach(run.plans.indices, id: \.self) { index in
-        track(index, edges)
-          .frame(width: fit.isWide ? lengths[index] : wide, height: fit.isWide ? high : lengths[index])
-          .clipped()
-          .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.page)) }) { frames[index] = $0 }
+  private func track(_ index: Int, on page: Page) -> some View {
+    let (isOpen, isChoosing) = (crossing.track == index, crossing.track == nil)
+    let isGone = !isOpen && !isChoosing
+    let area = isOpen ? CGRect(origin: .zero, size: page.size) : page.areas[index]
+    // They fall with their boards, the lowest first.
+    let wait = 0.05 * Double(run.plans.indices.reversed().filter { $0 != crossing.track }.firstIndex(of: index) ?? 0)
+    let falls = isGone ? Animation.timingCurve(0.33, 0, 0.67, 0.33, duration: 0.4) : .timingCurve(0.33, 0.67, 0.67, 1, duration: 0.4)
+    return ZStack(alignment: .topLeading) {
+      Button { menu.touch(track: index) } label: { Color.clear.contentShape(.rect) }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .frame(width: area.width, height: area.height)
+        .offset(x: area.minX, y: area.minY)
+        .accessibilityElement()
+        .accessibilityLabel(label(index))
+        .accessibilityValue(isOpen ? told(index) : "")
+        .accessibilityHint(isOpen && run.plans.count > 1 ? "Goes back to all tracks" : "")
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { menu.touch(track: index) }
+        .accessibilityHidden(isGone)
+        .accessibilitySortPriority(3)
+      ZStack(alignment: .topLeading) {
+        tells(index, isOpen: isOpen, on: page)
+          .frame(width: area.width, height: isOpen ? Double(Outlook.foot) * page.size.height : area.height, alignment: .top)
+          .comes(from: .top)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+        posts(index, isOpen: isOpen, on: page).frame(width: area.width, height: area.height)
       }
+      .offset(x: area.minX, y: area.minY)
+      .animation(pace(0.34, after: 0, isBack: !isOpen, .snappy(duration: 0.34, extraBounce: 0.08)), value: isOpen)
+      .offset(y: isGone && !isStill ? 0.8 * page.size.height : 0)
+      .opacity(isGone && isStill ? 0 : 1)
+      .animation(pace(0.4, after: wait, isBack: !isGone, falls), value: isGone)
+      // Down behind the ledge.
+      .mask(alignment: .top) { Rectangle().frame(height: isGone ? Double(Outlook.foot) * page.size.height : page.size.height) }
+      .allowsHitTesting(!isGone)
     }
-  }
-
-  /// The one that is chosen gets more. The first has the top of a phone over it, and the last has the buttons.
-  private func lengths(in all: Double, _ edges: Edges) -> [Double] {
-    let plans = run.plans.indices
-    let weights = plans.map { $0 == crossing.track ? (fit.isWide ? 2.0 : 3) : 1 }
-    let foot = crossing.track == nil ? edges.bottom : 70 * fit.scale
-    let extra = plans.map { index -> Double in
-      fit.isWide ? 0 : (index == 0 ? edges.top : 0) + (index == plans.upperBound - 1 ? foot : 0)
-    }
-    let share = (all - extra.reduce(0, +)) / weights.reduce(0, +)
-    return plans.map { extra[$0] + share * weights[$0] }
-  }
-
-  private func track(_ index: Int, _ edges: Edges) -> some View {
-    let isChosen = crossing.track == index
-    let isPale = crossing.track != nil && !isChosen && lifted == nil
-    let isLast = index == run.plans.count - 1
-    return Button {
-      menu.touch(track: index)
-    } label: {
-      ZStack {
-        picture(index, isLarge: isChosen)
-        if isPale { Color.deepWater.opacity(0.5) }
-        VStack(alignment: .leading, spacing: 0) {
-          HStack(alignment: .top, spacing: 0) {
-            name(index, isChosen: isChosen, isPale: isPale)
-            Spacer(minLength: 8)
-            sock(index, isPale: isPale)
-          }
-          Spacer(minLength: 0)
-          if isChosen { conditions(index).padding(.bottom, isLast ? bar : 0) }
-        }
-        .padding(.top, fit.isWide ? max(16 * fit.scale, edges.top) : (index == 0 ? edges.top : 0) + 14)
-        .padding(.leading, 16 * fit.scale + (!fit.isWide || index == 0 ? edges.leading : 0))
-        .padding(.trailing, 8 * fit.scale + (!fit.isWide || isLast ? edges.trailing : 0))
-        .padding(.bottom, 14 * fit.scale)
-      }
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .accessibilityElement()
-    .accessibilityLabel(label(index))
-    .accessibilityValue(isChosen ? facts(index).map(\.name).joined(separator: ", ") : "")
-    .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
-    .accessibilityAction { menu.touch(track: index) }
-    .accessibilitySortPriority(3)
-    .overlay { if !isPale { posts(index, top: fit.isWide || index > 0 ? 0 : edges.top, isChosen: isChosen) } }
+    .frame(width: page.size.width, height: page.size.height, alignment: .topLeading)
   }
 
   /// What everybody else sees in the picture is said too.
@@ -152,33 +158,52 @@ struct TracksView: View {
 
   private func game(_ index: Int) -> Game? { menu.games.indices.contains(index) ? menu.games[index] : nil }
 
-  /// The sky is at the top, and is never cut.
-  private func picture(_ index: Int, isLarge: Bool) -> some View {
-    Color(white: 0.3).overlay(alignment: .top) {
-      if menu.previews.indices.contains(index) {
-        let preview = menu.previews[index]
-        Image(decorative: isLarge ? preview.large : preview.image, scale: 2).resizable().scaledToFill()
-      }
-    }
+  /// What else is on the page when it is chosen.
+  private func told(_ index: Int) -> String {
+    (facts(index).map(\.name) + [choices(index)].compactMap { $0 }).joined(separator: ", ")
   }
 
-  private func name(_ index: Int, isChosen: Bool, isPale: Bool) -> some View {
-    let plan = run.plans[index]
-    let ink = menu.previews.indices.contains(index) ? menu.previews[index].ink : .light
-    return VStack(alignment: .leading, spacing: 7) {
-      if isChosen { Text(plan.biome.title).displayFont(24, .title2).fixedSize() }
-      NutPill(words: "+\(run.pay(for: plan))").scaleEffect(isPale ? 0.85 : 1, anchor: .topLeading)
-      if isChosen, let choices = run.choices(on: plan) { Text("Choices: \(choices)").textFont(16, .callout, isStrong: true) }
+  private func choices(_ index: Int) -> String? { run.choices(on: run.plans[index]).map { "Choices: \($0)" } }
+
+  // MARK: What lies on a picture
+
+  /// The same nut and the same windsock go from the picture to the top of the page.
+  private func tells(_ index: Int, isOpen: Bool, on page: Page) -> some View {
+    let (edges, isFirst, isLast) = (page.edges, index == 0, index == run.plans.count - 1)
+    return HStack(alignment: .top, spacing: 8) {
+      // With the largest letters there can be more than there is room for over the car.
+      ViewThatFits(in: .vertical) {
+        about(index, isOpen: isOpen)
+        ScrollView { about(index, isOpen: isOpen) }.scrollIndicators(.hidden)
+      }
+      Spacer(minLength: 0)
+      sock(index, isOpen: isOpen)
     }
-    .foregroundStyle(ink == .light ? Color.paleStone : Color.deepWater)
+    .padding(.top, isOpen || isFirst || fit.isWide ? max(14 * fit.scale, edges.top + 4) : 12 * fit.scale)
+    .padding(.leading, 16 * fit.scale + (isOpen || isFirst || !fit.isWide ? edges.leading : 0))
+    .padding(.trailing, 8 * fit.scale + (isOpen || isLast || !fit.isWide ? edges.trailing : 0))
+  }
+
+  private func about(_ index: Int, isOpen: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 8 * fit.scale) {
+      if isOpen {
+        Text(run.plans[index].biome.title).displayFont(24, .title2).card().hung(from: .top).transition(shown(0.24, after: 0.1))
+      }
+      NutPill(words: "+\(run.pay(for: run.plans[index]))")
+      if isOpen, let choices = choices(index) {
+        Text(choices).textFont(16, .callout, isStrong: true).card().comes(from: .leading).transition(shown(0.24, after: 0.13))
+      }
+      if isOpen { conditions(index).comes(from: .leading).transition(shown(0.24, after: 0.16)) }
+    }
   }
 
   /// It has room for the sock on the side it blows to.
-  @ViewBuilder private func sock(_ index: Int, isPale: Bool) -> some View {
+  @ViewBuilder private func sock(_ index: Int, isOpen: Bool) -> some View {
     if let wind = game(index)?.strongestWind {
-      let size = isPale ? 34.0 : 56
-      WindsockView(size: size * fit.scale) { wind } around: { EmptyView() }
-        .padding(.trailing, wind > 0 ? size * fit.scale * (Windsock.reach - 0.5) : 0)
+      let size = 56 * fit.scale
+      WindsockView(size: size) { wind } around: { EmptyView() }
+        .padding(.trailing, wind > 0 ? size * (Windsock.reach - 0.5) : 0)
+        .scaleEffect(isOpen ? 1.25 : 1, anchor: .topTrailing)
     }
   }
 
@@ -232,23 +257,24 @@ struct TracksView: View {
       .foregroundStyle(Color.deepWater)
       .padding(3 * fit.scale)
       .background(Color.paleStone, in: corners)
-      .padding(.leading, -4)
     }
   }
 
   // MARK: The signs by the road
 
   /// An empty post where the sign that waits can stand, and those that stand there already.
-  @ViewBuilder private func posts(_ index: Int, top: Double, isChosen: Bool) -> some View {
+  @ViewBuilder private func posts(_ index: Int, isOpen: Bool, on page: Page) -> some View {
     let standing = crossing.signs(at: index, in: run)
     let isFree = waiting.map { crossing.canPut($0, at: index, in: run) } ?? false
-    let size = (isChosen ? 58 : 46) * fit.scale
+    let size = (isOpen ? 58 : 46) * fit.scale
+    // Beside the road, over the car.
+    let down = isOpen ? 0.51 : 0.62
     GeometryReader { space in
-      let (wide, high) = (Double(space.size.width), Double(space.size.height) - top)
+      let (wide, high) = (Double(space.size.width), Double(space.size.height))
       ForEach(Array(standing.enumerated()), id: \.element) { place, sign in
         Played(began: tapped?.sign == sign ? tapped?.at : nil, lasts: Moves.tapLasts) { time in
           let tap = Moves.tap(time)
-          post(size, isChosen: isChosen) {
+          post(size) {
             // Still dashed, since it is not used before the player goes.
             SignView(item: hand[sign].item, size: size / fit.scale).padding(6).overlay { dashes }
           }
@@ -261,20 +287,22 @@ struct TracksView: View {
         .transition(.asymmetric(insertion: .identity, removal: AnyTransition(Away())))
         .contentShape(.rect)
         .onTapGesture { menu.touch(sign: sign) }
-        .gesture(lift(sign))
-        .position(x: wide * (0.7 + 0.17 * Double(place)), y: top + high * 0.62)
+        .gesture(lift(sign, on: page))
+        .position(x: wide * (0.87 - 0.17 * Double(place)), y: high * down)
         .accessibilityHidden(true)
       }
       if isFree, standing.count < 2 {
-        post(size, isChosen: isChosen) { Color.deepWater.opacity(0.55).frame(width: size, height: size).clipShape(corners).overlay { dashes } }
-          .position(x: wide * (standing.isEmpty ? 0.75 : 0.87), y: top + high * 0.62)
+        post(size) { Color.deepWater.opacity(0.55).frame(width: size, height: size).clipShape(corners).overlay { dashes } }
+          .hung(from: .bottom)
+          .transition(AnyTransition(Away()))
+          .position(x: wide * (0.87 - 0.17 * Double(standing.count)), y: high * down)
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       }
     }
   }
 
-  private func post(_ size: Double, isChosen: Bool, @ViewBuilder _ board: () -> some View) -> some View {
+  private func post(_ size: Double, @ViewBuilder _ board: () -> some View) -> some View {
     board().background(alignment: .top) {
       HStack(spacing: size * 0.46) { ForEach(0..<2, id: \.self) { _ in Rectangle().frame(width: 4 * fit.scale, height: size * 1.6) } }
         .foregroundStyle(Color(red: 0.64, green: 0.62, blue: 0.6))
@@ -290,21 +318,22 @@ struct TracksView: View {
     }
   }
 
-  private func lift(_ sign: Int) -> some Gesture {
+  private func lift(_ sign: Int, on page: Page) -> some Gesture {
     DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.page))
       .onChanged { lifted = Lifted(sign: sign, at: $0.location) }
       .onEnded { end in
         lifted = nil
         // The hand is over a track itself, so it must go somewhere.
         guard abs(end.translation.width) + abs(end.translation.height) > 60 else { return }
-        if let track = frames.first(where: { $0.value.contains(end.location) })?.key { menu.put(sign, at: track) }
+        if let track = crossing.track ?? page.areas.firstIndex(where: { $0.contains(end.location) }) { menu.put(sign, at: track) }
       }
   }
 
   // MARK: The hand and the way on
 
-  private func controls(_ edges: Edges) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
+  private func controls(_ page: Page) -> some View {
+    let edges = page.edges
+    return VStack(alignment: .leading, spacing: 12) {
       if let told = crossing.told {
         VStack(alignment: .leading, spacing: 2) {
           Text(told.title).displayFont(17)
@@ -315,15 +344,17 @@ struct TracksView: View {
         .padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.paleStone, in: corners)
+        .comes(from: .bottom)
+        .transition(AnyTransition(Away()))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
       } else if hand.count == Run.held, crossing.track == nil {
-        Text("Room for two").textFont(15, .subheadline).plate().allowsHitTesting(false)
+        Text("Room for two").textFont(15, .subheadline).plate().comes(from: .leading).transition(AnyTransition(Away())).allowsHitTesting(false)
       }
       if crossing.track != nil || !hand.isEmpty {
         HStack(spacing: 14) {
-          ForEach(hand.indices, id: \.self) { held($0) }
-          if let words = crossing.words(in: run) { go(words) } else { Spacer(minLength: 0) }
+          ForEach(hand.indices, id: \.self) { held($0, on: page) }
+          if let words = crossing.words(in: run) { go(words).comes(from: .bottom).transition(shown(0.26, after: 0.14)) } else { Spacer(minLength: 0) }
         }
         .frame(minHeight: 60)
       }
@@ -333,7 +364,7 @@ struct TracksView: View {
     .padding(.bottom, max(16, edges.bottom + 8))
   }
 
-  private func held(_ index: Int) -> some View {
+  private func held(_ index: Int, on page: Page) -> some View {
     let (one, size) = (hand[index], Self.signSize * fit.scale)
     let isWaiting = crossing.sign == index
     return Button { menu.touch(sign: index) } label: {
@@ -349,7 +380,7 @@ struct TracksView: View {
     .contentShape(.rect)
     .buttonStyle(Held())
     .focusable(false)
-    .simultaneousGesture(lift(index))
+    .simultaneousGesture(lift(index, on: page))
     .accessibilityElement()
     .accessibilityLabel("\(one.item.title), sign for a track")
     .accessibilityValue(one.at.map { "Stands at \(run.plans[$0].biome.title)" } ?? "")
@@ -387,5 +418,22 @@ struct TracksView: View {
       menu.endPress()
     }
     .accessibilitySortPriority(1)
+  }
+}
+
+extension View {
+  /// Words on a pale sign.
+  fileprivate func card() -> some View { modifier(Card()) }
+}
+
+private struct Card: ViewModifier {
+  @Environment(\.fit) private var fit
+
+  func body(content: Content) -> some View {
+    content
+      .foregroundStyle(Color.deepWater)
+      .padding(.horizontal, 10 * fit.scale)
+      .padding(.vertical, 5 * fit.scale)
+      .background(Color.paleStone, in: corners)
   }
 }
