@@ -32,7 +32,7 @@ struct SearchPage: View {
         groups("Decades", decades)
       } else {
         let known = matching
-        groups("Genres, subgenres, decades and countries", known)
+        groups("Genres, subgenres, decades, countries and languages", known)
         switch found {
         case .all(let leads, let works) where !(leads.isEmpty && works.isEmpty):
           groups("People", leads.filter { $0.kind == .person })
@@ -110,9 +110,12 @@ struct SearchPage: View {
   private var matching: [Lead] {
     let countries = Locale.Region.isoRegions.map(\.identifier).filter { $0.count == 2 }
       .map { Lead(.country, $0.lowercased(), $0.lowercased()) }
-    let all =
-      genres.map { Lead(.genre, $0.slug, $0.name) }
-      + subgenres.map { Lead(.subgenre, $0.slug, $0.name) } + decades + countries
+    // Trakt has Norwegian under one code, and not under its two written forms.
+    let languages = Locale.LanguageCode.isoLanguageCodes.map(\.identifier)
+      .filter { $0.count == 2 && !["nb", "nn"].contains($0) }.map { Lead(.language, $0, $0) }
+    var all = genres.map { Lead(.genre, $0.slug, $0.name) }
+    all += subgenres.map { Lead(.subgenre, $0.slug, $0.name) }
+    all += decades + countries + languages
     // From the start of a word. One letter is in too many.
     return name.count < 2
       ? []

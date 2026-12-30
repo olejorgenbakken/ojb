@@ -8,12 +8,18 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     case director, creator, writer, cinematographer, composer, actor
     /// Somebody who is found by name, with all they worked on.
     case person
+    case studio
+    /// What Trakt calls a network: where a series was first shown.
+    case channel
     case genre, subgenre, decade, country
+    /// The one it was made in, and not all that are spoken.
+    case language
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }
   public let kind: Kind
-  /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`.
+  /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`. For
+  /// a channel it is the name.
   public let number: String
   public let name: String
 
@@ -32,6 +38,9 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
   ]
 
   public var isPerson: Bool { Self.people.contains(kind) }
+
+  /// Nothing that comes with a title says it. The list of the lead must be asked for.
+  var isOnlyInList: Bool { isPerson || kind == .series || kind == .studio }
 
   /// The same for all that one person does, so that a thumb is about the person.
   public var key: String { isPerson ? "person \(number)" : id }

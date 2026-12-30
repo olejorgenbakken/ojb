@@ -106,7 +106,7 @@ struct TitlesPage: View {
         // The last one was marked while the filter was on.
         Text("No titles match.")
         Button("Clear filters") { chosen = Narrowing() }.buttonStyle(.glass)
-      } else if case .group = listing, !all.isEmpty {
+      } else if listing.isMostWatched, !all.isEmpty {
         Text("The most watched at Trakt. There can be more.").foregroundStyle(Color.grey)
       }
     }
@@ -144,6 +144,13 @@ struct TitlesPage: View {
           Trakt.Group.name(ofCountry: $0) < Trakt.Group.name(ofCountry: $1)
         }
       ) { Trakt.Group.name(ofCountry: $0) }
+      choice(
+        "Language", Lead.Kind.language.symbol, \.language,
+        options.languages.sorted {
+          Trakt.Group.name(ofLanguage: $0) < Trakt.Group.name(ofLanguage: $1)
+        }
+      ) { Trakt.Group.name(ofLanguage: $0) }
+      choice("Channel", Lead.Kind.channel.symbol, \.channel, options.channels.sorted()) { $0 }
       if isFiltered {
         Button("Clear filters", systemImage: "xmark") { chosen = Narrowing() }
       }

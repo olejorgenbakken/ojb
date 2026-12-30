@@ -3,16 +3,17 @@ import SwiftUI
 
 /// The names that suggestions follow, by what they are.
 nonisolated enum NameGroup: CaseIterable, Hashable {
-  case people, titles, genres, subgenres, decades, countries
+  case people, titles, studios, genres, subgenres, decades, countries
 
   var name: String {
     switch self {
     case .people: "People"
     case .titles: "Films and series"
+    case .studios: "Studios and channels"
     case .genres: "Genres"
     case .subgenres: "Subgenres"
     case .decades: "Decades"
-    case .countries: "Countries"
+    case .countries: "Countries and languages"
     }
   }
 }
@@ -22,6 +23,7 @@ extension NameGroup {
     switch self {
     case .people: "person.2"
     case .titles: Work.Kind.film.symbol
+    case .studios: Lead.Kind.studio.symbol
     case .genres: Lead.Kind.genre.symbol
     case .subgenres: Lead.Kind.subgenre.symbol
     case .decades: Lead.Kind.decade.symbol
@@ -34,10 +36,11 @@ extension NameGroup {
       switch kind {
       case .director, .creator, .writer, .cinematographer, .composer, .actor, .person: .people
       case .series, .title: .titles
+      case .studio, .channel: .studios
       case .genre: .genres
       case .subgenre: .subgenres
       case .decade: .decades
-      case .country: .countries
+      case .country, .language: .countries
       }
   }
 }

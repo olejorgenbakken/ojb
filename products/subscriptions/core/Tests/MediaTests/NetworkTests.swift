@@ -81,6 +81,7 @@ struct NetworkTests {
     let ask = { (kinds: Set<Lead.Kind>) in library.networkToAsk([:], of: kinds) }
     #expect(ask([.actor, .series]).map(\.id) == ["people f1"])
     #expect(ask([.genre]).map(\.id) == ["details f1"])
+    #expect(ask([.studio]).map(\.id) == ["studios f1"])
     #expect(ask([.decade]).isEmpty)
   }
 
