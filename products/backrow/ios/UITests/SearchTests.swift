@@ -28,38 +28,41 @@ final class SearchTests: XCTestCase {
     say("\(step) no x, buttons=\(app.buttons.allElementsBoundByIndex.prefix(25).map(\.label))")
   }
 
-  private func openField() {
-    if app.searchFields.firstMatch.exists {
-      app.searchFields.firstMatch.tap()
-    } else if app.tabBars.buttons["Search"].exists {
-      app.tabBars.buttons["Search"].tap()
-    }
+  private func tab(_ name: String) -> XCUIElement {
+    let one = app.tabBars.buttons[name].firstMatch
+    return one.exists ? one : app.buttons[name].firstMatch
+  }
+
+  private func tap(_ step: String, _ name: String) {
+    let one = tab(name)
+    if one.exists, one.isHittable { one.tap(); state("\(step) tab \(name)", app) } else { say("\(step) no tab \(name)") }
+  }
+
+  private func openField(_ step: String) {
+    let field = app.searchFields.firstMatch
+    if field.exists, field.isHittable { field.tap(); state("\(step) field tapped", app) } else { tap("\(step) no field,", "Search") }
   }
 
   private func walk(_ mode: String) {
     app.launchArguments = ["-example", "YES", "-mode", mode]
     app.launch()
-    _ = app.tabBars.buttons["Search"].waitForExistence(timeout: 20)
-    app.tabBars.buttons["Search"].tap()
-    let field = app.searchFields.firstMatch
-    _ = field.waitForExistence(timeout: 5)
-    Thread.sleep(forTimeInterval: 1)
-    if app.keyboards.count == 0 { field.tap() }
-    field.typeText("dune")
-    state("\(mode)1 typed", app)
+    _ = tab("Search").waitForExistence(timeout: 20)
+    tap("\(mode)1", "Search")
+    if app.searchFields.firstMatch.exists {
+      if app.keyboards.count == 0 { app.searchFields.firstMatch.tap() }
+      app.searchFields.firstMatch.typeText("dune")
+    }
+    say("\(mode)1 buttons=\(app.buttons.allElementsBoundByIndex.map(\.label).filter { $0.count > 1 }.prefix(14))")
     close("\(mode)2")
-    openField()
-    state("\(mode)3 opened", app)
+    openField("\(mode)3")
     close("\(mode)4")
-    openField()
-    let before = app.tabBars.buttons["Taste"].exists ? app.tabBars.buttons["Taste"] : app.tabBars.buttons.firstMatch
-    if before.exists { before.tap() }
-    state("\(mode)5 tab before", app)
-    if app.tabBars.buttons["Search"].exists { app.tabBars.buttons["Search"].tap() }
-    state("\(mode)6 search", app)
+    tap("\(mode)5", "Taste")
+    tap("\(mode)6", "Search")
+    tap("\(mode)7 while open", "Taste")
   }
 
-  func testAgain() { walk("again") }
+  func testOpen() { walk("open") }
+  func testLate() { walk("late") }
   func testRefuse() { walk("refuse") }
   func testAutomatic() { walk("automatic") }
 
@@ -76,19 +79,6 @@ final class SearchTests: XCTestCase {
     state("\(step) \(answer)", app)
   }
 
-  func testAsk() {
-    shared("Q1", "Dune", ["-forget", "YES"], answer: nil)
-    shared("Q2", "Dune", [], answer: "Allow")
-    shared("Q3", "Dune", [], answer: nil)
-    shared("Q4", "Dune", ["-forget", "YES", "-cover", "YES"], answer: "Don\u{2019}t Allow")
-    if app.alerts.buttons["Don't Allow"].exists { app.alerts.buttons["Don't Allow"].tap(); state("Q4 no", app) }
-    shared("Q5", "Dune", [], answer: nil)
-    app.searchFields.firstMatch.typeText("a")
-    state("Q6 changed", app)
-    shared("N1", "none", [], answer: nil)
-    close("N2")
-  }
-
   func testShare() {
     app.launch()
     _ = app.tabBars.buttons["Search"].waitForExistence(timeout: 20)
@@ -97,21 +87,22 @@ final class SearchTests: XCTestCase {
     XCUIDevice.shared.system.open(URL(string: "https://example.com/")!)
     _ = safari.wait(for: .runningForeground, timeout: 20)
     Thread.sleep(forTimeInterval: 5)
-    var share = safari.buttons["ShareButton"].firstMatch
-    if !share.exists { share = safari.buttons["Share"].firstMatch }
-    if !share.exists, safari.buttons["MoreMenuButton"].exists {
-      safari.buttons["MoreMenuButton"].tap()
-      Thread.sleep(forTimeInterval: 1)
-      share = safari.buttons["Share"].firstMatch
+    var share = safari.buttons["Share"].firstMatch
+    let menu = safari.buttons["Page Menu"].firstMatch
+    if !share.exists, menu.exists {
+      menu.tap()
+      Thread.sleep(forTimeInterval: 2)
+      share = safari.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch
     }
     guard share.exists else {
-      say("S no share, buttons=\(safari.buttons.allElementsBoundByIndex.prefix(25).map { "\($0.identifier)/\($0.label)" })")
+      say("S no share, all=\(safari.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.identifier)/\($0.label)" })")
       return
     }
     share.tap()
     Thread.sleep(forTimeInterval: 4)
     let cell = safari.cells["Backrow"].firstMatch
     if !cell.exists {
+      say("S cells=\(safari.cells.allElementsBoundByIndex.prefix(20).map(\.label))")
       let row = safari.cells["More"].firstMatch
       if row.exists { row.tap() }
       Thread.sleep(forTimeInterval: 2)

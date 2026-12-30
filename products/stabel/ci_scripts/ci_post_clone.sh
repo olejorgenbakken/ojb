@@ -12,6 +12,9 @@ log=$(mktemp) || exit
   echo "error: UI device $(xcrun simctl list devices available | grep "$id")"
   perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
     -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 || true
+  pad=$(xcrun simctl list devices available | awk '/^-- /{on=/^-- iOS 27/} on && /iPad/' | grep -oE '[0-9A-F-]{36}' | head -1) || true
+  [ -z "$pad" ] || perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$pad" \
+    -only-testing:UITests/SearchTests/testOpen 2>&1 | sed 's/UI open/UI iPad open/' || true
   echo "error: UI done"
   exit 1
 ) 2>&1 | tee "$log"

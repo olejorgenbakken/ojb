@@ -30,7 +30,7 @@ private struct Pages: View {
   /// From the field in Search is closed until the tab has followed.
   @State private var isClosing = false
 
-  private var mode: String { UserDefaults.standard.string(forKey: "mode") ?? "again" }
+  private var mode: String { UserDefaults.standard.string(forKey: "mode") ?? "open" }
 
   private var isSearching: Binding<Bool> {
     Binding {
@@ -44,7 +44,7 @@ private struct Pages: View {
   var body: some View {
     @Bindable var model = model
     TabView(selection: Binding { self.model.tab } set: {
-      if mode == "refuse", self.model.tab == .search, isClosing { return }
+      if mode == "refuse", self.model.tab == .search, self.model.isSearching { return }
       self.model.tab = $0
     }) {
       Tab("Taste", systemImage: "hand.thumbsup", value: .taste) {
@@ -66,7 +66,14 @@ private struct Pages: View {
     .tabViewSearchActivation(mode == "automatic" ? .automatic : .searchTabSelection)
     // The system also goes back to the tab before when the field is closed. Search is a page to stay on.
     .onChange(of: model.tab) { old, _ in
-      if mode == "again", old == .search, isClosing { model.tab = .search }
+      guard old == .search, model.isSearching else { return }
+      if mode == "open" { model.tab = .search }
+      if mode == "late" {
+        Task {
+          try? await Task.sleep(for: .milliseconds(50))
+          model.tab = .search
+        }
+      }
     }
     .onChange(of: model.isSearching) { isClosing = false }
     .task { await model.watchNetwork() }
