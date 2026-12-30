@@ -191,7 +191,7 @@ private func finishing(
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    if game.parts < parts || (game.car.z > 40 && game.speed < 24) { return nil }
+    if game.parts < parts || (game.car.z > game.track.start + 40 && game.speed < 24) { return nil }
   }
   return game.status == .finished ? game.track : nil
 }
