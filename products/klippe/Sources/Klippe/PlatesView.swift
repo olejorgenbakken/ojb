@@ -128,7 +128,6 @@ struct WallPlate: View {
   let achievement: Achievement
   let width: Double
   @State private var picture: CGImage?
-  @State private var place = CGRect.zero
   @Environment(\.displayScale) private var scale
   @Environment(\.colorScheme) private var hour
 
@@ -139,7 +138,7 @@ struct WallPlate: View {
 
   var body: some View {
     let find = menu.wall[achievement]
-    Button { menu.bring(achievement, from: place) } label: {
+    Button { menu.bring(achievement, from: menu.places[achievement] ?? .zero) } label: {
       ZStack {
         // It goes when it is far from the screen, or all of them would take 50 MB.
         if let picture { Image(decorative: picture, scale: scale).resizable() } else { Color.clear }
@@ -150,10 +149,7 @@ struct WallPlate: View {
     .buttonStyle(Held())
     .focusable(false)
     .accessibilityLabel(achievement.spoken(find))
-    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) {
-      place = $0
-      menu.places[achievement] = $0
-    }
+    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.places[achievement] = $0 }
     .task(id: Look(day: find?.day, isFound: find != nil, isNight: hour == .dark, width: width, scale: scale)) {
       // One in each frame, so that the wall can be scrolled meanwhile.
       try? await Task.sleep(for: .milliseconds(1))
@@ -255,6 +251,7 @@ struct OpenPlate: View {
     @State private var motion = CMMotionManager()
   #endif
   @Environment(\.fit) private var fit
+  @Environment(\.page) private var page
   @Environment(\.accessibilityReduceMotion) private var isStill
   @Environment(\.colorScheme) private var hour
   @Environment(\.displayScale) private var scale
@@ -301,8 +298,9 @@ struct OpenPlate: View {
     }
     .ignoresSafeArea()
     .onAppear {
-      let most = min(8, max(4, 720 * scale / 200))
-      pressed = PlatePress.shared?.press(plate.achievement, find, scale: most)
+      // A little more than there are pixels, for the side that comes nearer.
+      let sharp = min(8, max(4, min(page.width, 720) * scale / 200 * 1.1))
+      pressed = PlatePress.shared?.press(plate.achievement, find, scale: sharp)
       #if os(iOS)
         if !isStill, motion.isDeviceMotionAvailable {
           motion.deviceMotionUpdateInterval = 1.0 / 60
