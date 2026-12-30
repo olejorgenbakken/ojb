@@ -5,6 +5,23 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The nuts hang at the top right now, and the windsock at the top left
+- The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
+- At the finish × pushes the nut up. Then it falls off and straight down to its place in the workshop, and it is the same nut all the way
+- On its side, the phone has the nuts right over the buttons in the workshop
+- The pause button is at the left, below the windsock
+
+### Fixed
+
+- The windsock in the workshop rises out of the ground, and does not jump up
+
+### Try first
+
+- Look at the nut while you drive. Do you see how much there is left to get?
+- Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+
 ## 202612301942
 
 ### New
@@ -13,9 +30,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Each upgrade is a real thing on the car, one more for each level. It moves or lights up when it works
 - Eight have new names: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav
 - Uncommon, rare and legendary are of bronze, silver and gold
-- At the top right hang two nuts, with the nuts of the track and ×. The higher the first one is, the more you have of all there is
-- At the finish × pushes it up, and then it falls right down to its place in the workshop
-- At the top left hangs a windsock with a band for each part left
+- At the top hang two nuts, with the nuts of the track and ×, and a windsock with a band for each part left
 - What a fall took can hang on a post further on, and an old car beside the road may have a part
 - Choose a track and its world is built around the car. Touch it again to go back
 - The road has rhythms, such as short hops, stairs, islands and one long leap. A way may lead into a tunnel
