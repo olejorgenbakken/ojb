@@ -18,6 +18,8 @@ extension Input {
 extension Drive {
   func press(_ key: Key, isRepeat: Bool = false) {
     if isRepeat, !(menu.isShown && key.goesOn) { return }
+    // On an iPad they come here too while a code is written.
+    if menu.question == .code, key != .escape { return }
     switch key {
     case .m: menu.toggleSound()
     case .r: menu.askForNewRun()

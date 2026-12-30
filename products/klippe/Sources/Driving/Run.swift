@@ -53,6 +53,16 @@ public struct Run: Codable, Equatable, Sendable {
     public let nuts: Int
   }
 
+  /// The best of the run so far, for the page at its end.
+  public struct Record: Codable, Equatable, Sendable {
+    /// The longest jump, in metres.
+    public var jump = 0.0
+    /// The highest ×.
+    public var times = Feel.firstTimes
+    /// All nuts that were earned, also those that are spent.
+    public var nuts = 0
+  }
+
   public private(set) var stage = Stage.ready
   /// It went on after the last track. Then it only ends when no parts are left.
   public private(set) var isEndless = false
@@ -83,6 +93,9 @@ public struct Run: Codable, Equatable, Sendable {
   private var seed: UInt64?
   /// The places of the tracks so far, with the one it is on last.
   private var places: [Biome]?
+  /// Nothing for a run that was saved before it was counted.
+  private var counted: Record?
+  public var record: Record { counted ?? Record() }
   /// Workshops in a row with nothing but common offers.
   private var commonWorkshops: Int?
 
@@ -105,7 +118,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// Letters and digits that are not mistaken for each other.
   private static let codeSigns = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
-  private static let codeLength = 6
+  public static let codeLength = 6
   /// As many runs as there are codes, which is about a billion.
   public static let seeds: Range<UInt64> = 0..<(1 << 30)
 
@@ -115,10 +128,17 @@ public struct Run: Codable, Equatable, Sendable {
     return String((0..<Self.codeLength).reversed().map { Self.codeSigns[Int(seed >> (5 * UInt64($0)) & 31)] })
   }
 
+  /// What was written as it is in a code. One that no code has stays as it is.
+  public static func signs(in text: String) -> [Character] {
+    let alike: [Character: Character] = ["O": "0", "I": "1", "L": "1"]
+    return text.uppercased().filter { !$0.isWhitespace && $0 != "-" }.map { alike[$0] ?? $0 }
+  }
+
+  public static func isInCodes(_ sign: Character) -> Bool { codeSigns.contains(sign) }
+
   /// Nothing when it is not a code. Small letters are fine, and so are the letters that look like 0 and 1.
   public init?(code: String) {
-    let alike: [Character: Character] = ["O": "0", "I": "1", "L": "1"]
-    let signs = code.uppercased().filter { !$0.isWhitespace && $0 != "-" }.map { alike[$0] ?? $0 }
+    let signs = Self.signs(in: code)
     let values = signs.compactMap { Self.codeSigns.firstIndex(of: $0) }
     guard signs.count == Self.codeLength, values.count == signs.count else { return nil }
     self.init(seed: values.reduce(0) { $0 << 5 | UInt64($1) })
@@ -211,7 +231,7 @@ public struct Run: Codable, Equatable, Sendable {
         + [.tracks]
     case .tracks: plans.indices.map { .track($0) }
     case .over: [.newRun]
-    case .won: [.endless, .newRun]
+    case .won: [.newRun, .endless]
     }
   }
 
@@ -292,6 +312,10 @@ public struct Run: Codable, Equatable, Sendable {
     // An extra part is a consumable, and is gone with the track.
     parts = min(Feel.parts, game.parts)
     pay = []
+    var best = record
+    best.jump = max(best.jump, game.tally.jump)
+    best.times = max(best.times, game.tally.mostTimes)
+    counted = best
     guard game.status == .finished else {
       stage = .over
       return
@@ -306,7 +330,9 @@ public struct Run: Codable, Equatable, Sendable {
     hasBetterOffer = game.tally.isHardDone
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
-    nuts += pay.reduce(0) { $0 + $1.nuts }
+    let earned = pay.reduce(0) { $0 + $1.nuts }
+    nuts += earned
+    counted?.nuts += earned
     guard number < Self.tracks || isEndless else {
       stage = .won
       return
@@ -340,7 +366,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
     let places = places ?? [plan.biome]
     var tickets = Biome.allCases.filter { $0 != plan.biome }.flatMap { biome in
-      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome).map { places.count - 1 - $0 } ?? Biome.allCases.count)
+      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome) ?? Biome.allCases.count)
     }
     var next: [Biome] = []
     while let biome = tickets.randomElement(using: &random) {

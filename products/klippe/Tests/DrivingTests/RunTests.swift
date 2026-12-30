@@ -191,6 +191,58 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   #expect(loaded == run)
 }
 
+@Test func theBestOfTheRunIsKeptForItsEnd() {
+  var run = Run(seed: 1)
+  #expect(run.record == Run.Record())
+  drive(&run)
+  let first = run.record
+  // Longer than the shortest gap, and shorter than a track.
+  #expect(first.jump > 5 && first.jump < 150)
+  #expect(first.nuts == run.nuts && first.nuts > 0)
+  run.choose(.newOffers)
+  #expect(run.record == first && run.nuts < first.nuts)
+  run.choose(.tracks)
+  run.choose(.track(0))
+  drive(&run)
+  #expect(run.record.nuts == first.nuts + run.pay.reduce(0) { $0 + $1.nuts })
+  #expect(run.record.jump >= first.jump && run.record.times >= first.times)
+  run = Run(seed: 2)
+  #expect(run.record == Run.Record())
+}
+
+@Test func aLostRunHasARecordAndNoNuts() {
+  var run = Run(seed: 1)
+  run.choose(.go)
+  var game = run.game()
+  while !game.isStopped { game.advance(by: 1.0 / 120, input: Input()) }
+  run.end(game)
+  #expect(run.stage == .over && run.record.nuts == 0 && run.record.jump == game.tally.jump)
+}
+
+@Test func aRunFromBeforeItWasCountedIsLoaded() throws {
+  var run = Run(seed: 1)
+  drive(&run)
+  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
+  #expect(saved.removeValue(forKey: "counted") != nil)
+  var older = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+  #expect(older.record == Run.Record() && older.nuts == run.nuts && older.plans == run.plans)
+  older.choose(.tracks)
+  older.choose(.track(0))
+  drive(&older)
+  #expect(older.record.jump > 5)
+}
+
+@Test func toBePutBackIsNotAJump() {
+  var game = Run(seed: 1).game()
+  game.place(on: 3)
+  #expect(game.tally.jump == 0 && game.platform == game.track.platforms[3])
+}
+
+@Test func whatIsWrongInACodeIsKnownWhileItIsWritten() {
+  #expect(Run.signs(in: "k7m-2 ol") == ["K", "7", "M", "2", "0", "1"])
+  #expect(Run.signs(in: "7u!").map(Run.isInCodes) == [true, false, false])
+}
+
 @Test func theRunIsOverWithoutParts() {
   var run = Run(seed: 1)
   run.choose(.go)
@@ -463,7 +515,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
     #expect(run.stage != .over)
     if run.stage == .over { return }
   }
-  #expect(run.options == [.endless, .newRun])
+  #expect(run.options == [.newRun, .endless])
   run.choose(.endless)
   #expect(run.isEndless && run.stage == .workshop && run.number == Run.tracks)
   run.choose(.tracks)
@@ -614,7 +666,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 }
 
 @Test func thePlaceItLeavesIsNotAmongTheNext() throws {
-  var seen: [Int] = []
+  var (seen, canyons): ([Int], Int) = ([], 0)
   for seed in 1...200 as ClosedRange<UInt64> {
     var run = try workshop(seed)
     var places: Set<Biome> = [run.plan.biome]
@@ -622,6 +674,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
       #expect(!run.plans.map(\.biome).contains(run.plan.biome))
       for option in [Run.Option.tracks, .track(0), .go] { run.choose(option) }
       places.insert(run.plan.biome)
+      canyons += run.plan.biome == .canyon ? 1 : 0
       run.end(finished())
     }
     #expect(run.stage == .won)
@@ -629,6 +682,8 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   // Most runs come to nearly all of the six.
   #expect(seen.filter { $0 >= 5 }.count > 150, "\(seen.filter { $0 >= 5 }.count)")
+  // Where every run begins is not lost for the rest of it.
+  #expect(canyons > 100, "\(canyons)")
 }
 
 @Test func onlyCommonOffersDoNotGoOnForLong() throws {

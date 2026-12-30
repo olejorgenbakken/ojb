@@ -7,6 +7,11 @@ extension Color {
   static let paleStone = Color(Brand.paleStone)
   static let lichen = Color(Brand.lichen)
 
+  /// As the colours of the signs are written.
+  init(linear: SIMD3<Float>) {
+    self.init(.sRGBLinear, red: Double(linear.x), green: Double(linear.y), blue: Double(linear.z))
+  }
+
   fileprivate init(_ hex: UInt32) {
     self.init(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
   }

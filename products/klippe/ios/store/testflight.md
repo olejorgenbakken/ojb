@@ -46,7 +46,7 @@ The iPhone needs iOS 27 and Metal 4, which is iPhone 12 or later.
 > A small car on a road in pieces. Steer with one thumb and jump with the other. Choose a way by its road
 > sign, pick up nuts, and spend them on the car in the workshop.
 >
-> The run is saved between tracks. A later build can begin a new run.
+> The run is saved between tracks. Its code gives the same run to somebody else.
 
 ## Mac
 
@@ -58,8 +58,9 @@ not: the build for iPhone and iPad runs on a Mac with Apple silicon, and there i
 - The window can be any size and fill the screen, because the app is for iPad too and can be turned all ways. It is driven
   with keys there, since a pointer is only in one place at a time.
 
-Nobody has tried it. From the code it is run as `README.md` says.
+Whether anybody has tried it there is not written down. From the code it is run as `README.md` says.
 
 ## Not tried yet
 
-No build is uploaded, and nobody has seen the game on an iPhone or an iPad. The icon is not seen in Apple's format.
+Several builds are uploaded, and the repo owner plays them on an iPhone. The front page and the end page have not been on
+a device. An iPad, VoiceOver and the largest text are not tried in any build that is written down here.
