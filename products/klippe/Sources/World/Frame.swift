@@ -406,6 +406,8 @@ public struct World: Sendable {
     hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
     hanging.aim(at: purse, half: moment.camera.half)
     nutFall = hanging.fall(on: moment.camera.half)
+    let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
+    hanging.drop(from: moment.camera, beside: path.place(game.car), on: path.transform(at: ledge.edge), step: step)
     // The same nut all the way, for as long as the workshop is there.
     if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.
@@ -417,8 +419,7 @@ public struct World: Sendable {
     // On a page that stands still, all of it is as it is in the workshop.
     if shot == .driving { doing.follow(game, clock: clock, step: step, isStill: isStill) } else { doing = Car.Doing(clock: isStill ? 0 : Float(clock)) }
     moment.doing = doing
-    let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
-    var batches: [Batch] = []
+    var batches = hanging.fallen(dark: moment.dark)
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
         batch.mesh += Self.firstMesh[index]
