@@ -31,6 +31,8 @@ final class Menu {
   var shared: CGImage?
   /// Over the road, until the player drives on.
   private(set) var isPaused = false
+  /// When a key was last pressed, and whether it is held. What the keys choose is gone to, and what a finger chooses is there.
+  @ObservationIgnored private(set) var keyed = (at: Date.distantPast, isHeld: false)
   private(set) var isSettingUp = false
   /// It asks whether the run is to end.
   var isGivingUp = false
@@ -277,7 +279,8 @@ final class Menu {
 
   // MARK: Choosing
 
-  func press(_ key: Key) {
+  func press(_ key: Key, isRepeat: Bool = false) {
+    keyed = (.now, isRepeat)
     let doesIt = key == .space || key == .enter
     guard isOpen else {
       if doesIt { hasten() }
@@ -641,14 +644,20 @@ extension EnvironmentValues {
 /// it is darker instead.
 struct Face: ViewModifier {
   static let deep = 3.0
+  /// A pointer is over it, which only a Mac or an iPad with a mouse has.
+  @State private var isUnder = false
   @Environment(\.isPressed) private var isPressed
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   func body(content: Content) -> some View {
     content
-      .offset(y: isPressed && !isStill ? Self.deep : 0)
+      .offset(y: isStill ? 0 : isPressed ? Self.deep : isUnder ? -1 : 0)
       .brightness(isPressed && isStill ? -0.12 : 0)
       .animation(isStill ? nil : .easeOut(duration: isPressed ? 0.06 : 0.12), value: isPressed)
+      .animation(isStill ? nil : .easeOut(duration: 0.06), value: isUnder)
+      // The place itself does not move, or the pointer would be beside it.
+      .contentShape(.rect)
+      .onHover { isUnder = $0 }
   }
 }
 

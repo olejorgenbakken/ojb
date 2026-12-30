@@ -184,6 +184,12 @@ deep water with a line of pale stone.
 - **What moves has weight.** All that arrives is in place within 0.5 seconds, and what it hits may settle for 0.4 more.
 - **The car has weight and never a face.** It settles on its springs, and only the body and the parts move, since the wheels
   stand where the game says. Its lamps glow or light, and never blink, look or close.
+- **The place lives, and the car and the page stand still until they are touched** (chosen by the repo owner on 2026-12-30). Wind bends
+  trees, and birds, a fish, a buoy and lit windows may move by themselves. At most two of them are seen at a time. None begins
+  1.6 seconds before a landing that matters, and nothing is ever between the eye and the next landing.
+- **What did it goes first**, then what counts it, and then what it pays, 0.09 seconds apart.
+- **The road tells how near it was**: painted stones shine on the inside of a bend, and stones come loose at the edge.
+- Something that is not there yet is pale with a dashed edge, and what is lost hangs from one nut. Nothing fades.
 - The picture is never shaken. The car is.
 - In the menus a sign may turn when it is new or gets a level, and be tapped into the ground at a track. Its place stands still.
 - **The lamps at the back wait for the thumbs**, one for each side, and glow up and down until it is there. The words are only
@@ -191,7 +197,8 @@ deep water with a line of pale stone.
 - A new touch ends all that moves, and nothing waits for a movement.
 - With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
-- **(proposed)** Nothing in the menus moves by itself except the windsock, and the car on the front page and the end page.
+- **(proposed)** Nothing in the menus moves by itself except the windsock, the place behind the car, and the car on the front page
+  and the end page.
 - **Haptics are only for what means something** (chosen by the repo owner on 2026-12-30). On the road: a fall, which is the
   strongest of all, a softer one when something on the car took it, `×` that is screwed tight, a landing less than 1.5 metres
   from the edge, and a thumb that the car waits for. In the menus: the nuts of a part that is bought, Weld, too few nuts,

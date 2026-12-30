@@ -398,6 +398,11 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | parts left     | "3 of 4 parts left", when the car in the workshop is touched. The luggage shows it too, with a gap for each part that is lost. | `Counter.words`  |
 | windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`       |
 | stance         | How the car stands on its springs, and where each of its parts is on the way on or off. It does not know its shape.            | `Stance`         |
+| painted stones | Pale and dark by turns along the inside of a bend. Those ahead shine while the car is where they give speed.                   | `Trail.light`    |
+| loose stones   | What comes off an edge when the wheels were near it. In the forest it is bark, on snow snow, and on the roofs tiles.           | `Trail.Hit`      |
+| land           | What moves by itself beside the road: gusts, birds, a fish, windows, buoys and the hands of a clock.                           | `Land`, `Life`   |
+| gust           | Wind that goes along the road from the car and ahead, bends what grows, and carries leaves, sand or snow with it.              | `Land.Gust`      |
+| share          | What an upgrade paid of a track, in nuts or in `×`. Its sign is shown with it beside the nut that counts.                      | `Game.Share`     |
 | fast           | What a part is when it is screwed on, 0.46 seconds after it is bought.                                                         | `Motion.fast`    |
 | face           | What goes in when a button is touched. The car has none.                                                                       | `Face`           |
 | ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`            |

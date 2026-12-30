@@ -15,6 +15,8 @@ struct WorkshopView: View {
   @State private var moving: Move?
   /// What just got a level, and when.
   @State private var risen: (change: Change, at: Date)?
+  /// What is lost to Weld, on its way into the other.
+  @State private var melting: Melting?
   /// When the finger came down on an offer.
   @State private var touched = Date.distantPast
 
@@ -22,6 +24,14 @@ struct WorkshopView: View {
     let change: Change
     let from: CGRect
     var isThere = false
+  }
+
+  private struct Melting {
+    let lost: Change
+    let level: Int
+    let from: SIMD2<Float>
+    let into: Change
+    let at = Date.now
   }
 
   private var run: Run { menu.run }
@@ -64,15 +74,26 @@ struct WorkshopView: View {
     }
     .overlay { if !isCovered { signs } }
     .overlay(alignment: fit.isWide && fit.scale == 1 ? .topLeading : .topTrailing) { settings }
+    .overlayPreferenceValue(RingPlace.self) { place in
+      GeometryReader { space in SlidingRing(place: place.map { space[$0] }, menu: menu) }
+    }
     .overlay { movingSign }
+    .overlay { meltingSign }
     .textFont()
     .monospacedDigit()
     .accessibilityElement(children: .contain)
     .onChange(of: run) { old, new in
       guard old.stage == .workshop, new.stage == .workshop else { return }
+      // What is there already gets its level where it is.
       if let change = new.owned.first(where: { new.level($0) > old.level($0) }) {
-        // What is there already gets its level where it is.
-        if old.level(change) == 0 { move(change) } else { risen = (change, .now) }
+        melting = nil
+        if old.level(change) == 0 {
+          move(change)
+        } else if old.tool == .weld, new.tool == nil {
+          melt(into: change, from: old)
+        } else if old.tool == new.tool {
+          risen = (change, .now)
+        }
       }
       tell(from: old, to: new)
     }
@@ -121,6 +142,8 @@ struct WorkshopView: View {
           // Its place is empty until the sign from the shop is there.
           .opacity(moving?.change == sign.change ? 0 : 1)
           .accessibilitySortPriority(4 - Double(sign.at.x) / 10000 + (sign.isUnder ? 0 : 0.5))
+          // It goes into the other, and is not also seen where it was.
+          .transition(mark == .struck && menu.counter.isWelding ? AnyTransition.identity : AnyTransition.opacity)
       }
     }
     .transition(.opacity)
@@ -149,8 +172,12 @@ struct WorkshopView: View {
     let level = menu.counter.level(of: change, in: run)
     let rarity = change.rarity(at: level)
     return Button { menu.touch(.owned(change)) } label: {
-      Risen(change: change, level: level, size: Double(menu.around?.size ?? 48) / fit.scale, at: risen?.change == change ? risen?.at : nil)
-        .modifier(Marked(mark: mark, isFocused: menu.counter.focus == change))
+      OwnedSign(
+        side: OwnedSign.Side(change: change, level: level, coming: menu.counter.coming(change, in: run)),
+        size: Double(menu.around?.size ?? 48) / fit.scale, isHit: melting?.into == change,
+        risen: risen?.change == change ? risen?.at : nil
+      )
+      .modifier(Marked(mark: mark, isFocused: menu.counter.focus == change))
         .opacity(mark == .pale ? 0.4 : 1)
         .modifier(Face())
     }
@@ -379,6 +406,31 @@ struct WorkshopView: View {
     }
   }
 
+  /// Only when it is known where it was.
+  private func melt(into change: Change, from old: Run) {
+    guard !isStill, let lost = old.owned.first(where: { run.level($0) == 0 }), let sign = menu.around?.signs.first(where: { $0.change == lost })
+    else { return }
+    melting = Melting(lost: lost, level: old.level(lost), from: sign.at, into: change)
+  }
+
+  @ViewBuilder private var meltingSign: some View {
+    if let melting, let around = menu.around, let goal = around.signs.first(where: { $0.change == melting.into })?.at {
+      GeometryReader { space in
+        let away = space.frame(in: .global).origin
+        Played(began: melting.at, lasts: Moves.weldHits) { time in
+          let way = Moves.weld(time)
+          let at = melting.from + (goal - melting.from) * Float(way.share)
+          SignView(change: melting.lost, level: melting.level, size: Double(around.size) / fit.scale)
+            .rotationEffect(.degrees(Marked.tipped))
+            .position(x: Double(at.x) - away.x, y: Double(at.y) - away.y - way.up)
+            .opacity(time < Moves.weldHits ? 1 : 0)
+        }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
+  }
+
   // MARK: What is said
 
   private func tell(from old: Run, to new: Run) {
@@ -439,19 +491,74 @@ private struct GoodSign: View {
   }
 }
 
-/// The sign of a part, which turns around when it has just got a level. The one before is on the back.
-private struct Risen: View {
-  let change: Change
-  let level: Int
+/// The sign of a part. It turns around when it gets a level, and to what a tool will make of it, which is pale with a dashed edge until
+/// it is paid. Taken back it turns as fast again.
+private struct OwnedSign: View {
+  struct Side: Equatable {
+    let change: Change
+    let level: Int
+    var coming: Counter.Coming?
+  }
+
+  let side: Side
   let size: Double
-  let at: Date?
+  /// Another one is on its way into it.
+  let isHit: Bool
+  /// When it was bought again.
+  let risen: Date?
+  /// What is on the back.
+  @State private var before: (side: Side, at: Date)?
+
+  /// What was shown before is only paid for, so it does not turn.
+  private var isPaid: Bool { before.map { $0.side.coming == .higher && side.coming == nil && side.level == $0.side.level } ?? false }
+  private var isTakenBack: Bool { before?.side.coming != nil && side.coming == nil }
 
   var body: some View {
-    Played(began: at, lasts: Moves.offerLasts) { time in
-      let turn = Moves.offer(time)
-      SignView(change: change, level: turn.isNew ? level : max(1, level - 1), size: size)
-        .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+    Played(began: before?.at, lasts: Moves.weldLasts) { time in
+      if isPaid {
+        // It is not there before the other has gone into it. A copy has nothing to wait for.
+        let now = isHit ? time : time + Moves.weldHits
+        drawn(now < Moves.weldHits ? before?.side ?? side : side).scaleEffect(Moves.hit(now))
+      } else {
+        let turn = Moves.offer(isTakenBack ? 2 * time : time)
+        drawn(turn.isNew ? side : before?.side ?? side)
+          .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+      }
     }
+    .onChange(of: side) { old, new in if old.coming != nil || new.coming != nil { before = (old, .now) } }
+    .onChange(of: risen) { if risen != nil { before = (Side(change: side.change, level: max(1, side.level - 1)), .now) } }
+  }
+
+  @ViewBuilder private func drawn(_ side: Side) -> some View {
+    switch side.coming {
+    case nil: SignView(change: side.change, level: side.level, size: size)
+    case .higher: SignView(change: side.change, level: side.level, size: size).opacity(0.42).overlay { Dashes() }
+    case .another(let rarity): Unknown(rarity: rarity, size: size)
+    }
+  }
+}
+
+/// What is not there yet.
+private struct Dashes: View {
+  var body: some View {
+    corners.strokeBorder(Color.deepWater, lineWidth: 4)
+    corners.inset(by: 1).strokeBorder(Color.paleStone, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+  }
+}
+
+/// Swap gives something of the next metal, and what it is, is not known before it is paid.
+private struct Unknown: View {
+  let rarity: Change.Rarity
+  let size: Double
+  @Environment(\.fit) private var fit
+
+  var body: some View {
+    Text("?")
+      .font(.display(size * fit.scale * 0.56, nil))
+      .foregroundStyle(Color.deepWater)
+      .frame(width: size * fit.scale, height: size * fit.scale)
+      .background(Alloy(rawValue: rarity.rawValue).map { Color(linear: $0.colour) } ?? .paleStone, in: corners)
+      .overlay { Dashes() }
   }
 }
 
@@ -493,35 +600,58 @@ private struct Marked: ViewModifier {
   let mark: Counter.Mark
   /// The keys are at it.
   var isFocused = false
+  /// How far what comes off hangs, in degrees. It has one nut left, in its upper corner.
+  static let tipped = 17.0
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   func body(content: Content) -> some View {
-    let around = RoundedRectangle(cornerRadius: 12).inset(by: -4)
+    let isRinged = mark == .ring || isFocused
     content
       .overlay {
-        switch mark {
-        case .ring:
-          around.stroke(Color.deepWater, lineWidth: 6)
-          around.stroke(Color.lichen, lineWidth: 3)
-        case .open:
+        if mark == .open {
+          let around = RoundedRectangle(cornerRadius: RingPlace.round).inset(by: -4)
           around.stroke(Color.deepWater, lineWidth: 5)
-          around.stroke(isFocused ? Color.lichen : .paleStone, style: StrokeStyle(lineWidth: 3, dash: isFocused ? [] : [6, 5]))
-        case .struck:
-          GeometryReader { space in
-            let stripe = SwiftUI.Path { path in
-              path.move(to: CGPoint(x: 4, y: space.size.height - 4))
-              path.addLine(to: CGPoint(x: space.size.width - 4, y: 4))
-            }
-            stripe.stroke(Color.paleStone, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-            stripe.stroke(Color.gone, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-          }
-        case .none, .pale: EmptyView()
+          around.stroke(Color.paleStone, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
         }
       }
+      .rotationEffect(.degrees(mark == .struck ? Self.tipped : 0), anchor: UnitPoint(x: 0.86, y: 0.14))
+      .animation(isStill ? nil : mark == .struck ? .interpolatingSpring(stiffness: 225, damping: 14) : .easeOut(duration: 0.12), value: mark)
+      .anchorPreference(key: RingPlace.self, value: .bounds) { isRinged ? $0 : nil }
+  }
+}
+
+/// Where what is chosen is. There is one ring on the page, and never two.
+private struct RingPlace: PreferenceKey {
+  static let round = 12.0
+  static var defaultValue: Anchor<CGRect>? { nil }
+  static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+/// With keys it goes from sign to sign, so that the eye goes along. What a finger touched has it at once, since the finger is there.
+private struct SlidingRing: View {
+  let place: CGRect?
+  let menu: Menu
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  var body: some View {
+    if let place {
+      let around = RoundedRectangle(cornerRadius: RingPlace.round).inset(by: -4)
+      let isKeyed = !isStill && menu.keyed.at.timeIntervalSinceNow > -0.1
+      ZStack {
+        around.stroke(Color.deepWater, lineWidth: 6)
+        around.stroke(Color.lichen, lineWidth: 3)
+      }
+      .frame(width: place.width, height: place.height)
+      .position(x: place.midX, y: place.midY)
+      .animation(isKeyed ? .smooth(duration: menu.keyed.isHeld ? 0.06 : 0.12) : nil, value: place)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
   }
 }
 
 extension Color {
-  /// The bin, and the stripe over what comes off. It has 7 to 1 on pale stone.
+  /// The bin. It has 7 to 1 on pale stone.
   fileprivate static let gone = Color(red: 165 / 255, green: 16 / 255, blue: 28 / 255)
 }
 

@@ -26,7 +26,7 @@ extension Drive {
     case .t: hoursAhead += 1
     case .escape: menu.goBack()
     // What is held here must not steer or jump when the track starts.
-    case _ where menu.isShown: menu.press(key)
+    case _ where menu.isShown: menu.press(key, isRepeat: isRepeat)
     default: held.insert(key)
     }
     // Someone who drives with keys has no fingers on the screen. The sound and the hour are for anybody.

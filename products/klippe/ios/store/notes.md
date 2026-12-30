@@ -17,6 +17,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Share a run as a picture
 - Write a code on the front page. A wrong letter is told at once
 - Radar gives nuts for boosts at high speed
+- Stones along the inside of a bend shine when you drive there, and stones come loose when you were close to the edge
+- When upgrades work together, each one shines in turn
+- Wind bends the trees, birds fly up from the road, fish jump and windows are lit. A clock on a church shows the hour
+- Weld, Swap and Copy show what you get before you buy, and what you lose
 - Rumble paints three strips before each edge, and they shine when the car reaches them
 - There is one place on the wheels and one on the roof, and the workshop says what comes off for a new one
 - In the workshop the car stands in the place you came to, with the signs of what is on it around it
