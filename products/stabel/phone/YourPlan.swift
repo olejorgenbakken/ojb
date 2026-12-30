@@ -24,10 +24,13 @@ import SwiftUI
     if let kg, kg != PersonFacts.known { diary.weigh(Weighing(at: .now, kg: kg)) }
     return diary
   }
+  /// What the food would become by itself with this training goal, so that it is seen first.
+  private var moved: FoodPlan? { kitchen.refitted(for: aim.goal, log) }
   /// A plan for another weight has to be followed on the scale, so without weight it is kept.
   var shown: FoodPlan.Course {
     guard Shown.weight.isOn, !kitchen.careNeedsAnswer else { return .keep }
-    return course ?? kitchen.diary.plan?.course ?? diary.suggested(for: aim.goal, at: .now)
+    return course ?? moved?.course ?? kitchen.diary.plan?.course
+      ?? diary.suggested(for: aim.goal, at: .now)
   }
   var shownGoal: Double? {
     if let goal { return goal }
@@ -36,7 +39,7 @@ import SwiftUI
   }
   var needsCare: Bool { kitchen.careNeedsAnswer || diary.needsCare == true }
   private var isFoodFollowed: Bool {
-    guard let plan = kitchen.diary.plan else { return false }
+    guard let plan = kitchen.diary.plan, moved == nil else { return false }
     return plan.course == shown && plan.goal == shownGoal
       && (plan.wishes ?? FoodPlan.Wishes()) == wishes && person == kitchen.diary.person
       && kg == PersonFacts.known
