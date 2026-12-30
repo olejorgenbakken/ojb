@@ -229,6 +229,14 @@ public struct World: Sendable {
     self.firstMesh = firstMesh
   }
 
+  /// What the car is seen in between the lamps of a tunnel.
+  private static let lamplight: Light = {
+    var light = Light(altitude: -14)
+    (light.zenith, light.horizon) = (Palette.light * 0.05, Palette.light * 0.12)
+    (light.ambient, light.sun) = (Palette.light * 0.35 + 0.22, .zero)
+    return light
+  }()
+
   /// `shape` is the width of the view divided by its height.
   /// In the workshop the car stands still and is seen as `bench` says.
   public mutating func frame(
@@ -322,6 +330,13 @@ public struct World: Sendable {
     let blue = 0.35 * air.y * (1 - dust)
     light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
     light.horizon = sky * (0.35 + 0.65 * air.y)
+    // The eye gets used to the lamps in a tunnel. It has when the place is changed, so that no light is seen to jump, and it
+    // is out again before the car is.
+    if let tunnel = game.track.tunnel {
+      let (into, out) = ((game.car.z - tunnel.range.lowerBound) / (tunnel.turn - tunnel.range.lowerBound - 0.5), 1 - (game.car.z - tunnel.turn - 1.5) / 14)
+      let share = Float(max(0, min(1, into, out)))
+      for side in [\Light.zenith, \.horizon, \.ambient, \.sun] { light[keyPath: side] += (Self.lamplight[keyPath: side] - light[keyPath: side]) * share }
+    }
     let onGround = light.ambient + light.sun * max(0, towards.y).squareRoot()
     // As bright as the water that is drawn.
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround

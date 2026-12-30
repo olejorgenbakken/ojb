@@ -120,10 +120,10 @@ struct Site {
   /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
-    glow: Float = 0, casts: Bool = true, pitch: Double = 0
+    glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
-    loose.append((at.z, mesh, Instance(place, grey: 1, glow: glow, colour: colour, castsShadow: casts)))
+    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts)))
   }
 
   /// Three thin rings on the water around what stands in it.

@@ -184,7 +184,7 @@ public struct Run: Codable, Equatable, Sendable {
     let horizon = horizon
     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
       var track = Track(
-        seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, room: room,
+        seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room,
         reach: reach, difficulty: difficulty, notices: plan.notices, find: find)
       track.horizon = horizon
       return Game(
@@ -195,6 +195,15 @@ public struct Run: Codable, Equatable, Sendable {
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
     return game(room: car.extraReach, reach: car.reach)
+  }
+
+  /// Where a tunnel on this track comes out. One run in three has one, on the same track whatever is chosen, and it goes to
+  /// a place that is not among the next ones either, so nobody has seen it.
+  private var tunnel: Biome? {
+    guard let seed else { return nil }
+    var random = SeededRandom(state: seed ^ 0x7C4A)
+    guard random.happens(1 / 3), number == Int.random(in: 3...7, using: &random) else { return nil }
+    return Biome.allCases.filter { $0 != plan.biome && !horizon.contains($0) }.randomElement(using: &random)
   }
 
   /// What there is to find on this track, if it has a place for it: now and then an old car, and else a part that was lost.
@@ -457,6 +466,8 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     items += game.items
+    // It has been there too.
+    if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
     let all = [Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)
     let sum = all.reduce(0) { $0 + $1.nuts }
     pay = (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }

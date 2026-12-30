@@ -23,3 +23,34 @@ import Testing
     }
   }
 }
+
+/// One run in three, on one track from the third to the seventh, and never to a place that is chosen next.
+@Test func aTunnelIsOnTheSameTrackWhateverIsChosen() {
+  var found: [Int] = []
+  for seed in 1...150 as ClosedRange<UInt64> {
+    let numbers = [0, 1].map { index in
+      var run = Run(seed: seed)
+      var numbers: [Int] = []
+      while run.stage != .won, run.stage != .over {
+        if run.stage == .workshop {
+          run.choose(.tracks)
+          run.choose(.track(index))
+        }
+        let track = run.game().track
+        if let goal = track.taking(.left).tunnel?.to ?? track.taking(.right).tunnel?.to {
+          numbers.append(run.number)
+          #expect(goal != run.plan.biome && !run.horizon.contains(goal))
+        }
+        run.choose(.go)
+        let end = Track(platforms: [Box(centre: [0, -0.5, 10], size: [8, 1, 60])], length: 1)
+        var game = Game(track: end)
+        while game.status == .driving { game.advance(by: 0.1, input: Input()) }
+        run.end(game)
+      }
+      return numbers
+    }
+    #expect(numbers[0] == numbers[1] && numbers[0].count <= 1, "\(seed)")
+    found += numbers[0]
+  }
+  #expect((35...65).contains(found.count) && Set(found) == Set(3...7), "\(found.count)")
+}

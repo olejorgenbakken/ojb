@@ -36,6 +36,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
 - Bends count as boosts for Dynamo and Radar
 - Repairs are no longer sold. Look for lost parts on islands beside the road, and on old cars that somebody left
+- Now and then a way leads into a tunnel, and nobody says where it comes out
 - The road is built of rhythms, such as short hops, stairs, islands and one long leap, so that tracks feel less alike
 - Garage puts parts back after a track
 - Steering stops × at 2, and Hopper ends the row of landings

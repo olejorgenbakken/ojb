@@ -52,6 +52,7 @@ public struct Cue: Equatable, Sendable {
   /// How strong the weather is, from 0 to 1.
   package var strength: Float = 0
   package var biome = Biome.canyon
+  package var isInTunnel = false
   /// From 0 at the start of a run to 1 at the finish of its last track. It rises on each track too.
   package var intensity: Float = 1
 
@@ -146,6 +147,7 @@ public struct Cue: Equatable, Sendable {
     weather = game.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
     biome = game.place
+    isInTunnel = game.isInTunnel
     intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)
 
     z = game.car.z

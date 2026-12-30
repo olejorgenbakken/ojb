@@ -35,16 +35,21 @@ struct Rock {
         // Into the next, or there is a crack between them on the outside of a bend.
         let to = min(platform.end, from + length + 0.35)
         let isInside = track.tunnel?.range.contains((from + to) / 2) ?? false
-        site.add([left, platform.top - thick, from], [right, platform.top, to], isInside ? Mountain.road : palette.road, casts: false)
+        let (low, high): (SIMD3, SIMD3) = ([left, platform.top - thick, from], [right, platform.top, to])
+        // One and a half centimetres between two that are not equally lit, or they flicker where they meet.
+        if isInside { Mountain.pave(low, high + [0, piece.isMultiple(of: 2) ? 0 : 0.015, 0], in: track.tunnel!, on: &site) } else { site.add(low, high, palette.road, casts: false) }
         // Thin, on the side in the shade. The edge where to jump lies over it.
         if track.isIcy(platform) {
           site.add([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4), casts: false)
         }
       }
       for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) {
-        site.add(
-          [platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6],
-          track.tunnel?.range.contains(z) ?? false ? Mountain.line : palette.strata[0], casts: false)
+        let (low, high): (SIMD3, SIMD3) = ([platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6])
+        if let tunnel = track.tunnel, tunnel.range.contains(z) {
+          Mountain.pave(low, high, isLine: true, in: tunnel, on: &site)
+        } else {
+          site.add(low, high, palette.strata[0], casts: false)
+        }
       }
       // Above another road it stands on the half that is not over it.
       var held = platform
