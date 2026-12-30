@@ -768,3 +768,16 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
   }
   #expect(felt > 0 && felt < opened / 10, "\(felt) of \(opened)")
 }
+
+@Test func aNameHasOneCapitalAndACodeStaysAsItIs() {
+  var titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title)
+  titles += Biome.allCases.map(\.title) + Daytime.allCases.map(\.title) + Phenomenon.allCases.map(\.title)
+  titles += Model.allCases.map(\.title) + Trait.allCases.map(\.title) + Burden.allCases.map(\.title) + Achievement.allCases.map(\.title)
+  for biome in Biome.allCases { titles += Weather.allCases.map { $0.title(in: biome) } }
+  for title in titles {
+    #expect(title.first!.isUppercase && !title.dropFirst().contains(where: \.isUppercase), "\(title)")
+  }
+  // What was achieved is saved by a name of its own.
+  #expect(Achievement(name: "fogsea")?.title == "Fogsea" && Achievement(name: "skipstone") == .skipstone)
+  #expect(Achievement.allCases.allSatisfy { Achievement(name: $0.name) == $0 })
+}

@@ -33,7 +33,7 @@ written, and drawn in a browser with the same sizes. A Mac has to build them and
 | ----------------- | ------------------------------------------------------------------------------ | -------------------------- |
 | Type              | Both fonts are used, and not San Francisco                                     | `Look.swift`, `main.swift` |
 | Workshop          | Room for the car on the smallest iPhone, and the ring is not cut               | `Menu.swift`               |
-| Long names        | `VIEWPOINT` and `PRIORITY 3` on a small card, and all at the largest text size | `Menu.swift`               |
+| Long names        | `Viewpoint` and `Priority 3` on a small card, and all at the largest text size | `Menu.swift`               |
 | Day and night     | The page changes with the hour of the game, and the logo with it               | `Look.swift`, `Menu.swift` |
 | Cards of tracks   | Title and nuts can be read on each sky                                         | `Menu.swift`, `Ink.swift`  |
 | Top while driving | Text can be read over rock and in fog. It has no help there now                | `Top.swift`                |

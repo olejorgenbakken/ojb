@@ -1,6 +1,6 @@
 /// A notice is given on the way and kept until it is used at one of the tracks to choose from, and changes what that track
 /// is. A tool is bought in the workshop and used at once, and is never kept.
-public enum Item: String, CaseIterable, Codable, Sendable {
+public enum Item: String, Named, CaseIterable, Codable, Sendable {
   /// Each choice has a hazard, and they pay twice as much.
   case roadwork
   /// Each nut on the way counts twice.
@@ -39,6 +39,4 @@ public enum Item: String, CaseIterable, Codable, Sendable {
 
   /// It shows something new, so it is used at once and cannot be taken back.
   public var isUsedAtOnce: Bool { self == .detour || self == .forecast }
-
-  public var title: String { rawValue.uppercased() }
 }

@@ -11,11 +11,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
 - Share a run as a picture
 - Write a code on the front page. A wrong letter is told at once
-- RADAR gives nuts for boosts at high speed
-- RUMBLE paints three strips before each edge, and they shine when the car reaches them
+- Radar gives nuts for boosts at high speed
+- Rumble paints three strips before each edge, and they shine when the car reaches them
 - There is one place on the wheels and one on the roof, and the card says what comes off for a new one
 - The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
-- The workshop now and then has a tool that is used at once: WELD, SWAP or COPY
+- The workshop now and then has a tool that is used at once: Weld, Swap or Copy
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
 
 ### Better
@@ -23,7 +23,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Most buttons have an icon
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
-- There are fewer upgrades, and none that do the same. CAMPER and BRINK now give ×, and TOWING takes × in place of a part
+- There are fewer upgrades, and none that do the same. Camper and Brink now give ×, and Towing takes × in place of a part
 - Bends count as boosts for all that makes boosts bigger
 - Things in the workshop cost more
 
@@ -60,16 +60,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - A button for pause, under the windsock
 - The game is made for iPad too, also with a keyboard
 - Share a run with a code of six signs. Whoever enters it gets the same tracks and the same things for sale
-- MAGNET pulls nuts to the car, CAMPER is faster for each new place, WATERSKI skips over platforms, PRIORITY keeps some × after a fall, and JUNCTION always gives three tracks
+- Magnet pulls nuts to the car, Camper is faster for each new place, Waterski skips over platforms, Priority keeps some × after a fall, and Junction always gives three tracks
 
 ### Better
 
 - The numbers over the road are on dark plates, so that they are read on all rock
 - The car lands more safely near the side of a platform, and a jump may come a little later
-- STEERING also makes the wind push less
+- Steering also makes the wind push less
 - The next track is never in the place you just left
 - After workshops with only common things, better ones become more likely
-- A way with HARD only comes when the car can reach its end
+- A way with Hard only comes when the car can reach its end
 
 ### Fixed
 

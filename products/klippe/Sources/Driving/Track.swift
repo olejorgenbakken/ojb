@@ -26,7 +26,7 @@ public struct Bend: Equatable, Sendable {
 }
 
 /// How a way goes on, until the next choice.
-public enum RoadType: String, CaseIterable, Sendable {
+public enum RoadType: String, Named, CaseIterable, Sendable {
   case road
   /// Wide platforms and short gaps.
   case easy
@@ -43,7 +43,6 @@ public enum RoadType: String, CaseIterable, Sendable {
   /// Over a part of the track. It is not shown before the car is near.
   case escape
 
-  public var title: String { rawValue.uppercased() }
   /// It pays when it is driven to its end.
   var isHazard: Bool { self == .slope || self == .narrow }
 }
@@ -617,7 +616,7 @@ public struct SeededRandom: RandomNumberGenerator, Codable, Equatable, Sendable 
   }
 }
 
-/// A `SLOPE`, a `WINDY` way or a `NARROW`, once it is behind the car.
+/// A `Slope`, a `Windy` way or a `Narrow`, once it is behind the car.
 public struct Hazard: Equatable, Sendable {
   public let end: Double
   public let nuts: Int

@@ -1,6 +1,6 @@
 /// What kind of car it is. One is bought in the workshop and stays for the rest of the run, with the upgrades on it. Each
 /// opens one door and shuts another.
-public enum Model: String, CaseIterable, Codable, Sendable {
+public enum Model: String, Named, CaseIterable, Codable, Sendable {
   /// The one every run starts with.
   case rally
   /// Lands also when it misses a side, and has no place on the wheels.
@@ -17,8 +17,6 @@ public enum Model: String, CaseIterable, Codable, Sendable {
   case paper
 
   static let price = 22
-
-  public var title: String { rawValue.uppercased() }
 
   /// How many upgrades there is room for in all.
   public var slots: Int { self == .trike ? Run.slots - 1 : Run.slots }

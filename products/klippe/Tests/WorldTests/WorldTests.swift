@@ -326,7 +326,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 @Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["RAIN", "SNOW", "DUST", "WINDY", "CLEAR"]
+  let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
   for letter in titles.joined() + "123" { #expect(Letters.drawn[letter] != nil, "\(letter)") }
   func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil, _ item: Item? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
@@ -370,7 +370,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   // The ends are cut at the top and the bottom.
   for letter in Letters.drawn.keys {
     let up = Letters.mesh(String(letter)).vertices.map(\.position.z)
-    #expect(abs(up.max()! - 0.5) < 0.01 && abs(up.min()! + 0.5) < 0.01, "\(letter)")
+    let high: Float = "acegmnopqrsuvwxyz".contains(letter) ? 0.5 - (1 - Letters.small) * 0.845 : 0.5
+    if letter != "t" { #expect(abs(up.max()! - high) < 0.01, "\(letter)") }
+    if "gjpqy".contains(letter) { #expect(up.min()! < -0.65, "\(letter)") } else { #expect(abs(up.min()! + 0.5) < 0.01, "\(letter)") }
   }
 }
 

@@ -104,7 +104,7 @@ public struct Signs: Sendable {
   /// As with real plates there are a few sizes. The high one also has room for the bars.
   static let plateWidths: [Float] = [3.2, 4.1, 5]
   private static let plateHeights: [Float] = [1.05, 1.6]
-  static let letters: Float = 0.56
+  static let letters: Float = 0.62
   private static let white: SIMD3<Float> = [0.98, 0.97, 0.94]
   private static let black: SIMD3<Float> = [0.02, 0.018, 0.018]
 
@@ -233,7 +233,7 @@ public struct Signs: Sendable {
     let row = bars > 0 ? 0.28 : 0
     add(indices.name, up: name + row, layer: 1, scale: Self.letters, Self.black)
     for bar in 0..<bars {
-      add(Self.bar, right: (Double(bar) - Double(bars - 1) / 2) * 0.56, up: name - 0.44, layer: 1, Self.black)
+      add(Self.bar, right: (Double(bar) - Double(bars - 1) / 2) * 0.56, up: name - 0.5, layer: 1, Self.black)
     }
 
     let low = ground.map { ($0 - middle.y) / size } ?? name - Double(high) / 2

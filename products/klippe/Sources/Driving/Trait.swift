@@ -1,5 +1,5 @@
 /// What sets one track apart from the others that can be chosen.
-public enum Trait: String, CaseIterable, Codable, Sendable {
+public enum Trait: String, Named, CaseIterable, Codable, Sendable {
   case easy
   case bends
   case bumps
@@ -10,8 +10,6 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   case loaded
   /// Each choice can raise an upgrade.
   case lucky
-
-  public var title: String { rawValue.uppercased() }
 
   /// How the road is when no way says anything else.
   public var roadType: RoadType {
@@ -37,7 +35,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
 }
 
 /// What the player can take along on a track to make it harder, for better offers in the next workshop.
-public enum Burden: String, CaseIterable, Codable, Sendable {
+public enum Burden: String, Named, CaseIterable, Codable, Sendable {
   /// Turns slower.
   case trailer
   /// Two parts are lost in a fall.
@@ -45,7 +43,6 @@ public enum Burden: String, CaseIterable, Codable, Sendable {
   /// The wind pushes harder, which a sail likes.
   case crosswind
 
-  public var title: String { rawValue.uppercased() }
 }
 
 /// A track to choose, before it is made.

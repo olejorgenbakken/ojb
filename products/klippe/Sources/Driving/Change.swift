@@ -1,6 +1,6 @@
 /// An upgrade for the car, which lasts for the rest of the run. They are sold in the workshop, and what is on the way
 /// can only raise one that the car has.
-public enum Change: String, CaseIterable, Codable, Sendable {
+public enum Change: String, Named, CaseIterable, Codable, Sendable {
   /// A little more top speed.
   case turbo
   /// Turns better, and the wind pushes less, for some of what multiplies the pay.
@@ -109,8 +109,6 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   public static let highestLevel = 3
   /// Some have one more level, which is seldom offered and is legendary.
   var hasFourthLevel: Bool { [.piston, .streak, .spoiler, .scrap, .toll].contains(self) }
-
-  public var title: String { rawValue.uppercased() }
 
   public var isLoss: Bool { self == .tripod }
 

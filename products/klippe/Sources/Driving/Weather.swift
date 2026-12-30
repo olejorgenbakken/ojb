@@ -29,14 +29,14 @@ public struct Weather: OptionSet, Hashable, Codable, Sendable {
 
   /// The word on a sign, and both words when there are two kinds. Rain is snow in the peaks.
   public func title(in biome: Biome) -> String {
-    let words = (contains(.rain) ? [biome == .peaks ? "SNOW" : "RAIN"] : []) + (contains(.dust) ? ["DUST"] : [])
-      + (contains(.windy) ? ["WINDY"] : [])
-    return words.isEmpty ? "CLEAR" : words.joined(separator: " AND ")
+    let words = (contains(.rain) ? [biome == .peaks ? "snow" : "rain"] : []) + (contains(.dust) ? ["dust"] : [])
+      + (contains(.windy) ? ["windy"] : [])
+    return (words.isEmpty ? "clear" : words.joined(separator: " and ")).asName
   }
 }
 
 /// The time of the day. It is the real one when the track begins, and a way can lead into another.
-public enum Daytime: String, CaseIterable, Codable, Sendable {
+public enum Daytime: String, Named, CaseIterable, Codable, Sendable {
   case night, morning, midday, evening
 
   /// From where the sun is, in degrees: how high up, and clockwise from north. So it is never morning in the dark.
@@ -44,11 +44,10 @@ public enum Daytime: String, CaseIterable, Codable, Sendable {
     self = altitude < -4 ? .night : azimuth < 135 ? .morning : azimuth < 225 ? .midday : .evening
   }
 
-  public var title: String { rawValue.uppercased() }
 }
 
 /// Where a track goes. It lasts all the way, and has a rule of its own that no change can take away.
-public enum Biome: String, CaseIterable, Codable, Sendable {
+public enum Biome: String, Named, CaseIterable, Codable, Sendable {
   case canyon
   /// Hot air lifts the car, so jumps are longer.
   case desert
@@ -60,8 +59,6 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
   case sea
   /// Rain never makes the road slippery.
   case roofs
-
-  public var title: String { rawValue.uppercased() }
 
   /// How much of the wind there is.
   var wind: Double {
@@ -95,7 +92,7 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
 
 /// What arises by itself when the place, the weather and the time of the day come together. No sign leads to
 /// one. Driving through one for the first time is an achievement.
-public enum Phenomenon: String, CaseIterable, Codable, Sendable {
+public enum Phenomenon: String, Named, CaseIterable, Codable, Sendable {
   case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice
 
   /// Those that do not need two kinds of weather are only there on a track that is lucky.
@@ -115,11 +112,10 @@ public enum Phenomenon: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  public var title: String { rawValue.uppercased() }
 }
 
 /// What is kept from run to run, the first time it happens.
-public enum Achievement: Hashable, Sendable, CaseIterable {
+public enum Achievement: Hashable, Sendable, CaseIterable, Named {
   case seen(Phenomenon)
   /// The car was so fast that it skipped over the platforms, as a flat stone does on water.
   case skipstone
@@ -132,7 +128,7 @@ public enum Achievement: Hashable, Sendable, CaseIterable {
 
   /// As it is saved.
   public var name: String { if case .seen(let phenomenon) = self { phenomenon.rawValue } else { "skipstone" } }
-  public var title: String { name.uppercased() }
+  public var title: String { name.asName }
 }
 
 extension Game {
