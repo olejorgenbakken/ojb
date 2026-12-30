@@ -153,10 +153,11 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
             && $0.high.x >= platform.centre.x + platform.size.x / 2 - 0.01
             && $0.high.z > platform.start && $0.low.z < platform.end
         }
-        // What is seen is what is hit, so it is not a bit larger either.
+        // What is seen is what is hit, so it is not a bit larger either. The ledge is over the end of the last one.
+        let end = platform.end - (track.after?.edge.z == platform.end ? Ledge.deep : 0)
         #expect(under.allSatisfy { abs($0.high.x - $0.low.x - platform.size.x) < 0.001 }, "seed \(seed)")
-        #expect(under.map(\.low.z).min() == platform.start && under.map(\.high.z).max() == platform.end, "seed \(seed)")
-        for z in stride(from: platform.start + 0.1, to: platform.end, by: 1) {
+        #expect(under.map(\.low.z).min() == platform.start && under.map(\.high.z).max() == end, "seed \(seed)")
+        for z in stride(from: platform.start + 0.1, to: end, by: 1) {
           let isThere = under.contains { $0.low.z <= z && $0.high.z >= z }
           #expect(isThere, "seed \(seed), z \(z)")
         }
@@ -674,7 +675,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     var world = World(track: track)
     func places(_ changes: Set<Change>, step: Double) -> [SIMD4<Float>] {
       // Without the place behind it, where things move all the time.
-      let car = Path(track).place(Game(track: track).car)
+      let car = Path(track).place(track.before.stand)
       return world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop)
         .batches.flatMap { $0.instances.map(\.transform.w) }.filter { ($0.xyz - car).length < 9 }
     }
@@ -868,7 +869,7 @@ private let pages = [
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let game = Game(track: track, changes: [.wings, .spoiler])
   var world = World(track: track)
-  let base = Path(track).place(game.car)
+  let base = Path(track).place(track.before.stand)
   for page in pages {
     var bench = Bench(stand: page)
     for (pitch, zoom) in [(Orbit.home.pitch, 1.0), (0.16, 0.7), (0.6, 1.2)] {
@@ -877,8 +878,8 @@ private let pages = [
       let seen = Around.View(frame.camera, size: page.size)
       let middle = seen.point(base + [0, 0.7, 0])
       #expect(abs(middle.x - (page.room.across.lowerBound + page.room.across.upperBound) / 2) < 1 && page.room.down.contains(middle.y))
-      let stone = frame.batches.flatMap(\.instances).first { $0.transform.x.x == 80 }!.transform
-      #expect(abs(seen.point([0, base.y, stone.w.z - stone.z.z / 2]).y - page.edge) < 6, "\(page.size) \(pitch)")
+      let stone = frame.batches.flatMap(\.instances).first { $0.transform.x.x == Float(Ledge.wide) }!.transform
+      #expect(abs(seen.point(stone.w.xyz + [0, stone.y.y / 2, stone.z.z / 2]).y - page.edge) < 6, "\(page.size) \(pitch)")
     }
   }
   var orbit = Orbit()
@@ -889,7 +890,8 @@ private let pages = [
   }
   let before = nearest()
   orbit.drag(20, 0)
-  #expect(nearest() > before)
+  // The eye is ahead of it and looks back, so its left is towards the right of the track.
+  #expect(nearest() < before)
 }
 
 /// No sign covers the car or another sign, and no line crosses another, on any page, whatever is on the car and however it is
@@ -928,7 +930,7 @@ private let pages = [
   var world = World(track: track)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let stones = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46, shot: .workshop).batches.flatMap(\.instances)
-    .filter { $0.transform.x.x == 80 }
+    .filter { $0.transform.x.x == Float(Ledge.wide) }
   // At 0.12 the least that was measured in a picture was 8.2 to 1.
   #expect(stones.count == 2 && stones[1].colour.xyz.brightness < 0.121)
 }
@@ -955,9 +957,9 @@ private let pages = [
 
 /// Upright, the picture that is shared, a window on a Mac, and a phone on its side.
 @Test(arguments: [Shot.edge, .leap, .fall], [0.46, 1, 1.6, 2.17] as [Float])
-func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) throws {
-  let pose = try #require(Pose(shot))
-  let wanted = (shape < 1 ? pose.high : shape > 1 ? pose.wide : Pose.square) * 2 - 1
+func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) {
+  let place = Pose(shot).map { shape < 1 ? $0.high : shape > 1 ? $0.wide : Pose.square } ?? Pose.fall(shape).at
+  let wanted = place * 2 - 1
   for (index, biome) in Biome.allCases.enumerated() {
     let track = Track(seed: UInt64(index + 1), daytime: .evening, biome: biome)
     // Some of what is largest, and no parts left at the end.

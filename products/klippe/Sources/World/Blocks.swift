@@ -137,8 +137,6 @@ struct Blocks: Part {
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
       for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
-        // The eye can be where the next platform is, and looks back.
-        if let pose = moment.pose, pose.looksBack, one.z > game.platform.end + 1 { continue }
         var block = beside(one.block)
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
@@ -154,7 +152,8 @@ struct Blocks: Part {
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
-    boxes += weather(moment).filter { moment.pose == nil || ($0.transform.w.xyz - moment.camera.eye).length > 6 }
+    boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
+    boxes += moment.ledges.filter { moment.isNear($0.ledge.edge.z, behind: 60, ahead: 400) }.flatMap(ledge).map(beside)
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
     let below = game.track.platforms.filter {
@@ -183,7 +182,7 @@ struct Blocks: Part {
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    let left = game.track.pickups.indices.filter { moment.pose == nil && game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
+    let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
       .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0)) }
     let nuts = left.filter { $0.kind == .nut }
       .flatMap { nut in
@@ -206,88 +205,59 @@ struct Blocks: Part {
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
-    if moment.shot == .workshop {
-      // Without the gate and the line where the track starts, and with nothing in front of the car.
-      func isFar(_ one: Instance) -> Bool {
-        one.transform.w.z > path.place(game.car).z + 10 || one.transform.z.xyz.length > 12 || abs(one.transform.w.x) > 11
-      }
-      let far = ([Batch(mesh: 0, instances: boxes)] + plates).map { Batch(mesh: $0.mesh, instances: $0.instances.filter(isFar)) }
-      return far + workshop(moment)
+    let twist = moment.twist ?? Twist.driven(game)
+    var pieces = car(game, twist, arriving: moment.arriving, dark: moment.dark, air: moment.air)
+    pieces += moment.leaving.flatMap { leaving in
+      car(leaving.game.at(game), twist, arriving: [leaving.change: leaving.share], dark: moment.dark).filter { $0.change == leaving.change }
     }
-    var pieces = car(game, dark: moment.dark, air: moment.air)
-    if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
+    if let part = moment.part {
+      let place = held(game, twist) * part
+      pieces.append(Piece(block: Instance(place, grey: 1, glow: 0.2 * moment.dark, colour: Palette.stone)))
+    }
+    if moment.shot == .workshop { boxes += framed(moment, twist).flatMap(Self.frame) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
   }
 
-  /// The car on its stone, and a frame around what is selected.
-  private func workshop(_ moment: Moment) -> [Batch] {
-    let (game, dark, base, palette) = (moment.game, moment.dark, path.place(moment.game.car), Palette(moment.game.track.biome))
-    let turned = turned(game, by: moment.bench.view.yaw)
-    var pieces = car(game, arriving: moment.arriving, dark: dark) + moment.leaving.flatMap { leaving in
-      car(leaving.game, arriving: [leaving.change: leaving.share], dark: dark).filter { $0.change == leaving.change }
-    }
-    for index in pieces.indices { pieces[index].block.transform = turned * pieces[index].block.transform }
-    let page = moment.bench.stand
-    // Its edge is always at the same place on the page, whatever the hand does, since there are words right below it.
-    var front = min(-0.5, moment.camera.reach(to: page.edge, on: page, height: base.y) - base.z)
-    var top: Float = 0.03
-    let stones = [(high: Float(0.16), out: Float(0), colour: palette.strata[0]), (30, 0.12, Self.dark(palette.strata[2]))].map { band -> Instance in
-      front -= band.out
-      let place = Transform(
-        at: base + [0, top - band.high / 2, (front + Self.behind) / 2], scale: [80, band.high, Self.behind - front])
+  /// The rock where a track begins or ends. Its front can be some metres further out than its place.
+  private func ledge(_ ledge: Ledge, out: Double) -> [Instance] {
+    let palette = Palette(path.biome)
+    var (front, top) = (out, 0.03)
+    // Down into the ground, wherever that is.
+    let deep = path.biome.setting.depth + 8
+    return [(high: 0.16, out: 0.0, colour: palette.strata[0]), (deep, 0.12, Self.dark(palette.strata[2]))].map { band in
+      front += band.out
+      let (long, middle) = (Ledge.deep + front, (front - Ledge.deep) / 2)
+      let place = path.transform(
+        at: ledge.edge + [0, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(Ledge.wide, band.high, long)))
       top -= band.high
-      return Instance(
-        place, grey: 1, glow: dark > 0 ? 0.0001 : 0, colour: dark > 0 ? Palette.atNight(band.colour, dark: dark) : band.colour)
+      return Instance(place, grey: 1, colour: band.colour)
     }
-    let frames = framed(moment).map { turned * $0 }.flatMap(Self.frame)
-    return [Batch(mesh: 0, instances: stones + frames)] + Self.batches(of: pieces)
   }
 
-  /// How far the stone goes on behind the car.
-  private static let behind: Float = 4
-
-  /// The side of the stone, where there are pale words, so it is never lighter than this.
+  /// The side of the ledge, where there are pale words in the workshop, so it is never lighter than this.
   private static func dark(_ colour: SIMD3<Float>) -> SIMD3<Float> { colour * min(1, 0.12 / colour.brightness) }
 
-  /// A little above the road, and around its own middle.
-  private func turned(_ game: Game, by yaw: Double) -> Transform {
-    let base = path.place(game.car)
-    return Transform(at: base + [0, 0.04, 0], turn: Float(yaw), scale: .one) * Transform(at: -base, scale: .one)
+  /// Where the car is, with its own middle at the origin.
+  private func held(_ game: Game, _ twist: Twist, lean: Float = 0) -> Transform {
+    let turn = Float.pi / 180
+    return path.transform(at: game.car, turn: twist.turn * turn, pitch: twist.tip * turn, roll: twist.lean * turn + lean)
   }
 
   /// The car as it stands in the workshop, and the places of what has no block of its own there.
   func standing(_ game: Game, on bench: Bench) -> (blocks: [Around.Block], spots: [Change: [SIMD3<Float>]]) {
-    let (turned, base) = (turned(game, by: bench.view.yaw), path.place(game.car))
+    let twist = Twist(turn: Float(bench.view.yaw * 180 / .pi) - 180)
+    let place = held(game, twist)
     let up = 0.45 + 0.18 * Float(game.level(.springs))
     let under: [SIMD3<Float>] = [[0, up, 1.3], [0, up, -1.3], [0.7, up, 0], [-0.7, up, 0]]
     let wheels = Self.lost.prefix(game.level(.tripod)).map { SIMD3($0.x * 0.75, 0.36, $0.y * 1.05) }
     return (
-      car(game).map { Around.Block(change: $0.change, transform: turned * $0.block.transform) },
-      [.springs: under, .tripod: Array(wheels)].mapValues { $0.map { turned.point(base + $0) } }
+      car(game, twist).map { Around.Block(change: $0.change, transform: $0.block.transform) },
+      [.springs: under, .tripod: Array(wheels)].mapValues { $0.map { place.point($0) } }
     )
   }
 
   /// Which wheels are gone, one for each level, and there is always one left in front.
   private static let lost: [SIMD2<Float>] = [[-1, -1], [1, 1], [1, -1]]
-
-  /// Moves the car to where it is held, and gives the parts that fall beside it.
-  private func hold(_ pieces: inout [Piece], as pose: Pose, _ moment: Moment) -> [Instance] {
-    let edge = moment.game.platform.edge(on: path)
-    func turned(_ degrees: Float) -> Float { degrees * .pi / 180 }
-    let held = edge * Transform(at: pose.at, turn: turned(pose.turn), pitch: turned(pose.tip), roll: turned(pose.lean))
-    // From where it stands on the track, without its place and its turn there.
-    let stood = path.transform(at: moment.game.car)
-    func own(_ one: SIMD4<Float>) -> SIMD4<Float> { [one.xyz.dot(stood.x.xyz), one.xyz.dot(stood.y.xyz), one.xyz.dot(stood.z.xyz), 0] }
-    for index in pieces.indices {
-      let one = pieces[index].block.transform
-      let from = one.w - stood.w
-      pieces[index].block.transform = held * Transform(own(one.x), own(one.y), own(one.z), own(from) + [0, 0, 0, 1])
-    }
-    return pose.lost.map { part in
-      let place = Transform(at: part.at, turn: turned(part.turn), pitch: turned(part.tip), roll: turned(20), scale: [0.4, 0.4, 1.2])
-      return Instance(edge * place, grey: 1, glow: 0.2 * moment.dark, colour: Palette.stone)
-    }
-  }
 
   /// Trees lean with the wind and back, one after the other as a gust goes along the road.
   private func sway(_ block: inout Instance, _ z: Double, _ moment: Moment) {
@@ -325,7 +295,7 @@ struct Blocks: Part {
   /// What the wheels at the back throw up: water, snow or dust. It is low, so that the road ahead is seen over it.
   private func spray(_ moment: Moment) -> [Instance] {
     let (game, air) = (moment.game, moment.air)
-    guard game.isOnPlatform, !moment.isStill, moment.pose == nil else { return [] }
+    guard game.isOnPlatform, !moment.isStill else { return [] }
     let colour: SIMD3<Float> = air.dust > air.rain ? Palette.sand : [1, 1, 1]
     return drops.prefix(Int(36 * max(air.rain, air.dust) * min(1, game.speed / 20))).enumerated().map { index, drop in
       let age = around(drop.x + moment.idle * 2.2)
@@ -384,17 +354,17 @@ struct Blocks: Part {
 
   /// Around what is selected, and around what is on its way until it is in its place. A frame says where it belongs, and
   /// what is solid is on the car.
-  private func framed(_ moment: Moment) -> [Transform] {
+  private func framed(_ moment: Moment, _ twist: Twist) -> [Transform] {
     let game = moment.game
     let new = moment.bench.wanted ?? game
     return Set(moment.arriving.keys).union([moment.bench.selected].compactMap { $0 }).sorted { $0.rawValue < $1.rawValue }.flatMap { change in
-      let pieces = car(change == moment.bench.selected ? new : game).filter { !$0.isTrim }
+      let pieces = car(change == moment.bench.selected ? new.at(game) : game, twist).filter { !$0.isTrim }
       switch change {
       // The first piece is the car itself.
       case .springs: return [pieces[0].block.transform]
       case .tripod:
         let left = Set(pieces.filter { $0.change == .steering }.map(\.block.transform.w))
-        return car(game.with(game.changes.subtracting([.tripod])))
+        return car(game.with(game.changes.subtracting([.tripod])), twist)
           .filter { $0.change == .steering && !$0.isTrim && !left.contains($0.block.transform.w) }.map(\.block.transform)
       default: return pieces.filter { $0.change == change }.map(\.block.transform)
       }
@@ -419,11 +389,9 @@ struct Blocks: Part {
   }
 
   /// `arriving` is how far each part still is from its place, from 1 to 0. It comes from the side of the car where it belongs.
-  private func car(_ game: Game, arriving: [Change: Float] = [:], dark: Float = 0, air: Air = Air()) -> [Piece] {
+  private func car(_ game: Game, _ twist: Twist, arriving: [Change: Float] = [:], dark: Float = 0, air: Air = Air()) -> [Piece] {
     var pieces: [Piece] = []
-    // The nose follows the jump.
-    let nose = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
-    let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12 + Float(air.lean))
+    let place = held(game, twist, lean: Float(air.lean))
     /// Not further than that, since the eye is on the same side.
     func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * 6 * (change.flatMap { arriving[$0] } ?? 0) }
     func box(
@@ -531,6 +499,7 @@ struct Blocks: Part {
         pieces[index].block = Instance(pieces[index].block.transform, metal: metal, glow: 0.12 + 0.18 * dark)
         if pieces[index].mesh == Self.soft { pieces[index].mesh = Self.cut }
       }
+      if pieces[index].change != .steering { pieces[index].block.transform.w -= place.y * twist.sink }
       let clean = pieces[index].block.colour
       pieces[index].block.colour += SIMD4((Palette.sand - clean.xyz) * 0.25 * Float(air.dirt), 0)
     }
@@ -557,8 +526,8 @@ struct Blocks: Part {
     let platform = air.ground
     /// The same place in the world again and again, `width` metres apart.
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
-    // On the front page and the end page the eye is close to them.
-    let near: Float = moment.pose == nil ? 1 : 0.4
+    // On a page the eye is close to them.
+    let near: Float = 1 - 0.6 * moment.page
     /// How many, how far they have moved each way, how large, how high up they reach, and how far down they begin.
     func fill(
       _ count: Double, _ moved: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, low: Double, grey: Float = 0.4,
@@ -749,6 +718,12 @@ struct Blocks: Part {
 }
 
 extension Game {
-  /// The same car with other changes, standing at the start.
-  fileprivate func with(_ changes: Set<Change>) -> Game { Game(track: track, changes: changes, levels: levels, parts: parts) }
+  /// The same car with other changes, standing at the same place.
+  fileprivate func with(_ changes: Set<Change>) -> Game { Game(track: track, changes: changes, levels: levels, parts: parts).at(self) }
+
+  fileprivate func at(_ other: Game) -> Game {
+    var game = self
+    game.follow(other)
+    return game
+  }
 }

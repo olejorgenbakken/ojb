@@ -67,23 +67,62 @@ public struct Camera: Equatable, Sendable {
       at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
-  /// In the workshop the car is where the page has room for it. It turns, and the eye only tilts and comes closer.
-  mutating func stand(before car: SIMD3<Float>, on bench: Bench) {
+  /// In the workshop the car is where the page has room for it, and is seen from ahead. It turns, and the eye only tilts and
+  /// comes closer.
+  mutating func stand(before car: SIMD3<Float>, heading: Float, on bench: Bench) {
     let (page, pitch) = (bench.stand, Float(bench.view.pitch))
     (tilt, widening, lastZ) = (0, 0, .infinity)
     half = page.size / (2 * page.focus)
     let away = 9.6 * Float(bench.view.zoom)
     let lower = pitch + atan((page.size.y / 2 - page.car.y) / page.focus)
-    eye = car + [(page.size.x / 2 - page.car.x) / page.focus * away, 0.7 + sin(pitch) * away, -cos(pitch) * away]
-    (forward, right) = ([0, -sin(lower), cos(lower)], [1, 0, 0])
+    let (level, back) = (SIMD3<Float>(-cos(heading), 0, sin(heading)), SIMD3<Float>(-sin(heading), 0, -cos(heading)))
+    let middle = Float(Aim.middle)
+    eye = car + level * ((page.size.x / 2 - page.car.x) / page.focus * away) - back * (cos(pitch) * away) + [0, middle + sin(pitch) * away, 0]
+    (forward, right) = (back * cos(lower) - [0, sin(lower), 0], level)
     up = forward.cross(right)
     setMatrix()
   }
 
-  /// How far towards the eye the ground at this height is seen, at this place down the screen.
-  func reach(to y: Float, on page: Stand, height: Float) -> Float {
+  /// How far ahead of the car, towards the eye, the ground it stands on is seen at this place down the screen.
+  func reach(to y: Float, on page: Stand, from car: SIMD3<Float>, heading: Float) -> Float {
     let way = forward + up * ((page.size.y / 2 - y) / page.focus)
-    return eye.z + way.z * (eye.y - height) / max(0.01, -way.y)
+    // The top of the ledge is a hair under the wheels.
+    let there = eye + way * ((eye.y - car.y + 0.01) / max(0.01, -way.y))
+    return (there - car).dot([sin(heading), 0, cos(heading)])
+  }
+
+  /// The same view, told by the car. `middle` is the middle of it.
+  func aim(at middle: SIMD3<Float>, heading: Float) -> Aim {
+    let (off, ahead, side) = (eye - middle, SIMD3<Float>(sin(heading), 0, cos(heading)), SIMD3<Float>(cos(heading), 0, -sin(heading)))
+    let depth = -off.dot(forward), degrees = 180 / Float.pi
+    return Aim(
+      yaw: atan2(off.dot(side), -off.dot(ahead)) * degrees, pitch: asin(off.y / off.length) * degrees, away: off.length,
+      at: [(1 - off.dot(right) / (depth * half.x)) / 2, (1 + off.dot(up) / (depth * half.y)) / 2],
+      half: half.y, roll: atan2(-right.y, up.y) * degrees)
+  }
+
+  /// And back again. The eye is never lower than `lowest`, which is told how far to the right of the car and ahead of it is.
+  mutating func hold(
+    _ middle: SIMD3<Float>, as aim: Aim, heading: Float, shape: Float, lowest: (_ right: Float, _ ahead: Float) -> Float
+  ) {
+    (tilt, widening, lastZ) = (0, 0, .infinity)
+    let turn = Float.pi / 180
+    let (from, roll) = (aim.eye, aim.roll * turn)
+    let (ahead, side) = (SIMD3<Float>(sin(heading), 0, cos(heading)), SIMD3<Float>(cos(heading), 0, -sin(heading)))
+    eye = middle + side * from.x + ahead * from.z
+    eye.y = max(lowest(from.x, from.z), middle.y + from.y)
+    half = [aim.half * shape, aim.half]
+    // Where the car is on the screen says which way the eye looks.
+    let on = SIMD2((2 * aim.at.x - 1) * half.x, (1 - 2 * aim.at.y) * half.y)
+    let seen = SIMD3(on.x * cos(roll) + on.y * sin(roll), on.y * cos(roll) - on.x * sin(roll), 1).normalized
+    let to = (middle - eye).normalized
+    let lower = asin(max(-1, min(1, to.y / hypot(seen.y, seen.z)))) - atan2(seen.y, seen.z)
+    let way = atan2(to.x, to.z) - atan2(seen.x, seen.z * cos(lower) - seen.y * sin(lower))
+    forward = [sin(way) * cos(lower), sin(lower), cos(way) * cos(lower)]
+    let level = SIMD3<Float>(cos(way), 0, -sin(way))
+    right = level * cos(roll) - forward.cross(level) * sin(roll)
+    up = forward.cross(right)
+    setMatrix()
   }
 
   /// Over the start of a track, high enough to see how it goes on.
@@ -97,16 +136,13 @@ public struct Camera: Equatable, Sendable {
 
   /// On the front page and the end page the eye stands still, and the car is where the words are not.
   mutating func look(at pose: Pose, from edge: Transform, shape: Float) {
-    func place(_ one: SIMD3<Float>) -> SIMD3<Float> { (edge * SIMD4(one, 1)).xyz }
     (tilt, widening, lastZ) = (0, 0, .infinity)
-    (eye, half) = (place(pose.eye), Pose.half(shape))
-    let ahead = (place(pose.look) - eye).normalized
+    (eye, half) = (edge.point(pose.eye), Pose.half(shape))
+    let ahead = (edge.point(pose.look) - eye).normalized
     let level = SIMD3<Float>(0, 1, 0).cross(ahead).normalized
-    let roll = pose.roll * .pi / 180
-    let (across, upwards) = (level * cos(roll) - ahead.cross(level) * sin(roll), level * sin(roll) + ahead.cross(level) * cos(roll))
     let aside = (shape < 1 ? pose.high : shape > 1 ? pose.wide : Pose.square) * 2 - 1
-    forward = (ahead - across * (aside.x * half.x) + upwards * (aside.y * half.y)).normalized
-    right = (across - forward * across.dot(forward)).normalized
+    forward = (ahead - level * (aside.x * half.x) + ahead.cross(level) * (aside.y * half.y)).normalized
+    right = (level - forward * level.dot(forward)).normalized
     up = forward.cross(right)
     setMatrix()
   }

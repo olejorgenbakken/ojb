@@ -9,10 +9,21 @@ struct Rock {
     var low: SIMD3<Double>
     var high: SIMD3<Double>
     var isGround = false
+
+    func holds(_ at: SIMD3<Double>) -> Bool {
+      low.x < at.x && high.x > at.x && low.y < at.y && high.y > at.y && low.z < at.z && high.z > at.z
+    }
   }
   let solids: [Solid]
   /// `mesh` is which of the meshes of `Blocks` it is drawn with.
   let still: [(z: Double, mesh: Int, block: Instance)]
+
+  /// The road that the first ledge is the end of. It is seen behind the car, and nobody drives there.
+  static func approach(_ track: Track) -> Box {
+    let edge = track.before.edge
+    let long = 60.0
+    return Box(centre: edge - [0, 0.5, Ledge.deep + long / 2], size: [8, 1, long])
+  }
 
   /// `beside` is where others go, and nothing stands in their way.
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground) {
@@ -21,7 +32,16 @@ struct Rock {
     var site = Site(stretch, beside: others, on: ground, palette)
     let last = stretch.last
 
-    for (index, platform) in track.platforms.enumerated() where platform.start >= stretch.from && platform.start < last {
+    let approach = Self.approach(track)
+    var roads = track.platforms.enumerated().map { (index: $0.offset, box: $0.element, isJumped: true) }
+    // The last one ends where the ledge begins, and there is nothing to jump over.
+    if let end = track.after?.edge.z, let last = track.platforms.last {
+      let long = last.size.z - Ledge.deep
+      let box = Box(centre: [last.centre.x, last.centre.y, end - Ledge.deep - long / 2], size: [last.size.x, last.size.y, long])
+      roads[roads.count - 1] = (roads.count - 1, box, false)
+    }
+    if stretch.from == -.infinity { roads.append((0, approach, false)) }
+    for (index, platform, isJumped) in roads where platform.start >= stretch.from && platform.start < last {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let turns = track.bends.contains { $0.start < platform.end && $0.end > platform.start }
         || track.slopes.contains { $0.overlaps(platform.start...platform.end) }
@@ -47,15 +67,18 @@ struct Rock {
       }
       setting.carry(Platform(box: platform, index: index, under: platform.top - thick), on: &site)
       // The last metre is dark: this is where to jump.
-      site.add(
-        [left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge, casts: false)
+      if isJumped {
+        site.add(
+          [left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge, casts: false)
+      }
       for x in [left, right] {
         site.add([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], palette.road)
       }
     }
 
-    // The start and the finish: squares across the road, and a beam on two posts above it.
-    var gates = [(z: 6.0, platform: track.platforms[0])]
+    // The finish: squares across the road, and a beam on two posts above it. The first ledge has one behind it too, since it
+    // is where another track ended.
+    var gates = [(z: track.before.finish, platform: approach)]
     if track.nextChoice == nil, let end = track.platforms.last { gates.append((track.length, end)) }
     for (z, platform) in gates where z >= stretch.from && z < last {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
