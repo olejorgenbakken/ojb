@@ -5,6 +5,25 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
+- Suggestions follow who wrote a film and who filmed it, from two films that are liked
+
+### Better
+
+- A person who did two things on a title has one row in "What stood out", such as "Director, Writer"
+
+### Fixed
+
+- A suggestion says that somebody directed a film or wrote its music only when that was their job, and not when they assisted
+
+### Try first
+
+- Open "What stood out" for a film with many subgenres. Is the list too long?
+- Dislike a subgenre, and go to Taste. Are there fewer of them in what to see next?
+- Choose a subgenre in the filter of History. Does the count of what is left to look up go down?
+
 ## 202612300756
 
 ### New
