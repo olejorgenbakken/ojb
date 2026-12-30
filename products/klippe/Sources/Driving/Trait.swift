@@ -1,5 +1,5 @@
 /// What sets one track apart from the others that can be chosen.
-public enum Trait: String, CaseIterable, Codable, Sendable {
+public enum Trait: String, Named, CaseIterable, Codable, Sendable {
   case easy
   case bends
   case bumps
@@ -8,10 +8,8 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   case short
   /// Both ways of a choice give something.
   case loaded
-  /// Nothing common is offered.
+  /// Each choice can raise an upgrade.
   case lucky
-
-  public var title: String { rawValue.uppercased() }
 
   /// How the road is when no way says anything else.
   public var roadType: RoadType {
@@ -37,7 +35,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
 }
 
 /// What the player can take along on a track to make it harder, for better offers in the next workshop.
-public enum Burden: String, CaseIterable, Codable, Sendable {
+public enum Burden: String, Named, CaseIterable, Codable, Sendable {
   /// Turns slower.
   case trailer
   /// Two parts are lost in a fall.
@@ -45,7 +43,6 @@ public enum Burden: String, CaseIterable, Codable, Sendable {
   /// The wind pushes harder, which a sail likes.
   case crosswind
 
-  public var title: String { rawValue.uppercased() }
 }
 
 /// A track to choose, before it is made.
@@ -53,9 +50,14 @@ public struct Plan: Codable, Equatable, Sendable {
   public let seed: UInt64
   public let trait: Trait?
   public let biome: Biome
-  public let weather: Weather
+  public internal(set) var weather: Weather
   /// Some tracks have one, and it comes with the track.
   public internal(set) var burden: Burden?
+  /// What the player has put up at it. A saved run can be from before there were any.
+  public internal(set) var putUp: [Item]?
+  public var notices: Set<Item> { Set(putUp ?? []) }
+
+  static let nightPay = 3
 
   /// Nuts for finishing it. What is harder gives more.
   func pay(in weather: Weather) -> Int {
@@ -68,6 +70,6 @@ public struct Plan: Codable, Equatable, Sendable {
       case .long: 7
       }
     // Wind counts twice, since it is behind about twice as many falls. Rain and dust are behind few.
-    return road + [Weather.rain, .dust, .windy, .windy].count(where: weather.contains)
+    return road + [Weather.rain, .dust, .windy, .windy].count(where: weather.contains) + (notices.contains(.nightfall) ? Self.nightPay : 0)
   }
 }

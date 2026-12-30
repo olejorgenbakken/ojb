@@ -7,7 +7,7 @@ import Sky
 public struct Instance: Equatable, Sendable {
   public var transform: Transform
   /// Grey from 0 to 1, light of its own, how much it is snow from 0 to 1 (soft and glittering), and 1
-  /// when it casts a shadow.
+  /// when it casts a shadow. The third is also how wet it is, from 0 to -1, and how rough a metal is, below -1.
   public var look: SIMD4<Float>
   /// Red, green and blue, which the grey is multiplied with. The last is how thick the haze is there, where it is
   /// thicker than in the rest of the view.
@@ -38,7 +38,7 @@ public struct Batch: Sendable {
 /// What a picture is for.
 public enum Shot: Sendable {
   case driving
-  /// Only the car, and a floor.
+  /// The car on a stone before the place it is in, with room for what the workshop shows.
   case workshop
   /// A track to choose, seen from above its start and without what is on the screen while driving.
   case preview
@@ -167,6 +167,8 @@ public struct Frame: Sendable {
   public var fog: SIMD2<Float>
   /// How bright the northern lights are, from 0 to 1, and how much higher they are than on the road.
   public var aurora: SIMD2<Float>
+  /// The ground nearby, lit as it is now, as metal reflects it.
+  public var earth: SIMD3<Float>
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -176,7 +178,7 @@ public struct World: Sendable {
   /// How steep the mountain is, in radians.
   public static let slope: Float = 0.2
 
-  /// Whether it is night in the game. The car in the workshop is lit as by day, so what is drawn does not tell.
+  /// Whether it is night in the game.
   public var isNight: Bool { sun.map { Daytime(altitude: $0.altitude, azimuth: $0.azimuth) == .night } ?? false }
 
   public let meshes: [Mesh]
@@ -226,7 +228,7 @@ public struct World: Sendable {
   }
 
   /// `shape` is the width of the view divided by its height.
-  /// In the workshop the car stands still and is seen as `bench` says, and nothing about a track is there.
+  /// In the workshop the car stands still and is seen as `bench` says.
   public mutating func frame(
     _ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving, bench: Bench = Bench()
   ) -> Frame {
@@ -246,14 +248,14 @@ public struct World: Sendable {
     }
     clock += step
     var sun = moved(sun, in: game.track, step: step)
-    // It is always day in the workshop, and the sun is behind the eye, as if the car is on a table that turns.
-    if isWorkshop { (sun.altitude, sun.azimuth) = (34, 188 + bench.view.yaw * 180 / .pi) }
+    // The hour is the real one, and the light comes from where the car is seen best.
+    if isWorkshop { sun.azimuth = sun.altitude < 0 ? 330 : 150 }
     let fog = sea(game, step: step)
     edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
     switch shot {
     case .driving: camera.follow(game, on: path, step: step, shape: shape)
-    case .workshop: camera.show(game, on: path, bench: bench, shape: shape)
+    case .workshop: camera.stand(before: path.place(game.car), on: bench)
     case .preview: camera.overlook(game.track, on: path, shape: shape)
     case .edge, .leap, .fall:
       if let still = pose {
@@ -281,6 +283,8 @@ public struct World: Sendable {
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
     if self.weather == nil { weather.blown = 0 }
+    // The workshop is dry and calm.
+    if isWorkshop { weather = Air() }
     self.weather = weather
     moment.air = weather
     var batches: [Batch] = []
@@ -290,7 +294,9 @@ public struct World: Sendable {
         batches.append(batch)
       }
     }
-    var wanted = isWorkshop ? [0, 1] : Blocks.air(game)
+    var wanted = Blocks.air(game)
+    // The place is calm behind the car.
+    if isWorkshop { wanted.x = 0.75 }
     // Thinner than when it is driven, so that the track can be seen through it.
     if shot == .preview { wanted.x /= 2 }
     // And in a slope, which has a longer view than the rest of the track.
@@ -298,37 +304,42 @@ public struct World: Sendable {
     let air = isWorkshop ? wanted : air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
     self.air = air
     // The sun is out where there is a rainbow.
-    let overcast = isWorkshop ? 0 : Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
+    let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
     let palette = Palette(game.track.biome)
     let towards = Self.onSlope(sun)
-    var water = palette.ground
-    if isWorkshop {
-      // Nothing but the colour of an evening around the stone.
-      (light.zenith, light.horizon, water) = (Palette.evening, Palette.evening, Palette.evening)
-    } else {
-      // Clouds take the light out of the sky, and most of its colour.
-      var sky = palette.sky(at: sun.altitude)
-      sky += (SIMD3<Float>(0.94, 1, 1.05) * sky.brightness - sky) * 0.6 * overcast
-      // As light as it was, so that the dust does not shine at night.
-      let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
-      // Fog has the colour of the sky.
-      let dust = game.isInFog ? 0 : Float(game.dust)
-      sky += (sand - sky) * 0.8 * dust
-      let blue = 0.35 * air.y * (1 - dust)
-      light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
-      light.horizon = sky * (0.35 + 0.65 * air.y)
-      // As bright as the water that is drawn.
-      water = Palette.atNight(water, dark: moment.dark)
-      water *= light.ambient + light.sun * max(0, towards.y).squareRoot()
-    }
+    // Clouds take the light out of the sky, and most of its colour.
+    var sky = palette.sky(at: sun.altitude)
+    sky += (SIMD3<Float>(0.94, 1, 1.05) * sky.brightness - sky) * 0.6 * overcast
+    // As light as it was, so that the dust does not shine at night.
+    let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
+    // Fog has the colour of the sky.
+    let dust = game.isInFog ? 0 : Float(game.dust)
+    sky += (sand - sky) * 0.8 * dust
+    let blue = 0.35 * air.y * (1 - dust)
+    light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
+    light.horizon = sky * (0.35 + 0.65 * air.y)
+    let onGround = light.ambient + light.sun * max(0, towards.y).squareRoot()
+    // As bright as the water that is drawn.
+    let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
+    let earth = Palette.atNight(palette.cap, dark: moment.dark) * onGround
     return Frame(
       camera: camera, light: light, sun: towards,
-      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: isWorkshop ? 0 : moment.dark,
-      haze: air.x, clouds: [max(overcast, isWorkshop ? 0 : 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02],
-      rain: overcast, fog: isWorkshop ? .zero : fog,
-      aurora: [isWorkshop || game.track.biome != .peaks ? 0 : Float(weather.glow) * moment.dark, pose?.aurora ?? 0], edges: shot == .driving ? edges : Edges(), batches: batches)
+      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
+      haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
+      fog: isWorkshop ? .zero : fog,
+      aurora: [game.track.biome == .peaks ? Float(weather.glow) * moment.dark : 0, pose?.aurora ?? 0], earth: earth,
+      edges: shot == .driving ? edges : Edges(), batches: batches)
+  }
+
+  /// Where the signs of what is on the car stand around it, on the page that `bench` has.
+  public func around(_ game: Game, on bench: Bench) -> Around {
+    var camera = Camera()
+    camera.stand(before: path.place(game.car), on: bench)
+    let (blocks, spots) = Blocks(track: game.track, path: path).standing(game, on: bench)
+    let owned = Change.allCases.filter(game.changes.contains)
+    return Around(owned, on: blocks, spots: spots, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
@@ -339,13 +350,12 @@ public struct World: Sendable {
     }
     let now = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })
     if let worn, !isStill {
-      // One that raises others, as TWIN does, is the only one that comes.
       let new = now.keys.filter { worn[$0] == nil }
       for change in new.isEmpty ? now.keys.filter({ now[$0]! > worn[$0]! }) : new { arrivals[change] = clock }
     }
     // The wheels and the car itself stay, whatever is done to them.
     if let worn, let before = lastOnBench, !isStill {
-      for change in worn.keys where now[change] == nil && ![.steering, .springs, .paper, .tripod].contains(change) {
+      for change in worn.keys where now[change] == nil && ![.steering, .springs, .tripod].contains(change) {
         departures.append((change, before, clock))
       }
     }
