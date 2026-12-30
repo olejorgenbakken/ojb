@@ -4,111 +4,139 @@ import XCTest
 /// Thrown away after one run. What is said fails on purpose, and comes out in the check at GitHub.
 final class SearchTests: XCTestCase {
   var app = XCUIApplication()
-
+  var lines: [String] = []
   override func setUp() { continueAfterFailure = true }
-
-  private func say(_ text: String) { XCTFail("UI \(text)") }
-
-  private func state(_ step: String, _ app: XCUIApplication) {
-    Thread.sleep(forTimeInterval: 2)
-    let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
-    let field = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch : app.textFields.firstMatch
-    let isThere = field.exists
-    let focus = isThere ? (field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) : false
-    let tabs = app.tabBars.buttons.allElementsBoundByIndex.map { "\($0.label)\($0.isSelected ? "*" : "")" }
-    say("\(step): page=\(bars) field=\(isThere) focus=\(focus) text=\(isThere ? field.value as? String ?? "" : "") keys=\(app.keyboards.count) tabs=\(tabs) alerts=\(app.alerts.allElementsBoundByIndex.map(\.label)) texts=\(app.staticTexts.allElementsBoundByIndex.prefix(7).map(\.label))")
+  override func tearDown() {
+    XCUIDevice.shared.appearance = .light
+    XCTFail("UI \(name) \(lines.joined(separator: " ¦ "))")
   }
-
-  private func close(_ step: String) {
-    let names = ["Close", "Cancel", "close", "Dismiss", "Close search", "Dismiss search"]
-    for name in names where app.buttons[name].firstMatch.exists {
-      app.buttons[name].firstMatch.tap()
-      state("\(step) x[\(name)]", app)
-      return
-    }
-    say("\(step) no x, buttons=\(app.buttons.allElementsBoundByIndex.prefix(25).map(\.label))")
-  }
-
-  private func tab(_ name: String) -> XCUIElement {
-    let one = app.tabBars.buttons[name].firstMatch
-    return one.exists ? one : app.buttons[name].firstMatch
-  }
-
-  private func tap(_ step: String, _ name: String) {
-    let one = tab(name)
-    if one.exists, one.isHittable { one.tap(); state("\(step) tab \(name)", app) } else { say("\(step) no tab \(name)") }
-  }
-
-  private func openField(_ step: String) {
-    let field = app.searchFields.firstMatch
-    if field.exists, field.isHittable { field.tap(); state("\(step) field tapped", app) } else { tap("\(step) no field,", "Search") }
-  }
-
-  /// The words that teach the keyboard lie over it the first time.
-  private func write(_ step: String, _ text: String) {
-    let field = app.searchFields.firstMatch
-    guard field.waitForExistence(timeout: 5) else { return say("\(step) no field, all=\(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'search' OR label CONTAINS 'Titles' OR placeholderValue != nil")).allElementsBoundByIndex.prefix(12).map { "\($0.elementType.rawValue)/\($0.label)/\($0.isHittable)" })") }
-    field.tap()
-    Thread.sleep(forTimeInterval: 1)
+  private func say(_ text: String) { lines.append(text) }
+  private var field: XCUIElement { app.searchFields.firstMatch }
+  private func state(_ step: String) {
+    Thread.sleep(forTimeInterval: 1.5)
     if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
-    field.typeText(text)
-    state("\(step) written", app)
+    let isThere = field.exists
+    let bar = app.navigationBars.firstMatch
+    let tabs = app.tabBars.buttons.allElementsBoundByIndex.filter(\.isSelected).map(\.label)
+    say("\(step): page=\(bar.exists ? bar.identifier : "none") field=\(isThere ? "\(field.frame.integral)" : "no") focus=\(isThere && (field.value(forKey: "hasKeyboardFocus") as? Bool ?? false)) text=\(isThere ? field.value as? String ?? "" : "") keys=\(app.keyboards.count) tab=\(tabs) alert=\(app.alerts.firstMatch.exists) \(app.buttons["Scan"].exists ? "Scan " : "")\(app.buttons["Close"].exists ? "x " : "")\(app.buttons["Clear text"].exists ? "clear " : "") \(app.cells.allElementsBoundByIndex.prefix(3).map { String(($0.staticTexts.firstMatch.exists ? $0.staticTexts.firstMatch.label : "").prefix(24)) })")
   }
-
-
-  private func tree(_ step: String) {
-    let lines = app.debugDescription.split(separator: "\n").filter { line in
-      ["Search", "NavigationBar", "Scan", "Close"].contains { line.contains($0) }
-    }
-    say("\(step) tree=\(lines.prefix(12).map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "0x[0-9a-f]+, ", with: "", options: .regularExpression) }.joined(separator: " | "))")
+  private func tap(_ step: String, _ name: String) {
+    let one = app.tabBars.buttons[name].firstMatch
+    if one.exists, one.isHittable { one.tap(); state("\(step) \(name)") } else { say("\(step) no \(name)") }
   }
-  /// The top of the screen, small enough for the check.
+  private func press(_ step: String, _ name: String) {
+    let one = app.buttons[name].firstMatch
+    if one.exists { one.tap(); state("\(step) [\(name)]") } else { say("\(step) no [\(name)]") }
+  }
+  private func type(_ step: String, _ text: String) {
+    guard app.keyboards.count > 0 else { return say("\(step) no keyboard") }
+    app.typeText(text)
+    state("\(step) typed")
+  }
   private func picture(_ step: String) {
     let whole = XCUIScreen.main.screenshot().image
-    let width = 260.0, size = CGSize(width: width, height: 200)
+    let size = CGSize(width: 200, height: 435)
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
-    let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-      whole.draw(in: CGRect(x: 0, y: 0, width: width, height: width * whole.size.height / whole.size.width))
-    }
-    say("PIC \(step) \(small.jpegData(compressionQuality: 0.3)!.base64EncodedString())")
+    let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in whole.draw(in: CGRect(origin: .zero, size: size)) }
+    XCTFail("UI PIC \(step) \(small.jpegData(compressionQuality: 0.25)!.base64EncodedString())")
   }
-  private func told(_ step: String) {
-    let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'told'")).firstMatch
-    say("\(step) \(text.exists ? text.label : "no told")")
-  }
-  private func start(_ mode: String) {
-    app = XCUIApplication(bundleIdentifier: "ojb.stabel")
-    app.launchArguments = ["-example", "YES", "-mode", mode]
+  private func start(_ id: String, _ more: [String] = []) {
+    app = XCUIApplication(bundleIdentifier: id)
+    app.launchArguments = ["-example", "YES"] + more
     app.launch()
-    _ = tab("Search").waitForExistence(timeout: 20)
-    tap("\(mode)1", "Search")
-    tree("\(mode)1")
-    picture("\(mode)1")
-    tap("\(mode)2 again", "Search")
-    told("\(mode)2")
-    tree("\(mode)2")
-    picture("\(mode)2")
-    if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
-    if app.keyboards.count > 0 { app.typeText("bench"); state("\(mode)3 typed", app) }
-    close("\(mode)4")
-    tap("\(mode)5", "Search")
-    if app.keyboards.count > 0 { app.typeText("bench\n"); state("\(mode)6 key", app) }
-    tap("\(mode)7", "Plan")
-    tap("\(mode)8", "Search")
-    close("\(mode)8")
-    let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'bench press'")).firstMatch
-    if row.exists { row.tap(); state("\(mode)9 pushed", app) } else { say("\(mode)9 no row") }
-    tap("\(mode)10 pushed", "Search")
-    told("\(mode)10")
-    if app.keyboards.count == 0 { tap("\(mode)11", "Search"); told("\(mode)11") }
-    close("\(mode)12")
-    app.swipeUp()
-    state("\(mode)13 scrolled", app)
-    tree("\(mode)13")
+    _ = app.tabBars.buttons["Search"].waitForExistence(timeout: 20)
   }
-  func testPrincipal() { start("principal") }
-  func testItem() { start("item") }
-  func testDrawer() { start("drawer") }
-  func testOwn() { start("own") }
+  private func walk(_ id: String, _ other: String, _ words: String, _ row: String) {
+    start(id)
+    tap("1", "Search")
+    tap("2", "Search")
+    type("3", words)
+    press("4", "Close")
+    tap("5", "Search")
+    type("6 key", words + "\n")
+    tap("7 with words", "Search")
+    type("8 key", "\n")
+    tap("9", other)
+    tap("10", "Search")
+    press("11", "Close")
+    let cell = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+    if cell.exists { cell.tap(); state("12 pushed") } else { say("12 no row") }
+    tap("13 pushed", "Search")
+    press("14", "Close")
+    app.swipeUp()
+    state("15 scrolled")
+    app.tabBars.buttons["Search"].firstMatch.tap()
+    state("16 after scroll")
+    app.swipeUp()
+    state("17 scrolled while open")
+    tap("18", other)
+  }
+  func testA1Stabel() {
+    walk("ojb.stabel", "Plan", "bench", "Barbell bench press")
+    tap("20", "Search")
+    if field.exists { field.tap(); state("21 field tapped") }
+    type("22", "bench")
+    press("23", "Clear text")
+    app.typeKey(.escape, modifierFlags: [])
+    state("24 escape")
+    app.typeKey("f", modifierFlags: .command)
+    state("25 cmd f")
+    press("26", "Close")
+    press("27", "Scan")
+  }
+  func testA2Backrow() {
+    walk("ojb.backrow", "Taste", "dune", "Describe a film")
+    if field.exists { field.tap(); state("21 field tapped") }
+  }
+  func testB1Pictures() {
+    start("ojb.stabel")
+    tap("1", "Search")
+    picture("s1")
+    tap("2", "Search")
+    picture("s2")
+    start("ojb.backrow")
+    tap("3", "Search")
+    picture("b1")
+    tap("4", "Search")
+    picture("b2")
+    XCUIDevice.shared.appearance = .dark
+    start("ojb.stabel")
+    tap("5", "Search")
+    picture("s1dark")
+    start("ojb.stabel", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    tap("6", "Search")
+    picture("s1large")
+    tap("7", "Search")
+    type("8", "bench")
+    picture("s2large")
+  }
+  private func shared(_ step: String, _ more: [String], answer: String?) {
+    start("ojb.backrow", ["-fake", "Dune"] + more)
+    Thread.sleep(forTimeInterval: 9)
+    state("\(step) shared")
+    if let answer {
+      let button = app.alerts.buttons[answer].firstMatch
+      if button.exists { button.tap(); state("\(step) \(answer)") } else { say("\(step) no \(answer)") }
+    }
+  }
+  func testC1Ask() {
+    shared("Q1", ["-forget", "YES", "-cover", "YES"], answer: "Don't Allow")
+    type("Q2 key", "\n")
+    shared("Q3", [], answer: nil)
+    type("Q4 changed", "a")
+    shared("Q5", ["-forget", "YES", "-cover", "YES"], answer: "Allow")
+    press("Q6", "Close")
+    shared("Q7", ["-cover", "YES"], answer: nil)
+  }
+  func testC2Pushed() {
+    start("ojb.backrow", ["-fake", "Dune", "-forget", "YES"])
+    app.tabBars.buttons["Search"].firstMatch.tap()
+    let row = app.staticTexts["Describe a film or series"].firstMatch
+    if row.waitForExistence(timeout: 2) { row.tap() }
+    Thread.sleep(forTimeInterval: 9)
+    state("P")
+    if app.alerts.buttons["Don't Allow"].exists { app.alerts.buttons["Don't Allow"].tap(); state("P no") }
+    tap("P again", "Search")
+  }
 }
