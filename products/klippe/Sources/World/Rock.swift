@@ -21,7 +21,7 @@ struct Rock {
     var site = Site(stretch, beside: others, on: ground, palette)
     let last = stretch.last
 
-    for (index, platform) in track.platforms.enumerated() where platform.start >= stretch.from && platform.start < last {
+    for (index, platform) in (track.platforms + track.below).enumerated() where platform.start >= stretch.from && platform.start < last {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let turns = track.bends.contains { $0.start < platform.end && $0.end > platform.start }
         || track.slopes.contains { $0.overlaps(platform.start...platform.end) }
@@ -45,13 +45,24 @@ struct Rock {
           [platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6],
           palette.strata[0], casts: false)
       }
-      setting.carry(Platform(box: platform, index: index, under: platform.top - thick), on: &site)
+      // Above another road it stands on the half that is not over it.
+      var held = platform
+      if let low = track.below.first(where: { $0.top < platform.top && $0.start < platform.end && $0.end > platform.start }) {
+        held.centre.x += (low.centre.x > platform.centre.x ? -0.25 : 0.25) * platform.size.x
+        held.size.x /= 2
+      }
+      setting.carry(Platform(box: held, index: index, under: platform.top - thick, isAside: held != platform), on: &site)
       // The last metre is dark: this is where to jump.
       site.add(
         [left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge, casts: false)
+      if platform == track.below.last { Self.ramp(at: platform, on: &site) }
       for x in [left, right] {
         site.add([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], palette.road)
       }
+    }
+
+    if track.hasMarks, let first = track.below.first, let edge = track.platforms.last(where: { $0.end < first.start }) {
+      Self.marks(on: edge, towards: first, on: &site)
     }
 
     // The start and the finish: squares across the road, and a beam on two posts above it.
@@ -97,5 +108,38 @@ struct Rock {
     setting.surround(&site)
     if track.nextChoice == nil, stretch.to == .infinity { Horizon.build(on: &site) }
     (solids, still) = (site.solids, site.still)
+  }
+
+  /// Boards that lean up over the end of the road below.
+  private static func ramp(at platform: Box, on site: inout Site) {
+    let (long, wide, colour) = (4.4, platform.size.x / 6, site.palette.strata[0])
+    for board in 0..<6 {
+      let x = platform.centre.x - platform.size.x / 2 + (Double(board) + 0.5) * wide
+      site.put(
+        0, [x, platform.top + 0.62, platform.end - long / 2 + 0.1], [wide * 0.92, 0.16, long], board.isMultiple(of: 2) ? colour : colour * 0.8,
+        pitch: -0.3)
+    }
+    for x in [platform.centre.x - platform.size.x * 0.4, platform.centre.x + platform.size.x * 0.4] {
+      site.put(0, [x, platform.top + 0.5, platform.end - 0.5], [0.3, 1, 0.3], site.palette.strata[2])
+    }
+  }
+
+  /// Two tyres that turned over the side, darker the harder they did.
+  private static func marks(on platform: Box, towards low: Box, on site: inout Site) {
+    let (side, steps, long) = (low.centre.x > platform.centre.x ? 1.0 : -1, 20, 24.0)
+    func place(_ step: Int) -> SIMD2<Double> {
+      let share = Double(step) / Double(steps)
+      return [platform.centre.x + side * share * share * (platform.size.x / 2 - 1), platform.end - long * (1 - share)]
+    }
+    for step in 0..<steps {
+      let (from, to) = (place(step), place(step + 1))
+      let (middle, along) = ((from + to) / 2, to - from)
+      let colour = site.palette.road * Float(0.62 - 0.4 * Double(step) / Double(steps))
+      for wheel in [-0.75, 0.75] {
+        site.put(
+          0, [middle.x + wheel, platform.top + 0.035, middle.y], [0.3, 0.02, hypot(along.x, along.y) + 0.05], colour,
+          turn: atan2(along.x, along.y), casts: false)
+      }
+    }
   }
 }

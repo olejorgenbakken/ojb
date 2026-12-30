@@ -147,6 +147,14 @@ enum Feel {
   static let fallDepth = 10.0
   /// This near the middle the car is not over the left or the right way of a choice.
   static let betweenWays = 3.7
+  /// How often there is a road below, where there is room for it, and how far down. A car that drives off the edge is there after half a second.
+  static let belowShare = 0.5
+  static let belowDepth = 6.5
+  /// The last metres of it, which are a ramp, and how far into the next platform it throws the car.
+  static let ramp = 4.0
+  static let rampLanding = 12.0
+  /// So long that a fast car is up before it is there.
+  static let rampGap = 14.0
   static let parts = 4
   /// How long everything stands still when a part is torn off.
   static let tearPause = 0.08
@@ -283,7 +291,15 @@ public struct Game: Equatable, Sendable {
   private var lastPlatform = 0
   private var checkpoint = 0
   /// The platform it was on last.
-  public var platform: Box { track.platforms[lastPlatform] }
+  public var platform: Box { piece.map { track.below[$0] } ?? track.platforms[lastPlatform] }
+  /// Which piece of the road below it is on or was on last, until it is up again.
+  private var piece: Int?
+  public var isBelow: Bool { piece != nil }
+  /// What the car drives on and comes to.
+  public var road: [Box] {
+    guard isBelow, let end = track.below.last?.end else { return track.platforms }
+    return track.below + track.platforms.filter { $0.start > end }
+  }
   /// Where it was on the road last.
   private var leftAt = 0.0
   private var unspent = 0.0
@@ -578,7 +594,7 @@ public struct Game: Equatable, Sendable {
 
   /// Where the car steers by itself when it would land too near a side, and whether it would have missed.
   private var homing: (steer: Double, isRescue: Bool)? {
-    let ahead = track.platforms.filter { $0.start > track.platforms[lastPlatform].start && $0.end > car.z }
+    let ahead = road.filter { $0.start > platform.start && $0.end > car.z }
     // Beside each other at a choice: the nearest to the side, also when the hard one begins further away.
     let nearest = ahead.map(\.start).min()
     let hard = track.nextChoice?.middlePlatform.map { track.platforms[$0] }
@@ -632,7 +648,7 @@ public struct Game: Equatable, Sendable {
     }
     // The last moment a touch would have counted, after the end of a platform and not beside it.
     if hopsLeft > 0, !isOnPlatform, sincePlatform <= Feel.lateTouch, sincePlatform + time > Feel.lateTouch,
-      car.z > track.platforms[lastPlatform].end, track.platforms.contains(where: { $0.start > car.z })
+      car.z > platform.end, road.contains(where: { $0.start > car.z })
     {
       jump(at: jumpSpeed)
       hopsLeft -= 1
@@ -706,9 +722,13 @@ public struct Game: Equatable, Sendable {
     land(from: before)
     skip(from: before)
     pickUp(from: start)
+    ramp(from: start)
     bounce()
     // It is not a fall while the sea throws it up again, which can be from further down when the road ahead is lower.
-    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce, skippingTo == nil || climb <= 0 {
+    // Nor right above the road below, which can be further down than that from a high platform.
+    if car.y < platform.top - Feel.fallDepth, !canBounce, skippingTo == nil || climb <= 0,
+      !track.below.contains(where: { isOver($0, margin: 0.5) && car.y > $0.top - 0.5 })
+    {
       fall()
     }
 
@@ -867,13 +887,14 @@ public struct Game: Equatable, Sendable {
   private mutating func land(from before: Double) {
     let wasInAir = !isOnPlatform
     isOnPlatform = false
-    for (index, platform) in track.platforms.enumerated() where car.y <= platform.top {
+    let count = track.platforms.count
+    for (index, platform) in (track.below.isEmpty ? track.platforms : track.platforms + track.below).enumerated() where car.y <= platform.top {
       let help = wasInAir && before >= platform.top ? value(.shoulder, Feel.shoulderHelp, without: Feel.landingHelp) : 0
       guard isOver(platform, margin: help) else { continue }
       if before >= platform.top {
         guard climb <= 0 else { continue }
-      } else if car.y > platform.top - platform.size.y - 1 {
-        // The front of a platform: the car gets up, but loses speed.
+      } else if car.y > platform.top - platform.size.y - 1, !(isBelow && index < count && platform.start < track.below.last!.end) {
+        // The front of a platform: the car gets up, but loses speed. From below it can come up beside one, which is no front.
         speed = min(speed, Feel.speedAfterEdge)
       } else {
         continue
@@ -896,7 +917,11 @@ public struct Game: Equatable, Sendable {
         let edge = max(0, platform.size.x / 2 - Feel.landedAside)
         aim = max(platform.centre.x - edge, min(platform.centre.x + edge, aim))
       }
-      lastPlatform = index
+      guard index < count else {
+        piece = index - count
+        continue
+      }
+      (lastPlatform, piece) = (index, nil)
       if platform.size.z >= Feel.checkpointLength, track.phrases[index] != .islands {
         checkpoint = index
         hopsLeft = hops
@@ -912,7 +937,7 @@ public struct Game: Equatable, Sendable {
     } else {
       guard !isOnPlatform, climb < 0, speed >= (changes.contains(.waterski) ? Feel.waterskiSpeed : Feel.skipSpeed),
         track.platforms.contains(where: {
-          $0.start >= track.platforms[lastPlatform].end && $0.end < car.z && before >= $0.top && car.y < $0.top
+          $0.start >= platform.end && $0.end < car.z && before >= $0.top && car.y < $0.top
             && abs(car.x - $0.centre.x) < $0.size.x / 2 + 1
         })
       else { return }
@@ -936,6 +961,28 @@ public struct Game: Equatable, Sendable {
     return track.platforms.indices.filter { track.platforms[$0].start > car.z }.min { away($0) < away($1) }
   }
 
+  /// The road below ends with one that sends every car up again, also one that is in the air there.
+  private mutating func ramp(from before: Double) {
+    guard isBelow, skippingTo == nil, let last = track.below.last, let next = nextPlatform else { return }
+    let edge = last.end - Feel.ramp
+    guard before < edge, car.z >= edge, car.y > last.top - 1, abs(car.x - last.centre.x) < last.size.x / 2 + 1 else { return }
+    throwCar(to: next, at: min(track.platforms[next].centre.z, track.platforms[next].start + Feel.rampLanding))
+    let up = track.platforms[next]
+    // Over the front of it, also for a car that is there at once.
+    let time = max(0.1, (up.start - car.z) / speed)
+    climb = max(climb, (up.top + 0.5 - car.y) / time + Feel.gravity * Feel.risingGravity * time / 2)
+    // And long enough to get over it from the side, for a car that turns slowly in the air, also against the wind.
+    let far = (abs(up.centre.x - car.x) - up.size.x / 2 + 1) / max(3, Feel.sideSpeed * turning - abs(wind)) + 0.15
+    while climb < 45, airTime(climbing: climb, rise: up.top - car.y) < far { climb += 0.5 }
+  }
+
+  /// Seconds until it is down on something so much higher.
+  private func airTime(climbing: Double, rise: Double) -> Double {
+    let height = climbing * climbing / (2 * Feel.gravity * Feel.risingGravity)
+    return climbing / (Feel.gravity * Feel.risingGravity)
+      + (2 * max(0, height - rise) / (Feel.gravity * Feel.fallingGravity * (1 - lift))).squareRoot()
+  }
+
   /// At sea a car that left the road as fast as one that skips gets one more chance.
   private var canBounce: Bool { track.biome == .sea && !isOnPlatform && wasFast && nextPlatform != nil }
 
@@ -947,18 +994,18 @@ public struct Game: Equatable, Sendable {
     throwCar(to: next)
   }
 
-  private mutating func throwCar(to next: Int) {
+  private mutating func throwCar(to next: Int, at z: Double? = nil) {
     skippingTo = next
     impact = max(impact, 7)
-    climb = climbing(to: track.platforms[next])
+    climb = climbing(to: track.platforms[next], at: z ?? track.platforms[next].centre.z)
     isOnPlatform = false
     (sincePlatform, sinceTouch) = (.infinity, .infinity)
     isHelped = true
   }
 
-  /// How fast it has to go upwards to come down in the middle of a platform.
-  private func climbing(to platform: Box) -> Double {
-    var (left, speed, time) = (platform.centre.z - car.z, speed, 0.0)
+  /// How fast it has to go upwards to come down on a platform, that far along the track.
+  private func climbing(to platform: Box, at z: Double) -> Double {
+    var (left, speed, time) = (z - car.z, speed, 0.0)
     while left > 0 {
       left -= speed * Self.step
       time += Self.step
@@ -987,6 +1034,7 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func putBack() {
+    piece = nil
     lastPlatform = checkpoint
     let platform = track.platforms[checkpoint]
     car = [platform.centre.x, platform.top, max(platform.start + 1, 0)]

@@ -37,6 +37,8 @@ struct Platform {
   let index: Int
   /// The lower side of the stone that is driven on.
   let under: Double
+  /// There is another road under half of it, and what holds it up must not reach in there.
+  var isAside = false
   var left: Double { box.centre.x - box.size.x / 2 }
   var right: Double { box.centre.x + box.size.x / 2 }
   var wide: Double { box.size.x }

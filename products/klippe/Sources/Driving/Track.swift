@@ -151,6 +151,10 @@ public struct Track: Equatable, Sendable {
   }
   /// The places the next tracks go through, which can be seen far behind the finish.
   public var horizon: [Biome] = []
+  /// Pieces of another road, deep down beside the one that is driven, on some tracks. The last ends in a ramp up again.
+  public internal(set) var below: [Box] = []
+  /// Tyres have left marks where somebody went down there.
+  public private(set) var hasMarks = false
   /// Where the road is down in the sea of fog, and where it slopes.
   public private(set) var fog: [ClosedRange<Double>] = []
   public private(set) var slopes: [ClosedRange<Double>] = []
@@ -196,7 +200,7 @@ public struct Track: Equatable, Sendable {
   public func lowest(near z: Double) -> Double {
     let end = choices.first { $0.end > z }?.end ?? .infinity
     let known = platforms.filter { $0.start < end }
-    let near = known.filter { $0.start < z + 48 && $0.end > z - 32 }
+    let near = (known + below).filter { $0.start < z + 48 && $0.end > z - 32 }
     return near.map(\.top).min() ?? (z < 0 ? known[0].top : known[known.count - 1].top)
   }
 
@@ -277,6 +281,10 @@ public struct Track: Equatable, Sendable {
     var isInFog = false
     var isWindyWay = false
     var writer = Writer(seed: seed, biome: biome)
+    // Not on the first track, where there is enough to look at.
+    var deep = SeededRandom(state: seed ^ 0xBE10)
+    let hasBelow = difficulty > 0 && deep.happens(Feel.belowShare)
+    let (firstBelow, hasMarks) = (Int.random(in: 1...2, using: &deep), deep.happens(0.5))
     // One stretch before each choice and one after the last.
     var stretches = 0
     while stretches <= count {
@@ -364,6 +372,11 @@ public struct Track: Equatable, Sendable {
         gap: Feel.jumpLength(rise: 0, faster: faster) - slack,
         rise: isWritten ? 0 : roadType == .bumps ? -4 : isStaircase ? -2 : 0, width: 7, faster: faster)
       let rest = maker.platforms.last?.start ?? maker.z
+      // Where all of it can be seen, and the wind and the road are as usual.
+      let isHidden = isInFog || !lucky.isDisjoint(with: [.fogsea, .streetfog])
+      if hasBelow, maker.below.isEmpty, stretches >= firstBelow, !isHidden, !isNarrow, !isSlope, !isWarm {
+        maker.addBelow(from: first, using: &deep)
+      }
       if isSlope { maker.slopes.append((stretchStart - 40)...(rest + 2)) }
       if isInFog { maker.fog.append((stretchStart - 80)...maker.z) }
       if roadType.isHazard || isWindyWay { maker.hazards.append(Hazard(end: rest, nuts: roadType == .narrow ? 4 : isWindyWay ? 3 : 2)) }
@@ -391,7 +404,9 @@ public struct Track: Equatable, Sendable {
     self.hardEnd = hardEnd
     (self.reach, self.rides) = (reach, rides)
     (phrases, aside) = (maker.phrases, maker.aside)
-    pickups = Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside)
+    (self.below, self.hasMarks) = (maker.below, hasMarks && !maker.below.isEmpty)
+    pickups = (Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside) + Self.nuts(on: maker.below))
+      .enumerated().sorted { ($0.element.place.z, $0.offset) < ($1.element.place.z, $1.offset) }.map(\.element)
     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
   }
 
@@ -437,6 +452,17 @@ public struct Track: Equatable, Sendable {
       }
     }
     return all
+  }
+
+  /// One on each piece, and one in each jump between them, but none on the ramp.
+  private static func nuts(on below: [Box]) -> [Pickup] {
+    var places: [SIMD3<Double>] = []
+    for (here, next) in zip(below, below.dropFirst()) {
+      places.append([here.centre.x, here.top + 1, here.start + here.size.z * 0.7])
+      places.append([(here.centre.x + next.centre.x) / 2, here.top + 1.6, (here.end + next.start) / 2])
+    }
+    if let last = below.last { places.append([last.centre.x, last.top + 1, last.start + 8]) }
+    return places.map { Pickup(kind: .nut, place: $0) }
   }
 
   /// How high and how far one car gets without a boost. Whoever does not say so gets all kinds of hard ways.
@@ -571,6 +597,7 @@ public struct Track: Equatable, Sendable {
     var platforms: [Box] = []
     var bends: [Bend] = []
     var choices: [Choice] = []
+    var below: [Box] = []
     var warm: Set<Int> = []
     var fog: [ClosedRange<Double>] = []
     var slopes: [ClosedRange<Double>] = []
@@ -628,6 +655,40 @@ public struct Track: Equatable, Sendable {
       let isRight = Bool.random(using: &random)
       if let parted, z - 80 < parted.z + Track.seen { return parted.side == .right }
       return abs(heading) > 0.6 ? heading < 0 : isRight
+    }
+
+    /// From an edge among the last platforms and on to the long one they end with, where the ramp throws the car up.
+    /// It is not as long for one car as for another, but it is there for all.
+    mutating func addBelow(from first: Int, using random: inout SeededRandom) {
+      let rest = platforms.count - 1
+      guard first > 0, let edge = (first - 1..<rest).last(where: { platforms[rest].start - platforms[$0].end > 64 }),
+        !aside.contains(where: { $0 > edge })
+      else { return }
+      let isRight = random.happens(0.5)
+      // Away from the way that was not taken, while it can be seen.
+      let isParting = parted.map { platforms[edge].end < $0.z + Track.seen } ?? false
+      guard !(isParting && parted?.side == .middle) else { return }
+      let side = (isParting ? parted?.side == .right : isRight) ? 1.0 : -1
+      let (from, to) = (platforms[edge].end + 2, platforms[rest].start - Feel.rampGap)
+      let count = max(2, Int(((to - from + 9) / 38).rounded()))
+      let long = (to - from - 9 * Double(count - 1)) / Double(count)
+      let top = platforms[edge...rest].map(\.top).min()! - Feel.belowDepth
+      // Out from the middle of all that is above it, which stands on its other half there.
+      var inner = (0..<count).map { index in
+        let start = from + Double(index) * (long + 9)
+        return platforms[edge..<rest].filter { $0.start < start + long + 1 && $0.end > start - 3 }.map { side * $0.centre.x }.max() ?? 0
+      }
+      // And never far to the side from one to the next.
+      for index in 1..<count { inner[index] = max(inner[index], inner[index - 1] - 3) }
+      for index in (1..<count).reversed() { inner[index - 1] = max(inner[index - 1], inner[index] - 3) }
+      for index in 0..<count {
+        let start = from + Double(index) * (long + 9)
+        let wide = index == 0 ? 8.5 : 7
+        below.append(
+          Box(
+            centre: [side * (inner[index] + 0.5 + wide / 2), top + .random(in: -0.4...0.3, using: &random) - 0.5, start + long / 2],
+            size: [wide, 1, long]))
+      }
     }
 
     mutating func add(_ bend: Bend) {

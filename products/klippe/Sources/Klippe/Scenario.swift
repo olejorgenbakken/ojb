@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -65,7 +65,14 @@ struct Scenario {
       game.advance(by: step, input: input)
       frame = world.frame(game, step: step, sun: sun, shape: shape)
     }
-    while game.car.z < goal, game.status == .driving { drive(pilot.input(for: game)) }
+    while game.car.z < goal, game.status == .driving {
+      var input = pilot.input(for: game)
+      // Off the edge above the road below, and down on it.
+      if options["below"] != nil, !game.isBelow, let low = game.track.below.first, abs(low.start - game.car.z) < 14 {
+        input = Input(steer: max(-1, min(1, low.centre.x - game.car.x)))
+      }
+      drive(input)
+    }
     if options["steer"] != nil || options["jump"] != nil {
       for _ in 0..<Int(number("frames", 24)) {
         drive(Input(steer: number("steer", 0), jump: options["jump"] != nil))
@@ -99,7 +106,8 @@ struct Scenario {
   var summary: String {
     let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
     let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles }
-    return "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
+    let below = game.track.below.first.map { "below \(Int($0.start)), " } ?? ""
+    return below + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
       + "instances \(instances), triangles \(triangles)"
   }
 

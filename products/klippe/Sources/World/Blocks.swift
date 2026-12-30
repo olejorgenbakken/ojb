@@ -177,10 +177,10 @@ struct Blocks: Part {
     boxes += weather(moment).filter { moment.pose == nil || ($0.transform.w.xyz - moment.camera.eye).length > 6 }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
-    let below = game.track.platforms.filter {
+    let below = (game.track.platforms + game.track.below).filter {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
-    }.map(\.top).max()
-    if let below, game.car.y >= below, !game.isOnPlatform {
+    }.map(\.top).filter { $0 <= game.car.y }.max()
+    if let below, !game.isOnPlatform {
       let palette = Palette(game.track.biome)
       // The body and the two axles, so that it is the shadow of the car and not a hole.
       for (along, size) in [(0.0, SIMD3<Float>(1.4, 0.04, 3)), (-1.05, [1.95, 0.04, 0.74]), (1.05, [1.95, 0.04, 0.74])] {

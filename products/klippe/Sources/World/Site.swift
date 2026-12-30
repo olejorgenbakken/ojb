@@ -20,7 +20,7 @@ struct Stretch {
 
   /// Where its road is, every fourth metre, and how far it goes to each side. Right after a choice that is far from the middle.
   var road: [(place: SIMD3<Float>, side: Double)] {
-    track.platforms.flatMap { platform in
+    (track.platforms + track.below).flatMap { platform in
       stride(from: platform.start, to: platform.end + 4, by: 4).map { min($0, platform.end) }.filter { $0 >= from && $0 <= last }
         .map { (path.place([platform.centre.x, 0, $0]), platform.size.x / 2) }
     }
@@ -91,7 +91,7 @@ struct Site {
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
     let place = path.place([x, 0, z])
-    return !track.platforms.contains {
+    return !(track.platforms + track.below).contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
     } && isFree(x, z, room + 5) && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
   }
@@ -115,9 +115,9 @@ struct Site {
   /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
-    glow: Float = 0, casts: Bool = true
+    glow: Float = 0, casts: Bool = true, pitch: Double = 0
   ) {
-    let place = path.transform(at: at, turn: Float(turn), roll: Float(roll), scale: SIMD3<Float>(size))
+    let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
     loose.append((at.z, mesh, Instance(place, grey: 1, glow: glow, colour: colour, castsShadow: casts)))
   }
 

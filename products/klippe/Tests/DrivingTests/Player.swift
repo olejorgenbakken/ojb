@@ -158,9 +158,12 @@ struct Player {
         path.removeAll { crosses[island]! ? $0 == road : $0 == island || $0 == island + 1 }
       }
     }
-    let platforms = game.track.platforms
+    // Below there is one way, and that is ahead.
+    let platforms = game.isBelow ? game.road : game.track.platforms
+    let path = game.isBelow ? Array(platforms.indices) : path
     let car = game.car
     if let on = path.firstIndex(where: { platforms[$0].start <= car.z && platforms[$0].end >= car.z && platforms[$0].top == car.y }) { index = on }
+    index = min(index, path.count - 1)
     let here = platforms[path[index]]
     let next = platforms[path[min(index + 1, path.count - 1)]]
     let isUp = car.y != here.top
@@ -224,7 +227,7 @@ struct Player {
     }
 
     var isFlick = false
-    if index + 1 < path.count, !isUp || sinceEdge(here, car.z, game) {
+    if index + 1 < path.count, here != game.track.below.last, !isUp || sinceEdge(here, car.z, game) {
       let error = without.contains(.mistimed) ? 0 : (early * much - level.late * human) * game.speed
       let before = forced?.before ?? (isAtEdge ? -0.3 : max(latest, tooFar + 3)) + error
       if !hasFlicked, here.end - car.z < before {

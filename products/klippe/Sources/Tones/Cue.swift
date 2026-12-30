@@ -171,7 +171,7 @@ public struct Cue: Equatable, Sendable {
   /// Where the car is on the road, or how far below it.
   private mutating func followRoad(_ game: Game) {
     let car = game.car
-    let platforms = game.track.platforms
+    let platforms = game.road
     (edge, bend, depth) = (0, 0, 0)
     guard game.isOnPlatform else {
       // The lowest it can still land on. What it jumped from counts too, when the next is higher.

@@ -38,8 +38,8 @@ public struct Camera: Equatable, Sendable {
 
     // The platforms and not the jump, so that a jump looks high and the landing stays still. It is
     // already on its way up or down to the next platform before the car is.
-    let above = car.y - ground(at: car.z, on: game.track)
-    let aim = ground(at: car.z + 3, on: game.track) + (above > 0 ? 0.45 * above : above)
+    let above = car.y - ground(at: car.z, on: game.road)
+    let aim = ground(at: car.z + 3, on: game.road) + (above > 0 ? 0.45 * above : above)
     // Faster in a fall, to keep the car in view.
     onTrack.y += (aim + 5 - onTrack.y) * share(above < -0.5 ? 20 : 8)
     // Outwards in a bend, where the view turns away from the car.
@@ -143,8 +143,7 @@ public struct Camera: Equatable, Sendable {
   }
 
   /// The top of the platform there, and an even slope across a gap.
-  private func ground(at z: Double, on track: Track) -> Double {
-    let platforms = track.platforms
+  private func ground(at z: Double, on platforms: [Box]) -> Double {
     let before = platforms.last { $0.start <= z } ?? platforms[0]
     guard z > before.end, let after = platforms.first(where: { $0.start > z }) else { return before.top }
     let share = (z - before.end) / (after.start - before.end)

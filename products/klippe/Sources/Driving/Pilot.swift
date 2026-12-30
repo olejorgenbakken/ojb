@@ -77,6 +77,7 @@ public struct Pilot: Sendable {
       let islands = Set(game.track.aside.map { game.track.platforms[$0].centre })
       platforms.removeAll { islands.contains($0.centre) }
     }
+    let platforms = game.isBelow ? game.road : platforms
     let car = game.car
     // Metres for each second of the player's, and not where the car was put back after a fall.
     let pace = max(0, min(game.speed, (car.z - before) / seconds))
@@ -84,7 +85,7 @@ public struct Pilot: Sendable {
     reacting.left -= seconds
     // The platform it is on, or that it jumped from. After a fall that is an earlier one.
     if let on = platforms.firstIndex(where: { $0.start <= car.z && $0.end >= car.z && $0.top == car.y }) { index = on }
-    let here = platforms[index]
+    let here = platforms[min(index, platforms.count - 1)]
     let next = platforms[min(index + 1, platforms.count - 1)]
     let isUp = car.y != here.top
     if !isUp { hasJumped = false }
@@ -104,7 +105,7 @@ public struct Pilot: Sendable {
     let latest = min(skill == nil ? 1.5 : 3, (first - Feel.lateTouch * game.speed) / 2)
     // On the way it takes, the next platform is there only after the choice.
     var jump =
-      !hasJumped && index + 1 < platforms.count
+      !hasJumped && index + 1 < platforms.count && here != game.track.below.last
       && here.end - car.z < max(latest, tooFar + 3) + early * pace
 
     lane = here.centre.x

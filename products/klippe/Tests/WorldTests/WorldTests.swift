@@ -211,6 +211,29 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
   }
 }
 
+/// It is held up as all other road is, and what holds the road above it leaves room for the car.
+@Test(arguments: Biome.allCases)
+func theRoadBelowIsHeldAndOpen(biome: Biome) throws {
+  for seed in 1...200 as ClosedRange<UInt64> {
+    let track = Track(seed: seed, biome: biome, difficulty: 0.5).taking(.left)
+    guard let last = track.below.last else { continue }
+    let blocks = Blocks(track: track, path: Path(track))
+    let near = blocks.rocks[0].solids.filter { $0.isGround || $0.high.z > track.below[0].start - 20 && $0.low.z < last.end + 60 }
+    #expect(floating(blocks.rocks[0].solids).isEmpty, "seed \(seed)")
+    for low in track.below {
+      #expect(near.contains { abs($0.high.y - low.top) < 0.01 && abs($0.high.x - $0.low.x - low.size.x) < 0.01 })
+      let isBlocked = near.contains { solid in
+        guard solid.high.y > low.top + 0.1, solid.low.y < low.top + 2, solid.high.y - solid.low.y > 1.1 else { return false }
+        // A mountain narrows down to its top, so it is only as wide as it is at the height of the road.
+        let share = biome == .peaks && solid.high.y - solid.low.y > 12 ? (solid.high.y - low.top) / (solid.high.y - solid.low.y) : 1
+        let (middle, half) = ((solid.low + solid.high) / 2, (solid.high - solid.low) / 2 * share)
+        return abs(middle.x - low.centre.x) < half.x + low.size.x / 2 - 1 && middle.z - half.z < low.end && middle.z + half.z > low.start
+      }
+      #expect(!isBlocked, "seed \(seed)")
+    }
+  }
+}
+
 /// Whether a line straight up from the place goes out through the mesh.
 private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   var count = 0
