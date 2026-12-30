@@ -215,6 +215,21 @@ struct SuggestionTests {
     #expect(library(liked: [1, 2]).follow(answers, following).map(\.lead) == [heist, epic])
   }
 
+  @Test func `a list from before there were subgenres is used, and asked for again`() {
+    var answers = [
+      "makers f1": leads(director), "list director 7 film 1": Answer(asked: now, found: [entry(8)]),
+    ]
+    let library = library(liked: [1])
+    for question in library.questions(answers, Following(), tried: []) {
+      answers[question.id] = .nothing(now: now)
+    }
+    #expect(suggest(library, answers).map(\.id) == ["f8"])
+    #expect(
+      library.questions(answers, Following(), tried: []).map(\.id) == ["list director 7 film 1"])
+    answers["list director 7 film 1"]?.found[0].subgenres = []
+    #expect(library.questions(answers, Following(), tried: []).isEmpty)
+  }
+
   @Test func `a title with many subgenres counts no more than one with few`() {
     let library = library(liked: [1, 2, 3])
     let heist = Lead(.subgenre, "heist", "heist")

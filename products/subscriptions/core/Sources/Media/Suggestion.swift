@@ -37,7 +37,7 @@ extension Library {
   ) -> [Question] {
     let following = counting(following)
     let isNew = { (question: Question) in
-      answers[question.id] == nil && !tried.contains(question.id)
+      answers[question.id]?.isWhole != true && !tried.contains(question.id)
     }
     let liked = asked(following).flatMap { work in
       [

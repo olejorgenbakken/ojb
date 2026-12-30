@@ -117,6 +117,9 @@ public struct Answer: Codable, Equatable, Sendable {
   var leads: [Lead] = []
   var found: [Found] = []
 
+  /// One from before subgenres were read is used until there is a new one.
+  var isWhole: Bool { found.allSatisfy { $0.subgenres != nil } }
+
   /// - Returns: that Trakt has nothing.
   public static func nothing(now: Date) -> Answer { Answer(asked: now) }
 }
