@@ -20,7 +20,10 @@ public struct Stand: Equatable, Sendable {
     let scale = Self.scale(size)
     let sign: Float = scale > 1 ? min(64, 48 * scale) : isWide || high < 300 ? 44 : 48
     (self.size, self.edge) = (size, edge)
-    room = Around.Room(across: across, down: down, sign: sign)
+    var room = Around.Room(across: across, down: down, sign: sign)
+    // On a wide screen it is outside of this. The number beside it has up to three digits.
+    if !isWide { room.nut = [size.x - Self.nut(in: size, trailing: 0) - (Self.nut / 2 + 62) * scale, edge - (Self.nut + 4) * scale] }
+    self.room = room
     // Upright it is as wide as the screen, and what is wide on it goes out of the picture. There must be room for a sign
     // over it and one under it.
     focus = max(200, min(wide / (isWide ? 0.65 : 0.43), (high - 2 * sign) / 0.3))
@@ -47,9 +50,8 @@ public struct Stand: Equatable, Sendable {
   /// How wide the nut of the page is, and how far from its side the page begins, in points.
   public static let (nut, margin): (Float, Float) = (34, 16)
 
-  /// How far over the buttons the nut is on a wide screen, in points. It is as low as the stone allows, since it has to fall down to it from a
-  /// thread that is long for a low screen.
-  public static let overBar: Float = 34
+  /// How far over the buttons the edge of the stone is on a wide screen, in points.
+  public static let overBar: Float = 28
 
   /// How far from the right edge of the screen the middle of the nut is. The thread hangs right above it while driving, so it is as near to
   /// the edge as the page allows, and no nearer than the plate of the thread needs. `trailing` is what the phone has over that edge.
@@ -60,13 +62,14 @@ public struct Stand: Equatable, Sendable {
     return max(trailing + beside + margin + nut / 2 * scale, Hanging.reach(size / 2) * Hanging.Layout.size(size / 2))
   }
 
-  /// The place of the nut: from the middle of the screen, in halves of it, and how large it is in half heights. The page tells how far down it
-  /// is, and until then it is about there. How far to the side is never told, since the thread hangs there already. An iPhone on its side has its
+  /// The place of the nut: from the middle of the screen, in halves of it, and how large it is in half heights. It stands on the
+  /// edge of the stone. The page tells how far down that is, and until then it is about there. How far to the side is never told, since the thread hangs there already. An iPhone on its side has its
   /// island and its line outside the page.
   public func purse(down: Float? = nil, trailing: Float? = nil) -> SIMD3<Float> {
     let scale = Self.scale(size)
     let isLong = size.x > 1.9 * size.y
-    let about = size.x > size.y ? size.y - (isLong ? 21 : 0) - Self.margin - 52 * scale - Self.overBar - Self.nut / 2 * scale : edge + 36 * scale
+    let ground = size.x > size.y ? size.y - (isLong ? 21 : 0) - Self.margin - 52 * scale - Self.overBar : edge
+    let about = ground - Self.nut / 2 * scale
     let x = size.x - Self.nut(in: size, trailing: trailing ?? (isLong ? 62 : 0))
     // As large as `NutView` draws it, which is across the corners.
     return [x / size.x * 2 - 1, 1 - (down ?? about) / size.y * 2, 2 * Self.nut * 0.94 * cos(.pi / 6) * scale / size.y]

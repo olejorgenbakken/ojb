@@ -17,9 +17,10 @@ struct Hanging: Sendable {
   /// The nuts as counted, seconds after that began: when they are multiplied, and when each leaves.
   private static let multiplying = (from: 0.35, long: 0.5)
   private static let running = (black: 1.1, brass: 1.18)
-  private static let falling = 1.52
-  private static let landed = 1.97
-  static let done = 2.2
+  /// The black one is off then, and the car goes on to the workshop.
+  static let done = 1.42
+  /// The brass one is at the end of the thread when the page comes, and is let go by that.
+  private static let runs = done - running.brass + World.pageComes
   /// Seconds the nut takes in over the edge with the page of the workshop when it does not come from the road, and out again.
   private static let (comesIn, goesOut) = (0.28, 0.18)
   /// Metres to the signs of a choice where all of it begins to make room, and where it has done so.
@@ -44,6 +45,16 @@ struct Hanging: Sendable {
   private var (most, owed) = (1, 0)
   /// How much of the way in over the edge to its place in the workshop the nut is.
   private var inPlace = 0.0
+  /// How much of the way down the thread the brass one is, and how it falls from there, with the seconds since it was let go.
+  private var run = 0.0
+  // Not in one line, for the same reason as `turn`.
+  private var tumble: Tumble?
+  private var falling = 0.0
+  private var isLetGo = false
+  /// How much of what hangs is drawn up when there is no workshop after the road.
+  private var gone = 0.0
+  /// How hard the nut hit the ground since the last frame, from 0 to 1, or nothing.
+  private(set) var hit: Double?
   private var hasBegun = false
   /// Nothing was drawn before this, so in a picture without time the nut is there already.
   private var isNew = true
@@ -71,7 +82,7 @@ struct Hanging: Sendable {
   private var (lastCar, speed): (SIMD3<Double>?, SIMD3<Double>) = (nil, .zero)
 
   /// Whether only the nut is left of it, in its place in the workshop or on its way there over the edge.
-  private var isAlone: Bool { inPlace > 0 && (isStill || (paying ?? .infinity) >= Self.done) }
+  private var isAlone: Bool { inPlace > 0 }
   /// Whether there is something of it to see when nobody drives.
   var isInWorkshop: Bool { inPlace > 0 || isLeaving }
   /// The road is behind it, and it has not come down yet.
@@ -86,13 +97,13 @@ struct Hanging: Sendable {
   private static let top = 1 + push / travel
 
   /// `paid` is what the track paid, before and after it was multiplied. Until it is there, the nuts are those from the way.
-  /// `hasPlace` is whether the page of the workshop is there, or is about to be.
+  /// `hasPlace` is whether the page of the workshop is there, or is about to be, and `isOpen` whether what is on it comes into view.
   mutating func follow(
-    _ game: Game, isDriving: Bool, hasPlace: Bool = false, paid: (before: Int, after: Int)?, step: Double, isStill: Bool
+    _ game: Game, isDriving: Bool, hasPlace: Bool = false, isOpen: Bool = true, paid: (before: Int, after: Int)?, step: Double, isStill: Bool
   ) {
-    self.isStill = isStill
+    (self.isStill, hit) = (isStill, nil)
     defer { isNew = false }
-    if !isDriving { return settle(hasPlace: hasPlace, step: step) }
+    if !isDriving { return settle(hasPlace: hasPlace, isOpen: isOpen, step: step) }
     if !hasBegun || (paid == nil && paying != nil) {
       let sock = sock
       self = Hanging()
@@ -114,35 +125,57 @@ struct Hanging: Sendable {
     move(step)
   }
 
-  /// To the workshop, and away from it. A touch does not wait for the count, and then the nut runs down with the sum in it.
-  private mutating func settle(hasPlace: Bool, step: Double) {
-    if hasPlace, !isStill, let now = paying, now < Self.done {
-      if now < Self.running.black {
-        set(owed)
-        (goal, turn) = (0, Spring())
-        faces = [0: "\(count)"]
-      }
-      (paying, isLeaving) = (max(now, Self.running.black) + step, true)
-      inPlace = now + step >= Self.done ? 1 : 0
-    } else {
-      isLeaving = false
-      let isFromRoad = hasPlace && paying != nil
-      inPlace = isStill || isFromRoad || isNew && step == 0 ? (hasPlace ? 1 : 0) : max(0, min(1, inPlace + (hasPlace ? step / Self.comesIn : -step / Self.goesOut)))
-      // From now on it comes and goes with the page.
-      if !hasPlace { paying = nil }
+  /// To the workshop, and away from it. A touch does not wait for the count, and then the nut runs down with the sum in it. It is let go when
+  /// the page comes, whenever that is.
+  private mutating func settle(hasPlace: Bool, isOpen: Bool, step: Double) {
+    defer { isLeaving = paying != nil }
+    guard hasPlace else {
+      gone = min(1, gone + step / 0.4)
+      if tumble != nil { inPlace = 1 }
+      if gone >= 1 || isStill || inPlace > 0 { (paying, tumble) = (nil, nil) }
+      return inPlace = isStill ? 0 : max(0, inPlace - step / Self.goesOut)
     }
+    guard let now = paying, !isStill else {
+      paying = nil
+      return inPlace = isOpen ? (isStill || isNew && step == 0 ? 1 : min(1, inPlace + step / Self.comesIn)) : inPlace
+    }
+    if now < Self.running.black {
+      set(owed)
+      (goal, turn) = (0, Spring())
+      faces = [0: "\(count)"]
+    }
+    paying = max(now, Self.running.black) + step
+    if isOpen, run >= 1 || tumble != nil {
+      if let tumble {
+        // The hardest one, if there are more than one in this frame.
+        hit = tumble.hits.first { $0.at > falling && $0.at <= falling + step }?.force
+        falling += step
+        if falling >= tumble.lasts { (paying, self.tumble, inPlace) = (nil, nil, 1) }
+      } else {
+        (falling, isLetGo) = (0, true)
+      }
+    }
+    run = min(1, run + step / (isOpen ? 0.12 : Self.runs))
   }
 
-  /// Where the nut is in the workshop. How far to the side is always the same, and only the page knows how far down.
-  mutating func aim(at new: SIMD3<Float>, step: Double) {
-    let isDown = (paying ?? 0) > Self.falling && new.x == purse.x
-    purse = isDown ? purse + (new - purse) * Float(1 - exp(-20 * step)) : new
+  /// Where the nut is in the workshop. How far to the side is always the same, and only the page knows how far down. `half` is of the view, one
+  /// metre away.
+  mutating func aim(at new: SIMD3<Float>, half: SIMD2<Float>) {
+    // The ground does not move while it falls.
+    if tumble == nil { purse = new }
+    guard isLetGo else { return }
+    isLetGo = false
+    let layout = Layout(half: half * Self.away, nut: purse.x, isAside: isAside)
+    let (wide, k) = (Double(purse.z * half.y * Self.away), layout.size)
+    let height = Double(layout.top - down(k).end - purse.y * half.y * Self.away) / wide
+    // In a window that is so low that there is nowhere to fall it is there at once.
+    if height > 1 { tumble = Tumble(from: height, pull: 30 * Double(k) / wide) } else { (paying, inPlace) = (nil, 1) }
   }
 
   private mutating func pay(_ paid: (before: Int, after: Int), step: Double) {
     let now = paying.map { $0 + step } ?? (isStill ? -0.5 : -Self.wait)
     (paying, owed) = (now, paid.after)
-    if now >= Self.done, !isStill { inPlace = 1 }
+    if now > Self.running.brass { run = min(1, run + step / Self.runs) }
     let share = max(0, min(1, (now - Self.multiplying.from) / Self.multiplying.long))
     if isStill {
       if now >= -0.2 { set(paid.after) }
@@ -312,24 +345,31 @@ struct Hanging: Sendable {
     return (low - high / 2, low + otherHigh / 2 + 0.004 * k, low + otherHigh + 0.1 * k, Self.travel * room * k)
   }
 
-  /// The nut between the thread and its place in the workshop, where its hole is towards the eye as on the road and in the menus.
-  /// `falls` is how much of the way it has come. It is never moved to the side.
-  private func dropped(from start: SIMD3<Float>, wide: Float, falls: Float, half: SIMD2<Float>, roll: Double) -> Transform {
-    let spot = purse.y * half.y * Self.away
-    // It bounces once.
-    let hop = Float(max(0, min(1, ((paying ?? .infinity) - Self.landed) / 0.2)))
-    let size = wide + (purse.z * half.y * Self.away - wide) * falls
-    let away = inPlace * inPlace * (3 - 2 * inPlace)
-    var at = SIMD3<Float>(start.x, start.y + (spot - start.y) * falls * falls + 1.4 * hop * (1 - hop) * size, 0)
-    if isAlone, away < 1 {
+  /// Where the nut is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
+  func fall(on half: SIMD2<Float>) -> SIMD2<Float>? {
+    guard tumble != nil else { return nil }
+    let layout = Layout(half: half * Self.away, nut: purse.x, isAside: isAside)
+    let place = dropped(from: layout.top - down(layout.size).end, x: layout.thread, wide: 0.51 * layout.size, half: half, roll: 0)
+    return [place.w.y, place.x.xyz.length] / (half.y * Self.away)
+  }
+
+  /// The nut on its way from the thread, `start` up, to the ground of the workshop, or there. Its hole is towards the eye then, as on the road
+  /// and in the menus, and the ground is seen from a little above. It is never moved to the side.
+  private func dropped(from start: Float, x: Float, wide: Float, half: SIMD2<Float>, roll: Double) -> Transform {
+    let (spot, small) = (purse.y * half.y * Self.away, purse.z * half.y * Self.away)
+    let pose = tumble?.pose(at: falling) ?? Tumble.Pose(tip: .pi / 2)
+    // How far down it is. What it does on the ground does not change how large it is.
+    let share = tumble.map { falling >= $0.falls ? 1 : 1 - max(0, min(1, Float(pose.up) * small / max(0.01, start - spot))) } ?? 1
+    let (size, over) = (wide + (small - wide) * share, Nut.over * share)
+    var at = SIMD3<Float>(x, spot + (Float(pose.up) * cos(over) + Float(pose.ahead) * sin(over)) * small, 0)
+    if tumble == nil, inPlace < 1 {
       // Down with the page, or to the side where that is beside the car.
-      let out = Float(1 - away)
+      let out = Float(1 - inPlace * inPlace * (3 - 2 * inPlace))
       if half.x > half.y { at.x += out * (half.x * Self.away + size - at.x) } else { at.y -= out * (half.y * Self.away + size + at.y) }
     }
-    let tips = falls * falls * (3 - 2 * falls)
-    return Transform(at: at, turn: atan2(at.x, Self.away), pitch: -tips * atan2(at.y, hypot(at.x, Self.away)), scale: SIMD3(repeating: size))
-      * Transform(pitch: -Nut.over * tips) * Transform(turn: Nut.turned * tips) * Transform(pitch: .pi / 2 * tips)
-      * Transform(turn: Float(roll) * .pi / 180)
+    let spin = Nut.turned * (tumble.map { Float(min(1, falling / $0.falls)) } ?? 1)
+    return Transform(at: at, turn: atan2(at.x, Self.away), pitch: -share * atan2(at.y, hypot(at.x, Self.away)), scale: SIMD3(repeating: size))
+      * Transform(pitch: -over) * Transform(turn: spin) * Transform(pitch: Float(pose.tip)) * Transform(turn: Float(roll) * .pi / 180)
   }
 
   /// It is right before the eye, so that nothing in the world is in front of it. `roll` is how far the nut is turned around its hole in the
@@ -343,12 +383,13 @@ struct Hanging: Sendable {
     let (k, top, view) = (layout.size, layout.top, Self.view(camera))
     let (wide, other) = (0.51 * k, 0.47 * k)
     if isAlone {
-      let place = view * dropped(from: [layout.thread, 0, 0], wide: wide, falls: 1, half: camera.half, roll: roll)
+      let place = view * dropped(from: 0, x: layout.thread, wide: wide, half: camera.half, roll: roll)
       return Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
     }
     let pays = isStill ? -1 : paying ?? -1
     let comes = 1 - ease(isThere)
-    let pull = (comes + ease((pays - 1.75) / 0.4)) * 1.6 * k
+    // Up again when the nut is off, or when there is no workshop.
+    let pull = (comes + ease(max(gone, tumble == nil ? 0 : falling / 0.4))) * 1.6 * k
 
     // The way up and down is on the thread between the plate and the black one.
     let (high, otherHigh) = (wide * Nut.Body.brass.high, other * Nut.Body.times.high)
@@ -361,7 +402,7 @@ struct Hanging: Sendable {
     /// All the way around, so that what is cut in the front ends there too.
     func round(_ turns: Float) -> Transform { Transform(turn: turns * 2 * .pi) }
 
-    let run = ease((pays - Self.running.brass) / (Self.falling - Self.running.brass))
+    let run = ease(self.run)
     let rests = lowest - carried.x * travel
     let brassAt = rests + run * (long - rests) + sag
     let rise = climb.x
@@ -382,16 +423,15 @@ struct Hanging: Sendable {
     }
 
     var batches = Self.plate(view * Transform(at: [x, top + pull, 0]), size: k, dark: dark)
-    let falls = Float(max(0, min(1, (pays - Self.falling) / (Self.landed - Self.falling))))
     var covered = [-pull...0]
-    if falls == 0 { covered.append(brassAt - high / 2...brassAt + high / 2) }
+    if tumble == nil { covered.append(brassAt - high / 2...brassAt + high / 2) }
     if let blackAt { covered.append(blackAt + sag - otherHigh / 2...blackAt + sag + otherHigh / 2) }
     batches += Self.thread(hold, long: long, wide: 0.335 * k, under: covered, size: k, dark: dark)
-    if falls > 0 {
-      let place = view * dropped(from: [x, top - brassAt, 0], wide: wide, falls: falls, half: camera.half, roll: roll)
+    if tumble != nil {
+      let place = view * dropped(from: top - long, x: x, wide: wide, half: camera.half, roll: roll)
       batches += Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
     } else {
-      let place = hold * Transform(at: [0, -brassAt - comes * (long - brassAt), 0]) * front * round(run + comes)
+      let place = hold * Transform(at: [0, -brassAt - comes * (long - brassAt), 0]) * front * round(3 * run + comes)
       batches += Nut.drawn(faces, at: place, size: wide, turn: turn.x, goal: goal, dark: dark)
     }
     if let blackAt {

@@ -53,6 +53,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   thread. In the workshop the windsock is on a pole.
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
+- **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
+  for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. A touch goes back.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.

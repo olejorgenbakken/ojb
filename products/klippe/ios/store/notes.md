@@ -9,8 +9,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - The nuts hang at the top right now, and the windsock at the top left
 - The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
-- At the finish × pushes the nut up. Then it falls off and straight down to its place in the workshop, and it is the same nut all the way
-- On its side, the phone has the nuts right over the buttons in the workshop
+- At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
+- The nuts of the workshop stand on the edge of the stone, beside the car
 - The pause button is at the left, below the windsock
 
 ### Fixed
