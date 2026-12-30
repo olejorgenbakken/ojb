@@ -34,7 +34,7 @@ What was done in the app during the last nine weeks is listed under Changes, so 
 
 ## Deleting it
 
-Reset, under Settings, deletes training, food and weight, or everything. It is deleted on the iPhone at once, and on the Apple Watch when the two next connect, with what is listed under Changes about it. An Apple Watch with an older version of the app keeps its copy until the app is updated. The date of the reset is kept, so that older training does not come back from the Apple Watch, or older food and weight from Health. Sleep, steps, pulse and cardio are still read from Health when that is allowed. So are the numbers that sessions have in the app, which say nothing about them. A backup made earlier keeps what was in it until that backup is replaced or deleted. What was saved in Health stays there, and can be removed in the Health app.
+Reset, under Settings, deletes training, food and weight, or everything. It is deleted on the iPhone at once, and on the Apple Watch when the two next connect, with what is listed under Changes about it. An Apple Watch with an older version of the app keeps its copy until the app is updated. The date of the reset is kept, so that older training does not come back from the Apple Watch, or older food and weight from Health. So are the numbers that sessions have in the app, which say nothing about them. Sleep, steps, pulse and cardio are still read from Health when that is allowed. A backup made earlier keeps what was in it until that backup is replaced or deleted. What was saved in Health stays there, and can be removed in the Health app.
 
 ## Health
 
