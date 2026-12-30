@@ -102,7 +102,8 @@ displayed in free and paid apps and must be cached".
 > searches on the device.
 >
 > Backrow is in the share sheet for links, texts and pictures. It finds the title or the words on the device and opens
-> the app on the title or on Search. If the app does not open by itself, it shows them the next time it is opened.
+> the app on the title or on Search. If the app does not open by itself, it shows them the next time it is
+> opened. When there is no title, Search says so.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.

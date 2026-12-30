@@ -31,6 +31,12 @@ struct HandoverTests {
       ["https://en.wikipedia.org/wiki/Oslo", "https://www.imdb.com/title/tt0000007/"],
       "https://www.imdb.com/title/tt0000007/"
     ),
+    // Only what says which title it is.
+    (["https://www.imdb.com/title/tt0000007/?ref=a-secret#x"], "https://www.imdb.com/title/tt0000007/"),
+    // The name of an article can be an address too, which is not looked up.
+    (["https://en.wikipedia.org/wiki/https:%2F%2Fletterboxd.com%2Ffilm%2Fthe-film"], nil),
+    (["https://en.wikipedia.org/wiki/User:Ida@example.com"], nil),
+    (["https://en.wikipedia.org/wiki/HIV/AIDS"], "HIV/AIDS"),
     // A name can be several titles.
     (["https://en.wikipedia.org/wiki/The_Film_(1994_film)."], "The Film 1994"),
     (["https://letterboxd.com/film/the-film/"], "the film"),
@@ -95,6 +101,7 @@ struct HandoverTests {
   @Test(arguments: [
     (["https://www.example.com/title/80192098?a=b"], "example.com"),
     (["", "See https://play.example.com/x, and https://example.org"], "play.example.com"),
+    (["https://WWW.Example.com"], "example.com"), (["https://www./x"], nil),
     (["The Film"], nil), ([], nil),
   ])
   func `a link without a title is told by its site alone`(texts: [String], site: String?) {

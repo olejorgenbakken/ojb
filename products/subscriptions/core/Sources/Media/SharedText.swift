@@ -13,9 +13,15 @@ extension Shared {
     var words: String?
     for address in addresses {
       switch Shared(address) {
-      case .imdb, .tmdb, .trakt: return address.absoluteString
-      // A name can be several titles.
-      case .words(let name), .article(let name): words = words ?? name
+      case .imdb, .tmdb, .trakt:
+        var parts = URLComponents(url: address, resolvingAgainstBaseURL: false)
+        parts?.user = nil
+        parts?.password = nil
+        parts?.query = nil
+        parts?.fragment = nil
+        return parts?.string
+      // A name can be several titles, or an address, which would be looked up at once.
+      case .words(let text), .article(let text): words = words ?? name(in: text)
       case nil: continue
       }
     }
@@ -25,8 +31,8 @@ extension Shared {
 
   /// "example.com" from the first address in the texts, to say where no title was found.
   public static func site(in texts: [String]) -> String? {
-    texts.lazy.flatMap(addresses).compactMap { $0.host() }.first
-      .map { String($0.trimmingPrefix("www.")) }
+    texts.lazy.flatMap(addresses).compactMap { $0.host()?.lowercased() }
+      .map { String($0.trimmingPrefix("www.")) }.first { !$0.isEmpty }
   }
 
   /// Without the end of the sentence they stand in. Only the beginning of a very long text is read.

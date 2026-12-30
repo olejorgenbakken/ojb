@@ -73,7 +73,7 @@ struct SearchPage: View {
   /// In the list, so that the largest text can be scrolled.
   private func noTitle(in origin: String) -> some View {
     ContentUnavailableView {
-      Text("No title in \(origin)").font(.body)
+      Text(verbatim: "No title in \(origin)").font(.body)
     } actions: {
       MainButton("Write the title", action: write)
       Button("Describe it") { model.searchPath = [.describe] }
@@ -197,7 +197,9 @@ struct SearchPage: View {
       return
     }
     if isWaiting { return }
+    // What was asked, since something else can be shared or written before the answer.
     let question = question
+    let name = question.name
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
@@ -207,7 +209,7 @@ struct SearchPage: View {
         if let shared = URL(string: name).flatMap(Shared.init) {
           titles = try await Web.ask(shared.request) { try shared.titles(in: $0) } ?? []
         }
-        if Task.isCancelled { return }
+        guard !Task.isCancelled, question == self.question else { return }
         model.remember(titles)
         found = .all(leads: [], works: titles.map(\.work))
         answered = question
@@ -226,13 +228,13 @@ struct SearchPage: View {
       // The titles are shown also when the others fail.
       let known = try? await people.get()
       let leads = [known?.leads, try? await series.get()].flatMap { ($0 ?? []).prefix(4) }
-      if Task.isCancelled { return }
+      guard !Task.isCancelled, question == self.question else { return }
       model.posters.remember(known?.portraits ?? [:])
       model.remember(titles)
       found = .all(leads: leads, works: titles.map(\.work))
       answered = question
     } catch {
-      if Task.isCancelled { return }
+      guard !Task.isCancelled, question == self.question else { return }
       found = .failed(Model.reason(error))
       answered = question
     }
