@@ -103,9 +103,10 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
 > underweight. Such a plan is never below the energy used at rest and in training, or below the
-> estimated daily use when that is lower. Before the first one it asks about pregnancy, breastfeeding
-> and eating disorders. With a yes there is no such plan and calories are hidden. It says to ask a
-> doctor first with illness or medicine.
+> estimated daily use when that is lower. Before the first one, and before
+> a goal date or a chosen pace, protein, fat or fibre, it asks about pregnancy, breastfeeding and eating
+> disorders. With a yes there is none of these, and calories are hidden. It says to ask a doctor first
+> with illness or medicine.
 >
 > Counting: start a session on the watch. On iPhone, choose More, Swap exercise and search for a
 > biceps curl, then curl the arm with the watch when no rest is running. The number follows. Without
