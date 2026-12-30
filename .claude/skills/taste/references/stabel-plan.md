@@ -18,7 +18,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - **The goal is one card with few words and a graph**: the goal as a large title, the weight so far with the way to the
     goal, and three figures. No bar for the progress. Decided on 2026-12-30 from a drawing, in place of the card for the
     food plan. Without a goal weight it is the strength in the exercise done most. Provisional: eight weeks, that
-    the way to the goal widens between the soonest and the latest day, the three figures, and the sessions a week and
+    the way to the goal widens between the soonest and the latest day, that a last point more than a week old has its
+    date and not "Now", the three figures, and the sessions a week and
     the longest one until there is something to draw. While the weight falls too fast there is no date and no figures.
   - What has to be looked at is in the same card, under the weight it is about: weight that falls too fast, weight that
     falls without a plan, underweight, and little food. It has a title, one line, and always when to see a doctor. A tap
