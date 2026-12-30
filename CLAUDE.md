@@ -186,7 +186,7 @@ Several agents work here at once, each on its own branch.
 
 ## Who owns what
 
-All work is done by sessions in the cloud. Six stay: `coordination`, `stabel`, `backrow`, `3d`,
+All work is done by sessions in the cloud. Six areas have one of their own: `coordination`, `stabel`, `backrow`, `3d`,
 `quality` and `ci`, which also has the websites (the repo owner, 2026-12-28). Each area has a file in
 `.claude/areas/`. Read the ones your work touches, and not all of them.
 
@@ -251,7 +251,17 @@ messages cost the most (the repo owner, 2026-12-28).
 - **Read the part of a file that is needed**, and end the turn when the rest is waiting.
 - **At 75 % of the five-hour limit nothing new starts that can wait. At 90 % only the most important
   goes on.** `coordination` says so, and work is pushed before a pause.
-- **A session with a large context is started again** when it is finished and has written down what it knows.
+- **A conversation is short** (the repo owner, 2026-12-30). From 150,000 tokens a session starts nothing new:
+  it finishes the piece it holds, hands over and is closed. At 250,000 it hands over at once, in the middle of
+  the piece. `get_session` without an ID shows it under `context_usage`.
+- **Handing over:** push the work, write what is decided in the area's file and what is left in its issues, and
+  send `coordination` what cannot be public. `coordination` starts the next one, which reads the files and
+  not the old conversation, and then archives the old one.
+- **A helper is started when it saves more than it reads.** At most two at once, each with one question and
+  the files to read. A lighter model searches, makes pictures and runs checks. Code, security, law and health
+  keep the strongest.
+- **At most one build of each app a day**, with what is ready. A crash or lost data does not wait.
+- **A session with nothing to do is archived**, and started again when there is work.
 
 ### Messages
 
