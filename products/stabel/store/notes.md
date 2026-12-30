@@ -8,10 +8,13 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
+- 56 more exercises are shown on the body, such as the towel pull-up, the shrimp squat and the kettlebell hip thrust
+- Runner's stretch lifts the hips and straightens the front leg, as the instructions say
 
 ### Try first
 
 1. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+2. Open Push-up rotations and Towel pull-up in the exercises, and see that the hands stay where they should
 
 ## 202612300932
 
