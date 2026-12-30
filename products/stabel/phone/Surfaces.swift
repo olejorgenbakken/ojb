@@ -93,6 +93,7 @@ import os
   }
 
   private func publish(_ input: Input) async {
+    keepPictures(input)
     if input.preserveFood, !UIApplication.shared.isProtectedDataAvailable {
       waitsForUnlock = true
     } else {
@@ -105,11 +106,49 @@ import os
         exercise: workout.current.lift.name,
         set: Self.text(input.set, in: workout),
         number: workout.current.working.count + 1,
+        sets: workout.current.sets,
         restFrom: rest ? workout.restFrom : nil,
         restUntil: rest ? workout.restUntil : nil,
-        key: workout.current.lift.way == .stretch ? nil : workout.planned?.set)
+        key: workout.current.lift.way == .stretch ? nil : workout.planned?.set,
+        picture: Self.picture(of: workout.current.lift))
     }
     await Self.activity(workoutID: current?.id, state: state)
+  }
+
+  /// What the next session starts with. Nothing until the library is read.
+  private static func first(_ input: Input) -> Lift? {
+    guard input.log.active == nil, let next = Store.shared.next, next.plan == input.next else {
+      return nil
+    }
+    return next.entries.first?.lift
+  }
+
+  /// The one the app shows for it, when pictures are on. They are off until they are chosen.
+  private static func picture(of lift: Lift) -> String? {
+    guard UserDefaults.standard.bool(forKey: "pictures") else { return nil }
+    let name = lift.move.map { "move-" + $0.lowercased().replacing(" ", with: "-") }
+      ?? (Shown.body.isOn ? "muscle-\(lift.group)-go" : nil)
+    return name.flatMap { Picture.url($0) == nil ? nil : $0 }
+  }
+
+  private func keepPictures(_ input: Input) {
+    var names: [String?] = []
+    if UserDefaults.standard.bool(forKey: "pictures") {
+      let lift = input.log.active.flatMap { $0.isOver ? nil : $0.current.lift } ?? Self.first(input)
+      names = [lift.flatMap(Self.picture), (try? WidgetData.read())?.training?.picture]
+      if input.hidden.isDisjoint(with: [.body, .recovery]) {
+        names += Muscle.trained.map { WidgetPicture.muscle($0.name) }
+      }
+    }
+    var pictures: [String: URL] = [:]
+    for name in names.compactMap({ $0 }) { pictures[name] = Picture.url(name) }
+    do {
+      // While iPhone is locked it is not known which one the widget has.
+      try WidgetPicture.keep(
+        pictures, removesOthers: UIApplication.shared.isProtectedDataAvailable)
+    } catch {
+      logger.error("Could not copy the pictures: \(error.localizedDescription)")
+    }
   }
 
   private static func text(_ set: NextSet?, in workout: Workout) -> String {
@@ -131,18 +170,25 @@ import os
     } else {
       name = nil
     }
+    let last = try? WidgetData.read()
+    let lift = current?.current.lift ?? Self.first(input)
     let training = name.map { name in
-      WidgetData.Training(
-        name: name,
-        exercise: current?.current.lift.name,
-        set: current.map { Self.text(input.set, in: $0) }
-      )
+      // A start in the background does not read the library, so what is known of the same session stays.
+      if active == nil, lift == nil, last?.active == false, last?.training?.name == name,
+        let known = last?.training
+      {
+        return known
+      }
+      return WidgetData.Training(
+        name: name, exercise: lift?.name,
+        set: current.map { Self.text(input.set, in: $0) },
+        picture: lift.flatMap(Self.picture))
     }
     let calendar = Calendar.current
     let today = calendar.startOfDay(for: now)
     let trained = Set(log.workouts.map { calendar.startOfDay(for: $0.began) })
     let diary = input.hidden.contains(.food) ? nil : input.food
-    let previous = input.preserveFood ? try? WidgetData.read() : nil
+    let previous = input.preserveFood ? last : nil
     let retained = previous?.retainingFood(
       at: now, showCalories: !input.hidden.contains(.calories),
       showNutrients: !input.hidden.contains(.nutrients), calendar: calendar)
@@ -198,7 +244,7 @@ import os
       updated: now, timeZone: calendar.timeZone.identifier, training: training,
       active: active != nil, days: days,
       foodHidden: input.hidden.contains(.food), food: food, recoveryHidden: recoveryHidden,
-      restedAt: restedAt, places: places)
+      restedAt: restedAt, muscles: restedAt == nil ? nil : Muscle.trained.map(\.name), places: places)
     do {
       try data.write()
       reloadWidgets()
