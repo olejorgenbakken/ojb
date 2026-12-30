@@ -83,7 +83,7 @@ extension Model {
   nonisolated struct Told {
     var answer: Answer
     var titles: [Trakt.Listed] = []
-    var portraits: [String: URL] = [:]
+    var portraits: [String: URL?] = [:]
   }
 
   nonisolated static func ask(

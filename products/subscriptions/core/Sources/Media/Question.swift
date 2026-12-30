@@ -53,7 +53,7 @@ public struct Question: Identifiable, Sendable {
   }
 
   /// Where the pictures of those who made a title are.
-  public func portraits(in data: Data) -> [String: URL] {
+  public func portraits(in data: Data) -> [String: URL?] {
     guard case .makers = part else { return [:] }
     return (try? Trakt.portraits(in: data)) ?? [:]
   }

@@ -44,16 +44,17 @@ struct TraktPostersTests {
   }
 
   @Test(arguments: [
-    #"{"cast":[LINES],"crew":{"sound":[{"person":{"ids":{"trakt":3}}},{"person":null}]}}"#,
+    // The second time Ada is without a picture.
+    #"{"cast":[LINES],"crew":{"sound":[{"person":{"ids":{"trakt":1}}},{"person":null}]}}"#,
     #"{"crew":{"directing":[LINES]}}"#, "[LINES]",
   ])
-  func `pictures of people are found by number`(answer: String) throws {
+  func `pictures of people are found by number, and who has none`(answer: String) throws {
     let lines = """
       {"person":{"name":"Ada","ids":{"trakt":1},"images":{"headshot":["media.trakt.tv/a.webp"]}}},
       {"person":{"name":"Bo","ids":{"trakt":2},"images":{"headshot":["example.com/b.webp"]}}}
       """
     let found = try Trakt.portraits(
       in: Data(answer.replacing("LINES", with: lines).utf8))
-    #expect(found == ["1": URL(string: "https://media.trakt.tv/a.webp")!])
+    #expect(found == ["1": URL(string: "https://media.trakt.tv/a.webp"), "2": nil])
   }
 }

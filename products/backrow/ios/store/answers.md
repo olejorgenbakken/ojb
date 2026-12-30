@@ -66,7 +66,7 @@ be in the App Store. So look for such posters in the search before answering. Tr
 
 ## Content rights
 
-Yes, the app shows content from others, and has the right to use it. Films, series, posters and search
+Yes, the app shows content from others, and has the right to use it. Films, series, posters, pictures of people and search
 come from Trakt, whose [policy](https://developer.trakt.tv/docs/api-use-policy) says that images "may be
 displayed in free and paid apps and must be cached".
 
@@ -86,7 +86,7 @@ displayed in free and paid apps and must be cached".
 > To try it: tap some posters, choose Done, and say what was liked. Taste then has
 > suggestions, and History has what was marked.
 >
-> Trakt is a service for films and series, trakt.tv. Posters, search, suggestions and the pages about titles and people come from its public interface.
+> Trakt is a service for films and series, trakt.tv. Posters, pictures of people, search, suggestions and the pages about titles and people come from its public interface.
 > There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
 > has a switch for suggestions.
 >

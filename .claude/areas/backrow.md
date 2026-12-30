@@ -112,7 +112,7 @@ second step. No upload is made without a yes.
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.
 - **Pictures of people** are asked for by the repo owner on 2026-12-30, and `adviser-legal` said yes. Trakt sends the
-  address with the people of a title and with a search, so nothing extra is asked there. Nearly all actors have one, and
+  address with the people of a title and with a search, and who has none, so nothing extra is asked there. Nearly all actors have one, and
   about half of the crew. The rules are in `service-terms.md`, under Trakt.
 - **Search is a tab with `role: .search`**, with `searchable` on that tab alone and `tabViewSearchActivation` on them
   all. On the `TabView`, `searchable` puts the field on every tab. On the page, the button is not by itself on iOS 27.
