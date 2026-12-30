@@ -97,7 +97,7 @@ struct Scenario {
   /// What a picture is of, and how much there is in it.
   var summary: String {
     let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
-    let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles }
+    let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles }
     return "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
       + "instances \(instances), triangles \(triangles)"
   }

@@ -18,7 +18,6 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
     print("No picture: this machine has no Metal 4")
     return
   }
-  try renderer.load(scenario.world.meshes)
 
   var image: CGImage?
   // Many times, to know how long one takes when nothing waits for a screen.
@@ -43,11 +42,10 @@ struct Preview {
 }
 
 extension Renderer {
-  /// Tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
+  /// Tracks to choose from, each seen from above its start.
   func previews(of games: [Game], sun: Sun, areHigh: Bool) throws -> [Preview] {
     return try games.map { game in
       var world = World(track: game.track)
-      try load(world.meshes)
       let ink = Ink(isNight: world.isNight)
       @MainActor func picture(_ width: Int, _ height: Int) throws -> CGImage {
         let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)

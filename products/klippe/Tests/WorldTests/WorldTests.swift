@@ -39,7 +39,7 @@ func everyFrameCanBeDrawn(biome: Biome) {
   var world = World(track: track)
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
-  for mesh in world.meshes {
+  for mesh in World.meshes {
     #expect(mesh.indices.count % 3 == 0)
     #expect(mesh.indices.allSatisfy { $0 < mesh.vertices.count })
     #expect(mesh.vertices.allSatisfy { $0.position.sum().isFinite && abs($0.normal.length - 1) < 0.01 })
@@ -51,7 +51,7 @@ func everyFrameCanBeDrawn(biome: Biome) {
     var triangles = 0
     for batch in frame.batches {
       instances += batch.instances.count
-      triangles += batch.instances.count * world.meshes[batch.mesh].triangles
+      triangles += batch.instances.count * World.meshes[batch.mesh].triangles
       #expect(batch.instances.allSatisfy { ($0.transform.w + $0.look).sum().isFinite })
     }
     // What a phone can draw 60 times a second with room to spare.
@@ -211,7 +211,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
               guard abs(across) < 0.5, abs(along) < 0.5, abs(up) < block.y.y / 2 else { return false }
               // A box and a trunk fill their place. A mountain is narrow where the road is.
               return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce].map(\.mesh).contains(mesh)
-                || isUnder(all.meshes[mesh], [across, up / block.y.y, along])
+                || isUnder(Blocks.meshes[mesh], [across, up / block.y.y, along])
             }
             #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
           }

@@ -503,10 +503,11 @@ final class Renderer {
     residency.addAllocation(shadowMap)
     residency.commit()
     queue.addResidencySet(residency)
+    try load(World.meshes)
   }
 
-  /// Puts the meshes of a new track in place of the last ones.
-  func load(_ meshes: [Mesh]) throws {
+  /// Once, since they are the same for all tracks.
+  private func load(_ meshes: [Mesh]) throws {
     var all = (vertices: [Vertex](), indices: [UInt32]())
     var places: [Place] = []
     for mesh in meshes {

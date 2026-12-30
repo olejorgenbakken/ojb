@@ -5,7 +5,7 @@ import Shapes
 /// The whole world: rock in layers above still water, the car, the signs and the weather.
 struct Blocks: Part {
   private static let signs = Signs()
-  let meshes = [
+  static let meshes = [
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),

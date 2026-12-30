@@ -77,7 +77,6 @@ final class Drive: NSObject, MTKViewDelegate {
     game = run.game(at: Self.daytime(in: place))
     world = World(track: game.track)
     super.init()
-    try renderer.load(world.meshes)
     view.delegate = self
     drawPreviews(isWide: view.isWide)
     drawShared()
@@ -97,8 +96,7 @@ final class Drive: NSObject, MTKViewDelegate {
     if option == .newRun { return restart() }
     var next = run
     next.choose(option)
-    // Without room for the new track, nothing is chosen.
-    if next.stage == .ready, !load(next) { return }
+    if next.stage == .ready { load(next) }
     run = next
     if run.stage == .tracks, option == .tracks || run.plans != drawn { drawPreviews(isWide: arePreviewsHigh) }
     if run.stage != .driving { save() }
@@ -122,26 +120,22 @@ final class Drive: NSObject, MTKViewDelegate {
   func restart() { restart(with: Run(seed: .random(in: Run.seeds))) }
 
   private func restart(with next: Run) {
-    guard load(next) else { return }
+    load(next)
     run = next
     save()
     menu.show(run)
   }
 
   /// The front page shows where a right code begins, and else where the run is.
-  private func showRun(of coded: Run?) { _ = load(coded ?? run) }
+  private func showRun(of coded: Run?) { load(coded ?? run) }
 
-  private func load(_ run: Run) -> Bool {
-    let newGame = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
-    let newWorld = World(track: newGame.track)
-    guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
-    game = newGame
-    world = newWorld
+  private func load(_ run: Run) {
+    game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
+    world = World(track: game.track)
     // A flick from before is not a jump on this track.
     if hands != nil { hands = Hands(controls: menu.settings.controls) }
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
-    return true
   }
 
   /// Behind the tracks to choose from. Without them the cards are plain. Cards that stand beside each other are high.
@@ -160,8 +154,6 @@ final class Drive: NSObject, MTKViewDelegate {
       for (index, one) in zip(changed, zip(games, previews)) { (menu.games[index], menu.previews[index]) = one }
     }
     drawn = run.plans
-    // The meshes of the track it is on are needed again.
-    try? renderer.load(world.meshes)
     lastTime = CACurrentMediaTime()
   }
 

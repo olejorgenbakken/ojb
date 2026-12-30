@@ -136,11 +136,11 @@ public struct Moment: Sendable {
   }
 }
 
-/// A part of the world: the terrain, the contraption, the trees. Its meshes are made once for each
-/// track, and only the batches for each frame.
+/// A part of the world: the terrain, the contraption, the trees. Its meshes are the
+/// same for all tracks, and only the batches are made for each frame.
 public protocol Part: Sendable {
   init(track: Track, path: Path)
-  var meshes: [Mesh] { get }
+  static var meshes: [Mesh] { get }
   mutating func batches(at moment: Moment) -> [Batch]
 }
 
@@ -181,11 +181,13 @@ public struct World: Sendable {
   /// Whether it is night in the game.
   public var isNight: Bool { sun.map { Daytime(altitude: $0.altitude, azimuth: $0.azimuth) == .night } ?? false }
 
-  public let meshes: [Mesh]
+  private static let kinds: [any Part.Type] = [Blocks.self]
+  /// The same for all tracks, so that one can follow another without a wait.
+  public static let meshes = kinds.flatMap { $0.meshes }
+  private static let firstMesh = kinds.indices.map { index in kinds[..<index].reduce(0) { $0 + $1.meshes.count } }
   private var path: Path
   private var ways: Int
   private var parts: [any Part]
-  private let firstMesh: [Int]
   private var camera = Camera()
   private var clock = 0.0
   private var edges = Edges()
@@ -213,18 +215,7 @@ public struct World: Sendable {
   public init(track: Track) {
     path = Path(track)
     ways = track.ways.count
-    let kinds: [any Part.Type] = [Blocks.self]
-    parts = []
-    var meshes: [Mesh] = []
-    var firstMesh: [Int] = []
-    for kind in kinds {
-      let part = kind.init(track: track, path: path)
-      firstMesh.append(meshes.count)
-      meshes += part.meshes
-      parts.append(part)
-    }
-    self.meshes = meshes
-    self.firstMesh = firstMesh
+    parts = Self.kinds.map { [path] in $0.init(track: track, path: path) }
   }
 
   /// `shape` is the width of the view divided by its height.
@@ -290,7 +281,7 @@ public struct World: Sendable {
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
-        batch.mesh += firstMesh[index]
+        batch.mesh += Self.firstMesh[index]
         batches.append(batch)
       }
     }
