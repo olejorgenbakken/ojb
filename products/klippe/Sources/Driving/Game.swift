@@ -149,8 +149,8 @@ enum Feel {
   /// How many of the platforms have one, and how many more for each level of `toll`.
   static let timesShare = 0.06
   static let tollShare = 0.015
-  /// How far after a fall the part it took lies, at the least: about two seconds.
-  static let lostAhead = 40.0
+  /// How far after a fall the part it took lies, at the least: about two and a half seconds.
+  static let lostAhead = 60.0
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -411,7 +411,7 @@ public struct Game: Equatable, Sendable {
     guard one.toll <= level(.toll), !taken.contains(index) else { return false }
     switch one.kind {
     case .nut, .times, .oldCar: return true
-    case .part: return parts < model.parts && tally.found == 0 && index == lostPart
+    case .part: return parts < model.parts && index == lostPart
     }
   }
   /// Where the last fall that took a part was, on this track.
@@ -907,6 +907,7 @@ public struct Game: Equatable, Sendable {
         tally.found += 1
       case .part:
         guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
+        lostAt = nil
         parts += 1
         tally.found += 1
       }

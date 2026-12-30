@@ -297,10 +297,10 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
 
 Proposed, with numbers that come from simulated drivers and not from people:
 
-- **What a fall took lies further on along the same track**, at least 40 m ahead, beside the line. One is found on a track at
-  most, and none is carried to the next track, so a lost part is still felt. From the third track on, one in four also has an
-  old car with a part that still fits, on islands beside the road. In simulated runs, middling drivers win 55 % with these
-  and 23 % with nothing, and new ones come 1.7 tracks and not 1.3.
+- **What a fall took lies further on along the same track**, at least 60 m ahead, beside the line. Each fall puts out one, and
+  none is carried to the next track, so a lost part is still felt. From the third track on, one in four also has an old car
+  with a part that still fits, on islands beside the road. In simulated runs, middling drivers win 58 % with these and 23 %
+  with nothing, and new ones come 1.8 tracks and not 1.3.
 - **Upgrades that go together make what another uses.** `Piston` and `Echo` make boosts for `Dynamo` and `Radar`, and `Turbo`
   makes them fast enough. `Monsoon` brings the rain and wind that `Splash` and `Sail` use. `Brink` and `Scrap` use lost parts.
   `Toll` and `Magnet` find the nuts that `Camper`, `Hoarder` and `Streak` multiply.

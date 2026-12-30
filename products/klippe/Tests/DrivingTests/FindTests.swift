@@ -33,16 +33,16 @@ private func through(_ track: Track, parts: Int, skill: Pilot.Skill? = .good) ->
   #expect(found > 20)
 }
 
-/// Further on along the same track, on the side of the road, and one for each track.
+/// Further on along the same track, on the side of the road, and one for each fall.
 @Test func whatAFallTookLiesFurtherOn() {
-  func after(parts: Int, x: Double, falls: Int = 1, changes: Set<Change> = []) -> Game {
+  func after(parts: Int, x: Double, falls: [Double] = [110], changes: Set<Change> = []) -> Game {
     let road = [(0.0, 86.0), (90, 160), (164, 230), (234, 420)].map { Box(centre: [0, -0.5, ($0 + $1) / 2], size: [8, 1, $1 - $0]) }
     var track = Track(platforms: road, length: 380)
     track.pickups = [100, 200, 300, 350].map { Pickup(kind: .part, place: [3, 0, $0]) }
     var game = Game(track: track, changes: changes, parts: parts)
     while !game.isStopped, game.status != .over {
-      // Off the side, on the second one.
-      let isFalling = game.tally.falls < falls && game.car.z > 110
+      // Off the side.
+      let isFalling = game.tally.falls < falls.count && game.car.z > falls[game.tally.falls]
       let next = game.track.platforms.first { $0.end > game.car.z }!
       game.advance(by: 1.0 / 60, input: Input(steer: isFalling ? 1 : max(-1, min(1, x - game.car.x)), jump: next.end - game.car.z < 2 && game.car.z < 230))
     }
@@ -51,7 +51,10 @@ private func through(_ track: Track, parts: Int, skill: Pilot.Skill? = .good) ->
   let found = after(parts: 4, x: 3)
   #expect(found.tally.falls == 1 && found.tally.found == 1 && found.parts == 4, "\(found.tally.falls) \(found.parts)")
   #expect(after(parts: 4, x: 0, changes: [.magnet]).parts == 3)
-  #expect(after(parts: 4, x: 3, falls: 0).tally.found == 0)
+  #expect(after(parts: 4, x: 3, falls: []).tally.found == 0)
+  // The next fall puts out another, further on.
+  let again = after(parts: 4, x: 3, falls: [110, 240])
+  #expect(again.tally.falls == 2 && again.tally.found == 2 && again.parts == 4, "\(again.tally.falls) \(again.tally.found) \(again.parts)")
   // One that was lost before is not there.
-  #expect(after(parts: 2, x: 3, falls: 0).parts == 2)
+  #expect(after(parts: 2, x: 3, falls: []).parts == 2)
 }
