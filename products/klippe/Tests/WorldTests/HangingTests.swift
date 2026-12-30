@@ -467,6 +467,10 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
     let gone = seen(40, hasPlace: false)
     #expect(isStill ? gone.isEmpty : gone.count > 5 && gone.count < 14)
     #expect(!hanging.isInWorkshop)
+    // In a picture there is no time for it to come.
+    var still = Hanging().on(size)
+    still.follow(game, isDriving: false, hasPlace: true, paid: nil, step: 0, isStill: isStill)
+    #expect((brass(still.drawn(camera), from: camera, on: size)[0].at - come[39]).length < 0.1)
   }
 }
 

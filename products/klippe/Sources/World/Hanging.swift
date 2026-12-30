@@ -45,6 +45,8 @@ struct Hanging: Sendable {
   /// How much of the way in over the edge to its place in the workshop the nut is.
   private var inPlace = 0.0
   private var hasBegun = false
+  /// Nothing was drawn before this, so in a picture without time the nut is there already.
+  private var isNew = true
   private var isStill = false
   /// How far down from the edge they have come, from 0 to 1.
   private var isThere = 0.0
@@ -89,6 +91,7 @@ struct Hanging: Sendable {
     _ game: Game, isDriving: Bool, hasPlace: Bool = false, paid: (before: Int, after: Int)?, step: Double, isStill: Bool
   ) {
     self.isStill = isStill
+    defer { isNew = false }
     if !isDriving { return settle(hasPlace: hasPlace, step: step) }
     if !hasBegun || (paid == nil && paying != nil) {
       let sock = sock
@@ -124,7 +127,7 @@ struct Hanging: Sendable {
     } else {
       isLeaving = false
       let isFromRoad = hasPlace && paying != nil
-      inPlace = isStill || isFromRoad ? (hasPlace ? 1 : 0) : max(0, min(1, inPlace + (hasPlace ? step / Self.comesIn : -step / Self.goesOut)))
+      inPlace = isStill || isFromRoad || isNew && step == 0 ? (hasPlace ? 1 : 0) : max(0, min(1, inPlace + (hasPlace ? step / Self.comesIn : -step / Self.goesOut)))
       // From now on it comes and goes with the page.
       if !hasPlace { paying = nil }
     }
