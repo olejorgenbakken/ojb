@@ -23,19 +23,13 @@ final class Top {
   private(set) var gained = 0
   private(set) var parts = 0
   private(set) var areLostPartsShown = false
-  /// What began to work on the speed just now.
-  private(set) var effects: [SpeedEffect] = []
-  private(set) var levels: [Change: Int] = [:]
   /// Of the choices ahead, for a car with lamps.
   private(set) var scouted = ""
-  private(set) var news = ""
   /// What the car stands still for, in the middle of the screen.
   private(set) var waitsFor: String?
 
-  @ObservationIgnored private var begun: [SpeedEffect: Double] = [:]
   @ObservationIgnored private var gainedUntil = 0.0
   @ObservationIgnored private var partsUntil = 0.0
-  @ObservationIgnored private var newsUntil = 0.0
   /// How long something new is shown, in seconds.
   private static let time = 2.0
 
@@ -62,34 +56,21 @@ final class Top {
     set(\.parts, game.parts)
     set(\.areLostPartsShown, isDriving && (now < partsUntil || game.parts == 1))
 
-    let working = isDriving ? game.speedEffects : []
-    begun = begun.filter { working.contains($0.key) }
-    for effect in working where begun[effect] == nil { begun[effect] = now }
-    set(\.effects, Array(working.filter { now - (begun[$0] ?? now) < Self.time }.prefix(3)))
-
-    set(\.levels, game.levels)
-
     let left = game.choicesLeft.map { "Choices left: \($0)" }
     let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
     set(\.scouted, isDriving ? [left, ahead].compactMap { $0 }.joined(separator: "\n") : "")
-    if now >= newsUntil { set(\.news, "") }
     if let waitsFor, waitsFor != self.waitsFor { AccessibilityNotification.Announcement(waitsFor).post() }
     set(\.waitsFor, waitsFor)
   }
 
-  /// Something that was achieved for the first time.
-  func announce(_ achievement: Achievement, now: Double) {
-    tell("New achievement: \(achievement.title). \(achievement.effect)", for: 6, now: now)
+  /// Said and not shown. The end page shows what was achieved.
+  func announce(_ achievement: Achievement) {
+    AccessibilityNotification.Announcement("New achievement: \(achievement.title). \(achievement.effect)").post()
   }
 
-  func tellRaised(_ change: Change, to level: Int, now: Double) {
-    tell("\(change.title) is now level \(level)", for: 3, now: now)
-  }
-
-  private func tell(_ text: String, for seconds: Double, now: Double) {
-    news = text
-    newsUntil = now + seconds
-    AccessibilityNotification.Announcement(news).post()
+  /// Said and not shown. The car shows what it got.
+  func tellRaised(_ change: Change, to level: Int) {
+    AccessibilityNotification.Announcement("\(change.title) is now level \(level)").post()
   }
 
   /// Writes only what is different, so that nothing is drawn again for no reason.
@@ -154,20 +135,8 @@ struct TopView: View {
       }
       .accessibilityElement()
       .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
-      if !top.effects.isEmpty {
-        HStack(spacing: 10) {
-          ForEach(top.effects, id: \.self) { effect in
-            if case .change(let change) = effect {
-              SignView(change: change, level: top.levels[change] ?? 1, size: 40)
-            } else if let symbol = effect.symbol {
-              Image(systemName: symbol).textFont(22, nil, isStrong: true).plate().accessibilityLabel(effect.title)
-            }
-          }
-        }
-      }
       if top.areLostPartsShown { PartsView(parts: top.parts).padding(.vertical, 3).plate() }
       if !top.scouted.isEmpty { Text(top.scouted).textFont(15, nil, isStrong: true).plate() }
-      if !top.news.isEmpty { Text(top.news).textFont(15, nil, isStrong: true).plate() }
     }
   }
 }
@@ -248,28 +217,5 @@ struct PartsView: View {
     .accessibilityElement()
     .accessibilityLabel("Parts left")
     .accessibilityValue("\(parts)")
-  }
-}
-
-extension SpeedEffect {
-  /// None for a change, which has a sign.
-  var symbol: String? {
-    switch self {
-    case .change: nil
-    case .boost: "bolt.fill"
-    case .inside: "arrowshape.up.fill"
-    case .slope: "arrow.down.forward"
-    case .outside: "arrowshape.down.fill"
-    }
-  }
-
-  var title: String {
-    switch self {
-    case .change(let change): change.title
-    case .boost: "Boost"
-    case .inside: "Inside of a bend"
-    case .slope: "Slope"
-    case .outside: "Outside of a bend"
-    }
   }
 }

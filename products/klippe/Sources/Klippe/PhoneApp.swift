@@ -47,8 +47,8 @@ final class PhoneController: UIViewController {
     let pause = pauseButton()
     cover(with: menus)
     numbers.view.isUserInteractionEnabled = false
-    drive.announce = { top.announce($0, now: CACurrentMediaTime()) }
-    drive.tellRaised = { top.tellRaised($0, to: $1, now: CACurrentMediaTime()) }
+    drive.announce = { top.announce($0) }
+    drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned self] game, run in
       top.show(game, run: run, waitsFor: self.drive?.waitsFor, now: CACurrentMediaTime())
       let isHidden = self.menu.hidesNumbers(isWide: self.view.bounds.width > self.view.bounds.height)

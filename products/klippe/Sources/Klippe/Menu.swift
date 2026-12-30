@@ -717,7 +717,6 @@ struct WideButton<Label: View>: View {
     var pilot = Pilot(takingLeft: true)
     while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
     top.show(driven, run: next, now: 10)
-    top.announce(.skipstone, now: 10)
     try save(TopView(top: top), "top-boost")
   }
 #endif

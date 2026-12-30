@@ -452,7 +452,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
 
 @Test func theFourthLevelIsABoostThatNeverEnds() {
   let best = jumping([.piston: 4], jumps: 3).game
-  #expect(best.speed == best.topSpeed + Feel.pistonBoost && best.speedEffects.contains(.boost))
+  #expect(best.speed == best.topSpeed + Feel.pistonBoost && best.boosted > 0)
 }
 
 @Test func otherFourthLevelsHaveARuleOfTheirOwn() {
@@ -524,15 +524,6 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   run.choose(.track(0))
   drive(&run)
   #expect(run.stage == .workshop && run.number == Run.tracks + 1)
-}
-
-@Test func theSpeedometerSaysWhatWorksNow() {
-  func effects(_ levels: [Change: Int], weather: Weather = .clear) -> [SpeedEffect] {
-    Game(track: Track(seed: 3, weather: weather), changes: Set(levels.keys), levels: levels).speedEffects
-  }
-  #expect(effects([:]).isEmpty && effects([.steering: 1]).isEmpty)
-  #expect(effects([.turbo: 1]) == [.change(.turbo)])
-  #expect(effects([.splash: 1]).isEmpty && effects([.splash: 1], weather: .dust) == [.change(.splash)])
 }
 
 @Test func aBurdenIsForOneTrackAndTheWorkshopAfterIt() throws {

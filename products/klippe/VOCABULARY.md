@@ -392,7 +392,6 @@ A sign shows the rarity as what it is made of, and so does the part on the car.
 | plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`          |
 | top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`            |
 | speed ring     | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost.  | `SpeedRing`      |
-| speed effect   | A symbol for each thing that works on the speed right now.                                                                     | `SpeedEffect`    |
 | parts left     | "3 of 4 parts left", when the car in the workshop is touched. The luggage shows it too, with a gap for each part that is lost. | `Counter.words`  |
 | windsock       | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window.  | `Windsock`       |
 | ink            | Light or dark words on the sky of a preview, whichever changes the sky the least.                                              | `Ink`            |

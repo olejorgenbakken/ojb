@@ -242,17 +242,6 @@ public struct Tally: Equatable, Sendable {
   public var bounces = 0
 }
 
-/// Something that makes the car faster or slower.
-public enum SpeedEffect: Hashable, Sendable {
-  case change(Change)
-  /// It has more speed than its top speed, and loses it little by little.
-  case boost
-  case inside
-  case slope
-  /// The only one that makes it slower.
-  case outside
-}
-
 public enum Status: Sendable {
   case driving, finished, over
 }
@@ -441,21 +430,6 @@ public struct Game: Equatable, Sendable {
   }
   /// Where the speed settles. The best piston is a boost that never ends.
   private var steadySpeed: Double { topSpeed + (isBest(.piston) ? Feel.pistonBoost : 0) }
-  /// Everything that works on the speed right now.
-  public var speedEffects: [SpeedEffect] {
-    var all: [SpeedEffect] = []
-    switch sideInBend {
-    case .inside: all.append(.inside)
-    case .outside: all.append(.outside)
-    case .middle, nil: break
-    }
-    if isOnSlope { all.append(.slope) }
-    if speed > topSpeed + 0.5, sideInBend != .inside { all.append(.boost) }
-    let working: [(Change, Bool)] = [
-      (.turbo, true), (.sail, abs(wind) > 0.5), (.splash, !track.weather.isEmpty),
-    ]
-    return all + working.filter { $0.1 && level($0.0) > 0 }.map { .change($0.0) }
-  }
 
   /// How much of the biggest boost the car has now, from 0 to 1.
   public var boosted: Double { max(0, min(1, (speed - topSpeed) / Feel.mostBoost)) }

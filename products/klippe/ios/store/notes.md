@@ -41,6 +41,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Things in the workshop cost more
 - Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
 - Names have a capital only first
+- No symbols, levels or new achievements come up while you drive. The end page shows what you achieved
 - With the phone in silent mode, change the volume to hear the game until you leave it
 - Rain, dust and wind are softer to listen to, and thunder is far away
 - A track with wind pays 2 nuts more, since it is the hardest weather
