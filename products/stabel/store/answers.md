@@ -123,7 +123,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings.
 >
-> Tips: choose Today, More, Settings, then Tip the developer at the bottom. The three in-app purchases
+> Tips: choose Today, Settings, then Tip the developer at the bottom. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training: tap a muscle, then Chest
@@ -137,8 +137,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 | 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Settings and in the food plan                                      |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
-| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, More, Settings, Tip the developer                                                  |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, More, Settings, Privacy                                                                     |
+| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, Settings, Tip the developer                                                        |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Settings, Privacy                                                                           |
 | 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 
 ## Pictures

@@ -207,7 +207,7 @@ bezels and shows Apple's licence, so run it in a terminal.
 
 ## What can be left out
 
-**Settings**, in the More menu on Today, has the page Features, with a switch for each thing that is part of the
+**Settings**, in the bar on Today, has the page Features, with a switch for each thing that is part of the
 app or not. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left. Under Workout is how a session
 goes: Rest, Warm-up sets, Reps left and Count reps. Haptics and Pictures, which is off to begin with, stand by themselves. All but Rest, Warm-up sets and Pictures are in `shared/Shown.swift`.
