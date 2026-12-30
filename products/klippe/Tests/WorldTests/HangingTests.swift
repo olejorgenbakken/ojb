@@ -1,0 +1,345 @@
+import Foundation
+import Shapes
+import Sky
+import Testing
+
+@testable import Driving
+@testable import World
+
+private let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+private let shapes: [Float] = [0.46, 0.56, 0.75, 1.33, 1.6, 2.17]
+
+/// Driven until a number of parts are lost, and what hangs there then.
+private func driven(losing count: Int, isStill: Bool = false) -> (hanging: Hanging, game: Game) {
+  var game = Game(track: Track(seed: 3))
+  var hanging = Hanging()
+  hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: isStill)
+  while game.parts > 4 - count {
+    game.advance(by: 1.0 / 60, input: Input())
+    hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill)
+  }
+  return (hanging, game)
+}
+
+/// Driven to the end, so that it stands past the finish.
+private func finished(each: (Game, inout Hanging) -> Void = { _, _ in }) -> (hanging: Hanging, game: Game) {
+  var game = Game(track: Track(seed: 3))
+  var (pilot, hanging) = (Pilot(takingLeft: true), Hanging())
+  hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: false)
+  while !game.isStopped {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false)
+    each(game, &hanging)
+  }
+  return (hanging, game)
+}
+
+private func camera(_ shape: Float = 0.46) -> Camera {
+  var world = World(track: Track(seed: 3))
+  return world.frame(Game(track: Track(seed: 3)), step: 0, sun: sun, shape: shape).camera
+}
+
+private let meshes = Blocks(track: Track(seed: 3), path: Path(Track(seed: 3))).meshes
+
+/// From the left and the top of the screen, as shares of it.
+private struct Seen {
+  var low = SIMD2<Float>(repeating: .infinity)
+  var high = SIMD2<Float>(repeating: -.infinity)
+
+  init(_ instances: [(Mesh, Instance)], from camera: Camera) {
+    for (mesh, one) in instances {
+      for vertex in mesh.vertices {
+        let at = camera.matrix * (one.transform * SIMD4(vertex.position, 1))
+        guard at.w > 0.1 else { continue }
+        let place = SIMD2((at.x / at.w + 1) / 2, (1 - at.y / at.w) / 2)
+        low = SIMD2(min(low.x, place.x), min(low.y, place.y))
+        high = SIMD2(max(high.x, place.x), max(high.y, place.y))
+      }
+    }
+  }
+
+  init(_ batches: [Batch], from camera: Camera) {
+    self.init(batches.flatMap { batch in batch.instances.map { (meshes[batch.mesh], $0) } }, from: camera)
+  }
+
+  func overlaps(_ other: Seen) -> Bool { low.x < other.high.x && other.low.x < high.x && low.y < other.high.y && other.low.y < high.y }
+}
+
+extension [Batch] {
+  /// The windsock without what holds it.
+  fileprivate var sock: [Batch] { filter { $0.mesh == Blocks.sock || $0.mesh == Blocks.sock + 1 } }
+  /// What is cut in metal, and the nuts it is cut in, without the plates and the thread.
+  fileprivate var nuts: [Batch] {
+    let first = Blocks.engraved
+    return filter { [first + Nut.Piece.times.rawValue, first + Nut.Piece.plain.rawValue].contains($0.mesh) || $0.mesh >= first + Nut.Piece.allCases.count }
+  }
+  /// Where each thing of it is.
+  fileprivate func pieces(from camera: Camera) -> [Seen] { flatMap { batch in batch.instances.map { Seen([(meshes[batch.mesh], $0)], from: camera) } } }
+  fileprivate func count(_ mesh: Int) -> Int { filter { $0.mesh == mesh }.reduce(0) { $0 + $1.instances.count } }
+}
+
+extension Hanging {
+  fileprivate func drawn(_ camera: Camera, wind: Double = 4, clock: Double = 0) -> [Batch] { drawn(from: camera, wind: wind, clock: clock, dark: 0) }
+}
+
+// MARK: The windsock
+
+/// One band for each part, pale and dark by turns, so that they can be counted without seeing colours.
+@Test func theSockHasABandForEachPart() {
+  let camera = camera()
+  for lost in 0...3 {
+    let cloth = driven(losing: lost).hanging.drawn(camera).filter { $0.mesh == Blocks.sock }.flatMap(\.instances).map(\.colour.xyz)
+    let bands = cloth.filter { $0 == Palette.rock || $0 == Palette.stone }.reduce(into: [SIMD3<Float>]()) { if $0.last != $1 { $0.append($1) } }
+    #expect(bands.count == 4 - lost)
+  }
+  func light(_ colour: SIMD3<Float>) -> Float { colour.dot([0.2126, 0.7152, 0.0722]) }
+  #expect((light(Palette.stone) + 0.05) / (light(Palette.rock) + 0.05) >= 3)
+}
+
+/// Where there is no game to follow, as in the workshop, it is the same one.
+@Test func theSockIsTheSameWithoutAGame() {
+  func drawn(_ sock: Sock) -> [Batch] { sock.hung(from: .zero, ahead: [1, 0, 0], radius: 0.2, long: 1, wind: 4, clock: 1, dark: 0) }
+  let sock = Sock(parts: 3, of: 4)
+  #expect(drawn(sock).count(Blocks.sock) == 1 + 3 * 3 && drawn(sock).count(Blocks.sock + 1) == 1)
+  #expect(drawn(Sock(parts: 4, of: 4)).count(Blocks.sock + 1) == 0)
+}
+
+/// A fall tears one off, which is seen on its way for a moment. What is left has a torn end until it is mended.
+@Test func aFallTearsABandOff() {
+  let camera = camera()
+  var (hanging, game) = driven(losing: 1)
+  func rags() -> Int { hanging.drawn(camera).count(Blocks.sock + 1) }
+  #expect(hanging.sock.before == 4 && hanging.sock.parts == 3 && rags() == 2)
+  for _ in 0..<70 { hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.sock.since > Sock.tearing && rags() == 1)
+  // With Reduce Motion it is gone at once.
+  (hanging, game) = driven(losing: 1, isStill: true)
+  #expect(rags() == 1)
+}
+
+/// Without wind it hangs still, however long it is looked at. In wind it moves, and is lifted higher the stronger it is.
+@Test func theSockIsStillInDeadCalm() {
+  let (hanging, _) = driven(losing: 0)
+  let camera = camera()
+  func seen(_ wind: Double, _ clock: Double) -> [Transform] { hanging.drawn(camera, wind: wind, clock: clock).sock.flatMap(\.instances).map(\.transform) }
+  #expect(seen(0, 0) == seen(0, 7.3) && seen(5, 0) != seen(5, 7.3))
+  func low(_ wind: Double) -> Float { Seen(hanging.drawn(camera, wind: wind).sock, from: camera).high.y }
+  #expect(low(0) > low(3) && low(3) > low(7))
+}
+
+/// The game with the wind of its next jump turned around.
+private func points(_ side: Double) -> Seen {
+  let track = (1...400).lazy.map { Track(seed: UInt64($0), weather: .windy) }.first { Game(track: $0).wind * side > 2 }!
+  let game = Game(track: track)
+  var hanging = Hanging()
+  hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: false)
+  return Seen(hanging.drawn(camera(), wind: game.wind).sock, from: camera())
+}
+
+/// It points the way the wind blows, and is in its corner either way.
+@Test func theSockPointsWithTheWind() {
+  let (left, right) = (points(-1), points(1))
+  #expect(right.high.x - left.high.x > 0.05 && right.low.x - left.low.x > 0.05)
+  #expect(left.low.x > 0.44 && right.high.x < 1)
+}
+
+/// Past the last jump there is no wind to know of, and it is drawn up out of the picture.
+@Test func theSockIsGoneAtTheFinish() {
+  var (hanging, game) = finished()
+  for _ in 0..<30 { hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.drawn(camera()).sock.isEmpty && !hanging.drawn(camera()).nuts.isEmpty)
+}
+
+// MARK: Where it is
+
+/// Each in its corner. On a phone the island is between them, from 34 to 66 % of the width.
+@Test(arguments: shapes) func eachIsInItsCorner(shape: Float) {
+  let (hanging, _) = driven(losing: 0)
+  let camera = camera(shape)
+  for wind in stride(from: -7.0, through: 7, by: 1.75) {
+    let drawn = hanging.drawn(camera, wind: wind, clock: wind)
+    let (nuts, sock) = (Seen(drawn.nuts, from: camera), Seen(drawn.sock, from: camera))
+    #expect(nuts.low.x > 0 && nuts.high.x < 0.345 && nuts.low.y > 0, "\(nuts)")
+    #expect(sock.low.x > 0.5 && sock.high.x < 1 && sock.low.y > 0, "\(sock)")
+    guard shape == 0.46 else { continue }
+    // The island, without its round corners.
+    var island = Seen([Batch](), from: camera)
+    (island.low, island.high) = ([0.355, 0.0126], [0.645, 0.05])
+    #expect(!drawn.sock.pieces(from: camera).contains { $0.overlaps(island) }, "\(wind)")
+  }
+}
+
+/// Whichever way it blows and however hard, it is never behind the button for a pause.
+@Test(arguments: shapes) func thePauseButtonIsBesideTheSock(shape: Float) {
+  let (hanging, _) = driven(losing: 0)
+  let camera = camera(shape)
+  // In points, on the smallest phone and the largest screen of that shape.
+  for high in shape < 1 ? [667.0, 1366] : [375.0, 1300] {
+    let (wide, side) = (high * Double(shape), shape > 1.9 ? 59.0 : 0)
+    let down = World.pause(width: wide, height: high)
+    var button = Seen([Batch](), from: camera)
+    button.low = [Float((wide - side - 56) / wide), Float(down / high)]
+    button.high = [Float((wide - side - 12) / wide), Float((down + 44) / high)]
+    for wind in stride(from: -7.0, through: 7, by: 0.5) {
+      let isFree = stride(from: 0.0, to: 3, by: 0.4).allSatisfy { clock in
+        !hanging.drawn(camera, wind: wind, clock: clock).sock.pieces(from: camera).contains { $0.overlaps(button) }
+      }
+      #expect(isFree, "\(wind) on \(wide) x \(high)")
+    }
+  }
+}
+
+/// All of it makes room before the signs of a choice can be read, and is never in front of them.
+@Test(arguments: [Float(0.46), 0.7, 1.6, 2.17]) func nothingHangsInFrontOfTheSigns(shape: Float) {
+  let signs = Signs()
+  var looks = 0
+  var game = Game(track: Track(seed: 1))
+  var pilot = Pilot(takingLeft: true)
+  var world = World(track: game.track)
+  let path = Path(game.track)
+  while game.status == .driving, game.track.ways.isEmpty {
+    for _ in 0..<6 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    guard game.track.ways.isEmpty, let choice = game.track.nextChoice else { continue }
+    let left = game.track.platforms[choice.leftPlatform].start - game.car.z
+    // Drawn from well before, so that it has the time it has in the game to make room.
+    guard left > 10, left < 120 else { continue }
+    let frame = world.frame(game, step: 0.1, sun: sun, shape: shape)
+    guard left < 60 else { continue }
+    let drawn = signs.drawn(game, path: path).signs.flatMap { batch in batch.instances.map { (signs.meshes[batch.mesh], $0) } }
+      .filter { ($0.1.transform.w.xyz - path.place(game.car)).length < Float(left) + 30 }
+    for hanging in [frame.batches.sock, frame.batches.nuts] {
+      let one = Seen(hanging, from: frame.camera)
+      let behind = drawn.map { Seen([$0], from: frame.camera) }.filter(one.overlaps)
+      #expect(behind.isEmpty, "\(Int(left)) m: \(one.low) \(one.high) \(behind.first.map { "\($0.low) \($0.high)" } ?? "")")
+    }
+    looks += 1
+  }
+  #expect(looks > 10)
+}
+
+// MARK: The nuts
+
+/// The meshes that `text` is cut with.
+private func cut(_ text: String) -> [Int] {
+  text.compactMap { Digits.signs.firstIndex(of: $0) }.map { Blocks.engraved + Nut.Piece.allCases.count + $0 * 3 }
+}
+
+/// What is cut in the front of a nut, from the left. What is cut in the others is not as deep, or not there.
+private func read(_ batches: [Batch]) -> String {
+  let first = Blocks.engraved + Nut.Piece.allCases.count
+  return batches.filter { $0.mesh >= first && ($0.mesh - first).isMultiple(of: 3) }.map { String(Digits.signs[($0.mesh - first) / 3]) }.joined()
+}
+
+/// Any number a run can give is cut whole and inside the front, on both.
+@Test func anyNumberHasRoom() {
+  for text in ["0", "7", "42", "111", "123", "888", "1234", "×1.25", "×0.5", "×2.75", "×10"] {
+    let drawn = text.hasPrefix("×") ? Nut.times([0: text], at: Transform(), size: 1, dark: 0) : Nut.drawn([0: text], at: Transform(), size: 1, dark: 0)
+    #expect(read(drawn) == text)
+    let body: Nut.Body = text.hasPrefix("×") ? .times : .brass
+    let marks = drawn.filter { $0.mesh >= Blocks.engraved + Nut.Piece.allCases.count }
+    for one in marks {
+      for vertex in meshes[one.mesh].vertices {
+        let at = (one.instances[0].transform * SIMD4(vertex.position, 1)).xyz
+        #expect(abs(at.x) < body.room.x + 0.01 && abs(at.y) < body.room.y + 0.01 && at.z < -0.4)
+      }
+    }
+  }
+}
+
+/// While it turns only one number is read. The last one is gone before the next one is in front.
+@Test func onlyOneNumberIsReadAtATime() {
+  for step in 0...20 {
+    let drawn = Nut.drawn([3: "17", 4: "18"], at: Transform(), size: 1, turn: 3 + Float(step) / 20, goal: 4, dark: 0)
+    #expect(["17", "18", ""].contains(read(drawn)), "\(read(drawn))")
+  }
+  #expect(read(Nut.drawn([3: "17", 4: "18"], at: Transform(), size: 1, turn: 4, goal: 4, dark: 0)) == "18")
+}
+
+/// The number is that of the game half a second after the last nut, however many there were, and its front is towards the eye.
+@Test func theNumberIsNeverFarBehind() {
+  let camera = camera()
+  var (changes, last) = (0, 0)
+  var since = 0
+  _ = finished { game, hanging in
+    (changes, since) = game.tally.earned == last ? (changes, since + 1) : (changes + 1, 0)
+    last = game.tally.earned
+    #expect(hanging.count == last)
+    guard since == 30 else { return }
+    let drawn = hanging.drawn(camera)
+    #expect(read(drawn).hasPrefix("\(last)"), "\(read(drawn)) for \(last)")
+  }
+  #expect(changes > 2)
+}
+
+/// Losing `×` takes the black one off its end, and one without anything in it comes on. All of it then rests.
+@Test func aFallTakesTheTimesOff() {
+  let camera = camera()
+  var game = Game(track: Track(seed: 3))
+  var (pilot, hanging) = (Pilot(takingLeft: true), Hanging())
+  pilot.isGreedy = true
+  func next(_ input: Input) {
+    game.advance(by: 1.0 / 60, input: input)
+    hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false)
+  }
+  while game.tally.times <= 1, game.status == .driving { next(pilot.input(for: game)) }
+  #expect(hanging.flight != nil && hanging.times == 1)
+  for _ in 0..<20 { next(pilot.input(for: game)) }
+  #expect(hanging.flight == nil && hanging.times == game.tally.times)
+  let falls = game.tally.falls
+  while game.tally.falls == falls { next(Input()) }
+  #expect(hanging.lost != nil && hanging.times == game.tally.times)
+  let still = game
+  for _ in 0..<120 { hanging.follow(still, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.lost == nil && !read(hanging.drawn(camera)).contains("×"))
+  let before = hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w)
+  hanging.follow(still, isDriving: true, paid: nil, step: 0.5, isStill: false)
+  let after = hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w)
+  #expect(zip(before, after).allSatisfy { ($0 - $1).xyz.length < 0.001 })
+}
+
+/// At the finish they are counted from what the track gave to what `×` makes of it, and then they go.
+@Test func theFinishCountsWhatWasPaid() {
+  let camera = camera()
+  var (hanging, game) = finished()
+  var counts: [Int] = []
+  var began: Double?
+  for step in 0..<240 where !hanging.isPaid {
+    hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    if began == nil, hanging.paying ?? -1 >= 0 { began = Double(step) / 60 }
+    if counts.last != hanging.count { counts.append(hanging.count) }
+    if hanging.paying.map({ $0 > 1 && $0 < 1.1 }) ?? false { #expect(read(hanging.drawn(camera)).hasPrefix("26")) }
+  }
+  #expect(abs((began ?? 0) - Hanging.wait) < 0.05)
+  #expect(counts.contains(13) && counts.last == 26 && counts == counts.sorted() && hanging.isPaid && hanging.drawn(camera).isEmpty)
+  // With Reduce Motion the sum is there, and nothing turns.
+  hanging = Hanging()
+  hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: true)
+  for _ in 0..<60 { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: true) }
+  #expect(hanging.count == 26 && !hanging.isPaid && read(hanging.drawn(camera)).hasPrefix("26"))
+  for _ in 0..<30 { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: true) }
+  #expect(hanging.isPaid)
+}
+
+// MARK: The digits
+
+/// Each has the holes it must have, no part of a wall goes past another, and the corners are not cut off.
+@Test func theDigitsAreClean() {
+  let holes: [Character: Int] = ["0": 1, "6": 1, "8": 2, "9": 1]
+  for (index, sign) in Digits.signs.enumerated() {
+    let outlines = Digits.outlines(of: sign)
+    #expect(outlines.count == 1 + (holes[sign] ?? 0), "\(sign) has \(outlines.count)")
+    let (top, walls, floor) = (Digits.meshes[index * 3], Digits.meshes[index * 3 + 1], Digits.meshes[index * 3 + 2])
+    func area(_ mesh: Mesh) -> Float {
+      stride(from: 0, to: mesh.indices.count, by: 3).reduce(0) { sum, at in
+        let c = (0..<3).map { mesh.vertices[Int(mesh.indices[at + $0])].position }
+        return sum + abs((c[1].x - c[0].x) * (c[2].y - c[0].y) - (c[1].y - c[0].y) * (c[2].x - c[0].x)) / 2
+      }
+    }
+    // Together they cover the tile once.
+    let tile = (Digits.width(sign) + Digits.gap) * (1 + 2 * Digits.margin)
+    #expect(abs(area(top) + area(walls) + area(floor) - tile) < 0.003, "\(sign): \(area(top) + area(walls) + area(floor)) of \(tile)")
+    #expect(top.triangles + walls.triangles + floor.triangles < 1200, "\(sign)")
+  }
+  // A dot has four corners, and so has each end of a line.
+  #expect(Digits.outlines(of: ".")[0].count == 4 && Digits.outlines(of: "×")[0].count == 12)
+}

@@ -47,7 +47,8 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 ### Brass and metal
 
-**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. Bronze,
+**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. The one
+that hangs at the top while driving has its number cut in, dark. Bronze,
 silver and gold are polished, and are only the sign of an upgrade and its part on the car. A metal sign always has a dark
 picture. Never a price, a times sign or a button.
 
@@ -143,13 +144,21 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 ## The nut
 
-One model, the same on the road, at the top, in prices and in the workshop. What is gained and `×` lie over its edge in
-deep water with a line of pale stone.
+One model, the same on the road, at the top, in prices and in the workshop.
+
+- While driving it is on a thread at the left edge of the screen, with the nuts of this track cut into its side (the repo
+  owner, 2026-12-30). It rests on a black and square one that has `×` cut in, pale. More `×` screws that further up, and it
+  lifts the other. In a fall it runs down and off, and the other drops.
+- A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
+- It turns when the number changes, and is quite still when nothing happens.
+- It hangs from a plate of steel that the edge cuts through, as the windsock does. Nothing is fastened to the car.
+- At the finish the nut itself shows what the track paid, and falls to the others. There is no board.
 
 ## Signs and windsock
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
+- The windsock has bands of rock and pale stone. While driving it is at the right edge of the screen, and it is on the tracks
+  to choose from.
 - While driving it is a thing in the world with the light of the hour, and has one band for each part that is left. A fall
   tears one off. It hangs quite still when there is no wind.
 
@@ -162,7 +171,7 @@ deep water with a line of pale stone.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
-  pale stone on a plate of deep water, as `+6` and `×` on the nut. The `×` on the road is such a plate.
+  cut in metal, or pale stone on a plate of deep water, as the `×` on the road.
 - An empty place in the shop is only empty, and nothing moves up.
 - There are at most three things for sale, and nothing in front of the road while driving.
 

@@ -240,6 +240,9 @@ public struct Tally: Equatable, Sendable {
   public var skips = 0
   /// How many times it bounced on the sea.
   public var bounces = 0
+
+  /// All that came on the way, before it is multiplied. It is the player's when the track is finished.
+  public var earned: Int { nuts + (isHardDone ? Run.hardPay : 0) + hazards }
 }
 
 public enum Status: Sendable {

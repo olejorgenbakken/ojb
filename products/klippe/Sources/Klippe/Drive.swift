@@ -32,6 +32,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private var arePreviewsHigh = false
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
+  private var isHurried = false
   /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
   private var drawn: [Plan] = []
   private var lastTime = CACurrentMediaTime()
@@ -107,6 +108,12 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.show(run)
   }
 
+  /// Seconds since the nuts of the track began to be counted at the finish, or nothing when they are not.
+  var paying: Double? { world.paying }
+
+  /// A touch does not wait for the nuts to be counted. Before that, it can be a jump that came too late.
+  func hurry() { if paying != nil { isHurried = true } }
+
   /// After a call, another app or a turn of the phone the car stands still, until it is driven again.
   func rest() {
     held = []
@@ -145,6 +152,7 @@ final class Drive: NSObject, MTKViewDelegate {
     guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
     game = newGame
     world = newWorld
+    isHurried = false
     // A flick from before is not a jump on this track.
     if hands != nil { hands = Hands(controls: menu.settings.controls) }
     // The time it took to make the track is not driven.
@@ -246,7 +254,7 @@ final class Drive: NSObject, MTKViewDelegate {
       var input = Input(held)
       // A flick is a jump only once, so it waits for a frame that moves the game.
       if time > 0, held.isEmpty, let now = hands?.input() { input = now }
-      game.advance(by: time, input: input)
+      if !game.isStopped { game.advance(by: time, input: input) }
       if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }
       // They are kept from run to run.
       for achievement in game.achievements.subtracting(menu.seen) {
@@ -254,7 +262,12 @@ final class Drive: NSObject, MTKViewDelegate {
         UserDefaults.standard.set(menu.seen.map(\.name), forKey: Self.seenKey)
         announce(achievement)
       }
-      if game.isStopped {
+      if game.isStopped, game.status == .finished, world.paid == nil {
+        let pay = run.pay(for: game)
+        func sum(_ lines: [Run.Pay]) -> Int { lines.reduce(0) { $0 + $1.nuts } }
+        world.paid = (sum(pay.filter { $0.reason != .times }), sum(pay))
+      }
+      if game.isStopped, game.status != .finished || world.isPaid || isHurried {
         run.end(game)
         if run.stage == .won { sound.act(.win) }
         save()

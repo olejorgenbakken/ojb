@@ -516,7 +516,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   var world = World(track: dry)
   func rain(_ track: Track) -> (sky: Float, road: Float) {
     let frame = world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48)
-    return (frame.rain, -frame.batches.flatMap(\.instances).map(\.look.z).min()!)
+    // Below -1 it is metal, and not wet.
+    return (frame.rain, -frame.batches.flatMap(\.instances).map(\.look.z).filter { $0 >= -1 }.min()!)
   }
   #expect(rain(dry) == (0, 0))
   let wet = dry.taking(.left)

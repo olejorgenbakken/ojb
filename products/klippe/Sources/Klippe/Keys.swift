@@ -27,7 +27,9 @@ extension Drive {
     case .escape: menu.goBack()
     // What is held here must not steer or jump when the track starts.
     case _ where menu.isShown: menu.press(key)
-    default: held.insert(key)
+    default:
+      held.insert(key)
+      hurry()
     }
     // Someone who drives with keys has no fingers on the screen. The sound and the hour are for anybody.
     if menu.isDriving, key != .m, key != .t { hands?.goOn() }

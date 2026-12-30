@@ -51,7 +51,7 @@ final class PhoneController: UIViewController {
     drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned self] game, run in
       let now = CACurrentMediaTime()
-      top.show(game, run: run, waitsFor: self.drive?.waitsFor, missing: self.drive?.missing(in: self.view.bounds.width) ?? .init(), now: now)
+      top.show(game, run: run, waitsFor: self.drive?.waitsFor, missing: self.drive?.missing(in: self.view.bounds.width) ?? .init())
       let isHidden = self.menu.hidesNumbers(isWide: self.view.bounds.width > self.view.bounds.height)
       if numbers.view.isHidden != isHidden { numbers.view.isHidden = isHidden }
       let isDriving = self.menu.isDriving
@@ -80,11 +80,10 @@ final class PhoneController: UIViewController {
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    // Below the sock, which on a wide screen is far from the edge.
-    pauseTop?.constant = view.bounds.width > view.bounds.height ? 12 : 96
+    pauseTop?.constant = World.pause(width: view.bounds.width, height: view.bounds.height)
   }
 
-  /// At the edge, where neither the nuts nor the sock is.
+  /// At the edge, below the windsock.
   private func pauseButton() -> UIButton {
     var look = UIButton.Configuration.filled()
     look.image = UIImage(systemName: "pause.fill")
@@ -100,7 +99,7 @@ final class PhoneController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(button)
     let safe = view.safeAreaLayoutGuide
-    let pauseTop = button.topAnchor.constraint(equalTo: safe.topAnchor)
+    let pauseTop = button.topAnchor.constraint(equalTo: view.topAnchor)
     self.pauseTop = pauseTop
     NSLayoutConstraint.activate([
       button.widthAnchor.constraint(equalToConstant: 44),
@@ -249,6 +248,7 @@ private final class TouchView: MTKView {
       let place = one.location(in: self)
       drive?.hands?.touch(one.hash, x: place.x, y: place.y, at: one.timestamp)
     }
+    drive?.hurry()
   }
 
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {

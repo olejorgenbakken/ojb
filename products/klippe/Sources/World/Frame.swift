@@ -116,7 +116,7 @@ public struct Moment: Sendable {
   var bench = Bench()
   var splash: Splash?
   /// Only while driving.
-  var sock: Sock?
+  var hanging: Hanging?
   var air = Air()
   /// How the car is held in a shot that is not from the track.
   var pose: Pose?
@@ -198,7 +198,18 @@ public struct World: Sendable {
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
-  private var sock = Sock()
+  private var hanging = Hanging()
+  /// The nuts the track paid, before and after they were multiplied. It is set when the car has stopped at the finish, and
+  /// then they are counted.
+  public var paid: (before: Int, after: Int)?
+  /// Seconds since they began to be counted, or nothing when they are not.
+  public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
+  /// How far down from the top edge the pause button is, on a screen of so many points: below the windsock, however it blows.
+  public static func pause(width: Double, height: Double) -> Double {
+    Double(Hanging.Layout(half: SIMD2(Float(width), Float(height)) / 2, isAside: 0).size) * 1.6
+  }
+  /// Whether they have been counted, and the nuts have gone.
+  public var isPaid: Bool { hanging.isPaid }
   private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
@@ -280,10 +291,8 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.parts, game.tally.bounces)
     moment.splash = splash
-    if shot == .driving {
-      sock.follow(game, step: step, isStill: isStill)
-      moment.sock = sock
-    }
+    hanging.follow(game, isDriving: shot == .driving, paid: paid, step: step, isStill: isStill)
+    if shot == .driving { moment.hanging = hanging }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
