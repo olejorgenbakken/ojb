@@ -1,0 +1,186 @@
+if (typeof require != "undefined" && typeof module != "undefined")
+  var K = require("./kit.js");
+// Where each can be found, from what the game asks for. No line: in all six.
+const FOUND_IN = {
+  RAINBOW: ["forest"],
+  SQUIRREL: ["forest"],
+  WINDFALL: ["forest"],
+  MOODY: ["forest"],
+  CAMEL: ["desert"],
+  MIRAGE: ["desert"],
+  OASIS: ["desert"],
+  EAGLE: ["canyon"],
+  HOMESICK: ["canyon"],
+  DUSTDEVIL: ["canyon"],
+  GOAT: ["peaks"],
+  FOGSEA: ["peaks"],
+  BLIZZARD: ["peaks"],
+  AURORA: ["peaks"],
+  DUCK: ["sea"],
+  SEAGLOW: ["sea"],
+  CAT: ["roofs"],
+  STREETFOG: ["roofs"],
+  ICE: ["canyon", "forest"],
+  DUSTSTORM: ["canyon", "desert"],
+  MUDRAIN: ["canyon", "desert"],
+  SCENIC: ["canyon", "desert"],
+  THUNDER: ["canyon", "desert", "forest", "sea", "roofs"],
+};
+const SIX = ["canyon", "desert", "forest", "peaks", "sea", "roofs"];
+// Where one invented player found all of them.
+const SPREAD = {
+  DRAGON: "canyon",
+  POLITE: "sea",
+  DONOR: "roofs",
+  CARAVAN: "forest",
+  DIZZY: "desert",
+  OPTIMIST: "canyon",
+  TYPICAL: "peaks",
+  REUNION: "sea",
+  PROUD: "canyon",
+  MONDAY: "roofs",
+  OVERTIME: "desert",
+  SOUVENIR: "sea",
+  LATER: "forest",
+  COURIER: "peaks",
+  BOOMERANG: "canyon",
+  REGRET: "forest",
+  SKIPSTONE: "sea",
+  TIPTOE: "peaks",
+  HOVER: "canyon",
+  EXCUSE: "roofs",
+  MINT: "desert",
+  TIGHTROPE: "forest",
+  ICE: "canyon",
+  JETLAG: "roofs",
+  SORRY: "sea",
+  ALMOST: "peaks",
+  DUSTSTORM: "desert",
+  MUDRAIN: "canyon",
+  SCENIC: "desert",
+  THUNDER: "sea",
+  RAINBOW: "forest",
+  SQUIRREL: "forest",
+  WINDFALL: "forest",
+  MOODY: "forest",
+  CAMEL: "desert",
+  MIRAGE: "desert",
+  OASIS: "desert",
+  EAGLE: "canyon",
+  HOMESICK: "canyon",
+  DUSTDEVIL: "canyon",
+  GOAT: "peaks",
+  FOGSEA: "peaks",
+  BLIZZARD: "peaks",
+  AURORA: "peaks",
+  DUCK: "sea",
+  SEAGLOW: "sea",
+  CAT: "roofs",
+  STREETFOG: "roofs",
+  GRAVITY: "canyon",
+  CHINUP: "desert",
+  CONFETTI: "forest",
+  STUBBORN: "peaks",
+  DOWNHILL: "sea",
+  WRECK: "roofs",
+  UPHILL: "canyon",
+  ESCAPE: "desert",
+  TOURIST: "forest",
+  BICYCLE: "peaks",
+  CARSICK: "sea",
+  SOGGY: "roofs",
+  BAREFOOT: "canyon",
+  NAMESAKE: "desert",
+  BUBBLES: "forest",
+  CHARTER: "peaks",
+  PARROT: "sea",
+  BARGAIN: "roofs",
+  HOMEMADE: "canyon",
+  APRIL: "desert",
+  UNCANNY: "forest",
+  ONCE: "peaks",
+  PENPAL: "sea",
+  FLEET: "roofs",
+  ALMANAC: "canyon",
+  CASTAWAY: "desert",
+  BASEMENT: "forest",
+  PUZZLE: "peaks",
+  MOLE: "sea",
+  ELSEWHERE: "roofs",
+  OH: "canyon",
+};
+const placesOf = (key) => FOUND_IN[key] || SIX;
+// What was written down when it was found. All of it is made up, but fits what each asks for.
+const findOf = (key) => {
+  const keys = Object.keys(SPREAD),
+    i = keys.indexOf(key),
+    R = K.rand(i * 7 + 11),
+    pick = (...a) => a[Math.floor(R() * a.length)],
+    place = SPREAD[key];
+  // The track a find must be on, from its sentence. The rest can be on any.
+  const ON = {
+    DOWNHILL: 8,
+    BAREFOOT: 8,
+    MINT: 8,
+    HOMEMADE: 8,
+    LATER: 8,
+    HOMESICK: 8,
+    ONCE: 8,
+    OVERTIME: 12,
+    GRAVITY: 1,
+    MONDAY: 1,
+    NAMESAKE: 1,
+    TOURIST: 7,
+    JETLAG: 6,
+  };
+  const weather =
+    {
+      THUNDER: "storm",
+      MOODY: "storm",
+      BLIZZARD: "snow",
+      RAINBOW: "rain",
+      MUDRAIN: "rain",
+      SOGGY: "rain",
+      BUBBLES: "rain",
+      OASIS: "rain",
+      DUSTSTORM: "dust",
+      SCENIC: "dust",
+      WINDFALL: "wind",
+      GOAT: "wind",
+      TIGHTROPE: "wind",
+    }[key] ||
+    ("MIRAGE DUSTDEVIL ICE FOGSEA STREETFOG AURORA SEAGLOW EXCUSE HOMESICK".includes(
+      key,
+    )
+      ? "clear"
+      : pick("clear", "clear", "rain", "wind"));
+  const hour =
+    {
+      AURORA: "night",
+      SEAGLOW: "night",
+      CAT: "night",
+      FOGSEA: "morning",
+      STREETFOG: "morning",
+      ICE: "morning",
+      RAINBOW: "evening",
+      MIRAGE: "day",
+      DUSTDEVIL: "day",
+    }[key] || pick("day", "morning", "evening", "night");
+  let run = "";
+  const signs = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  while (run.length < 6) run += signs[Math.floor(R() * 32)];
+  return {
+    place,
+    weather,
+    hour,
+    run: key == "NAMESAKE" ? "K11PPE" : run,
+    track: ON[key] || 2 + Math.floor(R() * 6),
+    date: `${1 + Math.floor(R() * 28)} ${pick("January", "February", "March")} 2027`,
+    jump: Math.round(14 + R() * 34),
+    parts:
+      { WRECK: 1, PROUD: 1, BAREFOOT: 0, MINT: 4, CONFETTI: 1 }[key] ??
+      1 + Math.floor(R() * 4),
+  };
+};
+if (typeof module != "undefined")
+  module.exports = { FOUND_IN, SIX, placesOf, SPREAD, findOf };

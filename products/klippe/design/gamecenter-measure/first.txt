@@ -1,0 +1,39 @@
+import Foundation
+struct Out { var time: Double; var nuts: Int; var falls: Int; var done: Bool }
+func drive(_ run: Run, _ day: Daytime, _ skill: Pilot.Skill, _ side: Side, _ seed: UInt64) -> (Out, Game) {
+  var g = run.game(at: day); var p = Pilot(taking: side, skill: skill, seed: seed); var t = 0.0
+  while !g.isStopped, g.status == .driving { g.advance(by: 1.0/60, input: p.input(for: g)); t += 1.0/60; if t > 600 { break } }
+  return (Out(time: t, nuts: 0, falls: g.tally.falls, done: g.status == .finished), g)
+}
+func stats(_ x: [Double]) -> String { guard !x.isEmpty else { return "-" }; let s = x.sorted(); func q(_ p: Double) -> Double { s[Int(Double(s.count-1)*p)] }; return String(format: "min %.1f  p10 %.1f  median %.1f  p90 %.1f  max %.1f", s[0], q(0.1), q(0.5), q(0.9), s.last!) }
+// A: single first track, plain car: same seed, many tries of each driver
+print("A one track, same seed, 60 tries each, both ways")
+for seed in UInt64(1)...6 {
+  for (name, skill) in [("new", Pilot.Skill.new), ("middling", .middling), ("good", .good)] {
+    var times: [Double] = [], nuts: [Double] = [], n = 0
+    for k in UInt64(0)..<60 { var r = Run(seed: seed); r.choose(.go)
+      let (o, g) = drive(r, .midday, skill, k % 2 == 0 ? .left : .right, k)
+      if o.done { n += 1; times.append(o.time); var e = r; e.end(g); nuts.append(Double(e.pay.reduce(0) { $0 + $1.nuts })) } }
+    print(seed, name, "finished \(n)/60 time", stats(times), "| nuts", stats(nuts), "distinct nuts", Set(nuts).count)
+  }
+}
+// B: does the hour change the track?
+var differs = 0, lengths = 0
+for seed in UInt64(1)...300 { let r = Run(seed: seed)
+  let tracks = [Daytime.night, .morning, .midday, .evening].map { r.game(at: $0).track }
+  let signs = tracks.map { t in t.choices.map { c in c.sides.map { "\(c[$0])" }.joined() }.joined() }
+  if Set(signs).count > 1 { differs += 1 }
+  if Set(tracks.map(\.length)).count > 1 { lengths += 1 } }
+print("B first track of 300 codes: signs differ by hour in", differs, "length differs in", lengths)
+// C: whole run
+print("C whole run, repairs only")
+for (name, skill) in [("new", Pilot.Skill.new), ("middling", .middling), ("good", .good)] {
+  var total: [Double] = [], nuts: [Double] = [], tracks: [Double] = []
+  for seed in UInt64(1)...120 { var run = Run(seed: seed); var t = 0.0, sum = 0, n = 0; var rnd = SeededRandom(state: seed)
+    while run.stage == .ready { run.choose(.go); let (o, g) = drive(run, .midday, skill, Bool.random(using: &rnd) ? .left : .right, rnd.next()); t += o.time; run.end(g); if o.done { n += 1; sum += run.pay.reduce(0) { $0 + $1.nuts } }
+      guard run.stage == .workshop else { break }
+      while run.canChoose(.repair) { run.choose(.repair) }
+      run.choose(.tracks); let w = run.plans.indices.filter { run.plans[$0].burden == nil }; run.choose(.track(w.first!)) }
+    total.append(t); nuts.append(Double(sum)); tracks.append(Double(n)) }
+  print(name, "driving seconds", stats(total), "| nuts earned", stats(nuts), "| tracks", stats(tracks))
+}

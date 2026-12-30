@@ -1,0 +1,512 @@
+diff --git a/products/klippe/Sources/Driving/Game.swift b/products/klippe/Sources/Driving/Game.swift
+index 56d39e70..d0d831ff 100644
+--- a/products/klippe/Sources/Driving/Game.swift
++++ b/products/klippe/Sources/Driving/Game.swift
+@@ -238,6 +238,8 @@ public struct Tally: Equatable, Sendable {
+   public var fastBoosts = 0
+   /// Parts that were put back on the way.
+   public var mended = 0
++  /// Parts found on the road.
++  public var found = 0
+   /// It got onto an escape.
+   public var isEscaped = false
+   /// A hard way was driven to its end.
+@@ -883,6 +885,11 @@ public struct Game: Equatable, Sendable {
+       case .times:
+         guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
+         multiply(by: Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
++      case .part, .oldCar:
++        // It has to be driven to, so a magnet does not help. A whole car has no use for it.
++        guard aside < 2, up > -0.3, up < 1.5, parts < model.parts else { continue }
++        parts += 1
++        tally.found += 1
+       }
+       taken.insert(index)
+     }
+diff --git a/products/klippe/Sources/Driving/Phrase.swift b/products/klippe/Sources/Driving/Phrase.swift
+index d10cd56b..68b936ce 100644
+--- a/products/klippe/Sources/Driving/Phrase.swift
++++ b/products/klippe/Sources/Driving/Phrase.swift
+@@ -96,8 +96,14 @@ extension Track {
+     mutating func turn(_ side: Side) { random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : side == .right ? 0xF00D : 0xBEEF)) }
+ 
+     /// As many metres as so many jumps take today.
+-    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isBumps: Bool, isFirst: Bool) {
++    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isBumps: Bool, isFirst: Bool, hasSpot: Bool) {
+       left += Double(jumps) * (31.8 - 2.9 * hard) * 0.9
++      if hasSpot {
++        way = -way
++        left -= Self.add(.islands, count: 1, on: &maker, hard: hard, easier: easier, way: way, hasSpot: true, using: &random)
++        last = .islands
++        guard left > 45 else { return }
++      }
+       repeat {
+         let phrase = next(isBumps: isBumps, isFirst: isFirst && maker.phrases.isEmpty)
+         // Too little room for it: some of the plain road, or nothing.
+@@ -135,7 +141,8 @@ extension Track {
+ 
+     /// Adds it, and says how many metres it took for a new car.
+     private static func add(
+-      _ phrase: Phrase, count: Int, on maker: inout Maker, hard: Double, easier: Double, way: Double, using random: inout SeededRandom
++      _ phrase: Phrase, count: Int, on maker: inout Maker, hard: Double, easier: Double, way: Double,
++      hasSpot: Bool = false, using random: inout SeededRandom
+     ) -> Double {
+       var used = 0.0
+       // The first tracks are a little kinder, since there is more to read.
+@@ -193,7 +200,11 @@ extension Track {
+           let small = max(slack + 3, maker.ride.reach(rise: 0, fast: max(maker.fast, maker.ride.landing)) * heat - gap + 1)
+           let across = max(2.8, wide - 1.8)
+           for step in [0.0, 1.0] {
+-            maker.platforms.append(Box(centre: [line + way * 2.9, top - 0.5, z + gap + step * (small + gap) + small / 2], size: [across, 1, small]))
++            // Room beside the car for what stands there.
++            let more = hasSpot && step == 1 ? 2.0 : 0
++            maker.platforms.append(
++              Box(centre: [line + way * (2.9 + more / 2), top - 0.5, z + gap + step * (small + gap) + small / 2], size: [across + more, 1, small]))
++            if more > 0 { maker.spot = Track.Spot(platform: maker.platforms.count - 1, side: way) }
+             maker.phrases[maker.platforms.count - 1] = phrase
+             maker.aside.insert(maker.platforms.count - 1)
+           }
+diff --git a/products/klippe/Sources/Driving/Pilot.swift b/products/klippe/Sources/Driving/Pilot.swift
+index 891fb90d..7ed6c0a1 100644
+--- a/products/klippe/Sources/Driving/Pilot.swift
++++ b/products/klippe/Sources/Driving/Pilot.swift
+@@ -74,7 +74,13 @@ public struct Pilot: Sendable {
+           platforms.remove(at: other)
+         }
+       }
+-      let islands = Set(game.track.aside.map { game.track.platforms[$0].centre })
++      // Past the islands, but over those with a part that a driver has lost.
++      var skipped = game.track.aside
++      if skill != nil, game.parts < game.model.parts, game.track.hasFind, let spot = game.track.spot?.platform {
++        skipped.subtract([spot - 1, spot])
++        skipped.insert(spot + 1)
++      }
++      let islands = Set(skipped.map { game.track.platforms[$0].centre })
+       platforms.removeAll { islands.contains($0.centre) }
+     }
+     let platforms = game.isBelow ? game.road : platforms
+diff --git a/products/klippe/Sources/Driving/Run.swift b/products/klippe/Sources/Driving/Run.swift
+index 0d948d8b..77d8df65 100644
+--- a/products/klippe/Sources/Driving/Run.swift
++++ b/products/klippe/Sources/Driving/Run.swift
+@@ -104,6 +104,8 @@ public struct Run: Codable, Equatable, Sendable {
+   public var offers: [Change] { shelf.compactMap { $0 } }
+   /// How many things are for sale, and never more. A car or a tool takes one of the places.
+   static let places = 3
++  /// How often what there is to find is an old car.
++  private static let oldCarShare = 0.25
+   public private(set) var pay: [Pay] = []
+   private(set) var timesRenewed = 0
+   /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
+@@ -183,7 +185,7 @@ public struct Run: Codable, Equatable, Sendable {
+     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
+       var track = Track(
+         seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, room: room,
+-        reach: reach, difficulty: difficulty, notices: plan.notices)
++        reach: reach, difficulty: difficulty, notices: plan.notices, find: find)
+       track.horizon = horizon
+       return Game(
+         track: track,
+@@ -195,6 +197,13 @@ public struct Run: Codable, Equatable, Sendable {
+     return game(room: car.extraReach, reach: car.reach)
+   }
+ 
++  /// What there is to find on this track, if it has a place for it: now and then an old car, and else a part that was lost.
++  private var find: Pickup.Kind? {
++    var random = SeededRandom(state: plan.seed ^ 0x01DC)
++    if number > 2, random.happens(Self.oldCarShare) { return .oldCar }
++    return parts < mostParts ? .part : nil
++  }
++
+   /// One of the tracks to choose from, as it will be when it is chosen.
+   public func preview(of index: Int, at daytime: Daytime = .midday) -> Game {
+     var next = self
+@@ -472,8 +481,6 @@ public struct Run: Codable, Equatable, Sendable {
+     otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
+     drawTool()
+     renewOffers()
+-    // A car that has lost more than one gets one back. The last of them is for what is on the car.
+-    if parts < mostParts - 1 { parts += 1 }
+     parts = min(mostParts, parts + mended)
+     stage = .workshop
+   }
+diff --git a/products/klippe/Sources/Driving/Track.swift b/products/klippe/Sources/Driving/Track.swift
+index 83a572a5..a2750680 100644
+--- a/products/klippe/Sources/Driving/Track.swift
++++ b/products/klippe/Sources/Driving/Track.swift
+@@ -55,6 +55,10 @@ public struct Pickup: Equatable, Sendable {
+     case nut
+     /// Half a time more for all that the track pays.
+     case times
++    /// A part this car lost on an earlier track.
++    case part
++    /// A car that somebody left, with one part that still fits.
++    case oldCar
+   }
+   public let kind: Kind
+   public let place: SIMD3<Double>
+@@ -203,6 +207,17 @@ public struct Track: Equatable, Sendable {
+   public private(set) var difficulty = 0.0
+   /// What the player has put up at it.
+   public private(set) var notices: Set<Item> = []
++  /// An island beside the road with room for something to find. It is there whether something is or not, so that a seed
++  /// gives the same road to every car.
++  public struct Spot: Equatable, Sendable {
++    public let platform: Int
++    /// -1 when it is to the left of the road beside it.
++    public let side: Double
++  }
++  public private(set) var spot: Spot?
++  /// What is on it, which only the run knows.
++  private var find: Pickup.Kind?
++  var hasFind: Bool { spot != nil && find != nil }
+ 
+   public init(platforms: [Box], length: Double) {
+     self.platforms = platforms
+@@ -244,7 +259,7 @@ public struct Track: Equatable, Sendable {
+   /// The same track, and what comes after that way.
+   public func taking(_ side: Side) -> Track {
+     var next = Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, tunnel: goal, room: room,
+-      reach: reach, rides: rides, difficulty: difficulty, notices: notices)
++      reach: reach, rides: rides, difficulty: difficulty, notices: notices, find: find)
+     next.horizon = horizon
+     return next
+   }
+@@ -253,7 +268,7 @@ public struct Track: Equatable, Sendable {
+   func fitting(_ ride: Ride) -> Track {
+     guard !ways.isEmpty, ride.isMore(than: rides[ways.count - 1] ?? rides.max { $0.key < $1.key }?.value ?? reach.ride) else { return self }
+     var next = Track(seed: seed, ways: ways, weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, tunnel: goal, room: room,
+-      reach: reach, rides: rides.merging([ways.count - 1: ride]) { $1 }, difficulty: difficulty, notices: notices)
++      reach: reach, rides: rides.merging([ways.count - 1: ride]) { $1 }, difficulty: difficulty, notices: notices, find: find)
+     next.horizon = horizon
+     return next
+   }
+@@ -263,7 +278,7 @@ public struct Track: Equatable, Sendable {
+     Track(
+       seed: track.seed, ways: Array(track.ways.prefix(choice)),
+       weather: track.firstWeather, daytime: track.firstDaytime, trait: track.trait, biome: track.biome, tunnel: track.goal, room: track.room,
+-      reach: track.reach, rides: track.rides.filter { $0.key < choice }, difficulty: track.difficulty, notices: track.notices)
++      reach: track.reach, rides: track.rides.filter { $0.key < choice }, difficulty: track.difficulty, notices: track.notices, find: track.find)
+   }
+ 
+   /// A track of its own for each seed and the ways taken, and always the same one for the same. It gets harder
+@@ -275,7 +290,7 @@ public struct Track: Equatable, Sendable {
+   public init(
+     seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil, daytime firstDaytime: Daytime = .midday,
+     trait: Trait? = nil, biome: Biome = .canyon, tunnel goal: Biome? = nil, room: Double = 0, reach: Reach = Reach(), rides: [Int: Ride] = [:],
+-    difficulty: Double = 0, notices: Set<Item> = []
++    difficulty: Double = 0, notices: Set<Item> = [], find: Pickup.Kind? = nil
+   ) {
+     var random = SeededRandom(state: seed)
+     // One direction all the way down, and a strength that rises or falls slowly.
+@@ -309,6 +324,10 @@ public struct Track: Equatable, Sendable {
+     var writer = Writer(seed: seed, biome: biome)
+     // Not on the first track, where there is enough to look at.
+     var deep = SeededRandom(state: seed ^ 0xBE10)
++    // Nor there, where nothing is lost yet.
++    var hidden = SeededRandom(state: seed ^ 0x5B07)
++    let hasSpot = difficulty > 0
++    let firstSpot = max(1, count + (hidden.happens(0.5) ? 0 : 1))
+     let hasBelow = difficulty > 0 && deep.happens(Feel.belowShare)
+     let (firstBelow, hasMarks) = (Int.random(in: 1...2, using: &deep), deep.happens(0.5))
+     // One stretch before each choice and one after the last.
+@@ -377,7 +396,8 @@ public struct Track: Equatable, Sendable {
+       let isWritten = !isNarrow && !isSlope && !isWarm
+       let first = maker.platforms.count
+       if isWritten {
+-        writer.write(count, on: &maker, hard: hard, easier: easier, isBumps: roadType == .bumps, isFirst: stretches == 1)
++        writer.write(count, on: &maker, hard: hard, easier: easier, isBumps: roadType == .bumps, isFirst: stretches == 1,
++          hasSpot: hasSpot && stretches >= firstSpot && maker.spot == nil)
+       }
+       for jump in 0..<count {
+         let sway = Double.random(in: -character.sway...character.sway, using: &random)
+@@ -441,16 +461,18 @@ public struct Track: Equatable, Sendable {
+     choices = maker.choices
+     self.hardEnd = hardEnd
+     (self.reach, self.rides) = (reach, rides)
+-    (phrases, aside) = (maker.phrases, maker.aside)
++    (phrases, aside, spot, self.find) = (maker.phrases, maker.aside, maker.spot, find)
+     (self.below, self.hasMarks) = (maker.below, hasMarks && !maker.below.isEmpty)
+-    pickups = (Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside) + Self.nuts(on: maker.below))
++    let island = spot.map { platforms[$0.platform] }
++    let finds = find.flatMap { kind in island.map { [Pickup(kind: kind, place: [$0.centre.x, $0.top, $0.centre.z])] } } ?? []
++    pickups = (Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside, spot: find == nil ? nil : spot?.platform) + Self.nuts(on: maker.below) + finds)
+       .enumerated().sorted { ($0.element.place.z, $0.offset) < ($1.element.place.z, $1.offset) }.map(\.element)
+     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
+   }
+ 
+   /// Nuts over the gaps, and now and then one more time for them: at the very end of a platform, for a car that
+   /// jumps late, or at the side that is furthest from the next one.
+-  private static func pickups(on platforms: [Box], choices: [Choice], seed: UInt64, aside: Set<Int>) -> [Pickup] {
++  private static func pickups(on platforms: [Box], choices: [Choice], seed: UInt64, aside: Set<Int>, spot: Int?) -> [Pickup] {
+     // Nothing between a choice and its ways.
+     let skipped = Set(choices.flatMap { $0.approach...($0.middlePlatform ?? $0.rightPlatform) })
+     var all: [Pickup] = []
+@@ -459,6 +481,8 @@ public struct Track: Equatable, Sendable {
+       if aside.contains(index) {
+         let (here, next) = (platforms[index], platforms[index + 1])
+         if aside.contains(index + 1), next.start > here.end {
++          // Nothing in front of what there is to find.
++          if index + 1 == spot { continue }
+           all.append(Pickup(kind: .nut, place: [here.centre.x, here.top + 1.6, (here.end + next.start) / 2]))
+           all.append(Pickup(kind: index.isMultiple(of: 2) ? .times : .nut, place: [next.centre.x, next.top + (index.isMultiple(of: 2) ? 0 : 1), next.end - 1]))
+         }
+@@ -621,6 +645,7 @@ public struct Track: Equatable, Sendable {
+ 
+   struct Maker {
+     var phrases: [Int: Phrase] = [:]
++    var spot: Spot?
+     var aside: Set<Int> = []
+     var ride = Ride()
+     /// Metres a second over its top speed the car can have at the end of the last platform.
+diff --git a/products/klippe/Sources/Klippe/Scenario.swift b/products/klippe/Sources/Klippe/Scenario.swift
+index 2d897df5..d01ee25e 100644
+--- a/products/klippe/Sources/Klippe/Scenario.swift
++++ b/products/klippe/Sources/Klippe/Scenario.swift
+@@ -8,7 +8,7 @@ import World
+ ///
+ ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
+ ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
+-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1] [tunnel=sea]
++///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1] [tunnel=sea] [find=oldCar]
+ ///
+ /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
+ /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
+@@ -46,9 +46,9 @@ struct Scenario {
+       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
+       biome: options["biome"].flatMap(Biome.init) ?? .canyon,
+       tunnel: options["tunnel"].flatMap(Biome.init),
+-      difficulty: number("difficulty", 0))
++      difficulty: number("difficulty", 0), find: ["part": .part, "oldCar": .oldCar][options["find"] ?? ""])
+     track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
+-    var game = Game(track: track, changes: changes, levels: levels)
++    var game = Game(track: track, changes: changes, levels: levels, parts: Int(number("parts", 4)))
+     let isLeft = options["tunnel"] != nil ? track.choices.first?.left.roadType == .tunnel : number("left", 1) == 1
+     var pilot = Pilot(takingLeft: isLeft)
+     var world = World(track: track)
+@@ -110,7 +110,8 @@ struct Scenario {
+     let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
+     let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles }
+     let below = (game.track.below.first.map { "below \(Int($0.start)), " } ?? "") + (game.track.tunnel.map { "tunnel \(Int($0.range.lowerBound)), " } ?? "")
+-    return below + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
++    let spot = game.track.spot.map { "spot \(Int(game.track.platforms[$0.platform].start)), " } ?? ""
++    return below + spot + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
+       + "instances \(instances), triangles \(triangles)"
+   }
+ 
+diff --git a/products/klippe/Sources/Tones/Hits.swift b/products/klippe/Sources/Tones/Hits.swift
+index 992509ae..d297be4c 100644
+--- a/products/klippe/Sources/Tones/Hits.swift
++++ b/products/klippe/Sources/Tones/Hits.swift
+@@ -41,6 +41,11 @@ extension Mixer {
+     if new.boosts != old.boosts { boost(new) }
+     if new.falls != old.falls { fall(hadRow: old.row) }
+     if new.parts < old.parts, new.stage != .waiting { tearOff() }
++    if new.parts > old.parts, new.stage == .driving {
++      hit(.bucket, 520, 0.4)
++      ring(2, 0.3, wait: 0.06)
++      ring(6, 0.3, side: 0.2, wait: 0.14)
++    }
+     if new.shields != old.shields {
+       duck = 1
+       hit(.bucket, 520, 0.55)
+diff --git a/products/klippe/Sources/World/Blocks.swift b/products/klippe/Sources/World/Blocks.swift
+index 465793bc..651c33b6 100644
+--- a/products/klippe/Sources/World/Blocks.swift
++++ b/products/klippe/Sources/World/Blocks.swift
+@@ -222,6 +222,22 @@ struct Blocks: Part {
+         }
+       }
+     }
++    for one in left where one.kind == .part {
++      let swing = 0.4 * Float(sin(moment.idle * 2.2))
++      func block(_ size: SIMD3<Float>, z: Float = 0, _ colour: SIMD3<Float>) {
++        let place = path.transform(at: one.place + [0, 1.3, 0], turn: 0.9 + swing, roll: 0.25, scale: .one)
++        boxes.append(Instance(place * Transform(at: [0, 0, z], scale: size), grey: 1, glow: 0.35 * moment.dark, colour: colour))
++      }
++      // Luggage from the roof, larger than there so that it is seen in time, with straps in the colour of the car.
++      block([0.95, 0.95, 2], Palette.stone)
++      for z in [Float(-0.55), 0.55] { block([1.05, 1.05, 0.4], z: z, Palette.lichen) }
++    }
++    if let index = game.track.pickups.firstIndex(where: { $0.kind == .oldCar }), let spot = game.track.spot {
++      let (place, wide) = (game.track.pickups[index].place, game.track.platforms[spot.platform].size.x)
++      if moment.isNear(place.z) {
++        boxes += Self.oldCar(at: place + [spot.side * (wide / 2 - 1.1), 0, 0], side: Float(spot.side), hasPart: !game.taken.contains(index), on: path)
++      }
++    }
+     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
+     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
+     // In the same order each time.
+@@ -239,6 +255,21 @@ struct Blocks: Part {
+     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
+   }
+ 
++  /// Its nose is towards the road, the bonnet is up and a wheel is gone.
++  private static func oldCar(at place: SIMD3<Double>, side: Float, hasPart: Bool, on path: Path) -> [Instance] {
++    let whole = path.transform(at: place, turn: -side * 0.5, roll: side * 0.07, scale: .one)
++    func box(_ at: SIMD3<Float>, _ size: SIMD3<Float>, pitch: Float = 0, _ colour: SIMD3<Float>) -> Instance {
++      Instance(whole * Transform(at: at, pitch: pitch, scale: size), grey: 1, colour: colour)
++    }
++    let rust = SIMD3<Float>(hex: 0x9A5A3C)
++    return [
++      box([0, 0.62, 0], [1.4, 0.5, 2.9], rust), box([0, 1.08, -0.4], [1.2, 0.5, 1.3], rust * 0.8), box([0, 1.05, -0.4], [1.22, 0.3, 0.9], Palette.tyre),
++      box([0, 0.9, 0.95], [1.1, 0.06, 0.9], Palette.tyre), box([0, 1.25, 0.62], [1.3, 0.07, 1], pitch: -1, rust),
++      box([-0.72, 0.33, -0.9], [0.22, 0.66, 0.66], Palette.tyre), box([0.72, 0.33, -0.9], [0.22, 0.66, 0.66], Palette.tyre),
++      box([side * 0.72, 0.33, 0.9], [0.22, 0.66, 0.66], Palette.tyre),
++    ] + (hasPart ? [box([0, 1.5, -0.4], [0.4, 0.34, 1.3], Palette.stone)] : [])
++  }
++
+   /// The car on its stone, and a frame around what is selected.
+   private func workshop(_ moment: Moment) -> [Batch] {
+     let (game, dark, base, palette) = (moment.game, moment.dark, path.place(moment.game.car), Palette(moment.game.place))
+diff --git a/products/klippe/Tests/DrivingTests/FindTests.swift b/products/klippe/Tests/DrivingTests/FindTests.swift
+new file mode 100644
+index 00000000..d3ef40f7
+--- /dev/null
++++ b/products/klippe/Tests/DrivingTests/FindTests.swift
+@@ -0,0 +1,34 @@
++import Testing
++
++@testable import Driving
++
++private func through(_ track: Track, parts: Int, skill: Pilot.Skill? = .good) -> Game {
++  var game = Game(track: track, parts: parts)
++  var pilot = Pilot(taking: .left, skill: skill, seed: 1)
++  while game.status == .driving, game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
++  return game
++}
++
++@Test func theRoadIsTheSameWhateverThereIsToFind() {
++  for seed in 1...40 as ClosedRange<UInt64> {
++    let all = [nil, .part, .oldCar].map { Track(seed: seed, difficulty: 0.5, find: $0).taking(.left) }
++    #expect(all.allSatisfy { $0.platforms == all[0].platforms && $0.spot == all[0].spot })
++    // Not on the first track, where nothing is lost yet.
++    #expect(Track(seed: seed, find: .part).taking(.left).spot == nil)
++  }
++}
++
++@Test(arguments: [Pickup.Kind.part, .oldCar]) func aPartThatIsFoundIsBackOnTheCar(kind: Pickup.Kind) {
++  var found = 0
++  for seed in 1...40 as ClosedRange<UInt64> {
++    let track = Track(seed: seed, difficulty: 0.3, find: kind)
++    let game = through(track, parts: 2)
++    #expect(game.parts == 2 + game.tally.found - min(1, game.tally.falls) && game.tally.found <= 1)
++    found += game.tally.found
++    // A whole car has no use for it.
++    #expect(through(track, parts: Feel.parts).tally.found == 0)
++    // It is beside the road, and not on it.
++    #expect(through(track, parts: 2, skill: nil).tally.found == 0)
++  }
++  #expect(found > 20)
++}
+diff --git a/products/klippe/Tests/DrivingTests/PlayTest.swift b/products/klippe/Tests/DrivingTests/PlayTest.swift
+index dfa22f0c..4f652c2d 100644
+--- a/products/klippe/Tests/DrivingTests/PlayTest.swift
++++ b/products/klippe/Tests/DrivingTests/PlayTest.swift
+@@ -202,7 +202,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
+     let y = game.tally
+     if game.status == .finished { (finishedNuts, finishedTime, finishedBoosts) = (finishedNuts + y.nuts, finishedTime + clock, finishedBoosts + y.boosts) }
+     run.end(game)
+-    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, 0, y.boosts, y.fastBoosts, 0, 0, y.skips, y.mended, Int(clock), game.status == .finished ? 1 : 0, run.parts, run.nuts].map(String.init).joined(separator: ":"))
++    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, y.found, y.boosts, y.fastBoosts, game.track.spot == nil ? 0 : 1, game.track.pickups.contains { $0.kind == .oldCar } ? 1 : 0, y.skips, y.mended, Int(clock), game.status == .finished ? 1 : 0, run.parts, run.nuts].map(String.init).joined(separator: ":"))
+     falls.append(game.tally.falls)
+     if game.status == .finished { earned += run.pay.reduce(0) { $0 + $1.nuts } }
+     if setup.isEndless, run.stage == .won { run.choose(.endless) }
+diff --git a/products/klippe/Tests/DrivingTests/Player.swift b/products/klippe/Tests/DrivingTests/Player.swift
+index 46211c6f..6accb404 100644
+--- a/products/klippe/Tests/DrivingTests/Player.swift
++++ b/products/klippe/Tests/DrivingTests/Player.swift
+@@ -29,6 +29,8 @@ struct Player {
+     var busy: Double
+     /// How often it thinks of the jump in the air, or the glide.
+     var saves: Double
++    /// How often it drives to a part it lost, which it has to see in time. A guess.
++    var finds: Double { ["new": 0.6, "middling": 0.8, "good": 0.95][name] ?? 1 }
+ 
+     static let new = Level(
+       name: "new", skill: .new, late: 0.03, misses: 0.03, slip: 0.4, wrong: 0.15, thumb: 12, expects: 0.3, learns: 3, busy: 1.4, saves: 0.6)
+@@ -158,7 +160,10 @@ struct Player {
+       let all = game.track.platforms
+       for island in game.track.aside.sorted() where game.track.aside.contains(island - 1) == false {
+         guard let road = path.first(where: { !game.track.aside.contains($0) && all[$0].start <= all[island].start + 0.5 && all[$0].end > all[island].end + 0.5 }) else { continue }
+-        if crosses[island] == nil { crosses[island] = random.happens(crossing) }
++        if crosses[island] == nil { crosses[island] = random.happens(
++          // Most drive to a part they lost, when they see it in time.
++          game.parts < game.model.parts && game.track.spot?.platform == island + 1 && game.track.pickups.contains { [.part, .oldCar].contains($0.kind) }
++            ? level.finds : crossing) }
+         path.removeAll { crosses[island]! ? $0 == road : $0 == island || $0 == island + 1 }
+       }
+     }
+@@ -187,7 +192,9 @@ struct Player {
+ 
+     let wanted = index + 1 < path.count && forced == nil
+       ? game.track.pickups.enumerated().first {
+-        $1.kind != .nut && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
++        $1.kind == .times && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
++          // Not one on an island beside it.
++          && abs($1.place.x - here.centre.x) < here.size.x / 2
+       } : nil
+     var isGreedy = false
+     if let wanted {
+diff --git a/products/klippe/Tests/DrivingTests/RunTests.swift b/products/klippe/Tests/DrivingTests/RunTests.swift
+index a270098a..42a74fe3 100644
+--- a/products/klippe/Tests/DrivingTests/RunTests.swift
++++ b/products/klippe/Tests/DrivingTests/RunTests.swift
+@@ -151,8 +151,9 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
+   }
+ }
+ 
+-@Test func aCarThatHasLostMoreThanOnePartGetsOneBack() throws {
+-  #expect(try (1...4).map { try workshop(3, parts: $0).parts } == [2, 3, 3, 4])
++/// Only what is found and what is on the car give parts back.
++@Test func theWorkshopDoesNotMend() throws {
++  #expect(try (1...4).map { try workshop(3, parts: $0).parts } == [1, 2, 3, 4])
+ }
+ 
+ @Test func newOffersCostMoreEachTime() throws {
+@@ -357,7 +358,7 @@ private func pushed(_ level: Int, parts: Int) -> Double {
+       return run.parts
+     }
+   }
+-  #expect(try (1...3).map(parts) == [[3, 3], [3, 4], [4, 4]])
++  #expect(try (1...3).map(parts) == [[2, 2], [2, 3], [3, 4]])
+ }
+ 
+ @Test func savedNutsRaiseTheMultiplier() {
+diff --git a/products/klippe/VOCABULARY.md b/products/klippe/VOCABULARY.md
+index 04d54e65..00a0c9dc 100644
+--- a/products/klippe/VOCABULARY.md
++++ b/products/klippe/VOCABULARY.md
+@@ -57,7 +57,7 @@ sign is dragged there. It stands ready beside the road with a dashed edge, can b
+ | hand       | The signs that are held. There is room for two, and each keeps its place until it is used.                                                                                                                                                                    | `Crossing.hand`          |
+ | offer      | One upgrade that can be bought.                                                                                                                                                                                                                               | `offers`                 |
+ | new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                                                              | `newOffers`              |
+-| mending    | Puts back parts after a track. A car that has lost more than one gets one back in the workshop. `Garage` puts back more, and `Dynamo` does it on the way.                                                                                                     | `mended`                 |
++| mending    | Puts back parts after a track. Only `Garage` does it, and `Dynamo` does it on the way. The workshop does not.                                                                                                                                                 | `mended`                 |
+ | slot       | Room for one upgrade. The car has 6, and a loss takes one too.                                                                                                                                                                                                | `slots`                  |
+ | place      | Where on the car there is only room for one: the wheels for `Steering`, `Splash` or `Tripod`, and the roof for `Wings`, `Sail` or `Camper`. A new one takes the place of the old one, and the workshop says which comes off.                                  | `Place`, `replaced(by:)` |
+ | car        | What kind of car it is. Now and then the workshop has one to rebuild to, for 22 nuts, or for nothing after an escape.                                                                                                                                         | `Model`, `rebuild`       |
+@@ -156,6 +156,9 @@ A car with fewer parts jumps higher and turns worse.
+ | escape        | A secret third way between the two, further ahead and lower. It takes a jump at the last moment, or more speed or height. It goes past one stretch and its choice, so there are fewer nuts, and in the next workshop there is another car for nothing and half of the common offers are better ones.                                        | `RoadType.escape`, `isEscape`             |
+ | raise         | A way that gives one more level of an upgrade the car has, up to 3. Its sign is that of the upgrade, with the level it gets. A car with nothing to raise gets a notice.                                                                                                                                                                     | `raise`, `raised`                         |
+ | fourth level  | A rule of its own that only some upgrades have. It is legendary, seldom offered in the workshop, and never given on the way. `Piston`: the boost never ends. `Streak`: a fall does not end the row. `Spoiler`: all of a bend counts as the inside. `Scrap`: the wind pushes as little as with one part left. `Toll`: each `×` counts twice. | `hasFourthLevel`                          |
++| phrase        | A few platforms that belong together, such as `hops` or `islands`. A stretch is written of them, and never the same twice in a row.                                                                                                                                                                                                         | `Phrase`                                  |
++| spot          | The outer of two islands beside the road, near the end of a track. The seed puts it there, whether something lies on it or not.                                                                                                                                                                                                             | `Track.spot`                              |
++| find          | What lies on the spot: a part this car has lost, or an old car with one part that still fits. Only a car that lacks a part can take it.                                                                                                                                                                                                     | `Pickup.Kind.part`, `.oldCar`             |
+ | nut           | Hangs over a gap, on the line to the next platform. What is picked up is paid at the finish.                                                                                                                                                                                                                                                | `Pickup.Kind.nut`                         |
+ | `×`           | Lies at the very end of a platform or at its side. All that the track pays is multiplied by it. It starts at 1, each of these adds 0.5, and it is never under 0.5 or over 5. A fall takes it back to where it started. Some upgrades start it lower or higher, and some take from it.                                                       | `times`                                   |
+ | weather ahead | The weather of a next way, seen over that way before its sign can be read.                                                                                                                                                                                                                                                                  | `weather(over:)`                          |
+diff --git a/products/klippe/ios/store/notes.md b/products/klippe/ios/store/notes.md
+index 6a22e6d0..63c2b26e 100644
+--- a/products/klippe/ios/store/notes.md
++++ b/products/klippe/ios/store/notes.md
+@@ -35,7 +35,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
+ - Some of what keeps the car safe takes ×, and it is never under 0.5
+ - There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
+ - Bends count as boosts for Dynamo and Radar
+-- The workshop puts one part back when more than one is lost, and repairs are no longer sold
++- Repairs are no longer sold. Look for lost parts on islands beside the road, and on old cars that somebody left
++- The road is built of rhythms, such as short hops, stairs, islands and one long leap, so that tracks feel less alike
+ - Garage puts parts back after a track
+ - Steering stops × at 2, and Hopper ends the row of landings
+ - Monsoon brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather

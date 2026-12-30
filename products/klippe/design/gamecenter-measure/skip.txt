@@ -1,0 +1,8 @@
+var plans = 0, canyon = 0, clear = 0, lucky = 0, warm = 0, seen = 0, had = 0
+for seed in UInt64(1)...4000 { var run = Run(seed: seed)
+  run.choose(.go); var g = run.game(at: .midday); var p = Pilot(takingLeft: true); while !g.isStopped { g.advance(by: 1.0/60, input: p.input(for: g)) }; run.end(g); run.choose(.tracks)
+  for (i, plan) in run.plans.enumerated() { plans += 1; if plan.biome == .canyon { canyon += 1; if plan.weather == .clear { clear += 1 } }; if run.preview(of: i).track.phenomenon == .dustdevil { warm += 1 } } }
+// Straight at tracks that have it, at midday.
+for seed in UInt64(1)...400 { let t = Track(seed: seed, weather: .clear, daytime: .midday, biome: .canyon); guard t.phenomenon == .dustdevil else { continue }; had += 1
+  var g = Game(track: t); var p = Pilot(takingLeft: true); while !g.isStopped { g.advance(by: 1.0/60, input: p.input(for: g)) }; if g.phenomena.contains(.dustdevil) { seen += 1 } }
+print("second-track plans", plans, "canyon", canyon, "clear", clear, "with dustdevil", warm, "| tracks that have it", had, "and it is noticed on", seen)

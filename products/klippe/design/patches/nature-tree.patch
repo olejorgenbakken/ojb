@@ -1,0 +1,92 @@
+diff --git a/products/kart-sketch/Sources/Preview/Painter.swift b/products/kart-sketch/Sources/Preview/Painter.swift
+index 352cd2b1..e1adf1a2 100644
+--- a/products/kart-sketch/Sources/Preview/Painter.swift
++++ b/products/kart-sketch/Sources/Preview/Painter.swift
+@@ -1,5 +1,8 @@
+ import Dispatch
+ import Foundation
++
++private let nature = ProcessInfo.processInfo.environment["NATURE"] ?? ""
++private let fogDown = Float(ProcessInfo.processInfo.environment["FOG"] ?? "7") ?? 7
+ import Shapes
+ import Sky
+ import World
+@@ -114,7 +117,7 @@ struct Painter {
+       let colour =
+         here.depth < .infinity
+         ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
+-        : sky(ray.normalized)
++        : fogged(sky(ray.normalized), ray.normalized, 900)
+       sum += toned(edged(colour, [(u + 1) / 2, (1 - v) / 2]))
+     }
+     return sum / Float(fine * fine)
+@@ -209,7 +212,27 @@ struct Painter {
+     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
+     // Light of its own is weaker below, or a thing that shines would be flat.
+     let own = tint.xyz * (look.x * lit + look.y * (0.65 + 0.35 * normal.y)) + light.horizon * rim * 0.16
+-    return mix(own, air(ray), haze(place, away.length))
++    var seen = own
++    if nature == "ice", flat.y > 0.9, look.x > 0.6, look.x < 0.7, look.y == 0, frame.hasSun, away.length > 13 {
++      let shade = 1 - openness(place, flat, max(0.01, flat.dot(frame.sun)), 3)
++      let mirror = air(SIMD3(ray.x, -ray.y, ray.z)) * [0.72, 0.95, 1.12]
++      seen = mix(own, mirror, 0.8 * shade)
++    }
++    return fogged(mix(seen, air(ray), haze(place, away.length)), ray, away.length)
++  }
++
++  /// A layer of fog that ends at one height, with nothing in the air above it.
++  private func fogged(_ colour: SIMD3<Float>, _ ray: SIMD3<Float>, _ far: Float) -> SIMD3<Float> {
++    guard nature == "fog", ray.y < 0 else { return colour }
++    let top = eye.y - fogDown
++    let first = (top - eye.y) / ray.y
++    let on = eye + ray * first
++    let wave = 1.4 * sin(on.x * 0.11 + on.z * 0.05) * sin(on.z * 0.07) + 0.6 * sin(on.x * 0.31 - on.z * 0.19)
++    let into = far - first - max(0, wave) * 1.5
++    guard into > 0 else { return colour }
++    let bright = frame.light.horizon * (0.98 + 0.035 * wave) + frame.light.sun * 0.16
++    let away = saturate(first / 500)
++    return mix(colour, mix(bright, air(ray), away * 0.6), 1 - exp(-into * 0.16))
+   }
+ 
+   private func haze(_ place: SIMD3<Float>, _ far: Float) -> Float {
+diff --git a/products/kart-sketch/Sources/World/Blocks.swift b/products/kart-sketch/Sources/World/Blocks.swift
+index 086febfe..4a251da0 100644
+--- a/products/kart-sketch/Sources/World/Blocks.swift
++++ b/products/kart-sketch/Sources/World/Blocks.swift
+@@ -160,6 +160,7 @@ struct Blocks: Part {
+     }
+     all += fill(150 * game.strength(of: .dust), [5, 0.4, -4], [0.16, 0.16, 0.16], high: 9, low: 2)
+     all += fill(110 * game.strength(of: .windy), [wind * 5, 0, -2], [2.4, 0.03, 0.03], high: 10, low: 2)
++    if ProcessInfo.processInfo.environment["NATURE"] == "warm" { all += thermals(moment) }
+     switch game.track.phenomenon {
+     case .dustdevil: all += dustDevils(moment, on: platform)
+     case .thunder: all += bolt(moment, on: platform)
+@@ -187,6 +188,28 @@ struct Blocks: Part {
+     }
+   }
+ 
++  /// Warm air over the gaps on the side that the sun reaches: dust that rises from the rock below.
++  private func thermals(_ moment: Moment) -> [Instance] {
++    let track = moment.game.track.taking(.left)
++    let path = Path(track)
++    let car = moment.game.car.z
++    return zip(track.platforms, track.platforms.dropFirst()).filter { $1.centre.x < -2 && $1.start > car && $1.start < car + 130 }
++      .flatMap { from, to in
++        drops.prefix(200).enumerated().map { index, drop in
++          let up = around(drop.y + moment.idle * 0.15)
++          let turn = Double(index % 3) * 2.1 + drop.x * 0.7 + up * 9
++          let wide = (0.75 + 0.25 * drop.z) * (0.8 + 3 * up)
++          let middle = (from.end + to.start) / 2
++          let place: SIMD3<Double> = [
++            to.centre.x + cos(turn) * wide, to.top - 9 + 24 * up, middle + sin(turn) * wide,
++          ]
++          return Instance(
++            path.transform(at: place, scale: SIMD3(repeating: 0.12 + 0.3 * Float(drop.x * drop.x))), grey: 0.5, glow: 0.7,
++            colour: [1, 0.78, 0.5], castsShadow: false)
++        }
++      }
++  }
++
+   /// Two pillars of dust that turn, one on each side of the road.
+   private func dustDevils(_ moment: Moment, on platform: Double) -> [Instance] {
+     drops.prefix(140).enumerated().map { index, drop in

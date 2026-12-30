@@ -1,0 +1,25 @@
+import Foundation
+// How often each candidate achievement comes, in whole runs by a middling and a good driver at a random hour.
+for (name, skill) in [("middling", Pilot.Skill.middling), ("good", .good)] {
+  var runs: [String: Int] = [:]; let total = 300
+  for seed in UInt64(1)...UInt64(total) {
+    var run = Run(seed: seed), rnd = SeededRandom(state: seed ^ 77), got: Set<String> = [], n = 0, places: Set<Biome> = []
+    let hour = [Daytime.night, .morning, .midday, .evening].randomElement(using: &rnd)!
+    while run.stage == .ready { places.insert(run.plan.biome); run.choose(.go)
+      var g = run.game(at: hour)
+      let hard = g.track.choices.contains { $0.sides.contains(.middle) }
+      var p = Pilot(taking: hard && Int.random(in: 0..<4, using: &rnd) == 0 ? .middle : Bool.random(using: &rnd) ? .left : .right, skill: skill, seed: rnd.next())
+      while !g.isStopped { g.advance(by: 1.0/60, input: p.input(for: g)) }
+      run.end(g); for a in g.achievements { got.insert(a.name) }
+      if g.tally.bounces > 0 { got.insert("bounce") }; if g.tally.isEscaped { got.insert("escape") }
+      if g.status == .finished { n += 1; if g.tally.isHardDone { got.insert("hardway") }; if g.parts == 1 { got.insert("wreck") }; if run.number == 8, g.tally.falls == 0 { got.insert("flawless") }; if places.count == 6 { got.insert("tourist") } }
+      if run.stage == .won { got.insert("downhill"); run.choose(.endless) }
+      if n >= 12 { got.insert("endless12"); break }
+      guard run.stage == .workshop else { break }
+      while run.canChoose(.repair) { run.choose(.repair) }
+      while let o = run.offers.filter({ run.canChoose(.buy($0)) }).randomElement(using: &rnd) { run.choose(.buy(o)) }
+      run.choose(.tracks); run.choose(.track(run.plans.indices.randomElement(using: &rnd)!)) }
+    for a in got { runs[a, default: 0] += 1 }
+  }
+  print(name, "percent of runs:", runs.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value * 100 / total)" }.joined(separator: ", "))
+}
