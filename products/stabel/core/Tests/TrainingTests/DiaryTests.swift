@@ -701,22 +701,23 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary.plan!.kcal >= plan.kcal)
   }
   @Test func endingToGainTakesOnlyTheExtraFoodAway() throws {
-    // The weight goes up, and then a quarter of what is eaten is not written down.
-    var gaining = Diary.example(until: now, burning: 2000)
+    // A good part of what is eaten is not written down, so too little is learned to be burned.
+    var gaining = Diary.example(until: now)
     gaining.shifts = []
     var plan = try #require(gaining.draft(.gain, goal: 200, .low, at: now))
     plan.since = now - 48 * day
     gaining.chosen = plan
-    for index in gaining.bites.indices { gaining.bites[index].grams *= 0.7 }
+    for index in gaining.bites.indices { gaining.bites[index].grams *= 0.76 }
     #expect(gaining.signs(at: now).contains(.little))
     let low = try #require(gaining.draft(.keep, goal: nil, .low, at: now))
     #expect(low.kcal < plan.burned)
     for needsCare in [false, true] {
       var diary = gaining
       diary.needsCare = needsCare
-      diary.chosen?.goal = diary.kg
+      let kg = try #require(diary.kg)
+      diary.chosen?.goal = kg
       diary.decide(.low, isWeaker: false, at: now)
-      #expect(diary.shifts.last?.reason == .reached(try #require(diary.kg)))
+      #expect(diary.shifts.last?.reason == .reached(kg))
       #expect(diary.plan?.course == .keep)
       #expect(diary.plan!.kcal >= plan.burned)
     }
