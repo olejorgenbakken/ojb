@@ -149,7 +149,7 @@ deep water with a line of pale stone.
 
 ## Signs and windsock
 
-- Signs are still, and look like real road signs that belong to no country. Their posts stand on the rock.
+- Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
 - The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
 
 ## The menus
@@ -180,7 +180,16 @@ deep water with a line of pale stone.
 
 ## Motion and sound
 
-- **(proposed)** What moves in the menus has weight: it leaves fast, lands and is still. 0.5 seconds at most, once.
+- **A movement tells one thing, once** (chosen by the repo owner on 2026-12-30). It answers a touch or something that happened.
+- **What moves has weight.** All that arrives is in place within 0.5 seconds, and what it hits may settle for 0.4 more.
+- **The car has weight and never a face.** It settles on its springs, and only the body and the parts move, since the wheels
+  stand where the game says. Its lamps glow or light, and never blink, look or close.
+- The picture is never shaken. The car is.
+- In the menus a sign may turn when it is new or gets a level, and be tapped into the ground at a track. Its place stands still.
+- **The lamps at the back wait for the thumbs**, one for each side, and glow up and down until it is there. The words are only
+  shown the first three times, and VoiceOver says them each time.
+- A new touch ends all that moves, and nothing waits for a movement.
+- With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
 - **(proposed)** Nothing in the menus moves by itself except the windsock, and the car on the front page and the end page.
 - The sound is `toybox`, a small wooden car, and stays. **(proposed)** A part that falls is heard hitting the water.

@@ -5,6 +5,8 @@ import World
 struct NutView: View {
   /// Before it is scaled.
   let size: Double
+  /// How far it is turned around its hole, in degrees and to the right.
+  var roll = 0.0
   var gain: Int?
   var times: Double?
   /// More nuts just came. It turns around once, and the mark is larger for a while.
@@ -26,7 +28,7 @@ struct NutView: View {
           drawing(Nut.faces(turn: Float(share * share * (3 - 2 * share)) * 2 * .pi))
         }
       } else {
-        drawing(Self.still)
+        drawing(roll == 0 ? Self.still : Nut.faces(roll: -Float(roll * .pi / 180)))
       }
     }
     .frame(width: wide, height: wide)

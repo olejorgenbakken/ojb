@@ -19,6 +19,8 @@ public struct Cue: Equatable, Sendable {
   /// What the player does in the menu.
   public enum Action: Sendable {
     case move, choose, buy, remove, newOffers
+    /// A sign is tapped into the ground at a track.
+    case putUp
     /// It costs too much, or there is no slot for it.
     case refuse
     /// The last track is finished.
@@ -85,6 +87,9 @@ public struct Cue: Equatable, Sendable {
   package var rarity = 0
   package var actions: UInt8 = 0
   package var action = Action.move
+  /// Seconds until what was done is there, and which level it gave.
+  package var wait: Float = 0
+  package var level = 1
   public var isOn = true
   /// Off when the player has other music on. What helps to drive is heard all the same.
   public var hasMusic = true
@@ -258,18 +263,27 @@ public struct Cue: Equatable, Sendable {
 
   /// The player did something in the menu.
   public mutating func act(_ action: Action) {
-    self.action = action
+    (self.action, wait, level) = (action, 0, 1)
     actions &+= 1
   }
 
-  /// The player tried to choose this, before the run does it.
-  public mutating func choose(_ option: Run.Option, in run: Run) {
+  /// The player tried to choose this, before the run does it. `fastening` is how long a part takes to be fast on the car, and
+  /// nothing with Reduce Motion.
+  public mutating func choose(_ option: Run.Option, in run: Run, fastening: Double = 0) {
     guard run.canChoose(option) else { return act(.refuse) }
+    defer {
+      switch option {
+      case .buy(let change), .copy(let change): (wait, level) = (Float(fastening), run.nextLevel(change))
+      case .weld, .swap, .newOffers, .putUp: wait = Float(fastening)
+      default: break
+      }
+    }
     switch option {
     case .go, .tracks, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .remove: act(.remove)
-    case .putUp, .takeBack, .use: act(.choose)
+    case .putUp: act(.putUp)
+    case .takeBack, .use: act(.choose)
     case .rebuild, .weld, .swap, .copy: act(.buy)
     case .newOffers: act(.newOffers)
     }

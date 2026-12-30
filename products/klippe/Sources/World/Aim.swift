@@ -54,9 +54,8 @@ struct Twist: Equatable, Sendable {
     var nose = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
     // It is seen from the side when it comes down from the ledge, so there it lands on all its wheels.
     if game.isArriving { nose *= Float(max(0, min(1, (game.car.y - game.track.platforms[0].top) / 1.8))) }
-    // It goes down when it has leapt from the ledge, and up again.
-    let hit = game.arrival == nil ? 0 : Float(max(0, min(1, game.impact / 14)))
-    return Twist(tip: nose * 180 / .pi, lean: Float(game.lean) * 0.12 * 180 / .pi, sink: 0.12 * Float(game.crouch) + 0.2 * 4 * hit * (1 - hit))
+    // It goes down before it leaps from the ledge. How it lands is in `Motion`.
+    return Twist(tip: nose * 180 / .pi, lean: Float(game.lean) * 0.12 * 180 / .pi, sink: 0.12 * Float(game.crouch))
   }
 }
 

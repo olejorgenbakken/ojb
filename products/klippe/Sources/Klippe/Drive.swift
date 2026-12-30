@@ -30,6 +30,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private var game: Game
   private var world: World
   private var arePreviewsHigh = false
+  /// The car stood still for the thumbs in the last frame.
+  private var hasWaited = false
   /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
   private var drawn: [Plan] = []
   private var lastTime = CACurrentMediaTime()
@@ -93,7 +95,7 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// Does what the player chose, and saves it. A track that is left before its end starts again.
   func choose(_ option: Run.Option) {
-    sound.choose(option, in: run)
+    sound.choose(option, in: run, fastening: world.isStill ? 0 : World.fastening)
     guard run.canChoose(option) else { return }
     // Not from the run before, or everybody who used the same code would get the same runs after it.
     if option == .newRun { return restart() }
@@ -222,7 +224,7 @@ final class Drive: NSObject, MTKViewDelegate {
   /// The car where the page leaves room for it, and the signs of what is on it around it when it stands still.
   private func bench(in size: CGSize, step: Double) -> Bench {
     menu.orbit.advance(by: step, isStill: world.isStill)
-    var bench = Bench(view: menu.orbit.view, stand: stand(in: size), selected: menu.counter.framed)
+    var bench = Bench(view: menu.orbit.view, stand: stand(in: size), selected: menu.counter.framed, isCarSelected: menu.counter.thing == .car)
     let standing = shown()
     if !menu.orbit.isAtRest || !world.isSettled || game.status == .finished && !game.isStopped {
       // Not each time, so that nothing is drawn again for no reason.
@@ -254,7 +256,12 @@ final class Drive: NSObject, MTKViewDelegate {
     let time = ((now - lastTime) * 120).rounded() / 120
     lastTime += time
     hands?.controls = menu.settings.controls
-    let isMoving = menu.isDriving && hands?.isWaiting != true
+    let isWaiting = menu.isDriving && hands?.isWaiting == true
+    let isMoving = menu.isDriving && !isWaiting
+    if isMoving, hasWaited, menu.settings.starts < PlayerSettings.learned { menu.settings.starts += 1 }
+    hasWaited = isWaiting
+    world.isReady = run.stage == .tracks && menu.crossing.track != nil
+    world.thumbs = isWaiting ? hands?.thumbs(in: view.bounds.width) : nil
     if isMoving {
       let ways = game.track.ways.count
       var input = Input(held)
@@ -295,6 +302,7 @@ final class Drive: NSObject, MTKViewDelegate {
       world.isStill = UIAccessibility.isReduceMotionEnabled
       let isEdged = UIAccessibility.shouldDifferentiateWithoutColor
     #endif
+    menu.isStill = world.isStill
     world.isEdged = isEdged || menu.settings.isEdged
     let shot = menu.shot
     let frame = world.frame(

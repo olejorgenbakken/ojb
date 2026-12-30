@@ -10,6 +10,9 @@ public struct PlayerSettings: Equatable, Sendable {
   public var hasHaptics = true
   /// For colour blindness: a dark edge around nuts and `×`.
   public var isEdged = false
+  /// How many times the car has been started with the thumbs, up to `learned`. Then the lamps of the car say it without words.
+  public var starts = 0
+  public static let learned = 3
 
   public init() {}
 
@@ -18,6 +21,7 @@ public struct PlayerSettings: Equatable, Sendable {
     volume = min(max(store.object(forKey: "volume") as? Double ?? volume, 0), 1)
     hasHaptics = store.object(forKey: "hasHaptics") as? Bool ?? hasHaptics
     isEdged = store.bool(forKey: "isEdged")
+    starts = store.integer(forKey: "starts")
   }
 
   public func save(to store: UserDefaults) {
@@ -25,5 +29,6 @@ public struct PlayerSettings: Equatable, Sendable {
     store.set(volume, forKey: "volume")
     store.set(hasHaptics, forKey: "hasHaptics")
     store.set(isEdged, forKey: "isEdged")
+    store.set(starts, forKey: "starts")
   }
 }

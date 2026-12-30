@@ -7,6 +7,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- The car sinks on its springs when it lands, its wheels hang in the air, and it points where you steer
+- A part you buy is screwed on, and the one it replaces falls off. Touch a part on the car to see it move
+- The lamps at the back of the car light for each thumb that holds the screen. The words are only there the first three times
+- New offers turn around, a sign is tapped into the ground at a track, and the nut turns as far as the sum
 - The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
 - The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
 - Share a run as a picture
@@ -27,6 +31,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- Buttons go in when they are touched
+- The picture no longer shakes when the car lands
 - Most buttons have an icon
 - The tracks to choose from fill the screen. Touch one to see its name and its signs, and then go
 - Put a sign up at a track by touching both in any order, or by dragging it there
@@ -48,12 +54,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- The iPhone taps your hand at once when you buy a part and when you choose a track
+- The iPhone taps your hand when a part you buy is fast on the car, and at once when you choose a track
 - The engine no longer hums all the time
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first
 
+- Land many times in a row, and buy a few parts. Is anything too much, too slow or in the way?
+- Start a track after the third time. Do the lamps tell you which thumb is missing?
 - Look around in the workshop, turn the car and touch the large button fast. Does it ever do more than you meant?
 - Put a sign up at a track, by touch and by dragging. Is it clear when it is used up?
 - With the phone in silent mode, change the volume while the game is open. Does the sound come?

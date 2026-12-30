@@ -128,8 +128,12 @@ public struct Bench: Sendable {
   /// What is selected, and the car with it.
   public var selected: Change?
   public var wanted: Game?
+  /// The car itself is.
+  public var isCarSelected: Bool
 
-  public init(view: Orbit.View = Orbit.home, stand: Stand = .phone, selected: Change? = nil, wanted: Game? = nil) {
-    (self.view, self.stand, self.selected, self.wanted) = (view, stand, selected, wanted)
+  public init(
+    view: Orbit.View = Orbit.home, stand: Stand = .phone, selected: Change? = nil, wanted: Game? = nil, isCarSelected: Bool = false
+  ) {
+    (self.view, self.stand, self.selected, self.wanted, self.isCarSelected) = (view, stand, selected, wanted, isCarSelected)
   }
 }
