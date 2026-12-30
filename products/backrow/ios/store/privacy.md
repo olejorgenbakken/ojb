@@ -29,7 +29,7 @@ What suggestions follow is kept in the library too: each director, creator, writ
 
 A backup of the device includes the library. With iCloud Backup, that backup is kept by Apple.
 
-Whether suggestions and haptics are on is also kept, and stays after "Delete everything".
+Whether suggestions and haptics are on is also kept, and stays after "Delete everything". If what is shared may be searched for at once is kept too, until everything is deleted.
 
 ### Pictures and answers {doc.text}
 
@@ -54,7 +54,7 @@ When, about what, and what it can see.
 ### Also when suggestions are off {power}
 
 - {magnifyingglass} Searches: The text, while it is typed.
-- {square.and.arrow.up} What is shared to Backrow: The number or the name in a link to a film or series at IMDb, TMDB, Trakt or Letterboxd. The words found in a picture or a short text, and the name of a Wikipedia article, at once after it is allowed. Never the picture.
+- {square.and.arrow.up} What is shared to Backrow: The number or the name in a link to a film, series or person at IMDb, TMDB or Trakt, or a number at IMDb alone, at once. Words found in other links, texts and pictures too, after it is allowed. Never the picture.
 - {sparkle.magnifyingglass} "Describe a film or series": The ten titles that fit best, and not what is written.
 - {photo} Posters and pictures of people: Which title or person it is.
 - {doc.text.image} Pages that are opened: The title, person or group. For a place, a subject, a source, an award or a time it is the titles, 24 at a time as the page is scrolled.
@@ -82,7 +82,7 @@ When it is off, Trakt is asked nothing to find suggestions, and not for a genre 
 
 Trakt is a service for films and series. Posters, pictures of people, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is kept in the cache of the device. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets, also when suggestions are off:
 
-- the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films. An address that starts with "https://" or "http://", with nothing before it, is read on the device. Any other text is sent as a search. From such an address, Trakt gets the number or the words in one from IMDb, TMDB, Trakt, Letterboxd or Wikipedia, and nothing from any other
+- the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films. An address that starts with "https://" or "http://", with nothing before it, is read on the device. Any other text is sent as a search. From such an address, Trakt gets the number or the words in one from IMDb, TMDB, Trakt, Letterboxd or Wikipedia, and nothing from any other. A number at IMDb, such as tt0000007, is looked up as a number. Words that were shared to Backrow from another app are sent at once only after "Allow" is tapped or "Search Trakt for what you share" is turned on in Settings
 - the numbers at IMDb of the ten titles that fit best when "Find" is tapped in "Describe a film or series". Trakt does not get what was written, but can guess it from the titles
 - a question for the names of the genres and subgenres, when Search is opened or posters are chosen from
 - the genre, decade and country that posters are chosen from
@@ -101,7 +101,7 @@ Trakt is a service for films and series. Posters, pictures of people, search, su
 
 These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a list, and Trakt is not told why it is asked. But the filters in History can ask about every seen title, one by one, and when few titles are marked as seen, suggestions can do the same. The titles and groups asked about can show what is seen, liked and not liked. They can also suggest an interest in a subject, a place or a time.
 
-This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, pictures of people, searches, suggestions and pages the app is for. Words found in what is shared to Backrow are sent on the same basis. "Allow" is an extra choice, and can be taken back. Trakt can handle it outside the EEA.
+This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, pictures of people, searches, suggestions and pages the app is for. Words that are shared to Backrow are sent on the same basis, and "Allow" is an extra choice that can be taken back. Trakt can handle it outside the EEA.
 
 What Trakt does with this, and for how long it is kept, is in its own privacy policy, app.trakt.tv/privacy.
 
@@ -114,7 +114,7 @@ Limits in Screen Time, facts from Wikidata, what is shared, and the search by de
 - {hourglass} Limits for films and series in Screen Time: Read so that suggestions stay within them. Not kept and not sent.
 - {globe} Facts from Wikidata: They are in a file in the app, the same for everybody. Nothing is sent to Wikidata.
 - {sparkle.magnifyingglass} "Describe a film or series": What is written is read on the device, and is not kept and not sent. Trakt is then asked about the ten titles that fit best, and can guess the description from them.
-- {square.and.arrow.up} What is shared to Backrow from another app: Links, texts and pictures are read on the device and not kept. The name of a Wikipedia article and the words found in a short text or a picture are sent to Trakt at once, after it is allowed. The picture is not.
+- {square.and.arrow.up} What is shared to Backrow from another app: Links, texts and pictures are read on the device and not kept. The words found, also the title of a page, are put in the field in Search, and are sent to Trakt at once only after it is allowed.
 - {arrow.down.circle} The files for it come from GitHub: Once, when "Download" is tapped. GitHub gets the internet address of the device. The files are the same for everybody.
 
 ### The full text {doc.text}
@@ -127,9 +127,9 @@ Where a title is set, what it is about, what it is based on, its awards and when
 
 What is written there never leaves the device, and is gone when the page is closed. Trakt gets the numbers at IMDb of the ten titles that fit best, to show their names and posters. It is not told what was written, but can guess it from the titles. The ordinary search is another field, and what is written in that one is sent to Trakt.
 
-When a link, a text or a picture is shared to Backrow from another app, it is read on the device to find a title. A link is not opened. If it leads to a film or a series at IMDb, TMDB, Trakt or Letterboxd, Trakt gets the number or the name in it at once. The name of an article at Wikipedia, a text of at most 80 characters or the largest words in a picture is also sent at once, and can be private. The first time, this is explained, and none of it is sent before "Allow" is tapped or the switch in Settings is turned on. "Search at once for what is shared" under Settings takes it back, and then it is asked again. The words stand in a field, where they can be changed and searched for again. From a longer text without such a link, nothing is sent. The picture itself is not sent. Posters of what is found are fetched from Trakt.
+When a link, a text or a picture is shared to Backrow from another app, it is read on the device to find a title, and Backrow is opened. A link is not opened. If it leads to a film, a series or a person at IMDb, TMDB or Trakt, or has such a number in a link to Letterboxd, Trakt gets the number or the name in it as soon as Backrow is open, and nothing else that was shared. When only a number at IMDb is found, such as tt0000007, it is sent at once too. From anything else, words are put in the field in Search: the name in another link to Letterboxd or in one to Wikipedia, a short text, the title of the page that another app sends with a link, the words in the address of the page, or the largest words in a picture. A text is short when it has at most 80 characters without its links. Links, e-mail addresses and other words that look like an address are left out. When no title is found, Backrow says so, and sends nothing of what was shared. The words can be private. The first time, Search asks if they may be sent to Trakt at once, and nothing of them is sent before it is answered, unless search is tapped on the keyboard. After "Allow" they are searched for at once, that time and every later time, as if they were typed. After "Don't Allow" they stay in the field, and are sent only when somebody changes them or taps search. "Search Trakt for what you share" under Settings changes the answer. The picture itself is not sent.
 
-What is shared is not kept. The title that is chosen, its year and numbers, when it was chosen, and if it is saved for later or marked as seen wait on the device until Backrow is opened. If searching at once is allowed is kept on the device until it is turned off or everything is deleted. A backup of the device can include all of it, and "Delete everything" deletes it.
+What was shared is not kept. The words or the link that were found wait on the device until Backrow is open, and are then deleted there. A backup of the device that is made before that can include them. "Delete everything" deletes them too.
 
 ## Links and trailers {arrow.up.forward}
 
@@ -188,7 +188,7 @@ What goes, and what stays.
 ## Change a choice {slider.horizontal.3}
 
 - {movieclapper} [Suggestions](backrow:suggestions): Under Settings in Backrow. When it is off, Trakt is asked nothing to find suggestions.
-- {magnifyingglass} [Search at once for what is shared](backrow:shared): Under Settings in Backrow. When it is off, the words in a picture, a text or a Wikipedia article are not sent to Trakt before "Allow" is tapped again.
+- {magnifyingglass} [Search Trakt for what you share](backrow:shared): Under Settings in Backrow. When it is off, words from other apps are not sent to Trakt before they are changed or search is tapped.
 - {square.and.arrow.up} [Export](backrow:export): Under Settings in Backrow. Makes a file with everything in the library.
 - {trash} [Delete everything](backrow:delete): Under Settings in Backrow.
 - {gearshape} [Backrow in the Settings app](backrow:system): What the device lets the app use.
