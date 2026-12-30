@@ -27,8 +27,8 @@ struct SettingsPage: View {
         Text(
           """
           When this is off, Trakt still gets searches, filters, the pages that are opened, and \
-          which posters are fetched. The filters for genre and country in History ask Trakt about \
-          seen titles, up to 300 at a time.
+          which posters and pictures of people are fetched. The filters for genre and country in \
+          History ask Trakt about seen titles, up to 300 at a time.
           """
         )
         .foregroundStyle(Color.grey)

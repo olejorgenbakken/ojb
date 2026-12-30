@@ -1,12 +1,29 @@
 import SwiftUI
 
+/// The last seven days, with what would help most now on top.
+struct WeekSection: View {
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    let advice = AdviceRow()
+    if advice != nil || kitchen.isOpen {
+      Section {
+        advice
+        if kitchen.isOpen { WeekGrid() }
+      } header: {
+        Head("calendar", "7 days")
+      }
+    }
+  }
+}
 /// Each part of the plan on each of the last seven days, to see what goes together.
-struct WeekGrid: View {
+private struct WeekGrid: View {
   private enum Answer {
     case met, missed, unknown
   }
   private struct Row {
     var mark: Mark, name: String, answers: [Answer], sum: String
+    /// The same sum where there is little room.
+    var short: String?
   }
   private let store = Store.shared
   private let kitchen = Kitchen.shared
@@ -44,7 +61,8 @@ struct WeekGrid: View {
       [
         row(
           .topic(.training), "Train", days,
-          sum: "\(sessions) of \(store.log.plans.count) sessions"
+          sum: "\(sessions) of \(store.log.plans.count) sessions",
+          short: "\(sessions) of \(store.log.plans.count)"
         ) { trained.contains($0) ? .met : .unknown }
       ]
       + (Shown.food.isOn && kitchen.diary.isBegun
@@ -61,36 +79,44 @@ struct WeekGrid: View {
           }
         ] : [])
       + walking
-    Section {
-      if size.isAccessibilitySize {
-        // Eight columns have no room for letters this large.
-        ForEach(rows, id: \.name) { row in
-          IconRow {
-            Icon(row.mark, size: 32)
-            Text(row.name).fontWeight(.medium)
-            Text(row.sum).foregroundStyle(.secondary)
-          }.says(row.name, said(row, days))
-        }
-      } else {
-        Grid(horizontalSpacing: 4, verticalSpacing: 10) {
-          GridRow {
-            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-            ForEach(days, id: \.self) { day in
-              Text(day, format: .dateTime.weekday(.narrow)).font(.sans(13, .caption))
-                .fontWeight(day == today ? .semibold : .regular)
-                .foregroundStyle(day == today ? .primary : .secondary).frame(maxWidth: .infinity)
-            }
-          }.accessibilityHidden(true)
-          ForEach(rows, id: \.name) { row in
-            GridRow {
-              Icon(row.mark, size: 32)
-              ForEach(days.indices, id: \.self) { sign(row.answers[$0]) }
-            }.says(row.name, said(row, days))
-          }
-        }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    if size.isAccessibilitySize {
+      // Eight columns have no room for letters this large.
+      ForEach(rows, id: \.name) { row in
+        IconRow {
+          Icon(row.mark, size: 32)
+          Text(row.name).fontWeight(.medium)
+          Text(row.sum).foregroundStyle(.secondary)
+        }.says(row.name, said(row, days))
       }
-    } header: {
-      Head("calendar", "7 days")
+    } else {
+      // The sums go first when letters are large and the screen is small.
+      ViewThatFits(in: .horizontal) {
+        grid(rows, days, hasSums: true)
+        grid(rows, days, hasSums: false)
+      }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+  }
+  private func grid(_ rows: [Row], _ days: [Date], hasSums: Bool) -> some View {
+    Grid(horizontalSpacing: 4, verticalSpacing: 10) {
+      GridRow {
+        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+        ForEach(days, id: \.self) { day in
+          let isToday = day == days.last
+          Text(day, format: .dateTime.weekday(.narrow)).font(.sans(13, .caption))
+            .fontWeight(isToday ? .semibold : .regular)
+            .foregroundStyle(isToday ? .primary : .secondary).frame(maxWidth: .infinity)
+        }
+      }.accessibilityHidden(true)
+      ForEach(rows, id: \.name) { row in
+        GridRow {
+          Icon(row.mark, size: 32)
+          ForEach(days.indices, id: \.self) { sign(row.answers[$0]) }
+          if hasSums {
+            Text(row.short ?? "").font(.sans(13, .caption)).monospacedDigit()
+              .foregroundStyle(.secondary).lineLimit(1).gridColumnAlignment(.trailing)
+          }
+        }.says(row.name, said(row, days))
+      }
     }
   }
   private func byDay(_ vital: Vital) -> [Date: Double] {
@@ -99,15 +125,16 @@ struct WeekGrid: View {
       uniquingKeysWith: max)
   }
   private func row(
-    _ mark: Mark, _ name: String, _ days: [Date], sum: String? = nil, _ answer: (Date) -> Answer
+    _ mark: Mark, _ name: String, _ days: [Date], sum: String? = nil, short: String? = nil,
+    _ answer: (Date) -> Answer
   ) -> Row {
     let answers = days.map(answer)
     let known = answers.count { $0 != .unknown }
-    let counted =
-      known == 0
-      ? "No known days"
-      : "\(answers.count { $0 == .met }) of \(known) known \(known == 1 ? "day" : "days")"
-    return Row(mark: mark, name: name, answers: answers, sum: sum ?? counted)
+    let met = "\(answers.count { $0 == .met }) of \(known)"
+    return Row(
+      mark: mark, name: name, answers: answers,
+      sum: sum ?? (known == 0 ? "No known days" : "\(met) known \(known == 1 ? "day" : "days")"),
+      short: short ?? (known == 0 ? nil : met))
   }
   private func sign(_ answer: Answer) -> some View {
     Group {
@@ -136,105 +163,5 @@ struct WeekGrid: View {
 extension View {
   fileprivate func says(_ name: String, _ value: String) -> some View {
     accessibilityElement(children: .ignore).accessibilityLabel(name).accessibilityValue(value)
-  }
-}
-
-/// Steps a day against the goal for now.
-struct Walk: View {
-  private let kitchen = Kitchen.shared
-  var body: some View {
-    if let goal = kitchen.stepGoal(at: .now) {
-      let average = kitchen.body.steps.average(7, at: .now)
-      Section {
-        IconRow {
-          Icon(
-            .symbol("figure.walk", .brand), size: 44,
-            status: average.map { $0 >= Double(goal) ? .good : .near })
-          VStack(alignment: .leading, spacing: 1) {
-            Text(average.map { "\(Int($0).formatted()) steps a day" } ?? "Steps are not known")
-              .fontWeight(.medium)
-            Text(
-              goal < kitchen.diary.mostSteps
-                ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
-                : goal > 7000
-                  ? "\(goal.formatted()) a day goes with keeping lost weight off"
-                  : "\(goal.formatted()) a day goes with a much lower risk of early death"
-            )
-            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
-          if average == nil, Health.isThere, !kitchen.body.isStepsAsked {
-            Spacer(minLength: 4)
-            Button("Read") { Task { await kitchen.connect(.facts) } }.buttonStyle(.bordered)
-              .tint(.primary).accessibilityLabel("Read steps from Apple Health")
-          }
-        }
-      } header: {
-        Head("figure.walk", "Walk", average == nil ? nil : "7 days")
-      } footer: {
-        if average == nil, kitchen.body.isStepsAsked {
-          Text(
-            "Apple Health gave no steps. What it may share is in iPhone Settings, under Privacy and Security, Health."
-          ).foregroundStyle(.secondary)
-        }
-      }
-    }
-  }
-}
-
-/// The minutes that train heart and lungs, in any app that Health knows of.
-struct CardioSection: View {
-  private let kitchen = Kitchen.shared
-  var body: some View {
-    let cardio = kitchen.body.cardio
-    let week = cardio.week(at: .now)
-    let counted = cardio.counted(at: .now)
-    let goal = cardio.goal(at: .now)
-    if Health.isThere || kitchen.body.isCardioAsked {
-      Section {
-        IconRow {
-          Icon(
-            .topic(.heart), size: 44,
-            status: !cardio.isKnown(at: .now) ? nil : counted >= goal ? .good : .near)
-          VStack(alignment: .leading, spacing: 1) {
-            Text(
-              cardio.isKnown(at: .now)
-                ? "\(counted) of \(goal) min" : "Cardio is not known"
-            ).fontWeight(.medium)
-            Text(
-              cardio.isKnown(at: .now)
-                ? "\(week.easy) min moderate, \(week.hard) min hard. Hard counts twice"
-                : kitchen.body.isCardioAsked
-                  ? "Apple Health gave no walks, runs or rides from the last four weeks"
-                  : "Walks, runs and rides from any app count"
-            ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
-          if !kitchen.body.isCardioAsked {
-            Spacer(minLength: 4)
-            Button("Read") { Task { await kitchen.connect(.cardio) } }.buttonStyle(.bordered)
-              .tint(.primary).accessibilityLabel("Read cardio from Apple Health")
-          }
-        }
-        if let fitness = cardio.fitness {
-          IconRow {
-            Icon(.symbol("lungs.fill", .heart), size: 44)
-            VStack(alignment: .leading, spacing: 1) {
-              Text(
-                "Cardio fitness \(fitness.value.formatted(.number.precision(.fractionLength(0))))"
-              )
-              .fontWeight(.medium)
-              Text(
-                "VO₂ max, estimated by Apple Watch on \(fitness.date.formatted(.dateTime.day().month()))"
-              ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-            }
-          }
-        }
-      } header: {
-        Head("heart.fill", "Cardio", cardio.isKnown(at: .now) ? "7 days" : nil)
-      } footer: {
-        Text(
-          "150 minutes a week that make breathing faster, or 75 hard ones, is what the World Health Organization advises. Any amount is better than none. Hard is from six times the energy used at rest."
-        ).foregroundStyle(.secondary)
-      }.listRowSeparator(.hidden)
-    }
   }
 }

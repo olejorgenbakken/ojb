@@ -27,7 +27,7 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     self.init(.decade, String(year / 10 * 10), "\(year / 10 * 10)s")
   }
 
-  var isPerson: Bool { [.director, .creator, .composer, .actor, .person].contains(kind) }
+  public var isPerson: Bool { [.director, .creator, .composer, .actor, .person].contains(kind) }
 
   /// The same for all that one person does, so that a thumb is about the person.
   var key: String { isPerson ? "person \(number)" : id }

@@ -39,7 +39,7 @@ second step. No upload is made without a yes.
   page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
   something. A group is therefore the 100 most watched films and as many series, which is provisional. A tap opens, and
   "Mark" turns the posters into the grid. The titles of a studio or in a language have no list at Trakt, so those are
-  text. Pictures of people are not shown, and nothing says how many titles of a person are seen before the page is open.
+  text. Nothing says how many titles of a person are seen before the page is open.
 - **Trakt's real answers** were tried from Linux on 2026-12-29 with the app's own requests and reading code: the lists,
   the filters, a search, two titles and two people. All could be read. "Most watched" takes the filters, though its
   documentation names none. "Popular" without years only has this year, so it is not used. The repo owner allowed
@@ -95,6 +95,21 @@ second step. No upload is made without a yes.
   2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order
   of the sketch, to the same sides as a swipe. Taps on them do not count for half a second, since they come where
   "Mark as seen" was. Provisional: that half second, four people before "All people", and genres in one row to scroll.
+- **Taste is a short front page** (the repo owner, 2026-12-30, option C of three sketches): what to see next, and one
+  line each for people, films and series, genres, decades and countries (`NameGroup`). A
+  line opens the rows of posters. The rows have no thumbs, only a small filled one when there is an answer. A hold, or
+  the page of the name, has them. The page ends with one card that opens the swiping, which is the main way to answer
+  many titles, and "Likes and dislikes" under it. That line is not in the list of names, where there is nothing to see
+  (the repo owner). "From history" is taken away (the repo owner, the same day, option 1 of three). The card of the network
+  goes above that one.
+- **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
+  provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
+  person, over a list of one kind, and in filters.
+- **Pictures of people** are asked for by the repo owner on 2026-12-30, and `adviser-legal` said yes. Trakt sends the
+  address with the people of a title and with a search, and who has none, so nothing extra is asked there. Nearly all actors have one, and
+  about half of the crew. The rules are in `service-terms.md`, under Trakt.
+- **Search is a tab with `role: .search`**, with `searchable` on that tab alone and `tabViewSearchActivation` on them
+  all. On the `TabView`, `searchable` puts the field on every tab. On the page, the button is not by itself on iOS 27.
 - **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.

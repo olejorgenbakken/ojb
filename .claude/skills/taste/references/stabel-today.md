@@ -9,8 +9,13 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   big body, and only the first exercise has its name and weight on it. The weight is the one the session
   would use now, and it is away while a session goes on.
 - **The card says what the place changed**: "3 of 6 changed for Hotel". Decided on 2026-12-29.
-- **Today has the same order all day**: the session, Take care, The day, Eat next, one thing to answer,
-  Helps most now, 7 days. Only the card of the session changes size. Decided on 2026-12-29, with these:
+- **Today has the same order all day**: the session, Take care, The day with Eat next in it, one thing to
+  answer, and 7 days with Helps most now on top. Only the card of the session changes size. Decided on
+  2026-12-29, and gathered in fewer groups on 2026-12-30 from a drawing he said yes to, with these:
+  - No line ties the rows of Eat next, since they are one or the other. A line means that things came after
+    each other.
+  - Each row of the 7 days ends with its sum, such as "5 of 6". Provisional: the sums go when the letters are
+    large and the screen is small.
   - The card gets small when a session is done today, or as many as were chosen are done in seven days:
     the finished session, and "Next: Legs" with a quiet Start. Large again the next day.
   - In a session it shows "About 22 min left" and Continue. The exercises and the warning are away.

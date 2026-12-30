@@ -5,6 +5,24 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- Food shows what was eaten today right under the numbers, and water is in the same card
+- Again on Food has a plus on each row, with Undo under it
+- Food begins with setting it up until something is logged
+- Training gathers cardio, steps and sleep in one group, with more about cardio behind its row
+- Today has Eat next in The day, and what helps most now on top of the 7 days, with a sum for each row
+
+### Try first
+
+1. On Food, log something with a plus under Again, and take it back with Undo
+2. Log water on Food, and see that the bar moves
+3. On Training, open Cardio under Movement and sleep, and go back
+4. On Today, log a meal under Eat next, and see that it moves up in The day
+5. Look at the three pages with the largest text
+
+## 202612300524
+
 ### New
 
 - Pictures under Settings shows the exercise or the muscle on the widgets and the Lock Screen, and is off to begin with
