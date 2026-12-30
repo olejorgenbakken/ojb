@@ -1025,7 +1025,7 @@ extension Run {
   var reached: String { isEndless ? "\(number)" : "\(number)/\(Self.tracks)" }
   var ending: String { "\(title), track \(number)" + (isEndless ? "" : " of \(Self.tracks)") }
 
-  var loss: String { "The run on track \(stage == .ready ? number : number + 1) is lost" }
+  var loss: String { "The run on track \([.ready, .driving].contains(stage) ? number : number + 1) is lost" }
 
   var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
 }

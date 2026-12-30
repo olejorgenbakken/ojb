@@ -419,6 +419,8 @@ public struct Game: Equatable, Sendable {
     tally.times = startTimes
     for (change, times) in [(Change.hoarder, hoarded), (.brink, braved), (.camper, camped)] where times > 0 { tally.given[change] = times }
     car = [0, 0, track.start]
+    // It has not jumped there, also when it does not leap down from the ledge.
+    leftAt = car.z
   }
 
   /// Puts it on a ledge, at rest.

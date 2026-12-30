@@ -357,7 +357,7 @@ public struct Run: Codable, Equatable, Sendable {
   public mutating func choose(_ option: Option) {
     guard canChoose(option) else { return }
     nuts -= price(option)
-    if price(option) > 0 { story.hasPaid = true }
+    if price(option) > 0 { story.hasTaken = true }
     switch option {
     case .go: stage = .driving
     case .tracks: stage = .tracks
@@ -371,6 +371,7 @@ public struct Run: Codable, Equatable, Sendable {
       number += 1
       stage = .ready
     case .buy(let change):
+      story.hasTaken = true
       let level = nextLevel(change)
       if let old = replaced(by: change) { remove(old) }
       put(change, at: level)
@@ -383,6 +384,7 @@ public struct Run: Codable, Equatable, Sendable {
       remove(change)
       story.removed.insert(change)
     case .rebuild(let other):
+      story.hasTaken = true
       lost(in: other).forEach { remove($0) }
       (model, otherModel) = (other, nil)
       parts = min(parts, mostParts)
@@ -488,7 +490,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   private mutating func openWorkshop() {
     drawPlans()
-    story.hasPaid = false
+    story.hasTaken = false
     timesRenewed = 0
     var random = random(for: .model)
     otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil

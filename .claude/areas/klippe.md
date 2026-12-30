@@ -74,7 +74,7 @@ in `VOCABULARY.md`.
 
 - **The order on the wall never changes**, and the name in the code is what is saved. Hopscotch is `bicycle` there.
 - **`Wall` is saved before the run**, so an app that stops between them drives the track again and loses nothing. It also reads `phenomena`,
-  which the versions up to 202612302254 saved. `Tests/DrivingTests/Saved` has a file as that one writes it.
+  which the versions up to 202612302314 saved. `Tests/DrivingTests/Saved` has a file as 202612302254 writes it.
 - **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
 - **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
   They hang there as hidden until they can be found (the repo owner, 2026-12-30). Once becomes `open` when there is a daily run.

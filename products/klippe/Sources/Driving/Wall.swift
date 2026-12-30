@@ -69,6 +69,29 @@ public struct Wall: Codable, Equatable, Sendable {
   }
 }
 
+/// What only a newer version knows is left out, and the rest is kept. Or else the next save would write over all of it.
+extension Wall {
+  public init(from decoder: any Decoder) throws {
+    let saved = try decoder.container(keyedBy: CodingKeys.self)
+    func names(_ key: CodingKeys) -> [String] { (try? saved.decode([String].self, forKey: key)) ?? [] }
+    finds = try saved.decode([String: Find].self, forKey: .finds)
+    new = names(.new)
+    lostIn = Set(names(.lostIn).compactMap(Biome.init))
+    driven = Set(names(.driven).compactMap(Model.init))
+  }
+}
+
+extension Wall.Find {
+  public init(from decoder: any Decoder) throws {
+    let saved = try decoder.container(keyedBy: CodingKeys.self)
+    place = try? saved.decode(Biome.self, forKey: .place)
+    day = try? saved.decode(Date.self, forKey: .day)
+    track = try? saved.decode(Int.self, forKey: .track)
+    code = try? saved.decode(String.self, forKey: .code)
+    isWet = try? saved.decode(Bool.self, forKey: .isWet)
+  }
+}
+
 extension Wall {
   private static let key = "wall"
 

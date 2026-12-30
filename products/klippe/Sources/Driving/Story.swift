@@ -14,13 +14,13 @@ struct Story: Codable, Equatable, Sendable {
   /// One that is not common, or a fourth level.
   var hasHadBetter = false
   var removed: Set<Change> = []
-  /// Something was paid for in this workshop.
-  var hasPaid = false
+  /// Something was taken or paid for in this workshop. Some of it is free.
+  var hasTaken = false
   /// What was seen far ahead on the last track.
   var horizon: [Biome] = []
 
   /// Nothing is known of what came before, so nothing is given for it.
-  static let unknown = Story(isWhole: false, hasPaid: true)
+  static let unknown = Story(isWhole: false, hasTaken: true)
 
   mutating func follow(_ game: Game) {
     daytimes.formUnion(game.deeds.daytimes)
@@ -70,7 +70,7 @@ extension Run {
     switch option {
     case .tracks:
       if nuts == 0 { return changes.contains(.hoarder) ? [.optimist] : [] }
-      return nuts >= 60 && !story.hasPaid ? [.dragon] : []
+      return nuts >= 60 && !story.hasTaken ? [.dragon] : []
     case .buy(let change): return story.removed.contains(change) ? [.boomerang] : []
     case .copy(.echo): return [.parrot]
     case .weld(let change, let lost):

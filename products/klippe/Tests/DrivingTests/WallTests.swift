@@ -57,7 +57,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
   // The run goes on, and gives nothing for what nobody counted.
   var run = try JSONDecoder().decode(Run.self, from: #require(store.data(forKey: "run")))
   #expect(run.stage == .workshop && run.number == 3 && run.owned == [.rumble, .magnet] && run.nuts == 29)
-  #expect(!run.story.isWhole && run.story.hasPaid)
+  #expect(!run.story.isWhole && run.story.hasTaken)
   while run.number < 8 || run.stage != .won {
     if run.stage == .workshop { run.choose(.tracks) }
     if run.stage == .tracks { run.choose(.track(0)) }
@@ -124,7 +124,29 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
   #expect(String(decoding: store.data(forKey: "wall")!, as: UTF8.self).contains("unheard"))
 }
 
+@Test func whatOnlyANewerVersionKnowsTakesNothingElse() throws {
+  let files = [
+    #"{"finds":{"later":{"track":8},"goat":{"place":"moon","track":3}},"new":["goat"],"lostIn":["moon","sea"],"driven":["tank","bus"]}"#,
+    #"{"finds":{"later":{"track":8},"goat":{"track":3}},"new":["goat"]}"#,
+  ]
+  for (index, file) in files.enumerated() {
+    let store = temporary()
+    store.set(Data(file.utf8), forKey: "wall")
+    let wall = Wall(from: store)
+    #expect(wall.count == 2 && wall[.later]?.track == 8 && wall[.goat] == Wall.Find(track: 3) && wall.fresh == [.goat])
+    wall.save(to: store)
+    #expect(Wall(from: store) == wall && String(decoding: store.data(forKey: "wall")!, as: UTF8.self).contains("bus") == (index == 0))
+  }
+}
+
 // MARK: On the track
+
+/// With Reduce Motion it stands on the road at once.
+@Test func aCarThatDoesNotLeapDownHasNotJumped() {
+  var game = Game(track: Track(seed: 3, biome: .canyon))
+  game.advance(by: tick, input: Input())
+  #expect(game.isOnPlatform && game.tally.jump < 1 && !game.achievements.contains(.eagle))
+}
 
 @Test func theFirstGapAndEasyRoads() {
   var run = Run(seed: 5)
@@ -369,6 +391,12 @@ private func whole(_ code: String, wall: inout Wall, buying: (inout Run) -> Void
   #expect(rich.achievements(choosing: .buy(.turbo)) == [.boomerang])
   rich.choose(.buy(.turbo))
   #expect(rich.nuts >= 60 && rich.achievements(choosing: .tracks).isEmpty)
+
+  // One that costs nothing is taken too.
+  var free = try run(80, shelf: [.tripod])
+  #expect(free.price(.buy(.tripod)) == 0)
+  free.choose(.buy(.tripod))
+  #expect(free.nuts == 80 && free.changes == [.tripod] && free.achievements(choosing: .tracks).isEmpty)
 
   let tools = try run(90, [.echo: 1, .turbo: 1, .towing: 1, .piston: 4], tool: .copy)
   #expect(tools.achievements(choosing: .copy(.echo)) == [.parrot] && tools.achievements(choosing: .copy(.turbo)).isEmpty)

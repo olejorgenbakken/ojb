@@ -13,6 +13,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The code on the back starts the same run again
 - What you found in a run is screwed on when the run ends
 
+### Fixed
+
+- With Reduce Motion the longest jump no longer begins at 40 m
+
+### Try first
+
+- Open the number plates on the front page. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
+
+## 202612302314
+
 ### Better
 
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
@@ -30,7 +40,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Open the number plates on the front page. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
 - Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
 
 ## 202612302254
