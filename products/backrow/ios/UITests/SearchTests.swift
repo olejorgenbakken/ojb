@@ -2,7 +2,7 @@ import XCTest
 
 /// Thrown away after one run. What is said fails on purpose, and comes out in the check at GitHub.
 final class SearchTests: XCTestCase {
-  var app = XCUIApplication()
+  let app = XCUIApplication()
 
   override func setUp() { continueAfterFailure = true }
 
@@ -46,6 +46,7 @@ final class SearchTests: XCTestCase {
   /// The words that teach the keyboard lie over it the first time.
   private func write(_ step: String, _ text: String) {
     let field = app.searchFields.firstMatch
+    if !field.exists { app.swipeDown() }
     guard field.waitForExistence(timeout: 5) else { return say("\(step) no field, all=\(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'search' OR label CONTAINS 'Titles' OR placeholderValue != nil")).allElementsBoundByIndex.prefix(12).map { "\($0.elementType.rawValue)/\($0.label)/\($0.isHittable)" })") }
     field.tap()
     Thread.sleep(forTimeInterval: 1)
@@ -69,49 +70,11 @@ final class SearchTests: XCTestCase {
     close("\(mode)9")
   }
 
-  private func tree(_ step: String) {
-    let lines = app.debugDescription.split(separator: "\n").filter { line in
-      ["Search", "TabBar", "Toolbar", "TextField", "NavigationBar"].contains { line.contains($0) }
-    }
-    say("\(step) tree=\(lines.prefix(14).map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "0x[0-9a-f]+, ", with: "", options: .regularExpression) }.joined(separator: " | "))")
-  }
-
-  /// Where the field is, and what brings it out.
-  private func look(_ mode: String) {
-    _ = tab("Search").waitForExistence(timeout: 20)
-    tap("\(mode)1", "Search")
-    tree("\(mode)1")
-    if !app.searchFields.firstMatch.exists {
-      tap("\(mode)2 again", "Search")
-      tree("\(mode)2 again")
-    }
-    if !app.searchFields.firstMatch.exists {
-      app.swipeDown()
-      tree("\(mode)3 down")
-    }
-    guard app.searchFields.firstMatch.exists else { return }
-    write("\(mode)4", "dune")
-    close("\(mode)5")
-    tap("\(mode)6", "Taste")
-    tap("\(mode)7", "Plan")
-  }
-
-  private func start(_ mode: String) {
-    app.launchArguments = ["-example", "YES", "-mode", mode]
-    app.launch()
-    look(mode)
-  }
-
-  func testOpen() { start("open") }
-  func testDrawer() { start("drawer") }
-  func testBottom() { start("bottom") }
-  func testStabel() {
-    app = XCUIApplication(bundleIdentifier: "ojb.stabel")
-    app.launchArguments = ["-example", "YES"]
-    app.launch()
-    Thread.sleep(forTimeInterval: 5)
-    state("stabel0", app)
-    look("stabel")
+  func testOpen() {
+    walk("open")
+    write("open10", "dune")
+    tap("open11 while open", "Taste")
+    tap("open12", "Search")
   }
 
   private func shared(_ step: String, _ text: String, _ more: [String], answer: String?) {
@@ -127,4 +90,60 @@ final class SearchTests: XCTestCase {
     state("\(step) \(answer)", app)
   }
 
+  func testAsk() {
+    shared("Q1", "Dune", ["-forget", "YES"], answer: "Allow")
+    shared("Q2", "Dune", [], answer: nil)
+    close("Q3")
+    tap("Q4", "Taste")
+    shared("Q5", "Dune", ["-forget", "YES", "-cover", "YES"], answer: "Don't Allow")
+    tap("Q6", "Taste")
+    tap("Q6", "Search")
+    write("Q7 key", "\n")
+    shared("Q8", "Dune", [], answer: nil)
+    write("Q9 changed", "a")
+    shared("N1", "none", [], answer: nil)
+    tap("N2", "Taste")
+    tap("N3", "Search")
+  }
+
+  func testShare() {
+    app.launch()
+    _ = app.tabBars.buttons["Search"].waitForExistence(timeout: 20)
+    app.terminate()
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    XCUIDevice.shared.system.open(URL(string: "https://example.com/")!)
+    _ = safari.wait(for: .runningForeground, timeout: 20)
+    Thread.sleep(forTimeInterval: 5)
+    var share = safari.buttons["Share"].firstMatch
+    let menu = safari.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'MoreMenuButton'")).firstMatch
+    if !share.exists, menu.exists {
+      menu.tap()
+      Thread.sleep(forTimeInterval: 2)
+      share = safari.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch
+    }
+    guard share.exists else {
+      say("S no share, all=\(safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Share'")).count) \(safari.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.identifier)/\($0.label)" })")
+      return
+    }
+    share.tap()
+    Thread.sleep(forTimeInterval: 4)
+    let cell = safari.cells["Backrow"].firstMatch
+    if !cell.exists {
+      say("S cells=\(safari.cells.allElementsBoundByIndex.prefix(20).map(\.label))")
+      let row = safari.cells["More"].firstMatch
+      if row.exists { row.tap() }
+      Thread.sleep(forTimeInterval: 2)
+    }
+    let target = safari.descendants(matching: .any)["Backrow"].firstMatch
+    guard target.exists else {
+      say("S no Backrow, cells=\(safari.cells.allElementsBoundByIndex.prefix(30).map(\.label))")
+      return
+    }
+    target.tap()
+    let opened = app.wait(for: .runningForeground, timeout: 10)
+    say("S opened=\(opened) sheet=\(safari.staticTexts["Open Backrow to find the title."].exists)")
+    if !opened { app.activate() }
+    state("S app", app)
+    say("S texts=\(app.staticTexts.allElementsBoundByIndex.prefix(8).map(\.label))")
+  }
 }

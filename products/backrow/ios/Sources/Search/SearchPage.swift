@@ -71,7 +71,9 @@ struct SearchPage: View {
       }
     }
     // Inside the stack, and without activation on the tabs. Then the × closes the keyboard, and Search stays.
-    .searchable(text: $model.searched, prompt: "Titles, people, genres")
+    .searchable(
+      text: $model.searched, isPresented: $model.isSearching, prompt: "Titles, people, genres"
+    )
     .onSubmit(of: .search) { model.isFromSharing = false }
     .navigationTitle("Search")
     .alert("Search Trakt for what you share?", isPresented: $isAsking) {

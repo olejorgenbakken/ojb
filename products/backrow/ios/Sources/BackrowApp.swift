@@ -38,11 +38,7 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        if ["plain", "drawer", "bottom"].contains(UserDefaults.standard.string(forKey: "mode") ?? "") {
-          PlainSearch()
-        } else {
-          SearchPage().inStack($model.searchPath)
-        }
+        SearchPage().inStack($model.searchPath)
       }
     }
     .task { await model.watchNetwork() }
@@ -153,26 +149,6 @@ extension View {
       case .alike(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: false)
       case .settings: SettingsPage()
       case .privacy(let text): PrivacyPage(text: text)
-      }
-    }
-  }
-}
-
-/// As in Stabel, with nothing else, or with the field in another place.
-private struct PlainSearch: View {
-  @State private var text = ""
-  private let mode = UserDefaults.standard.string(forKey: "mode") ?? ""
-  var body: some View {
-    NavigationStack {
-      let list = List { ForEach(0..<30, id: \.self) { Text("Plain \($0) \(text)") } }.navigationTitle("Search")
-      switch mode {
-      case "drawer":
-        list.searchable(
-          text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Exercise or food")
-      case "bottom":
-        list.searchable(text: $text, prompt: "Exercise or food")
-          .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
-      default: list.searchable(text: $text, prompt: "Exercise or food")
       }
     }
   }
