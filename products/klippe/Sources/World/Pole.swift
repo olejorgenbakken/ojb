@@ -8,6 +8,7 @@ enum Pole {
 
   /// `rods` are of cylinders one metre high.
   static func drawn(at base: Transform, _ moment: Moment) -> (rods: [Instance], cloth: [Batch]) {
+    let base = base * Transform(at: [0, 5 * (moment.risen - 1), 0])
     // In metres from the car as seen from ahead of it. A wide page is low.
     let top: SIMD3<Float> = [-2.3, moment.camera.half.x > moment.camera.half.y ? 2.9 : 3.5, 3.2]
     func rod(high: Float, wide: Float, _ colour: SIMD3<Float>) -> Instance {

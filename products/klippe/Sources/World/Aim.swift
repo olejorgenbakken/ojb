@@ -80,7 +80,7 @@ struct Move: Sendable {
   /// `edge` is how long the car still drives before it leaves the last ledge.
   static func way(from: Shot, to: Shot, edge: Double) -> Way {
     switch (from, to) {
-    case (.driving, .workshop): Way(camera: 0.05...1.85, over: 16, car: 0...0.01)
+    case (.driving, .workshop): Way(camera: 0.05...1.85, over: 16, car: 0.05...1.35)
     case (.driving, .fall): Way(camera: 0...1.3, over: 12, car: 0...0.01)
     case (.driving, .leap): Way(camera: max(0, edge - 0.35)...(max(0, edge - 0.35) + 1.1), car: 0...0.01)
     case (.edge, .driving): Way(camera: 0.02...1.15, over: 14, car: 0.12...0.5)
@@ -92,6 +92,8 @@ struct Move: Sendable {
   }
 
   var isDone: Bool { since >= max(way.camera.upperBound, way.car.upperBound) }
+  /// How far up the windsock of the workshop is, which comes out of the ground when the eye has gone past it.
+  var risen: Float { Self.ease(since, 1.05...1.7) }
   var share: Float { Self.ease(since, way.camera) }
   var turned: Float { Self.ease(since, way.car) }
 
