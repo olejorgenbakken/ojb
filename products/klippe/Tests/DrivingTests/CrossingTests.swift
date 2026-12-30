@@ -58,6 +58,7 @@ extension Crossing {
   #expect(crossing.hand(in: run) == [.init(item: .nightfall, at: nil), .init(item: .market, at: 0)])
   #expect(crossing.signs(at: 0, in: run) == [1] && !crossing.canPut(1, at: 0, in: run) && crossing.canPut(1, at: 1, in: run))
   // It stays there when another track is looked at, and is moved or taken back.
+  crossing.goBack(in: run)
   crossing.play(&run) { $0.touch(track: 1, in: $1) }
   #expect(crossing.told == nil && crossing.signs(at: 0, in: run) == [1])
   crossing.play(&run) { $0.put(1, at: 1, in: $1) }
@@ -75,6 +76,7 @@ extension Crossing {
   #expect(crossing.words(in: run) == "Use \(item.title)")
   // Another track is gone to without it.
   var other = crossing
+  other.goBack(in: run)
   other.play(&run) { $0.touch(track: 0, in: $1) }
   #expect(other.act(in: run) == .track(0))
   other.play(&run) { $0.touch(sign: 0, in: $1) }
@@ -101,11 +103,15 @@ extension Crossing {
   var (run, crossing) = (try tracks([.quarry, .quarry]), Crossing())
   crossing.play(&run) { $0.put(0, at: 0, in: $1) }
   #expect(!crossing.canPut(1, at: 0, in: run))
-  // It cannot stand here too, so it is taken up and waits for another track.
+  // It cannot stand here too, and closes nothing.
+  crossing.play(&run) { $0.touch(sign: 1, in: $1) }
+  #expect(crossing.sign == nil && crossing.track == 0 && crossing.told == .quarry)
+  crossing.goBack(in: run)
   crossing.play(&run) { $0.touch(sign: 1, in: $1) }
   #expect(crossing.sign == 1 && crossing.track == nil)
   crossing.play(&run) { $0.touch(track: 1, in: $1) }
   #expect(run.plans[0].notices == [.quarry] && run.plans[1].notices == [.quarry])
+  crossing.goBack(in: run)
   crossing.play(&run) { $0.touch(track: 0, in: $1) }
   crossing.play(&run) { $0.act(in: $1) }
   #expect(run.stage == .ready && run.items == [.quarry])
@@ -128,17 +134,32 @@ extension Crossing {
   #expect(crossing.track == nil && run.plans[0].notices == [.market])
 }
 
-@Test func theSceneIsTouchedToGoBack() throws {
+/// The one under the finger is another, and the owner closed one and opened that.
+@Test func anOpenTrackIsOnlyLeftByTheButton() throws {
   var (run, crossing) = (try tracks([.nightfall]), Crossing())
   crossing.play(&run) { $0.touch(track: 1, in: $1) }
-  crossing.play(&run) { $0.touch(track: 1, in: $1) }
-  #expect(crossing == Crossing() && crossing.act(in: run) == nil)
-  // A sign that waits is put up by the touch, and the track is still chosen.
-  crossing.play(&run) { $0.touch(track: 1, in: $1) }
+  let open = crossing
+  for track in run.plans.indices { crossing.play(&run) { $0.touch(track: track, in: $1) } }
+  #expect(crossing == open)
+  // A sign goes up there and comes down again, and the track is still chosen.
   crossing.play(&run) { $0.touch(sign: 0, in: $1) }
   #expect(crossing.track == 1 && run.plans[1].notices == [.nightfall])
-  crossing.play(&run) { $0.touch(track: 1, in: $1) }
-  #expect(crossing.track == nil && run.plans[1].notices == [.nightfall])
+  crossing.goBack(in: run)
+  #expect(crossing == Crossing() && crossing.act(in: run) == nil && run.plans[1].notices == [.nightfall])
+}
+
+/// It drove off the road behind the page when the app was opened there, and was heard falling.
+@Test(arguments: [false, true]) func theCarStandsWhereATrackIsChosen(isOpenedThere: Bool) throws {
+  let run = try tracks([])
+  var game = run.game()
+  if !isOpenedThere {
+    game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 60))
+    while game.status == .driving { game.advance(by: 1.0 / 60, input: Input()) }
+  }
+  let (car, parts) = (game.car, game.parts)
+  for _ in 0..<1200 { game.roll(by: 1.0 / 60) }
+  #expect(game.parts == parts && game.tally.falls == 0 && game.car.y >= car.y - 0.01)
+  #expect(isOpenedThere ? game.car == car && !game.hasBegun : game.isStopped)
 }
 
 /// There is nothing to go back to.

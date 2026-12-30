@@ -53,7 +53,7 @@ extension Layer {
 }
 
 private func triangles(_ layers: [Layer]) -> Int {
-  layers.reduce(0) { $0 + $1.frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } }
+  layers.reduce(0) { $0 + $1.frame.heaviness.triangles }
 }
 
 @Test(arguments: Biome.allCases, [0.46, 0.75, 1.6, 2.17] as [Float])

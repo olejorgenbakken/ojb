@@ -21,6 +21,7 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
+  private weak var view: MTKView?
   private let renderer: Renderer
   private let sound = Sound()
   let menu: Menu
@@ -50,7 +51,9 @@ final class Drive: NSObject, MTKViewDelegate {
   /// What was drawn last, and with Reduce Motion how much of it is still seen over what takes its place.
   private var layers: [Layer] = []
   private var veil = 0.0
-  private var lastTime = CACurrentMediaTime()
+  private var beat = Beat()
+  /// When the frame that is drawn now is shown, and for how long.
+  private var shownAt: (time: Double, each: Double)?
   /// The run is over, and the picture of it is not made yet.
   private var isToBeShared = false
   /// What the signs around the car were placed for.
@@ -103,6 +106,16 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track)
     super.init()
     view.delegate = self
+    // The view draws when it is told to, since it does not say when a frame is shown.
+    (view.isPaused, view.enableSetNeedsDisplay) = (true, false)
+    self.view = view
+    #if os(macOS)
+      let link = view.displayLink(target: self, selector: #selector(drawNext))
+    #else
+      let link = CADisplayLink(target: self, selector: #selector(drawNext))
+    #endif
+    link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+    link.add(to: .main, forMode: .common)
     isToBeShared = true
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
@@ -147,16 +160,20 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.show(run)
   }
 
+  /// In the workshop, or where the next track is chosen.
+  private var isBetween: Bool { [.workshop, .tracks].contains(run.stage) }
+
   /// Seconds since the nuts of the track began to be counted at the finish, or nothing when they are not.
   var paying: Double? { world.paying }
 
   /// Before the count it can be a jump that came too late.
   func skipCount() { if paying != nil { isHurried = true } }
 
-  /// Down from the ledge to the road, where the car waits for the player. With Reduce Motion it stands there already.
+  /// Down from the ledge to the road. With Reduce Motion it stands there already. Only the first start waits for the thumbs, since
+  /// a track that is chosen in a run under way is straight for longer than it takes to put them on the screen.
   private func arrive(from stage: Run.Stage) {
     if !world.isStill { game.arrive(rolling: stage != .ready) }
-    hands?.wait()
+    if stage == .ready { hands?.wait() }
   }
 
   /// A touch does not wait for the camera or for the car.
@@ -237,7 +254,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track, after: last)
     passing = nil
     // The time it took to make the track is not driven.
-    lastTime = CACurrentMediaTime()
+    beat.skip()
   }
 
   // MARK: The choice of track
@@ -276,7 +293,7 @@ final class Drive: NSObject, MTKViewDelegate {
     if isNew || !changed.isEmpty {
       (made, pictured, menu.games) = (run.plans, nil, now.places.map(\.game))
       // The time it took is not a part of any movement.
-      lastTime = CACurrentMediaTime()
+      beat.skip()
     }
     let open = now.open
     if now.advance(by: step, to: menu.crossing.track, isGoing: going != nil) {
@@ -318,7 +335,7 @@ final class Drive: NSObject, MTKViewDelegate {
       content: SharedPicture(run: run, scene: scene, ink: ink).environment(\.colorScheme, still.isNight ? .dark : .light))
     picture.scale = 3
     menu.shared = picture.cgImage
-    lastTime = CACurrentMediaTime()
+    beat.skip()
   }
 
   private func save(_ saved: Run? = nil) {
@@ -357,12 +374,13 @@ final class Drive: NSObject, MTKViewDelegate {
   // The page measures itself again when the screen turns, and can have done that before this.
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
+  @objc private func drawNext(_ link: CADisplayLink) {
+    shownAt = (link.targetTimestamp, link.targetTimestamp - link.timestamp)
+    view?.draw()
+  }
+
   func draw(in view: MTKView) {
-    let now = CACurrentMediaTime()
-    if now - lastTime > 0.25 { lastTime = now - 0.25 }
-    // Whole steps, so that a small difference between frames is not seen as a stutter.
-    let time = ((now - lastTime) * 120).rounded() / 120
-    lastTime += time
+    let time = beat.step(to: shownAt?.time ?? CACurrentMediaTime(), each: shownAt?.each ?? 1 / 60)
     hands?.controls = menu.settings.controls
     let isWaiting = menu.isDriving && hands?.isWaiting == true
     let isMoving = menu.isDriving && !isWaiting && passing == nil
@@ -406,8 +424,8 @@ final class Drive: NSObject, MTKViewDelegate {
         if let thumbs = world.thumbs { palm.wait(thumbs: (thumbs.left ? 1 : 0) + (thumbs.right ? 1 : 0)) }
         game.wait(by: time)
       }
-    } else if [.workshop, .tracks].contains(run.stage) {
-      if world.isStill { game.stop() } else if !game.isStopped { game.advance(by: time, input: Input()) }
+    } else if isBetween {
+      if world.isStill { game.stop() } else { game.roll(by: time) }
     }
     let knocks = palm.knocks(after: time)
     if menu.settings.hasHaptics {
@@ -417,7 +435,7 @@ final class Drive: NSObject, MTKViewDelegate {
     }
     sound.volume = menu.settings.volume
     // It fades out while the car stands still on a track, except where it is made louder.
-    if isMoving || game.isOnItsOwn || run.stage != .driving || menu.isSettingUp { sound.update(game: game, step: time) }
+    if isMoving || game.isOnItsOwn || run.stage != .driving || menu.isSettingUp { sound.update(game: game, isBetween: isBetween, step: time) }
 
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
     let sun = Sun(at: date, from: place)

@@ -4,6 +4,8 @@ import Driving
 struct Forest: Setting {
   let depth = 8.0
   let reach = 160.0
+  // Chosen by the repo owner on 2026-12-30.
+  let haze: Float = 0.85
   let isWater = false
   let isClose = true
   /// Leaves.
