@@ -23,15 +23,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - STEERING also makes the wind push less
 - The next track is never in the place you just left
 - After workshops with only common things, better ones become more likely
-- Rain makes the road shine, and the clouds hide the sun and the stars
-- Snow and dust settle on the car, and the wheels throw up water, snow and dust
-- A strong wind bends the trees and takes leaves, sand, snow or spray with it
-- Rain, dust and wind have new and softer sounds, and thunder is heard far away
-- The sea laps under the road, and tiles tip under the wheels on the roofs
-- Each place has its own weather more often: wind in the canyon, the peaks and at sea, dust in the desert, rain in the forest and on the roofs
-- The canyon comes back later in a run
-- A windy track pays 2 nuts more at the finish instead of 1
-- Weather comes and goes gently, and does not start all at once
 - A way with HARD only comes when the car can reach its end
 
 ### Fixed
