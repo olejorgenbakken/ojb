@@ -102,13 +102,16 @@ private struct TrainingWidget: Widget {
         if isOn, let exercise = training.exercise {
           Main(exercise)
           if let set = training.set { Text(set).privacySensitive() }
-          Text(training.name).foregroundStyle(.secondary)
         } else {
           Main(training.name)
           if let exercise = training.exercise { Text("First: \(exercise)") }
         }
       } else {
         Text(entry.missing("Open Stabel to update training."))
+      }
+    } more: {
+      if isOn, let name = entry.data?.training?.name {
+        Text(name).foregroundStyle(.secondary).lineLimit(1)
       }
     } note: {
       if let data = entry.data, data.training != nil {
@@ -156,15 +159,16 @@ private struct RecoveryWidget: Widget {
           if let first = resting.first {
             Main(first.line)
             Text(first.ready(at: entry.date))
-            if resting.count > 1 {
-              Text("\(resting.count - 1) more resting").foregroundStyle(.secondary)
-            }
           } else if entry.data?.muscles != nil {
             Main("All muscles are rested")
           } else if entry.data == nil || entry.data?.restedAt != nil {
             Text(entry.missing("Recovery unavailable. Open Stabel to update."))
           } else {
             Text("No training recorded. Open Stabel to start.")
+          }
+        } more: {
+          if resting.count > 1 {
+            Text("\(resting.count - 1) more resting").foregroundStyle(.secondary)
           }
         } note: {
           if entry.data?.muscles != nil {
@@ -182,7 +186,7 @@ private struct Main: View {
   var text: String
   init(_ text: String) { self.text = text }
   var body: some View {
-    Text(text).font(.title3).fontWeight(.semibold).minimumScaleFactor(0.7)
+    Text(text).font(.title3).fontWeight(.semibold).lineLimit(2).minimumScaleFactor(0.7)
   }
 }
 

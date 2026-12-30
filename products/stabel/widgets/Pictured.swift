@@ -25,9 +25,11 @@ struct Shot: View {
 }
 
 /// The lines of a widget, with a picture when that is chosen and there is room for both.
-struct Pictured<Lines: View, Note: View>: View {
+struct Pictured<Lines: View, More: View, Note: View>: View {
   var title: String, symbol: String, colour: Color, picture: String?
   @ViewBuilder var lines: Lines
+  /// The first to go when a small widget has a picture and too little room.
+  @ViewBuilder var more: More
   /// Left out of a small widget with a picture.
   @ViewBuilder var note: Note
   @Environment(\.widgetFamily) private var family
@@ -36,17 +38,11 @@ struct Pictured<Lines: View, Note: View>: View {
     if let shot = Shot(picture, family == .systemSmall ? 44 : 104) {
       ViewThatFits(in: .vertical) {
         if family == .systemSmall {
-          // One line each, or there is no room for the picture in the smallest widget.
-          VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-              shot
-              Spacer(minLength: 0)
-              Image(systemName: symbol).font(.headline).foregroundStyle(colour)
-                .accessibilityLabel(title)
-            }
-            Spacer(minLength: 4)
+          under(shot) {
             lines
-          }.lineLimit(1).minimumScaleFactor(0.7)
+            more
+          }
+          under(shot) { lines }
         } else {
           HStack {
             text
@@ -61,11 +57,24 @@ struct Pictured<Lines: View, Note: View>: View {
     }
   }
 
+  private func under(_ shot: Shot, @ViewBuilder _ words: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .top) {
+        shot
+        Spacer(minLength: 0)
+        Image(systemName: symbol).font(.headline).foregroundStyle(colour).accessibilityLabel(title)
+      }
+      Spacer(minLength: 4)
+      words()
+    }.lineLimit(2).minimumScaleFactor(0.7)
+  }
+
   private var text: some View {
     VStack(alignment: .leading) {
       AreaLabel(title, symbol, colour)
       lines
+      more
       note
-    }.lineLimit(3)
+    }
   }
 }

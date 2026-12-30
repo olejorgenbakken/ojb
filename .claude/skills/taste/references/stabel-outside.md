@@ -65,7 +65,7 @@ The owner chose these for Siri, widgets and the Lock Screen:
   the owner.
 - **Pictures on widgets and the Lock Screen can be chosen, and are off to begin with.** Never cut off. Decided on
   2026-12-30. Provisional: one switch for all of them, Pictures under Settings; an exercise is on the same grey
-  square as in the app and a muscle is round; a small widget with a picture has only the icon and not the heading;
+  square as in the app and a muscle is round; a small widget with a picture has only the icon and not the heading, and leaves out how many more when there is no room;
   the button on the Lock Screen has only its icon then; and the Dynamic Island has no picture.
 - **The Recovery widget says what is resting**, the muscle that is ready first with when, and how many more. He
   chose it on 2026-12-30 over a list of what is ready too. Provisional: the hour is said today, and otherwise the day.

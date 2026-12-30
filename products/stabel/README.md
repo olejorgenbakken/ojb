@@ -83,7 +83,7 @@ without a button, and a tap on the watch opens Stabel there.
 
 Pictures under Settings is off to begin with. When it is on, the Training and Recovery widgets and the Live
 Activity have a picture. The app copies the ones that are needed to `widget-data/pictures` in the shared
-folder, since the extension has none of its own. A picture is left out when the text needs the room.
+folder, since the extension has none of its own. In a small widget the last line goes first when there is too little room, and then the picture.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
