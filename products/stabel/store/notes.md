@@ -11,17 +11,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Again on Food has a plus on each row, with Undo under it
 - Food begins with setting it up until something is logged
 - Training gathers cardio, steps and sleep in one group, with more about cardio behind its row
-- Log food is a large button on Food, with Scan beside it
-- Today has Eat next in The day, and Another session in the card
-- The week on Today opens each of the last seven days, with training, sleep, steps and food
-- The buttons at the top of Today, a session and Exercises are out in the open, without a menu
+- Today has Eat next in The day, and what helps most now on top of the 7 days, with a sum for each row
 
 ### Try first
 
 1. On Food, log something with a plus under Again, and take it back with Undo
-2. On Food, press Log food, and log something
+2. Log water on Food, and see that the bar moves
 3. On Training, open Cardio under Movement and sleep, and go back
-4. On Today, tap a day under The week, and go to another day from there
+4. On Today, log a meal under Eat next, and see that it moves up in The day
 5. Look at the three pages with the largest text
 
 ## 202612300524
