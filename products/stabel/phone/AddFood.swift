@@ -694,7 +694,7 @@ struct AmountPage: View {
   }
 }
 extension String {
-  fileprivate var capital: String { prefix(1).uppercased() + dropFirst() }
+  var capital: String { prefix(1).uppercased() + dropFirst() }
 }
 #if DEBUG
   extension View {

@@ -193,25 +193,30 @@ nonisolated extension [Edible] {
     let all = grams(of: kind, in: ["decilitre"])["decilitre"] ?? []
     return all.count < 2 ? nil : all[(all.count - 1) / 2]
   }
-  /// How a kind of food is mostly eaten, such as one glass or one slice. Nothing when the food table
-  /// has too few of them, when they differ too much for one to stand for the others, or when `kcal` in
-  /// 100 g says that it is a syrup or a powder, which is mixed before it is eaten. A piece is left out,
-  /// since one of broccoli is the whole head.
-  func helping(of kind: String, kcal: Double?) -> Edible.Portion? {
+  /// The sizes a kind of food is mostly eaten in, such as a glass or a piece, to choose between. The
+  /// smallest comes first. One that differs much between foods of the kind is left out. There are none
+  /// when `kcal` in 100 g says that it is a syrup or a powder, which is mixed before it is eaten.
+  func helpings(of kind: String, kcal: Double?) -> [Edible.Portion] {
     let usual = filter { $0.isTable(kind) }.map(\.per100.kcal).sorted()
-    guard !usual.isEmpty else { return nil }
+    guard !usual.isEmpty else { return [] }
     let middle = usual[usual.count / 2]
-    if let kcal, kcal > Swift.max(middle * 2, middle + 50) { return nil }
+    if let kcal, kcal > Swift.max(middle * 2, middle + 50) { return [] }
     let all = grams(
-      of: kind, in: ["portion", "glass", "cup", "slice", "tablespoon"])
-    guard
-      let (name, grams) = all.max(by: {
-        ($0.value.count, $0.key == "portion" ? 1 : 0, $0.key)
-          < ($1.value.count, $1.key == "portion" ? 1 : 0, $1.key)
-      }), grams.count >= 3, grams.count * 10 >= count(where: { $0.isTable(kind) }) * 3,
-      grams[grams.count * 3 / 4] <= grams[grams.count / 4] * 1.6, grams[grams.count / 2] >= 10
-    else { return nil }
-    return .init(name: name, grams: grams[grams.count / 2])
+      of: kind,
+      in: [
+        "portion", "glass (small)", "glass", "glass (large)", "cup", "slice", "pcs", "tablespoon",
+        "box",
+      ]
+    ).filter {
+      $0.value.count >= 2 && $0.value[$0.value.count * 3 / 4] <= $0.value[$0.value.count / 4] * 1.6
+    }
+    // Those that most of the foods have.
+    var seen: Set<Double> = []
+    return all.sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }.prefix(4)
+      .map { Edible.Portion(name: $0.key, grams: $0.value[($0.value.count - 1) / 2]) }
+      .sorted { ($0.grams, $0.name) < ($1.grams, $1.name) }.filter {
+        seen.insert($0.grams).inserted
+      }
   }
   private func grams(of kind: String, in names: Set<String>) -> [String: [Double]] {
     let all = lazy.filter { $0.isTable(kind) }.flatMap(\.portions).filter {

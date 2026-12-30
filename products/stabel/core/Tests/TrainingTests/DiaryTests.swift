@@ -82,10 +82,10 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     own.id = "own:1"
     let all = oil + sauce + berries + [own, own]
     #expect(all.weight(ofVolume: "oil") == 90)
-    #expect(all.helping(of: "oil", kcal: nil) == .init(name: "tablespoon", grams: 10))
+    #expect(all.helpings(of: "oil", kcal: nil) == [.init(name: "tablespoon", grams: 10)])
     // A syrup is not drunk by the glass.
-    #expect(all.helping(of: "oil", kcal: 200) == nil)
-    #expect(all.helping(of: "sauce", kcal: nil) == nil)
+    #expect(all.helpings(of: "oil", kcal: 200).isEmpty)
+    #expect(all.helpings(of: "sauce", kcal: nil).isEmpty)
     // A drink with the name of a berry is not berries, and what is typed in is not the table.
     #expect(all.weight(ofVolume: "berry") == nil && all.weight(ofVolume: "honey") == nil)
   }

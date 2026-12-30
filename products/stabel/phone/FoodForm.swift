@@ -33,18 +33,8 @@ struct Draft: Identifiable {
   private var isMixed: Bool { !isVolume && !converted.isEmpty }
   /// Whether what is saved depends on what 100 ml of it weighs.
   var isWeighed: Bool { isVolume || isMixed }
-  /// The serving was typed or cleared, so nothing else is suggested.
-  private var isServingChosen = false
-  /// The serving, as it is changed by hand.
-  var serving: Double? {
-    get { portion }
-    set {
-      // A field also writes what it has already.
-      if newValue != portion { (portion, isServingChosen) = (newValue, true) }
-    }
-  }
-  /// A serving that was not given, but is usual for what it is.
-  private(set) var guess: (grams: Double, text: String)?
+  /// Sizes to choose a serving from. None is filled in, since a guess would be saved unseen.
+  private(set) var sizes: [Edible.Portion] = []
   init(id: String, name: String) { (self.id, self.name) = (id, name) }
   init(_ food: Edible) {
     let one = food.per100
@@ -104,7 +94,7 @@ struct Draft: Identifiable {
       converted[path] = converting ? (read, shown) : nil
     }
   }
-  /// Another kind weighs something else and has another serving. One that was typed in stays.
+  /// Another kind weighs something else and is eaten in other sizes.
   mutating func become(_ new: FoodKind?, in foods: [Edible]) {
     kind = new
     weight = new.flatMap { foods.weight(ofVolume: $0.id) }
@@ -116,22 +106,11 @@ struct Draft: Identifiable {
   }
   /// The energy tells a syrup from a drink, so this is asked again when it is known.
   mutating func suggest(in foods: [Edible]) {
-    // One that was there before, or came with a product, is no guess either.
-    guard !isServingChosen, portion == nil || portion == guess?.grams else { return }
-    guess = kind.flatMap { kind in
-      foods.helping(of: kind.id, kcal: kcal).map { one in
-        // A can or a small tub is mostly eaten whole.
-        if let pack = old?.portions.first(where: { $0.name == "pack" })?.grams,
-          pack <= one.grams * 2
-        {
-          return (pack, "The whole package.")
-        }
-        return (
-          one.grams, "Usual for one \(one.name) of \(kind.names[0]), from the Norwegian food table."
-        )
-      }
+    sizes = kind.map { foods.helpings(of: $0.id, kcal: kcal) } ?? []
+    if let pack = old?.portions.first(where: { $0.name == "pack" }) {
+      sizes.removeAll { $0.grams == pack.grams }
+      sizes.append(pack)
     }
-    portion = guess?.grams
   }
   /// What the label says, where nothing stands yet.
   mutating func fill(_ label: FoodLabel) {
@@ -162,11 +141,7 @@ struct Draft: Identifiable {
       (\.fat, per100.fat), (\.fibre, per100.fibre),
     ]
     fill(all + (food.more ?? [:]).map { (\.more[$0], $1) }, converting: isVolume)
-    if !isServingChosen, portion == nil || portion == guess?.grams,
-      let own = food.portions.first(where: { $0.name == "portion" })
-    {
-      (portion, guess) = (own.grams, nil)
-    }
+    portion = portion ?? food.portions.first { $0.name == "portion" }?.grams
     tell("Filled in from Open Food Facts.", before)
   }
   /// Where figures came from, when some did.
@@ -382,13 +357,18 @@ private struct FoodFields: View {
       }
       TextField("Name", text: $draft.name)
     }
-    // It may be a guess, so it is seen before "Use" is pressed.
     if hasServing {
       Section {
-        Figure("One serving", "g", $draft.serving)
+        Figure("One serving", "g", $draft.portion)
+        if !draft.sizes.isEmpty {
+          ScrollView(.horizontal) {
+            HStack { ForEach(draft.sizes, id: \.self, content: size) }
+          }.scrollIndicators(.hidden)
+        }
       } footer: {
-        if let guess = draft.guess, guess.grams == draft.portion {
-          Text(guess.text).foregroundStyle(.secondary)
+        if let kind = draft.kind, draft.sizes.contains(where: { $0.name != "pack" }) {
+          Text("Usual sizes for \(kind.names[0]), from the Norwegian food table.")
+            .foregroundStyle(.secondary)
         }
       }
     }
@@ -427,6 +407,24 @@ private struct FoodFields: View {
         }
       }
     }
+  }
+  private func size(_ one: Edible.Portion) -> some View {
+    let isChosen = draft.portion == one.grams
+    let name =
+      switch one.name {
+      case "pcs": "Piece"
+      case "pack": "Whole package"
+      default: one.name.capital
+      }
+    return Button {
+      draft.portion = one.grams
+    } label: {
+      HStack(spacing: 6) {
+        if isChosen { Image(systemName: "checkmark") }
+        Text("\(name), \(one.grams.formatted()) g")
+      }
+    }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
+      .accessibilityAddTraits(isChosen ? .isSelected : [])
   }
   private func figure(_ one: Nutrient) -> some View {
     Figure(one.name, one.unit, $draft.more[one])
