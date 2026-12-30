@@ -204,23 +204,26 @@ The real time where the player is, until a way leads into another: `NIGHT`, `MOR
 ### Phenomena
 
 They arise by themselves when the weather, the biome and the time of day come together, and no sign leads to one. Those
-marked with luck are there on half of such tracks. The first time the car has driven in one for five seconds, it is
-written among the weather that has been seen.
+marked with luck are there on half of such tracks, each by its own chance. The first time the car has driven in one for
+five seconds, it is written among the weather that has been seen.
 
-| Name        | Weather                   | Biome          | Time             | What it does                                      | Swift name  |
-| ----------- | ------------------------- | -------------- | ---------------- | ------------------------------------------------- | ----------- |
-| `MUDRAIN`   | rain and dust             | any            | any              | both                                              | `mudrain`   |
-| `DUSTSTORM` | dust and windy            | any            | any              | both                                              | `duststorm` |
-| `THUNDER`   | rain and windy, with luck | not peaks      | any              | both                                              | `thunder`   |
-| `BLIZZARD`  | snow and windy            | peaks          | any              | both                                              | `blizzard`  |
-| `RAINBOW`   | rain, with luck           | forest         | morning, evening | a rainbow                                         | `rainbow`   |
-| `MIRAGE`    | clear, with luck          | desert         | midday           | a road that looks wet                             | `mirage`    |
-| `DUSTDEVIL` | clear, with luck          | canyon         | midday           | jumps through rising dust are longer              | `dustdevil` |
-| `FOGSEA`    | clear, with luck          | peaks          | evening, morning | one way is down in the fog, without wind and view | `fogsea`    |
-| `ICE`       | clear, with luck          | canyon, forest | morning          | the left side of wide platforms is slippery       | `ice`       |
-| `SEAGLOW`   | clear, with luck          | sea            | night            | the water shines where it moves                   | `seaglow`   |
-| `STREETFOG` | clear, with luck          | roofs          | morning          | fog in the streets, below the road                | `streetfog` |
-| `AURORA`    | clear, with luck          | peaks          | night            | northern lights                                   | `aurora`    |
+Those that can meet in nature can meet here, and then both count: `FOGSEA` and `AURORA`, `RAINBOW` and `THUNDER`,
+`SEAGLOW` and `THUNDER`. There is no list of pairs, only what each needs, `Phenomenon.fits`.
+
+| Name        | Weather                       | Biome          | Time                    | What it does                                      | Swift name  |
+| ----------- | ----------------------------- | -------------- | ----------------------- | ------------------------------------------------- | ----------- |
+| `MUDRAIN`   | rain and dust                 | any            | any                     | both                                              | `mudrain`   |
+| `DUSTSTORM` | dust and windy                | any            | any                     | both                                              | `duststorm` |
+| `THUNDER`   | rain and windy, with luck     | not peaks      | any                     | both                                              | `thunder`   |
+| `BLIZZARD`  | snow and windy                | peaks          | any                     | both                                              | `blizzard`  |
+| `RAINBOW`   | rain, windy or not, with luck | forest         | morning, evening        | a rainbow                                         | `rainbow`   |
+| `MIRAGE`    | clear, with luck              | desert         | midday                  | a road that looks wet                             | `mirage`    |
+| `DUSTDEVIL` | clear, with luck              | canyon         | midday                  | jumps through rising dust are longer              | `dustdevil` |
+| `FOGSEA`    | clear, with luck              | peaks          | evening, night, morning | one way is down in the fog, without wind and view | `fogsea`    |
+| `ICE`       | clear, with luck              | canyon, forest | morning                 | the left side of wide platforms is slippery       | `ice`       |
+| `SEAGLOW`   | any, with luck                | sea            | night                   | the water shines where it moves                   | `seaglow`   |
+| `STREETFOG` | not windy, with luck          | roofs          | morning                 | fog in the streets, below the road                | `streetfog` |
+| `AURORA`    | not snow, with luck           | peaks          | night                   | northern lights                                   | `aurora`    |
 
 ### How often
 

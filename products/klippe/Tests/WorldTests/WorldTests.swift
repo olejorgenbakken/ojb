@@ -295,7 +295,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let choice = game.track.ways.count
     let first = signs.drawn(game, path: Path(game.track)).signs.first?.instances[0].transform
     guard let first else {
-      if let next = game.track.nextChoice { #expect(next.z - game.car.z < 30) }
+      // Those over a hard way hang 30.1 metres before the choice.
+      if let next = game.track.nextChoice { #expect(next.z - game.car.z < 30.2) }
       continue
     }
     #expect(game.track.nextChoice != nil)
@@ -522,7 +523,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(frames(choosing.taking(.left), 8).last!.light.sun == .zero)
 
   let foggy = (1...40 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .evening, biome: .peaks) }
-    .first { $0.phenomenon == .fogsea }!
+    .first { $0.phenomena.contains(.fogsea) }!
   let fog = frames(foggy, 1).last!.fog
   #expect(fog.y > 0.9 && Double(fog.x) < foggy.platforms[0].top - 2)
   #expect(frames(Track(seed: 1), 1).last!.fog.y == 0)
@@ -532,7 +533,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 @Test func theSkyTheSeaAndTheStreetsHaveSomethingToSee() {
   func frame(_ weather: Weather, _ daytime: Daytime, _ biome: Biome) -> Frame {
     let track = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: daytime, biome: biome) }
-      .first { $0.phenomenon != nil || weather != .clear }!
+      .first { track in Phenomenon.allCases.allSatisfy { !$0.fits(weather, in: biome, at: daytime) || track.phenomena.contains($0) } }!
     var world = World(track: track)
     var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     (sun.altitude, sun.azimuth) = daytime == .night ? (-16, 330) : (12, 100)
@@ -541,12 +542,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   func shining(_ frame: Frame) -> Int {
     frame.batches.filter { $0.mesh == Blocks.ring }.flatMap(\.instances).count { $0.look.y > 0.2 }
   }
-  #expect(frame(.clear, .night, .peaks).aurora > 0.9)
+  let peaks = frame(.clear, .night, .peaks)
+  #expect(peaks.aurora > 0.9 && peaks.fog.y > 0.9)
   #expect(frame(.rain, .night, .peaks).aurora == 0 && frame(.clear, .night, .sea).aurora == 0)
-  #expect(shining(frame(.clear, .night, .sea)) > 20 && shining(frame(.rain, .night, .sea)) == 0)
+  #expect(shining(frame(.clear, .night, .sea)) > 20 && shining(frame(.rain, .night, .sea)) > 20 && shining(frame(.rain, .morning, .sea)) == 0)
   let streets = frame(.clear, .morning, .roofs).fog
   #expect(streets.y > 0.9 && streets.x < -4)
-  #expect(frame(.rain, .morning, .roofs).fog.y == 0)
+  #expect(frame(.rain, .morning, .roofs).fog.y > 0.9 && frame(.windy, .morning, .roofs).fog.y == 0)
 }
 
 /// Down 10 metres in 100, and not where the way begins, or it would move when it is taken.

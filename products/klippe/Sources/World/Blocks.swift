@@ -204,7 +204,7 @@ struct Blocks: Part {
         }
       }
     }
-    if game.track.phenomenon == .duststorm { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
+    if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
@@ -228,11 +228,11 @@ struct Blocks: Part {
     ring.colour = SIMD4(ring.colour.xyz + (Palette.seaglow - ring.colour.xyz) * much, ring.colour.w)
   }
 
-  /// Rings where fish come up, seen only when the water shines.
+  /// Rings where fish come up, or drops and waves, seen only when the water shines.
   private func fish(_ moment: Moment) -> [Instance] {
     guard moment.game.track.biome == .sea, moment.air.glow > 0.01 else { return [] }
     let sea = Palette.atNight(Palette(.sea).ground, dark: moment.dark)
-    return drops.prefix(24).map { drop in
+    return drops.prefix(Int(24 + 40 * max(moment.air.rain, moment.air.windy))).map { drop in
       let share = around(drop.y + moment.idle * 0.12)
       let z = ((moment.game.car.z / 160 - drop.z).rounded(.up) + drop.z) * 160
       let x = (drop.x < 0.5 ? -1 : 1) * (8 + 40 * around(drop.x * 2))
@@ -495,7 +495,7 @@ struct Blocks: Part {
       all += fill(260 * air.rain, [air.blown * 1.6, -5 * clock, -clock], [0.15, 0.15, 0.15], high: 16, low: 4, grey: 0.9)
     } else {
       // Long the way it falls as seen from the car, so that it comes towards the one who drives fast.
-      let isMud = game.track.phenomenon == .mudrain
+      let isMud = game.track.phenomena.contains(.mudrain)
       all += fill(
         260 * air.rain, [air.blown, -26 * clock, 0], isMud ? [0.09, 0.7, 0.09] : [0.045, 1.1, 0.045], high: 16, low: 4, grey: 0.55,
         pitch: atan(game.speed * 0.5 / 26), roll: atan(air.wind / 26), colour: isMud ? [0.75, 0.55, 0.4] : [0.88, 0.95, 1])
@@ -506,13 +506,11 @@ struct Blocks: Part {
     all += fill(
       130 * air.windy, [air.blown * 5, 0, -2 * clock], carried.size, high: carried.high, low: 1, grey: 1,
       tumble: carried.tumbles ? 1 : 0, colour: carried.colour)
-    switch game.track.phenomenon {
-    case .dustdevil: all += warmAir(moment)
-    case .thunder: all += bolt(moment, on: platform)
-    case .rainbow: all += rainbow(moment, on: platform)
-    case .mirage: all += mirage(moment)
-    case .duststorm, .mudrain, .blizzard, .fogsea, .ice, .seaglow, .streetfog, .aurora, nil: break
-    }
+    let phenomena = game.track.phenomena
+    if phenomena.contains(.dustdevil) { all += warmAir(moment) }
+    if phenomena.contains(.thunder) { all += bolt(moment, on: platform) }
+    if phenomena.contains(.rainbow) { all += rainbow(moment, on: platform) }
+    if phenomena.contains(.mirage) { all += mirage(moment) }
     return all
   }
 
@@ -661,7 +659,7 @@ struct Blocks: Part {
   static func air(_ game: Game) -> SIMD2<Float> {
     let (dust, rain) = (Float(game.dust), Float(game.strength(of: .rain)))
     // Among sunlit drops there is a rainbow.
-    let cloud: Float = game.track.phenomenon == .rainbow ? 0.25 : 0.6
+    let cloud: Float = game.track.phenomena.contains(.rainbow) ? 0.25 : 0.6
     return [haze(dust: dust), 1 - cloud * rain - 0.3 * dust * (1 - rain)]
   }
 }

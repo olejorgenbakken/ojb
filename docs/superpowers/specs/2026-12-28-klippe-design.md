@@ -81,8 +81,10 @@ Decided by the repo owner on 2026-12-29.
 - **Each place has weather it is known for**, and thunder needs luck. How seldom each is stays as it was built, and a
   track with wind pays 2 nuts more, since that is where most cars fall.
 - **The sea shines at night, there is fog in the streets in the morning, and northern lights over the peaks at night.** They
-  are phenomena like the others, only to look at. Northern lights took the night from the sea of fog, which is now there in
-  the evening and the morning.
+  are phenomena like the others, only to look at.
+- **Phenomena overlap where they do in nature.** Each says what it needs of the weather, the place and the hour, and has its
+  own chance. Mirages, rising dust, ice and the sea of fog need still air. Clouds that give snow hide northern lights, but
+  wind does not. Fog in the streets can come with rain, and the sea shines in any weather. No phenomenon got a new place.
 - **Nothing hums.** The engine is only heard as a note while its pitch moves, and is a soft rumble the rest of the time.
 - No haptics for weather, and no bells over the roofs.
 - Phenomena such as `MUDRAIN` and `RAINBOW` are never on a sign. They arise when the weather that has gathered on the

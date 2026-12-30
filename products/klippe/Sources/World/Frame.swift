@@ -85,7 +85,7 @@ struct Air: Sendable {
     ease(&snow, to: game.track.biome == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
     ease(&ground, to: game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
-    ease(&glow, to: [.aurora, .seaglow].contains(game.track.phenomenon) ? 1 : 0, over: 2)
+    ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
   }
@@ -280,7 +280,7 @@ public struct World: Sendable {
     let air = isWorkshop ? wanted : air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
     self.air = air
     // The sun is out where there is a rainbow.
-    let overcast = isWorkshop ? 0 : Float(weather.rain) * (game.track.phenomenon == .rainbow ? 0.4 : 1)
+    let overcast = isWorkshop ? 0 : Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
     let palette = Palette(game.track.biome)
@@ -368,7 +368,7 @@ public struct World: Sendable {
       platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
-    let isThere = [.fogsea, .streetfog].contains(track.phenomenon) && !isDown
+    let isThere = !track.phenomena.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
     let below: Float = track.biome == .roofs ? 4.5 : 3
     let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]

@@ -100,25 +100,32 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
 public enum Phenomenon: String, CaseIterable, Codable, Sendable {
   case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice, seaglow, streetfog, aurora
 
-  /// Thunder, and those that do not need two kinds of weather, are only there on a track that is lucky.
-  public init?(_ weather: Weather, in biome: Biome, at daytime: Daytime, isLucky: Bool) {
-    switch (weather, biome, daytime) {
-    case ([.rain, .windy], .peaks, _): self = .blizzard
-    case ([.rain, .dust], _, _): self = .mudrain
-    case ([.dust, .windy], _, _): self = .duststorm
-    case _ where !isLucky: return nil
-    case ([.rain, .windy], _, _): self = .thunder
-    case (.rain, .forest, .morning), (.rain, .forest, .evening): self = .rainbow
-    case (.clear, .desert, .midday): self = .mirage
-    case (.clear, .canyon, .midday): self = .dustdevil
-    case (.clear, .peaks, .evening), (.clear, .peaks, .morning): self = .fogsea
-    case (.clear, .peaks, .night): self = .aurora
-    case (.clear, .sea, .night): self = .seaglow
-    case (.clear, .roofs, .morning): self = .streetfog
-    case (.clear, .canyon, .morning), (.clear, .forest, .morning): self = .ice
-    default: return nil
+  /// What it needs of the weather, the place and the hour. Those whose needs are met at the same time can be there at
+  /// the same time, as in the world.
+  public func fits(_ weather: Weather, in biome: Biome, at daytime: Daytime) -> Bool {
+    switch self {
+    case .blizzard: weather == [.rain, .windy] && biome == .peaks
+    case .thunder: weather == [.rain, .windy] && biome != .peaks
+    case .mudrain: weather == [.rain, .dust]
+    case .duststorm: weather == [.dust, .windy]
+    // A low sun behind the one who sees it, whether it blows or not.
+    case .rainbow: weather.contains(.rain) && biome == .forest && [.morning, .evening].contains(daytime)
+    // A wind mixes the warm or cold air near the ground with the rest.
+    case .mirage: weather == .clear && biome == .desert && daytime == .midday
+    case .dustdevil: weather == .clear && biome == .canyon && daytime == .midday
+    case .ice: weather == .clear && [.canyon, .forest].contains(biome) && daytime == .morning
+    case .fogsea: weather == .clear && biome == .peaks && daytime != .midday
+    // Rain in cool air makes fog too.
+    case .streetfog: !weather.contains(.windy) && biome == .roofs && daytime == .morning
+    // Drops and waves only make it shine more.
+    case .seaglow: biome == .sea && daytime == .night
+    // Far above the wind, and behind the clouds that snow comes from.
+    case .aurora: !weather.contains(.rain) && biome == .peaks && daytime == .night
     }
   }
+
+  /// The others are always there when two kinds of weather meet.
+  var needsLuck: Bool { ![.mudrain, .duststorm, .blizzard].contains(self) }
 
   public var title: String { rawValue.uppercased() }
 }
