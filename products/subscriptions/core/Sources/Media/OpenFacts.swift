@@ -1,73 +1,90 @@
 public import Foundation
 
-/// What Wikidata says about films and series, from one file that is the same for everybody. It is
-/// fetched whole, so that nobody is told which titles a person has. Made by
-/// `products/subscriptions/open-data/titles.py`.
+/// What Wikidata says about films and series, from a file in the app that is the same for everybody.
+/// So nobody is told which titles a person has. Made by `products/subscriptions/open-data/titles.py`.
 public struct OpenFacts: Sendable {
-  public enum Kind: String, Sendable {
-    /// Where it is set.
-    case place
-    /// What it is about.
-    case subject
-    /// What it is based on.
-    case source
-    case award
-    /// When it is set.
-    case period
-    case studio
-  }
+  public static let none = OpenFacts()
 
-  public struct Value: Hashable, Identifiable, Sendable {
-    /// The number at Wikidata. It is the same in the next file, and the name may not be.
-    public let id: Int
-    public let name: String
-    /// The official page of a studio.
-    public let site: URL?
-  }
+  /// All there is to follow, the ones with most titles first.
+  public private(set) var leads: [Lead] = []
+  /// How many titles there are.
+  private(set) var count = 0
+  private var parts: [String: [Lead]] = [:]
+  private var films: [Lead.ID: [String]] = [:]
+  private var series: [Lead.ID: [String]] = [:]
+  private var sites: [String: String] = [:]
 
-  /// Nothing for a kind that this version of the app does not know.
-  private let kinds: [Kind?]
-  private let values: [Value]
-  private let titles: [String: [[Int]]]
+  private init() {}
 
   public init(_ file: Data) throws {
     let file = try JSONDecoder().decode(File.self, from: file)
-    kinds = file.facts.map(Kind.init)
-    values = file.values.map(\.value)
-    // The same number is never both a film and a series at IMDb.
-    titles = file.films.merging(file.series) { film, _ in film }
+    // One that this version of the app does not know is left out.
+    let kinds = file.facts.map { name in
+      Lead.Kind(rawValue: name).flatMap { Lead.openKinds.contains($0) ? $0 : nil }
+    }
+    let known = file.values.map { value in kinds.map { $0.map { Lead($0, value, value) } } }
+    func read(_ rows: [Row]) -> [Lead.ID: [String]] {
+      var titles: [Lead.ID: [String]] = [:]
+      for row in rows {
+        for (fact, places) in zip(kinds.indices, row.places) {
+          for place in places where known.indices.contains(place) {
+            guard let lead = known[place][fact] else { continue }
+            parts[row.number, default: []].append(lead)
+            titles[lead.id, default: []].append(row.number)
+          }
+        }
+      }
+      return titles
+    }
+    films = read(file.films)
+    series = read(file.series)
+    count = parts.count
+    leads = known.joined().compactMap(\.self).filter {
+      films[$0.id] != nil || series[$0.id] != nil
+    }
+    sites = Dictionary(file.sites.map { ($0.key.lowercased(), $0.value) }) { one, other in
+      min(one, other)
+    }
   }
 
-  /// Empty when the title has no number at IMDb, or is not in the file.
-  public func values(of work: Work) -> [Kind: [Value]] {
-    guard let number = work.numbers[.imdb], let row = titles[number] else { return [:] }
-    var found: [Kind: [Value]] = [:]
-    for (kind, places) in zip(kinds, row) {
-      guard let kind, !places.isEmpty else { continue }
-      found[kind] = places.filter(values.indices.contains).map { values[$0] }
-    }
-    return found
+  /// Where it is set, what it is about and the rest. Empty when the title has no number at IMDb, or is
+  /// not in the file.
+  public func leads(of work: Work) -> [Lead] {
+    work.numbers[.imdb].flatMap { parts[$0] } ?? []
+  }
+
+  /// The numbers at IMDb, the most widespread first.
+  func titles(of lead: Lead, _ kind: Work.Kind) -> [String] {
+    (kind == .series ? series : films)[lead.id] ?? []
+  }
+
+  /// The official page of a studio. Trakt has none.
+  public func page(ofStudio name: String) -> Trakt.Link? {
+    sites[name.lowercased()].flatMap { Trakt.official($0, ["http", "https"]) }
   }
 
   private struct File: Decodable {
     let facts: [String]
-    let values: [Line]
-    let films: [String: [[Int]]]
-    let series: [String: [[Int]]]
+    let values: [String]
+    let sites: [String: String]
+    let films: [Row]
+    let series: [Row]
   }
 
-  /// `[60, "New York City"]`, with an address after it for some studios.
-  private struct Line: Decodable {
-    let value: Value
+  /// `["tt0000001",[0,4],[],[2]]`, with a list for each fact until there are no more.
+  private struct Row: Decodable {
+    let number: String
+    var places: [[Int]] = []
 
     init(from decoder: any Decoder) throws {
-      var line = try decoder.unkeyedContainer()
-      let id = try line.decode(Int.self)
-      let name = try line.decode(String.self)
-      // Anybody can write in Wikidata, so only a page on the web is opened.
-      let site = try line.decodeIfPresent(String.self).flatMap(URL.init(string:))
-      let isPage = ["http", "https"].contains(site?.scheme?.lowercased())
-      value = Value(id: id, name: name, site: isPage ? site : nil)
+      var row = try decoder.unkeyedContainer()
+      number = try row.decode(String.self)
+      while !row.isAtEnd { places.append(try row.decode([Int].self)) }
     }
   }
+}
+
+extension Lead {
+  /// Those that come from the file and not from Trakt.
+  public static let openKinds: Set<Kind> = [.place, .subject, .source, .award, .period]
 }

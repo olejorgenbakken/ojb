@@ -12,49 +12,71 @@ struct OpenFactsTests {
 
   private let file = """
     {"made":"2026-01-01","from":"Wikidata, CC0",
-    "facts":["place","subject","source","award","period","studio"],
-    "values":[[1,"A town"],[2,"A studio","https://studio.example/"],[3,"The sea"]],
-    "films":{"tt0000001":[[0],[2],[],[],[],[1]],"tt0000002":[[],[2]]},
-    "series":{"tt0000003":[[0,2]]}}
+    "facts":["place","subject","source","award","period"],
+    "values":["A town","the sea","A book"],
+    "sites":{"Example Films":"http://www.example.com/","Odd":"javascript:alert(1)"},
+    "films":[["tt0000001",[0],[1],[2]],["tt0000002",[],[1]]],
+    "series":[["tt0000003",[0,1]]]}
     """
+  private let town = Lead(.place, "A town", "A town")
+  private let sea = Lead(.subject, "the sea", "the sea")
 
-  @Test func `what a title has is read, with the page of its studio`() throws {
-    let found = try facts(file).values(of: film("tt0000001"))
-    #expect(found[.place]?.map(\.name) == ["A town"])
-    #expect(found[.subject]?.map(\.id) == [3])
-    #expect(found[.studio]?.first?.site == URL(string: "https://studio.example/"))
-    #expect(found[.source] == nil)
+  @Test func `what a title has is read, also when the row is short`() throws {
+    let facts = try facts(file)
+    #expect(facts.leads(of: film("tt0000001")) == [town, sea, Lead(.source, "A book", "A book")])
+    #expect(facts.leads(of: film("tt0000002")) == [sea])
+    #expect(facts.leads(of: film("tt0000003")).map(\.id) == ["place A town", "place the sea"])
+    #expect(facts.count == 3)
   }
 
-  @Test func `a short row has nothing more`() throws {
-    let found = try facts(file).values(of: film("tt0000002"))
-    #expect(Set(found.keys) == [.subject])
-  }
-
-  @Test func `a series is read too`() throws {
-    let found = try facts(file).values(of: film("tt0000003"))
-    #expect(found[.place]?.map(\.name) == ["A town", "The sea"])
+  @Test func `the titles of a name are in the order of the file, films and series apart`() throws {
+    let facts = try facts(file)
+    #expect(facts.titles(of: sea, .film) == ["tt0000001", "tt0000002"])
+    #expect(facts.titles(of: town, .series) == ["tt0000003"])
+    #expect(facts.titles(of: Lead(.place, "No town", "No town"), .film).isEmpty)
+    // The same word can be a place and a subject.
+    #expect(
+      facts.leads.map(\.id) == [
+        "place A town", "place the sea", "subject the sea", "source A book",
+      ])
   }
 
   @Test func `a title that is not there has nothing`() throws {
-    #expect(try facts(file).values(of: film("tt9999999")).isEmpty)
-    #expect(try facts(file).values(of: film(nil)).isEmpty)
+    #expect(try facts(file).leads(of: film("tt9999999")).isEmpty)
+    #expect(try facts(file).leads(of: film(nil)).isEmpty)
   }
 
-  @Test func `a newer file with an unknown kind is read, and only a page on the web is kept`()
-    throws
-  {
+  @Test func `a newer file with an unknown fact and a wrong place is read`() throws {
     let newer = """
-      {"facts":["colour","place"],"values":[[1,"A town","javascript:alert(1)"]],
-      "films":{"tt0000001":[[0],[0,7,-1]]},"series":{}}
+      {"facts":["colour","director","place"],"values":["A town"],"sites":{},
+      "films":[["tt0000001",[0],[0],[0,7,-1],[0]]],"series":[]}
       """
-    let found = try facts(newer).values(of: film("tt0000001"))
-    #expect(Set(found.keys) == [.place])
-    #expect(found[.place]?.map(\.id) == [1])
-    #expect(found[.place]?.first?.site == nil)
+    #expect(try facts(newer).leads(of: film("tt0000001")) == [town])
+  }
+
+  @Test func `the page of a studio is found without regard to case, and only on the web`() throws {
+    let facts = try facts(file)
+    #expect(facts.page(ofStudio: "EXAMPLE films")?.name == "example.com")
+    #expect(facts.page(ofStudio: "Odd") == nil)
+    #expect(facts.page(ofStudio: "Another") == nil)
   }
 
   @Test func `a file that is cut off is an error`() {
     #expect(throws: DecodingError.self) { try facts(String(file.dropLast(20))) }
+  }
+
+  /// The one in the app.
+  static let bundled = URL(filePath: #filePath)
+    .appending(path: "../../../../../backrow/ios/Sources/wikidata.json").standardized
+
+  @Test func `the file in the app can be read`() throws {
+    let data = try Data(contentsOf: Self.bundled)
+    let clock = ContinuousClock()
+    var facts = OpenFacts.none
+    let time = try clock.measure { facts = try OpenFacts(data) }
+    print("read in", time)
+    #expect(facts.count > 10_000)
+    #expect(facts.titles(of: Lead(.source, "Dracula", "Dracula"), .film).count > 4)
+    #expect(facts.page(ofStudio: "Studio Ghibli") != nil)
   }
 }
