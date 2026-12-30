@@ -52,14 +52,15 @@ final class Drive: NSObject, MTKViewDelegate {
     // `--with hopper,focus` starts a run with those, to try what is seldom offered.
     let words = CommandLine.arguments
     let run: Run
+    let saved = Self.saved()
     if let index = words.firstIndex(of: "--with"), words.indices.contains(index + 1) {
       let changes = words[index + 1].split(separator: ",").compactMap { Change(rawValue: String($0)) }
       run = Run(seed: .random(in: Run.seeds), trying: Set(changes.prefix(Run.slots)))
     } else {
-      run = Self.saved() ?? Run(seed: .random(in: Run.seeds))
+      run = saved ?? Run(seed: .random(in: Run.seeds))
     }
     let seen = UserDefaults.standard.stringArray(forKey: Self.seenKey) ?? []
-    return Menu(run: run, seen: Set(seen.compactMap(Achievement.init(name:))), settings: PlayerSettings(from: .standard))
+    return Menu(run: run, seen: Set(seen.compactMap(Achievement.init(name:))), settings: PlayerSettings(from: .standard), isNew: saved == nil)
   }
 
   init(view: MTKView, menu: Menu) throws {
@@ -73,10 +74,12 @@ final class Drive: NSObject, MTKViewDelegate {
     try renderer.load(world.meshes)
     view.delegate = self
     drawPreviews(isWide: view.isWide)
+    drawShared()
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
     menu.restartWith = { [weak self] in self?.restart(with: $0) }
     menu.moved = { [weak self] in self?.sound.act(.move) }
+    menu.coding = { [weak self] in self?.showRun(of: $0) }
     menu.resumed = { [weak self] in self?.hands?.wait() }
   }
 
@@ -119,6 +122,9 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.show(run)
   }
 
+  /// The front page shows where a right code begins, and else where the run is.
+  private func showRun(of coded: Run?) { _ = load(coded ?? run) }
+
   private func load(_ run: Run) -> Bool {
     let newGame = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
     let newWorld = World(track: newGame.track)
@@ -141,6 +147,25 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.previews = (try? renderer.previews(of: menu.games, sun: sun, areHigh: isWide)) ?? []
     // The meshes of the track it is on are needed again.
     try? renderer.load(world.meshes)
+    lastTime = CACurrentMediaTime()
+  }
+
+  /// The picture of a run that is over. It is made here, and nothing goes to a server.
+  private func drawShared() {
+    menu.shared = nil
+    guard [.over, .won].contains(run.stage) else { return }
+    let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
+    var still = world
+    still.isStill = true
+    let frame = still.frame(run.shown(on: game.track), step: 0, sun: sun, shape: 1, shot: menu.shot)
+    let ink: Ink = run.stage == .over ? .light : Ink(isNight: still.isNight)
+    let size = 1080
+    guard let scene = try? renderer.image(of: frame, width: size, height: size, change: { ink.prepare(&$0, width: size, height: size) })
+    else { return }
+    let picture = ImageRenderer(
+      content: SharedPicture(run: run, scene: scene, ink: ink).environment(\.colorScheme, still.isNight ? .dark : .light))
+    picture.scale = 3
+    menu.shared = picture.cgImage
     lastTime = CACurrentMediaTime()
   }
 
@@ -209,6 +234,7 @@ final class Drive: NSObject, MTKViewDelegate {
         if run.stage == .won { sound.act(.win) }
         save()
         menu.show(run)
+        drawShared()
       }
     }
     sound.volume = menu.settings.volume
@@ -226,12 +252,12 @@ final class Drive: NSObject, MTKViewDelegate {
       let isEdged = UIAccessibility.shouldDifferentiateWithoutColor
     #endif
     world.isEdged = isEdged || menu.settings.isEdged
-    let isWorkshop = run.stage == .workshop
-    if isWorkshop { turnCar(by: time) }
+    let shot = menu.shot
+    if shot == .workshop { turnCar(by: time) }
     let frame = world.frame(
-      isWorkshop ? run.shown(on: game.track) : game, step: time, sun: sun,
-      shape: Float(size.width / max(size.height, 1)), shot: isWorkshop ? .workshop : .driving,
-      bench: isWorkshop ? bench(in: view.bounds.size) : Bench())
+      shot == .driving ? game : (menu.coded ?? run).shown(on: game.track), step: time, sun: sun,
+      shape: Float(size.width / max(size.height, 1)), shot: shot,
+      bench: shot == .workshop ? bench(in: view.bounds.size) : Bench())
     menu.show(isNight: world.isNight)
     show(game, run)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }

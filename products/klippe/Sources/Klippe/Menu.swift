@@ -12,6 +12,18 @@ final class Menu {
   /// What has been achieved, in all runs.
   private(set) var seen: Set<Achievement>
   var settings: PlayerSettings { didSet { settings.save(to: .standard) } }
+  /// What was achieved for the first time in this run.
+  private(set) var fresh: [Achievement] = []
+  /// Until the first track ever is finished or lost.
+  private(set) var isNew: Bool
+  /// The game was opened with a run that is between two tracks, and the front page comes first.
+  private var isBack: Bool
+  /// What the front page asks for before a new run begins.
+  private(set) var question: Question?
+  /// What is written so far, as it is in a code.
+  private(set) var code = ""
+  /// The picture of a run that is over, to be sent.
+  var shared: CGImage?
   /// Over the road, until the player drives on.
   private(set) var isPaused = false
   private(set) var isSettingUp = false
@@ -36,20 +48,38 @@ final class Menu {
   @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored var restartWith: (Run) -> Void = { _ in }
   @ObservationIgnored var resumed: () -> Void = {}
+  /// A right code was written, or it is not there any more.
+  @ObservationIgnored var coding: (Run?) -> Void = { _ in }
+  /// Nothing is written any more, so the keys are for the game again.
+  @ObservationIgnored var wrote: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
   @ObservationIgnored private var volumeBefore = 1.0
 
-  init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings()) {
-    (self.run, self.seen, self.settings) = (run, seen, settings)
+  enum Question { case newRun, code }
+
+  init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
+    (self.run, self.seen, self.settings, self.isNew) = (run, seen, settings, isNew)
+    isBack = [.workshop, .tracks].contains(run.stage)
     selected = first
   }
 
   var isShown: Bool { run.stage != .driving || isPaused || isSettingUp }
   var isDriving: Bool { !isShown }
 
-  /// The numbers at the top are not there with the workshop, the logo, or a box that is as high as they are.
-  func hidesNumbers(isWide: Bool) -> Bool {
-    isSettingUp || [.workshop, .tracks].contains(run.stage) || isShown && (isWide || run.stage == .ready && run.number == 1)
+  /// The numbers at the top are only there on the road, and not beside a box that is as high as they are.
+  func hidesNumbers(isWide: Bool) -> Bool { isSettingUp || run.stage != .driving || isPaused && isWide }
+
+  var isAtFront: Bool { run.stage == .ready || isBack }
+
+  /// What is drawn behind the menus.
+  var shot: Shot {
+    if isAtFront { return .edge }
+    return switch run.stage {
+    case .workshop: .workshop
+    case .won: .leap
+    case .over: .fall
+    case .ready, .driving, .tracks: .driving
+    }
   }
 
   /// In the workshop nothing is, so that the car is seen as it is.
@@ -69,14 +99,22 @@ final class Menu {
   /// Only when it changes, so that nothing is drawn again for no reason.
   func show(isNight: Bool) { if isNight != self.isNight { self.isNight = isNight } }
 
-  func see(_ achievement: Achievement) { seen.insert(achievement) }
+  func see(_ achievement: Achievement) {
+    seen.insert(achievement)
+    fresh.append(achievement)
+  }
 
   func show(_ run: Run) {
-    let isNew = run.stage != self.run.stage
+    let hasMoved = run.stage != self.run.stage
     self.run = run
     if run.stage != .driving { isPaused = false }
-    if isNew { shownAt = .now }
-    if isNew || !(selected.map(run.options.contains) ?? true) { selected = first }
+    if run.stage == .ready, run.number == 1 { fresh = [] }
+    if ![.ready, .driving].contains(run.stage) { isNew = false }
+    isBack = false
+    if question == .code { wrote() }
+    (question, code) = (nil, "")
+    if hasMoved { shownAt = .now }
+    if hasMoved || !(selected.map(run.options.contains) ?? true) { selected = first }
   }
 
   // MARK: Pause, settings and giving up
@@ -89,6 +127,7 @@ final class Menu {
   }
 
   func showSettings() {
+    if question != nil { ask(nil) }
     pause()
     isSettingUp = true
   }
@@ -97,12 +136,51 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if isPaused { resume() } else { pause() }
+    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isPaused { resume() } else { pause() }
   }
+
+  // MARK: The front page
+
+  /// On to the track, or to where the run was.
+  func go() {
+    if run.stage == .ready { return choose(.go) }
+    isBack = false
+    shownAt = .now
+  }
+
+  /// The same one again takes it away.
+  func ask(_ next: Question?) {
+    let wasWriting = question == .code
+    question = question == next ? nil : next
+    if wasWriting, question != .code {
+      write("")
+      wrote()
+    }
+  }
+
+  /// The run that the code gives, when it is right.
+  var coded: Run? { Run(code: code) }
+
+  /// Gives back what was written as it is in a code.
+  @discardableResult func write(_ text: String) -> String {
+    let before = coded
+    code = String(Run.signs(in: text).prefix(Run.codeLength))
+    if coded != before { coding(coded) }
+    return code
+  }
+
+  func startCoded() { if let coded { restartWith(coded) } }
+
+  var hasMuchToLose: Bool { ![.over, .won].contains(run.stage) && (run.stage != .ready || run.number > 1) }
 
   /// Asks first, when there is something to lose.
   func askForNewRun() {
-    guard ![.over, .won].contains(run.stage), run.stage != .ready || run.number > 1 else { return restart() }
+    guard hasMuchToLose else { return restart() }
+    if isAtFront {
+      isSettingUp = false
+      if question != .newRun { ask(.newRun) }
+      return
+    }
     pause()
     isGivingUp = true
   }
@@ -120,6 +198,8 @@ final class Menu {
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
     } else if isPaused {
       if doesIt { resume() }
+    } else if isAtFront {
+      if doesIt { question == .newRun ? restart() : go() }
     } else {
       switch key {
       case .up: move(by: -1)
@@ -193,11 +273,14 @@ struct MenuView: View {
       Group {
         if menu.isSettingUp {
           SettingsView(menu: menu)
+        } else if menu.isAtFront {
+          FrontView(menu: menu)
         } else if menu.isShown {
           switch menu.run.stage {
           case .workshop: WorkshopView(menu: menu)
           case .tracks: TracksView(menu: menu)
-          case .ready, .driving, .over, .won: BoxView(menu: menu)
+          case .over, .won: EndView(menu: menu)
+          case .ready, .driving: PauseView(menu: menu)
           }
         }
       }
@@ -224,78 +307,51 @@ struct MenuView: View {
   }
 }
 
-// MARK: Before and after a run
+// MARK: The pause
 
 /// A box at the bottom, below the road, or beside the car on a wide screen. The way on is always seen, and what does not
 /// fit under it scrolls.
-private struct BoxView: View {
+private struct PauseView: View {
   let menu: Menu
   @Environment(\.fit) private var fit
-  @State private var isAskingForCode = false
-  @State private var code = ""
 
   var body: some View {
-    VStack {
-      #if os(iOS)
-        if menu.run.stage == .ready, menu.run.number == 1 {
-          logo
-          if !fit.isWide { Spacer() }
-        }
-      #endif
-      box
-    }
-    .padding(16)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: fit.isWide ? .bottomLeading : .bottom)
-  }
-
-  /// Narrow enough to stand beside the car.
-  private var width: Double { (fit.isWide ? 300 : 420) * fit.scale }
-
-  private var box: some View {
     let run = menu.run
     return VStack(alignment: .leading, spacing: 10) {
-      Text(menu.isPaused ? "Paused" : run.title).displayFont(22, .title2)
-      if menu.isPaused {
-        Text(run.title)
-        WideButton(isMain: true, act: menu.resume) { Text("Drive on") }
-      }
-      ForEach(run.lines, id: \.self) { Text($0) }
-      ForEach(run.options, id: \.self) { option in
-        BarButton(menu: menu, option: option) {
-          Image(systemName: option.symbol)
-          Text(option.title)
-        }
-      }
+      Text("Paused").displayFont(22, .title2)
+      Text(run.title)
+      WideButton(isMain: true, act: menu.resume) { Worded("Drive on", symbol: "play.fill") }
       ViewThatFits(in: .vertical) {
         details
         ScrollView { details }
       }
-      links
+      InARow(spacing: 16) { _ in
+        link("Give up this run", symbol: "xmark", act: menu.askForNewRun)
+        link("Settings", symbol: "gearshape.fill", act: menu.showSettings)
+      }
+      .buttonStyle(.plain)
+      .focusable(false)
+      .frame(minHeight: 44)
     }
     .textFont()
     .monospacedDigit()
     .foregroundStyle(.words)
     .padding(16)
-    .frame(maxWidth: width, alignment: .leading)
+    // Narrow enough to stand beside the car.
+    .frame(maxWidth: (fit.isWide ? 300 : 420) * fit.scale, alignment: .leading)
     .background(.page, in: corners)
+    .padding(16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: fit.isWide ? .bottomLeading : .bottom)
   }
 
-  // Asset catalogs are only in the app for iPhone.
-  #if os(iOS)
-    private var logo: some View {
-      Image("logo").resizable().scaledToFit().accessibilityLabel("Klippe")
-        .padding(16)
-        // Low on a phone on its side, where the box needs the height.
-        .frame(maxWidth: width, maxHeight: fit.isWide ? CGFloat(88 * fit.scale) : nil)
-        .background(.page, in: corners)
-    }
-  #endif
+  private func link(_ word: String, symbol: String, act: @escaping @MainActor () -> Void) -> some View {
+    Button(action: act) { Worded(word, symbol: symbol).underline() }.fixedSize()
+  }
 
   private var details: some View {
     VStack(alignment: .leading, spacing: 10) {
-      if menu.run.stage == .ready || menu.isPaused { Text(help).textFont(16, .callout) }
+      Text(help).textFont(16, .callout)
       if !menu.run.changes.isEmpty { owned }
-      achievements
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -306,36 +362,6 @@ private struct BoxView: View {
       ? "Drag with one thumb to steer, also in the air. Tap anywhere with the other to jump." : "Drag to steer, also in the air. Flick up to jump."
   }
 
-  /// The run that is over can be sent to somebody, and one that was sent can be driven.
-  private var links: some View {
-    let isOver = [.over, .won].contains(menu.run.stage)
-    return HStack(spacing: 20) {
-      if isOver, let code = menu.run.code {
-        ShareLink(item: code) { Text("Share \(code)").underline() }
-          .accessibilityLabel("Share the code \(code)")
-      }
-      if isOver || menu.run.stage == .ready && menu.run.number == 1 {
-        Button { isAskingForCode = true } label: { Text("Enter a code").underline() }
-      } else {
-        Button(action: menu.askForNewRun) { Text("Give up this run").underline() }
-      }
-      Button(action: menu.showSettings) { Text("Settings").underline() }
-    }
-    .lineLimit(1)
-    .minimumScaleFactor(0.7)
-    .buttonStyle(.plain)
-    .focusable(false)
-    .frame(minHeight: 44)
-    .alert("Enter a code", isPresented: $isAskingForCode) {
-      TextField("Code", text: $code).autocorrectionDisabled()
-      Button("Cancel", role: .cancel) {}
-      Button("Start") { if let run = Run(code: code) { menu.restartWith(run) } }
-        .disabled(Run(code: code) == nil)
-    } message: {
-      Text("A code has 6 letters and digits. The same code gives the same run.")
-    }
-  }
-
   private var owned: some View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120 * fit.scale), alignment: .leading)], alignment: .leading, spacing: 4) {
       ForEach(menu.run.owned, id: \.self) { change in
@@ -343,16 +369,6 @@ private struct BoxView: View {
           SignView(change: change, size: 22).accessibilityHidden(true)
           Text("\(change.title) \(menu.run.level(change))").textFont(16, .callout)
         }
-      }
-    }
-  }
-
-  /// What the player has achieved, and what it is. The others are only counted.
-  private var achievements: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").textFont(isStrong: true)
-      ForEach(Achievement.allCases.filter(menu.seen.contains), id: \.self) {
-        Text("\($0.title): \($0.effect)").textFont(16, .callout)
       }
     }
   }
@@ -566,9 +582,7 @@ private struct WorkshopView: View {
     ForEach(run.owned, id: \.self) { ownedCard($0) }
   }
 
-  private func rarity(_ change: Change) -> Change.Rarity {
-    (run.levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity
-  }
+  private func rarity(_ change: Change) -> Change.Rarity { run.rarityOnCar(change) }
 
   private func ownedCard(_ change: Change) -> some View {
     let option = Run.Option.remove(change)
@@ -594,6 +608,7 @@ private struct WorkshopView: View {
       PartsView(parts: run.parts)
       if run.options.contains(.repair) {
         SmallButton(menu: menu, option: .repair) {
+          Image(systemName: "wrench.adjustable.fill").accessibilityHidden(true)
           Text("Repair")
           NutsView(nuts: run.price(.repair))
         }
@@ -626,6 +641,7 @@ private struct WorkshopView: View {
         Text(run.hasLegendaryOffer ? "Legendary for sale" : "For sale").textFont(isStrong: true)
         Spacer()
         SmallButton(menu: menu, option: .newOffers) {
+          Image(systemName: "arrow.triangle.2.circlepath").accessibilityHidden(true)
           Text("New offers")
           NutsView(nuts: run.price(.newOffers))
         }
@@ -638,7 +654,7 @@ private struct WorkshopView: View {
       .frame(maxHeight: fit.isWide ? .infinity : nil, alignment: .top)
       HStack(spacing: 8) {
         deal
-        BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
+        BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Worded("Next track", symbol: "arrow.right") }
       }
     }
     .padding(16)
@@ -681,7 +697,11 @@ private struct WorkshopView: View {
     switch menu.selected {
     case .buy(let change):
       BarButton(menu: menu, option: .buy(change), isMain: true) {
-        Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts").lineLimit(1).minimumScaleFactor(0.8)
+        if let obstacle = run.obstacle(.buy(change)) {
+          Text(obstacle).lineLimit(1).minimumScaleFactor(0.8)
+        } else {
+          Worded("Buy for \(run.price(.buy(change))) nuts", symbol: "cart.fill").lineLimit(1).minimumScaleFactor(0.8)
+        }
       }
     default:
       Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
@@ -857,7 +877,7 @@ private struct FactCard<Sign: View>: View {
 // MARK: Pieces
 
 /// The nut with a number beside it, for prices.
-private struct NutsView: View {
+struct NutsView: View {
   let nuts: Int
 
   var body: some View {
@@ -871,7 +891,7 @@ private struct NutsView: View {
 }
 
 /// What a change is: its name and level, what it does, how seldom it is and of which kind.
-private struct ChangeCard: View {
+struct ChangeCard: View {
   let change: Change
   let level: Int
   let rarity: Change.Rarity
@@ -966,7 +986,7 @@ struct Chosen: ViewModifier {
 }
 
 /// Around what is selected, with the page between them.
-private struct Ring: ViewModifier {
+struct Ring: ViewModifier {
   let isShown: Bool
 
   func body(content: Content) -> some View {
@@ -977,7 +997,7 @@ private struct Ring: ViewModifier {
 }
 
 /// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge.
-private struct Filled: ViewModifier {
+struct Filled: ViewModifier {
   let isMain: Bool
 
   func body(content: Content) -> some View {
@@ -986,6 +1006,25 @@ private struct Filled: ViewModifier {
       .background(isMain ? Color.lichen : Color.paleStone, in: corners)
       .overlay { if isMain { corners.strokeBorder(.edge, lineWidth: 2) } }
       .contentShape(corners)
+  }
+}
+
+/// What a button does, with its icon before it. The icon goes first where there is no room for both.
+struct Worded: View {
+  let word: String
+  let symbol: String
+
+  init(_ word: String, symbol: String) { (self.word, self.symbol) = (word, symbol) }
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) {
+        Image(systemName: symbol).accessibilityHidden(true)
+        Text(word)
+      }
+      .lineLimit(1)
+      Text(word)
+    }
   }
 }
 
@@ -1068,8 +1107,17 @@ private struct SmallButton<Label: View>: View {
     }
     var run = Run(seed: 12)
     var game = run.game()
+    // The car behind it is drawn with Metal, so it is not in these.
+    try save(MenuView(menu: Menu(run: run, isNew: true)), "front-first")
+    var lost = run
+    lost.choose(.go)
+    var falling = lost.game()
+    while !falling.isStopped { falling.advance(by: 1.0 / 120, input: Input()) }
+    lost.end(falling)
+    let over = Menu(run: lost)
+    over.see(.skipstone)
+    try save(MenuView(menu: over), "end")
     while run.number < 5, run.stage == .ready {
-      try save(MenuView(menu: Menu(run: run)), "ready")
       run.choose(.go)
       game = run.game()
       var pilot = Pilot(takingLeft: true)
@@ -1080,7 +1128,16 @@ private struct SmallButton<Label: View>: View {
       run.choose(.tracks)
       run.choose(.track(0))
     }
+    let front = Menu(run: run)
+    front.hasHands = true
+    try save(MenuView(menu: front), "front")
+    front.askForNewRun()
+    try save(MenuView(menu: front), "front-new-run")
+    front.ask(.code)
+    front.write("K7MU")
+    try save(MenuView(menu: front), "front-code")
     let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
+    menu.go()
     menu.isPicture = true
     try save(MenuView(menu: menu), "workshop")
     if let first = run.offers.first { menu.select(.buy(first)) }
@@ -1094,6 +1151,7 @@ private struct SmallButton<Label: View>: View {
     try save(MenuView(menu: menu), "settings")
     run.choose(.tracks)
     let tracks = Menu(run: run)
+    tracks.go()
     let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
     tracks.games = run.plans.indices.map { run.preview(of: $0) }
     tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun, areHigh: false)) ?? []
@@ -1139,46 +1197,25 @@ extension Run {
     }
   }
 
-  var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
+  /// How far it came.
+  var reached: String { isEndless ? "\(number)" : "\(number)/\(Self.tracks)" }
+  var ending: String { "\(title), track \(number)" + (isEndless ? "" : " of \(Self.tracks)") }
 
-  var lines: [String] {
-    switch stage {
-    case .ready:
-      return [title(of: plan)] + (plan.burden.map { [$0.title] } ?? [])
-    case .driving, .workshop, .tracks: return []
-    case .over: return [isEndless ? "The last part was lost on track \(number)" : "The last part was lost on track \(number) of \(Self.tracks)"]
-    case .won: return [earned, "All \(Self.tracks) tracks are finished", "Endless goes on until no parts are left. Repairs cost more on each track"]
-    }
+  /// The track that is driven next, also when it is not chosen.
+  private var next: Int { stage == .ready ? number : number + 1 }
+  var goesTo: String { "Go to track \(next)" + (isEndless ? "" : "/\(Self.tracks)") }
+  var loss: String { "The run on track \(next) is lost" }
+
+  func rarityOnCar(_ change: Change) -> Change.Rarity {
+    (levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity
   }
+
+  var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
 
   /// Why something for sale cannot be bought.
   func obstacle(_ option: Option) -> String? {
     if case .buy(let change) = option, !hasRoom(for: change) { return "No free slot" }
     return price(option) > nuts ? "\(price(option)) nuts, too few" : nil
-  }
-
-  func title(of plan: Plan) -> String {
-    "\(plan.trait?.title ?? RoadType.road.title), \(plan.biome.title), \(weather(of: plan).title(in: plan.biome))"
-  }
-}
-
-extension Run.Option {
-  /// For those in the box before and after a run.
-  var title: String {
-    switch self {
-    case .go: "Drive"
-    case .newRun: "New run"
-    case .endless: "Endless"
-    default: ""
-    }
-  }
-
-  var symbol: String {
-    switch self {
-    case .go: "flag.checkered"
-    case .endless: "infinity"
-    default: "arrow.clockwise"
-    }
   }
 }
 
