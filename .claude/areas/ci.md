@@ -28,6 +28,9 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   dropped after 15. 88 of the 95 jobs that got one from 27 to 29 December 2026 did so within a minute of those. Macs come in
   periods: from 15:52 to 16:26 UTC on the 29th none came, also not to an upload that was started again 20 times. So starting
   one again more often does not help.
+- **From 15 to 18 UTC a job finds a Mac least often:** in 8 % of the times it looked, against 18 to 26 % the rest of the day,
+  best from 21 to 03. Counted on all 315 Mac jobs from 28 to 30 December 2026. An upload that can wait starts after 18. GitHub
+  said on the 30th that they look into it: <https://github.com/actions/runner-images/issues/15616>.
 - **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
   the code, so `app` is not a required check. `restart-macs.yml` starts it again, six attempts in all, for the newest commit of an open pull request.
   It leaves alone a run where something else is red too, and an upload. Start those by hand:
