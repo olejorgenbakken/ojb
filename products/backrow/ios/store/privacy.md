@@ -68,4 +68,4 @@ E-mail, crash reports and feedback from testing rest on a legitimate interest, a
 
 Backrow uses Trakt but is not endorsed or certified by Trakt.
 
-Last changed 29 December 2026.
+Last changed 30 December 2026.
