@@ -174,7 +174,7 @@ private final class TouchView: MTKView {
     // Two that land at the same moment come in no order of their own. Then the left one steers.
     for one in touches.sorted(by: { ($0.timestamp, $0.location(in: self).x) < ($1.timestamp, $1.location(in: self).x) }) {
       let place = one.location(in: self)
-      drive?.hands?.touch(one.hash, x: place.x, y: place.y, width: bounds.width, at: one.timestamp)
+      drive?.hands?.touch(one.hash, x: place.x, y: place.y, at: one.timestamp)
     }
   }
 
@@ -183,7 +183,7 @@ private final class TouchView: MTKView {
       // All that the screen has seen since the last frame, so that a quick flick is not cut short.
       for part in event?.coalescedTouches(for: one) ?? [one] {
         let place = part.location(in: self)
-        drive?.hands?.move(one.hash, x: place.x, y: place.y, width: bounds.width, at: part.timestamp)
+        drive?.hands?.move(one.hash, x: place.x, y: place.y, at: part.timestamp)
       }
     }
   }

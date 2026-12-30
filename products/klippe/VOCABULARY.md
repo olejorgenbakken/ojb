@@ -102,31 +102,31 @@ else is on small cards at the right with a sign and a name. What each does is le
 
 ## Driving
 
-| Name         | What it is                                                                                      | Swift name                                   |
-| ------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| car          | What the player drives.                                                                         | `car`                                        |
-| two thumbs   | The first thumb steers, on either side, and the other jumps and glides. The flick is there too. | `Hands`, `Controls.twoThumbs`                |
-| one thumb    | The thumb that steers also jumps, with a flick, and glides while it is held.                    | `Hands`, `Controls.oneThumb`                 |
-| steer        | What the thumb does to go left or right. The car goes as far as the thumb.                      | `Input.moved`, with keys `Input.steer`       |
-| flick        | The thumb goes quickly up without leaving the screen, and the car jumps.                        | `Thumb.flick`                                |
-| turning      | How well the car answers when the player steers.                                                | `turning`, `steeringTurning`, `leastTurning` |
-| speed        | How fast the car goes forward.                                                                  | `speed`                                      |
-| top speed    | The highest speed without help from a bend.                                                     | `topSpeed`                                   |
-| bend speed   | The speed above top speed that the inside of a bend gives.                                      | `bendSpeed`, `bendGain`, `bendLoss`          |
-| boost        | A short burst of speed above top speed. A bend on the inside is one too.                        | `boost`                                      |
-| row          | Landings since the last fall.                                                                   | `row`                                        |
-| acceleration | How fast the speed comes back.                                                                  | `acceleration`                               |
-| jump         | Leaving a platform upwards.                                                                     | `jump`                                       |
-| air jump     | One more jump before the car lands.                                                             | `airJumpsLeft`, `airJump`                    |
-| helped       | What the car did for the player. It earns nothing.                                              | `isHelped`                                   |
-| pace         | How fast time goes in the game.                                                                 | `pace`                                       |
-| glide        | Falling slowly while jump is held.                                                              | `glideGravity`                               |
-| land         | Coming down on a platform.                                                                      | `land`                                       |
-| fall         | Missing a platform. It takes a part, and the car is put back.                                   | `fall`, `putBack`                            |
-| put ahead    | On the platform it missed, at top speed.                                                        | `putAhead`                                   |
-| slide        | Moving sideways, also a little after the thumb is lifted.                                       | `slide`                                      |
-| lean         | How far the car tips to the side.                                                               | `lean`                                       |
-| wind         | The push to one side while the car is in the air. It is there in all weather.                   | `wind`, `winds`                              |
+| Name         | What it is                                                                                          | Swift name                                   |
+| ------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| car          | What the player drives.                                                                             | `car`                                        |
+| two thumbs   | The first thumb down steers, and the other jumps and glides, both anywhere. The flick is there too. | `Hands`, `Controls.twoThumbs`                |
+| one thumb    | The thumb that steers also jumps, with a flick, and glides while it is held.                        | `Hands`, `Controls.oneThumb`                 |
+| steer        | What the thumb does to go left or right. The car goes as far as the thumb.                          | `Input.moved`, with keys `Input.steer`       |
+| flick        | The thumb goes quickly up without leaving the screen, and the car jumps.                            | `Thumb.flick`                                |
+| turning      | How well the car answers when the player steers.                                                    | `turning`, `steeringTurning`, `leastTurning` |
+| speed        | How fast the car goes forward.                                                                      | `speed`                                      |
+| top speed    | The highest speed without help from a bend.                                                         | `topSpeed`                                   |
+| bend speed   | The speed above top speed that the inside of a bend gives.                                          | `bendSpeed`, `bendGain`, `bendLoss`          |
+| boost        | A short burst of speed above top speed. A bend on the inside is one too.                            | `boost`                                      |
+| row          | Landings since the last fall.                                                                       | `row`                                        |
+| acceleration | How fast the speed comes back.                                                                      | `acceleration`                               |
+| jump         | Leaving a platform upwards.                                                                         | `jump`                                       |
+| air jump     | One more jump before the car lands.                                                                 | `airJumpsLeft`, `airJump`                    |
+| helped       | What the car did for the player. It earns nothing.                                                  | `isHelped`                                   |
+| pace         | How fast time goes in the game.                                                                     | `pace`                                       |
+| glide        | Falling slowly while jump is held.                                                                  | `glideGravity`                               |
+| land         | Coming down on a platform.                                                                          | `land`                                       |
+| fall         | Missing a platform. It takes a part, and the car is put back.                                       | `fall`, `putBack`                            |
+| put ahead    | On the platform it missed, at top speed.                                                            | `putAhead`                                   |
+| slide        | Moving sideways, also a little after the thumb is lifted.                                           | `slide`                                      |
+| lean         | How far the car tips to the side.                                                                   | `lean`                                       |
+| wind         | The push to one side while the car is in the air. It is there in all weather.                       | `wind`, `winds`                              |
 
 | wait | The car stands still until the thumbs it is driven with are on the screen: after a pause, a call, another app or a turn of the phone. | `Hands.wait`, `isWaiting` |
 
