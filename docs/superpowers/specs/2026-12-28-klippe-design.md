@@ -61,14 +61,15 @@ This wins over what is said about the storm further down.
 - **Some tracks have a hard third way**, with more nuts and one better offer in the workshop. It is not always possible
   without certain changes. The sign says that it is hard, and not what it needs.
 - **The weather of a way is seen before its sign.** Rain, snow, dust and wind are drawn over the way that has them.
+- **Weather is seen in the place and on the car.** A wet road reflects the sky, trees bend, the wind takes what is light,
+  and snow and dust settle on the car. The road is still the palest thing there is, and its dark edge is never wet.
 - **The workshop fills the window**, without the wind and the other numbers of the track.
 - **The speedometer and the windsock are small and fine**, and the windsock is in the middle of its window.
 - **One set of pictures is used on the signs and for the changes**, and the signs look like those of a real road.
 
 Proposed, not confirmed: 40 % of the tracks have a hard way. It begins high up, far away or very narrow, gives
 8 nuts, and the better offer is never a common one. Also proposed: the four biomes and their rules (canyon, desert with longer jumps, forest with half
-of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, that a repair costs
-2 nuts more for each track in endless, and what the changes that worked on the storm do now. `Catapult` and
+of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, and what the changes that worked on the storm do now. `Catapult` and
 `Crane` put the car ahead after a fall, `Shield` takes a fall, `Dynamo` mends the car with boosts, and `Brink`
 is faster with one part left. `Escape`, `Anchor` and the trait `Rush` are removed.
 
@@ -76,6 +77,16 @@ is faster with one part left. `Escape`, `Anchor` and the trait `Rush` are remove
 
 Decided by the repo owner on 2026-12-29.
 
+- **Each place has weather it is known for**, and thunder needs luck. How seldom each is stays as it was built, and a
+  track with wind pays 2 nuts more, since that is where most cars fall.
+- **The sea shines at night, there is fog in the streets in the morning, and northern lights over the peaks at night.** They
+  are phenomena like the others, only to look at.
+- **Phenomena overlap where they do in nature.** Each says what it needs of the weather, the place and the hour, and has its
+  own chance. Mirages, rising dust, ice and the sea of fog need still air. Clouds that give snow hide northern lights, but
+  wind does not. Fog in the streets can come with rain, and the sea shines in any weather. No phenomenon got a new place.
+  What fits more kinds of weather has less luck, so that each stays as rare as it was.
+- **Nothing hums.** The engine is only heard as a note while its pitch moves, and is a soft rumble the rest of the time.
+- No haptics for weather, and no bells over the roofs.
 - Phenomena such as `Mudrain` and `Rainbow` are never on a sign. They arise when the weather that has gathered on the
   way, the biome and the time of day come together, and some also need luck.
 - The game follows the real time where the player is. Some ways have a sign for another time of day.
@@ -246,15 +257,15 @@ three next tracks that each have something of their own, and upgrades between tr
 
 Proposed, not confirmed, and in the sketch:
 
-- **A run is 8 tracks.** Parts that are lost stay lost until they are repaired, and the storm is a little
+- **A run is 8 tracks.** Parts that are lost stay lost until something puts them back, and the storm is a little
   faster on each track.
 - **About every third time there are three tracks.**
 - **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
   some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
 - **A track has a trait, weather and pay.** What is harder pays more.
 - **Nuts are earned** for finishing, and picked up on the road, where `×` multiplies them all.
-- **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
-  upgrade costs 8 nuts, an uncommon 14, a rare 22 and a legendary 32. A repair costs 8. A loss is free.
+- **The workshop** has three offers, and new offers that cost more each time. A common
+  upgrade costs 8 nuts, an uncommon 14, a rare 22 and a legendary 32. A loss is free.
 - **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
   count in the row, so playing precisely stays worth it. They are `Hopper` and `Homing`.
 - **A loss takes a slot too**, and an item does not.
@@ -278,18 +289,31 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
   at once by a button of their own.
 - **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
+- **A repair cannot be bought.** What mends must be something the car has or finds.
+- **A third notice stays on the road**, and none that is held is lost.
+- **There are never more than three things for sale.** A tool or a car takes the place of an upgrade.
+- **Taking an upgrade off is one press** on "Remove" and its name.
 - **`Rumble` tells that an edge is near**, in the hand and in strips on the road that shine at the same moment.
 
 Proposed, with numbers that come from simulated drivers and not from people:
 
+- **A car that has lost more than one part gets one back in the workshop.** `Garage` puts back more after a track, and
+  `Dynamo` does it on the way. With nothing that mends, new drivers came 0.2 tracks shorter. With one part back after each
+  track, cars were nearly always whole and lost parts meant little.
+- **Upgrades that go together make what another uses.** `Piston` and `Echo` make boosts for `Dynamo` and `Radar`, and `Turbo`
+  makes them fast enough. `Monsoon` brings the rain and wind that `Splash` and `Sail` use. `Brink` and `Scrap` use lost parts.
+  `Toll` and `Magnet` find the nuts that `Camper`, `Hoarder` and `Streak` multiply.
+
 - **How the least of 0.5 is kept.** `Steering` and `Homing` start `×` 0.25 lower each, and together they are exactly at 0.5.
-  `Hopper` and `Towing` take from it each time they work, and do nothing when there is nothing left to take. `Garage` takes
-  nuts instead: it is only room, and each part is bought as a repair. So no safe upgrade is free beside another.
+  `Hopper` and `Towing` take from it each time they work, and do nothing when there is nothing left to take. `Hopper` also
+  ends the row, and `Steering` stops `×` at 2. `Garage` takes nothing, but mends away the lost parts that `Brink` and
+  `Scrap` use.
 - **`×` is rounded once**, on the sum of what the track pays, to the nearest nut.
-- **`Camper`, `Brink` and `Soapbox` start `×` higher**, and `Priority` keeps up to 1.25, 1.5 or 2 of it after a fall.
+- **`Camper`, `Hoarder`, `Brink` and `Soapbox` start `×` higher**, `Streak` raises it for landings in a row, and
+  `Priority` keeps a part of what is above the start after a fall.
 - **A boost is as large as the sum of what makes it**, and nothing is multiplied. `Echo` makes each boost count more than once
   for `Dynamo` and `Radar`, and not larger. A boost from a bend counts as the others.
-- **The oldest notice is lost** when there are more than two. One that is up at a track that is not chosen is kept. The names
+- **A notice that is up at a track that is not chosen is kept.** The names
   "notice", "tool" and "item" are proposed too.
 - **Half of the workshops have one tool.** `Weld` and `Swap` cost 14 nuts. `Copy` raises any upgrade on the car a level, for
   4 nuts more than one of that rarity costs. New offers bring another tool, or none.
@@ -309,6 +333,8 @@ Decided by the repo owner on 2026-12-29, from drawings.
 - **Before the first track ever** there is only "Drive", and two marks for steering and jumping.
 - **The end page:** the car is in the air when all eight tracks are done, and falls when the last part is lost. It shows how
   far, the nuts, the longest jump, the highest `×` and what is on the car. A touch says what each is.
+- **Both have the weather of the place**, and it stands still with Reduce Motion. Northern lights are higher there than on
+  the road, or the rock would hide them.
 - **"New run" is the main button on both**, and "Endless" is beside it after eight tracks.
 - **What is shared is a picture** that is made on the device, with the code as text. No server.
 - **The page for all achievements waits** for Game Center. Until then they are listed in the settings.
@@ -328,6 +354,7 @@ After driving with it, the repo owner decided on 2026-12-29:
 - The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
 - The wind sounds the same on the road and in a jump.
+- **Weather never hisses and never hides a landing or a miss.** Rain was white noise, with nearly all of it above 5 kHz.
 - Boosts are bigger, and the reward is seen.
 - **A boost for landing is bought, and no car has it from the start.** `Piston` gives it for each fifth landing in a row,
   each third, and then all. Some upgrades have a fourth level that is seldom offered. For `Piston` it is a boost that
@@ -344,7 +371,7 @@ After driving with it, the repo owner decided on 2026-12-29:
 - **There are never more than three things in the shop**, and it keeps its height when something is sold.
 - `Dynamo` puts back two parts on a track at most, and `Streak` gives no nuts.
 - **`Streak`, `Spoiler`, `Scrap` and `Toll` have a fourth level too**: a fall does not end the row, all of a bend counts as
-  the inside, boosts are as big as with one part left. Proposed for `Toll`: each `×` counts twice.
+  the inside, the wind pushes as little as with one part left. Proposed for `Toll`: each `×` counts twice.
 - **Upgrades are only bought, and never given on the way.** Some ways give one more level of one the car has. Proposed:
   the sign shows which one, and a third of the choices have such a way.
 - The nuts the player has, and those collected on this track, are shown while driving.

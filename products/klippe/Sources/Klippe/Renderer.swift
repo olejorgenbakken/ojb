@@ -24,12 +24,14 @@ private let shader = """
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
     float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
-    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1
+    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z, w: `Frame.aurora`
     float4 water;     // What is seen below the edge of the sky
+    float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
     float4 earth;     // The ground nearby, as metal reflects it
   };
   struct Vertex { float3 position; float3 normal; };
-  // look: grey, light of its own, how much it is snow or below 0 how rough a metal is, and 1 when it casts a shadow
+  // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow. The third is also how wet it is, from
+  // 0 to -1, and how rough a metal is, below -1
   struct Instance { float4x4 transform; float4 look; float4 colour; };
 
   // Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
@@ -63,6 +65,22 @@ private let shader = """
     return float3(mixed & 1023, (mixed >> 10) & 1023, (mixed >> 20) & 1023) / 1023;
   }
 
+  // Soft lumps from 0 to 1, one for each square metre.
+  static float lumps(float2 at) {
+    float2 share = at - floor(at);
+    float2 soft = share * share * (3 - 2 * share);
+    float near = mix(scatter(at).x, scatter(at + float2(1, 0)).x, soft.x);
+    return mix(near, mix(scatter(at + float2(0, 1)).x, scatter(at + float2(1, 1)).x, soft.x), soft.y);
+  }
+
+  // How much of a cloud is there: few and large, with clear edges.
+  static float clouds(float3 ray, float height, constant Scene &scene) {
+    if (scene.weather.x <= 0 || height <= 0) return 0;
+    float2 at = (ray.xz - scene.worldUp.xz * height) / (height + 0.12f) * 0.9f + float2(scene.weather.y, 0);
+    float thick = 0.7f * lumps(at) + 0.3f * lumps(at * 2.7f + 9);
+    return smoothstep(0.0f, 0.06f, thick - 0.75f + 0.35f * scene.weather.x) * smoothstep(0.02f, 0.06f, height);
+  }
+
   static float3 air(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
     float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(max(height, 0.0f)));
@@ -84,12 +102,36 @@ private let shader = """
     return mix(colour, seen, scene.fog.y * (1 - exp(-into * 0.16f)));
   }
 
+  // Two curtains of northern lights, low between the mountains and gone further up, where the numbers are. They
+  // move slowly and never blink.
+  static float3 aurora(float3 ray, float height, constant Scene &scene) {
+    if (scene.fog.z <= 0) return 0;
+    float turn = (ray.x - scene.worldUp.x * height) / length(ray - scene.worldUp.xyz * height);
+    float3 colour = 0;
+    for (int curtain = 0; curtain < 2; curtain++) {
+      float one = float(curtain);
+      float time = scene.weather.z * (0.05f + 0.02f * one) + one * 4;
+      float wide = 0.02f * sin(turn * 4 + time);
+      float low = scene.fog.w - 0.06f + 0.03f * one + wide + 0.008f * sin(turn * 11 - time * 1.6f);
+      float over = height - low;
+      float folds = 0.4f + 0.6f * lumps(float2(turn * 26 + time, one * 7));
+      float far = smoothstep(0.25f, 0.75f, lumps(float2(turn * 2.5f - time * 0.5f, one * 7 + 3)));
+      float much = smoothstep(-0.005f, 0.01f, over) * exp(-max(0.0f, over) * 38) * folds * far;
+      colour += mix(float3(0.1f, 0.62f, 0.36f), float3(0.36f, 0.2f, 0.6f), saturate(over * 14)) * much * (1 - 0.4f * one);
+    }
+    return colour * scene.fog.z * 0.45f;
+  }
+
   static float3 sky(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
-    float3 colour = air(ray, scene);
+    float cloud = clouds(ray, height, scene);
+    // Dark with rain in them, and otherwise a little lighter than the sky.
+    float3 colour = air(ray, scene) * (1 + cloud * mix(0.2f, -0.3f, scene.weather.w));
+    // Neither the sun nor a star is seen through clouds or dust.
+    float open = (1 - cloud) * (1 - scene.weather.w) * saturate(1.3f - 1.6f * scene.worldUp.w);
     colour += scene.light.rgb * smoothstep(0.9965f, 0.9968f, dot(ray, scene.sun.xyz)) * 1.5f
-      * smoothstep(-0.01f, 0.01f, height);
-    float night = saturate(1 - scene.zenith.b / 0.12f) * saturate(height * 4);
+      * smoothstep(-0.01f, 0.01f, height) * open;
+    float night = saturate(1 - scene.zenith.b / 0.12f) * saturate(height * 4) * open;
     if (night > 0) {
       float3 across = ray - scene.worldUp.xyz * height;
       float2 at = across.xz / (1 + height) * 60;
@@ -99,7 +141,7 @@ private let shader = """
         colour += night * (1 - smoothstep(0.03f, 0.1f, length(away))) * (star.z - 0.86f) * 7;
       }
     }
-    return colour;
+    return colour + aurora(ray, height, scene) * open;
   }
 
   struct SkyCorner { float4 position [[position]]; float3 ray; };
@@ -141,6 +183,17 @@ private let shader = """
     float radius = max(0.1f, footprint / size);
     float spot = 1 - smoothstep(radius * 0.4f, radius, length(away));
     return 2.5f * shine * spot * saturate(1.5f - footprint / size * 3);
+  }
+
+  // Rings that spread where drops fall, one at a time in each small square.
+  static float ripples(float2 on, float footprint, constant Scene &scene) {
+    float2 at = on * 1.4f;
+    float2 cell = floor(at);
+    float age = scene.weather.z * 1.5f + scatter(cell).z * 7;
+    float share = age - floor(age);
+    float2 middle = 0.3f + 0.4f * scatter(cell + floor(age) * 13).xy;
+    float away = abs(length(at - cell - middle) - 0.3f * share);
+    return scene.weather.w * (1 - share) * (1 - smoothstep(0.02f, 0.05f + footprint * 1.4f, away)) * saturate(1.5f - footprint * 20);
   }
 
   // How much of the sun reaches a place, from 0 to 1.
@@ -206,7 +259,7 @@ private let shader = """
 
   // The same as `Alloy.reflected`, which says why.
   static float3 reflected(float3 place, float3 normal, float3 ray, float4 look, float3 tint, constant Scene &scene, depth2d<float> map) {
-    float rough = -look.z;
+    float rough = -look.z - 1;
     float3 back = reflect(ray, normal);
     float soft = 0.08f + 0.7f * rough;
     float3 above = mix(scene.horizon.rgb * 1.5f, scene.zenith.rgb * 0.9f, sqrt(saturate(back.y * 1.3f)));
@@ -233,13 +286,14 @@ private let shader = """
     float3 away = in.place - scene.eye.xyz;
     float3 ray = normalize(away);
     float3 surface = normalize(in.normal);
-    float snow = in.look.z;
-    // Below 0 it is metal, and tells how rough.
-    if (in.look.z < 0) {
+    // Below -1 it is metal, and tells how rough.
+    if (in.look.z < -1) {
       float3 seen = reflected(in.place, surface, ray, in.look, in.colour.rgb, scene, map);
       seen = mix(seen, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
       return toned(edged(fogged(seen, ray, length(away), scene), onScreen(in.position, scene), scene));
     }
+    float snow = max(0.0f, in.look.z);
+    float wet = surface.y > 0.9f ? max(0.0f, -in.look.z) : 0;
     // Sides have neither waves nor glitter, since the light only brushes them.
     float ground = snow * max(0.0f, surface.y);
     float2 on = in.place.xz + in.place.y * float2(0.7f, 0.4f);
@@ -271,6 +325,11 @@ private let shader = """
     float3 pale = mix(in.colour.rgb, float3(dot(in.colour.rgb, float3(0.2126f, 0.7152f, 0.0722f))), in.look.y > 0 ? 0.0f : scene.ambient.w);
     float3 own = pale * in.look.x * lit + in.colour.rgb * in.look.y * (0.65f + 0.35f * normal.y)
       + scene.horizon.rgb * rim * 0.16f;
+    if (wet > 0) {
+      // The sky in it, and most of it far ahead where the eye only brushes it. A dark one leaves the road as pale as it needs to be.
+      float share = wet * (0.25f + 0.6f * pow(1 + min(0.0f, ray.y), 4.0f));
+      own = mix(own, max(own * 0.85f, air(float3(ray.x, abs(ray.y), ray.z), scene) * 1.15f), share) * (1 + 0.25f * ripples(on, footprint, scene));
+    }
     float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
     seen = fogged(seen, ray, length(away), scene);
     return toned(edged(seen, onScreen(in.position, scene), scene));
@@ -302,6 +361,7 @@ private struct Scene {
   var edges: SIMD4<Float>
   var fog: SIMD4<Float>
   var water: SIMD4<Float>
+  var weather: SIMD4<Float>
   var earth: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
@@ -319,8 +379,9 @@ private struct Scene {
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
-    fog = [frame.fog.x, frame.fog.y, 0, 0]
+    fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
     water = SIMD4(frame.water, 0)
+    weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
     earth = SIMD4(frame.earth, 0)
   }
 }

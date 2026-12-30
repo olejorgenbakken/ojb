@@ -3,7 +3,7 @@
 public enum Change: String, Named, CaseIterable, Codable, Sendable {
   /// A little more top speed.
   case turbo
-  /// Turns better, and the wind pushes less, for some of what multiplies the pay.
+  /// Turns better, and the wind pushes less. What multiplies the pay starts lower and stops early.
   case steering
   /// Jumps higher.
   case springs
@@ -15,11 +15,11 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case tripod
   /// The inside of a bend gives more, and it lasts longer.
   case spoiler
-  /// No sliding in rain and on ice, and more speed in all weather except clear.
+  /// No sliding in rain and on ice, and more speed and nuts in all weather except clear.
   case splash
   /// Shows more of the road in dust and fog, and how many choices are left, and then how far it is to the next.
   case lamps
-  /// Turns the wind from the side into speed, and less of it pushes.
+  /// Turns the wind from the side into speed, and a strong one pushes less.
   case sail
   /// The edge coming near is felt, in strips on the road before it.
   case rumble
@@ -31,7 +31,7 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case piston
   /// Each jump in the air is a boost.
   case rocket
-  /// Boosts are bigger for each part that is lost, and the car turns better and not worse.
+  /// The wind pushes less for each part that is lost.
   case scrap
   /// Landings in a row without a fall raise the multiplier.
   case streak
@@ -49,7 +49,7 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case priority
   /// Always three tracks to choose from, and from the second level more nuts for them.
   case junction
-  /// More top speed for nuts that are not spent.
+  /// The multiplier starts higher for nuts that are not spent.
   case hoarder
   /// The multiplier is higher for each part that is lost.
   case brink
@@ -59,7 +59,7 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   // Those that keep the car safe. What the car does for the player earns nothing: such a jump or landing is no boost,
   // and does not count in the row. Most of them take from what multiplies the pay, and do nothing when there is
   // nothing left to take.
-  /// Jumps by itself when the player has not.
+  /// Jumps by itself when the player has not, and ends the row.
   case hopper
   /// Steers towards the next platform in the air, while the player does not steer.
   case homing

@@ -295,7 +295,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let choice = game.track.ways.count
     let first = signs.drawn(game, path: Path(game.track)).signs.first?.instances[0].transform
     guard let first else {
-      if let next = game.track.nextChoice { #expect(next.z - game.car.z < 32) }
+      // Those over a hard way hang 30.1 metres before the choice.
+      if let next = game.track.nextChoice { #expect(next.z - game.car.z < 30.2) }
       continue
     }
     #expect(game.track.nextChoice != nil)
@@ -485,13 +486,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 /// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)
-  // Until a landing is a boost, with nearly as much speed as there can be.
-  var game = Game(track: track, changes: [.piston, .scrap, .streak], levels: [.piston: 3, .scrap: 3, .streak: 3], parts: 1)
+  // Until a landing is a boost.
+  var game = Game(track: track, changes: [.piston], levels: [.piston: 3])
   var pilot = Pilot(takingLeft: true)
-  while game.boosted < 0.6, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+  while game.boosted < 0.35, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
   var edges = Edges()
   edges.follow(game, step: 1.0 / 60, isStill: false)
-  #expect(edges.burst > 0.8 && edges.shimmer == 0)
+  #expect(edges.burst > 0.5 && edges.shimmer == 0)
   for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
   #expect(edges.burst < 0.05)
   let phase = edges.phase
@@ -531,6 +532,37 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(checked > 0)
 }
 
+@Test func weatherComesOverSomeSecondsAndTheRoadIsWetThen() throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let dry = try #require((1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.left.weather == .rain })
+  var world = World(track: dry)
+  func rain(_ track: Track) -> (sky: Float, road: Float) {
+    let frame = world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48)
+    return (frame.rain, -frame.batches.flatMap(\.instances).map(\.look.z).min()!)
+  }
+  #expect(rain(dry) == (0, 0))
+  let wet = dry.taking(.left)
+  let all = (0..<60).map { _ in rain(wet) }
+  #expect((0.4...0.6).contains(all[0].sky) && all.last!.sky > 0.95)
+  #expect(zip(all, all.dropFirst()).allSatisfy { $0.sky <= $1.sky && $1.sky - $0.sky < 0.1 })
+  #expect(all.allSatisfy { $0.sky == $0.road })
+  for _ in 0..<60 { _ = rain(dry) }
+  #expect(rain(dry).sky < 0.05)
+}
+
+/// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
+@Test func theWeatherDoesNotJumpWithTheCar() {
+  var game = Game(track: Track(seed: 4, weather: [.rain, .windy], biome: .peaks))
+  var (pilot, air) = (Pilot(takingLeft: true), Air())
+  air.follow(game, step: 60, isStill: false)
+  while game.car.z < 500, game.status == .driving {
+    let before = air
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    air.follow(game, step: 1.0 / 60, isStill: false)
+    #expect(abs(air.ground - before.ground) < 0.06 && abs(air.lean - before.lean) < 0.02 && abs(air.blown - before.blown) < 0.2)
+  }
+}
+
 @Test func theSunFollowsTheWayAndTheFogLiesBelowTheRoad() {
   func frames(_ track: Track, _ seconds: Int) -> [Frame] {
     var world = World(track: track)
@@ -544,11 +576,33 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(frames(choosing, 8).last!.light.sun != .zero)
   #expect(frames(choosing.taking(.left), 8).last!.light.sun == .zero)
 
-  let foggy = (1...40 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .night, biome: .peaks) }
-    .first { $0.phenomenon == .fogsea }!
+  let foggy = (1...40 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .evening, biome: .peaks) }
+    .first { $0.phenomena.contains(.fogsea) }!
   let fog = frames(foggy, 1).last!.fog
   #expect(fog.y > 0.9 && Double(fog.x) < foggy.platforms[0].top - 2)
   #expect(frames(Track(seed: 1), 1).last!.fog.y == 0)
+}
+
+/// Only on a track with luck, and never in the way of the road.
+@Test func theSkyTheSeaAndTheStreetsHaveSomethingToSee() {
+  func frame(_ weather: Weather, _ daytime: Daytime, _ biome: Biome) -> Frame {
+    let track = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: daytime, biome: biome) }
+      .first { track in Phenomenon.allCases.allSatisfy { !$0.fits(weather, in: biome, at: daytime) || track.phenomena.contains($0) } }!
+    var world = World(track: track)
+    var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    (sun.altitude, sun.azimuth) = daytime == .night ? (-16, 330) : (12, 100)
+    return world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48)
+  }
+  func shining(_ frame: Frame) -> Int {
+    frame.batches.filter { $0.mesh == Blocks.ring }.flatMap(\.instances).count { $0.look.y > 0.2 }
+  }
+  let peaks = frame(.clear, .night, .peaks)
+  #expect(peaks.aurora.x > 0.9 && peaks.fog.y > 0.9)
+  #expect(frame(.rain, .night, .peaks).aurora.x == 0 && frame(.clear, .night, .sea).aurora.x == 0)
+  #expect(shining(frame(.clear, .night, .sea)) > 20 && shining(frame(.rain, .night, .sea)) > 20 && shining(frame(.rain, .morning, .sea)) == 0)
+  let streets = frame(.clear, .morning, .roofs).fog
+  #expect(streets.y > 0.9 && streets.x < -4)
+  #expect(frame(.rain, .morning, .roofs).fog.y > 0.9 && frame(.windy, .morning, .roofs).fog.y == 0)
 }
 
 /// Down 10 metres in 100, and not where the way begins, or it would move when it is taken.
@@ -923,5 +977,25 @@ func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) throws {
     #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) == car(frame))
     world.isStill = false
     #expect(car(world.frame(game, step: 1, sun: sun, shape: shape, shot: shot)) != car(frame))
+  }
+}
+
+/// The weather of the place is there too, and nothing in it moves with Reduce Motion.
+@Test(arguments: [Shot.edge, .leap, .fall])
+func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
+  let night = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  for (biome, weather) in [(Biome.sea, Weather.rain), (.peaks, .rain), (.peaks, .clear), (.desert, .dust)] {
+    let track = (1...80 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: .night, biome: biome) }
+      .first { biome != .peaks || weather != .clear || $0.phenomena.contains(.aurora) }!
+    let game = Game(track: track, parts: shot == .fall ? 0 : 4)
+    var world = World(track: track)
+    world.isStill = true
+    let frame = world.frame(game, step: 0, sun: night, shape: 0.46, shot: shot)
+    #expect(weather == .clear ? frame.aurora.x > 0.9 && frame.aurora.y > 0.5 : frame.rain > 0.9 || frame.haze > 0.1)
+    func places(_ frame: Frame) -> [Transform] { frame.batches.flatMap(\.instances).map(\.transform) }
+    let later = world.frame(game, step: 1, sun: night, shape: 0.46, shot: shot)
+    #expect(places(later) == places(frame) && later.clock == frame.clock && later.clouds == frame.clouds, "\(biome)")
+    world.isStill = false
+    #expect(weather == .clear || places(world.frame(game, step: 1, sun: night, shape: 0.46, shot: shot)) != places(frame))
   }
 }

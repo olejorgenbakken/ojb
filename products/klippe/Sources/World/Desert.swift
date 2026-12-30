@@ -6,6 +6,8 @@ struct Desert: Setting {
   let depth = 7.0
   let reach = 240.0
   let isWater = false
+  /// Sand.
+  let carried = Carried(size: [0.7, 0.05, 0.12], colour: SIMD3(hex: 0xE8BE84), high: 4, tumbles: false)
 
   func carry(_ platform: Platform, on site: inout Site) {
     let (box, left, right, under) = (platform.box, platform.left, platform.right, platform.under)

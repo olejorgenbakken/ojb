@@ -21,6 +21,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
 - The workshop now and then has a tool that is used at once: Weld, Swap or Copy
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
+- Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
+- Three new things to discover, in three of the places
+- Each place has its own weather and its own sound
 
 ### Better
 
@@ -29,11 +32,25 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Put a sign up at a track by touching both in any order, or by dragging it there
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
-- There are fewer upgrades, and none that do the same. Camper and Brink now give ×, and Towing takes × in place of a part
-- Bends count as boosts for all that makes boosts bigger
+- There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
+- Bends count as boosts for Dynamo and Radar
+- The workshop puts one part back when more than one is lost, and repairs are no longer sold
+- Garage puts parts back after a track
+- Steering stops × at 2, and Hopper ends the row of landings
+- Monsoon brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
 - Things in the workshop cost more
 - Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
 - Names have a capital only first
+- With the phone in silent mode, change the volume to hear the game until you leave it
+- Rain, dust and wind are softer to listen to, and thunder is far away
+- A track with wind pays 2 nuts more, since it is the hardest weather
+- Some things in nature can be seen at the same time
+
+### Fixed
+
+- The iPhone taps your hand at once when you buy a part and when you choose a track
+- The engine no longer hums all the time
+- The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first
 
@@ -44,6 +61,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Turn the car in the workshop. Do the signs come back at places you understand?
 - Put a sign up at a track, move it and take it back. Is it clear when it is used up?
 - Drag a sign from the lower edge. Does the iPhone take the swipe?
+- Listen with and without headphones. Is the hum gone, and is any sound tiring?
+- Drive in rain and snow for a while. Is it smooth, and does the phone get warm?
 
 ## 202612300100
 

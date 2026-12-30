@@ -93,9 +93,9 @@ public enum Alloy: Int, CaseIterable, Sendable {
 }
 
 extension Instance {
-  /// Of a metal. Snow is never below 0, so the same number tells how rough it is.
+  /// Of a metal. The number for snow tells how rough it is, below -1, since what is wet is between 0 and -1.
   init(_ transform: Transform, metal: Alloy, glow: Float) {
-    self.init(transform, grey: 1, glow: glow, snow: -metal.rough, colour: metal.colour)
+    self.init(transform, grey: 1, glow: glow, snow: -1 - metal.rough, colour: metal.colour)
   }
 }
 

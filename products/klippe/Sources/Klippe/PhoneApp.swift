@@ -17,6 +17,7 @@ final class PhoneController: UIViewController {
   private let menu: Menu
   private var drive: Drive?
   private var underDial: NSLayoutConstraint?
+  private let silence = Silence()
 
   init(menu: Menu) {
     self.menu = menu
@@ -27,8 +28,6 @@ final class PhoneController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    // It is silent when the phone is, and does not stop the music of somebody else.
-    try? AVAudioSession.sharedInstance().setCategory(.ambient)
     let world = TouchView(frame: view.bounds, device: MTLCreateSystemDefaultDevice())
     let drive: Drive
     do {
@@ -62,6 +61,7 @@ final class PhoneController: UIViewController {
         UIApplication.shared.isIdleTimerDisabled = isDriving
       }
     }
+    menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
     menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
     NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
@@ -142,6 +142,72 @@ final class PhoneController: UIViewController {
     controller.view.backgroundColor = .clear
     add(controller.view)
     controller.didMove(toParent: self)
+  }
+}
+
+extension Haptic {
+  /// The more it means, the heavier it is.
+  fileprivate var weight: UIImpactFeedbackGenerator.FeedbackStyle {
+    switch self {
+    case .trackChosen: .light
+    case .bought: .medium
+    case .legendary: .heavy
+    }
+  }
+}
+
+/// The game is silent when the phone is, until the player changes the volume while it is open. Then it is heard until it
+/// is left. It never stops the music of somebody else.
+@MainActor
+private final class Silence {
+  private let session = AVAudioSession.sharedInstance()
+  private var watch: NSKeyValueObservation?
+  /// The volume also changes when headphones come or go, and may be changed in another app. Nil while the game is away.
+  private var heedsAfter: ContinuousClock.Instant?
+
+  init() {
+    keep()
+    // It can be told of on any thread, where a closure on the main actor would stop the app.
+    watch = session.observe(\.outputVolume) { @Sendable [weak self] _, _ in Task { @MainActor in self?.end() } }
+    let centre = NotificationCenter.default
+    centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.wake() }
+    }
+    centre.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.leave() }
+    }
+    // A call can come and go while the game is still on the screen.
+    centre.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      let hasEnded = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.ended.rawValue
+      MainActor.assumeIsolated { hasEnded ? self?.wake() : self?.leave() }
+    }
+    centre.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+      let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
+      // It is also told when the game itself begins to be heard.
+      guard reason == .newDeviceAvailable || reason == .oldDeviceUnavailable else { return }
+      MainActor.assumeIsolated { self?.keep() }
+    }
+  }
+
+  private func keep() {
+    if heedsAfter != nil { heedsAfter = .now + .seconds(1) }
+    try? session.setCategory(.ambient)
+  }
+
+  private func leave() {
+    heedsAfter = nil
+    keep()
+  }
+
+  /// The volume is only told of while the session is active.
+  private func wake() {
+    try? session.setActive(true)
+    heedsAfter = .now + .seconds(1)
+  }
+
+  private func end() {
+    guard let heedsAfter, .now > heedsAfter, session.outputVolume > 0, session.category != .playback else { return }
+    try? session.setCategory(.playback, options: .mixWithOthers)
   }
 }
 

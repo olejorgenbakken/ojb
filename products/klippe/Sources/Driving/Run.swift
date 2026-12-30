@@ -137,7 +137,7 @@ public struct Run: Codable, Equatable, Sendable {
     // The first one is plain, so that nothing has to be read before driving.
     // What needs luck comes later.
     var first = random.next()
-    while Track.hasLuck(first) { first = random.next() }
+    while Track.lucky(first).contains(where: { $0.luck < 1 }) { first = random.next() }
     plan = Plan(seed: first, trait: nil, biome: .canyon, weather: .clear, burden: nil)
   }
 
@@ -240,7 +240,7 @@ public struct Run: Codable, Equatable, Sendable {
   }
   public func pay(for plan: Plan) -> Int {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
-      + 2 * max(0, level(.junction) - 1)
+      + 2 * max(0, level(.junction) - 1) + level(.splash) * weather(of: plan).rawValue.nonzeroBitCount
   }
 
   /// How many choices there are on a track, for lamps at the highest level.

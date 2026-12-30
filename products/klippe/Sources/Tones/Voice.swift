@@ -49,6 +49,14 @@ struct Material {
       ratios: [1, 1.34, 2.7, 3.9], levels: [0.6, 0.5, 0.2, 0.1], seconds: [0.35, 0.3, 0.12, 0.06],
       puff: 0.1, puffSeconds: 0.004, dullness: 0.2)
   }
+  /// A loose tile that tips under a wheel.
+  static var tile: Material {
+    Material(ratios: [1, 1.7, 2.6, 4], levels: [0.8, 0.4, 0.15, 0], seconds: [0.05, 0.03, 0.02, 0.01], puff: 0.3, puffSeconds: 0.01, dullness: 0.6)
+  }
+  /// Far away: only what is low, and it comes slowly.
+  static var thunder: Material {
+    Material(puff: 1, puffSeconds: 3.2, dullness: 0.965, attack: 0.12)
+  }
   static var drop: Material {
     Material(levels: [1, 0.1, 0, 0], seconds: [0.05, 0.03, 0.02, 0.02], puff: 0.1, puffSeconds: 0.004)
   }

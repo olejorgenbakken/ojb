@@ -19,6 +19,7 @@ struct Blocks: Part {
   /// Of metal: flat all over, with its edges cut, so that each side catches its own light.
   static let cut = nut + 5
   static let scenery = nut + 6
+  private static let leaves: Set = [Scenery.crown.mesh, Scenery.spruce.mesh]
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
   /// Half a square of the ground, one metre along two of its sides.
@@ -113,7 +114,8 @@ struct Blocks: Part {
   mutating func batches(at moment: Moment) -> [Batch] {
     let game = moment.game
     // What is wet is darker. Snow is not.
-    let wet = game.track.biome == .peaks ? 1 : 1 - 0.25 * Float(game.strength(of: .rain))
+    let rain = game.track.biome == .peaks ? 0 : Float(moment.air.rain)
+    let wet = 1 - 0.25 * rain
     let road = Palette(game.track.biome).road
     /// What has no light of its own turns grey at night, so the least there can be is enough to keep what is left here.
     func beside(_ block: Instance) -> Instance {
@@ -139,6 +141,10 @@ struct Blocks: Part {
         if let pose = moment.pose, pose.looksBack, one.z > game.platform.end + 1 { continue }
         var block = beside(one.block)
         block.colour.w = dust
+        // The sky is seen in the wet road, and its dark edge stays as dark.
+        if one.block.colour.xyz == road { block.look.z = -rain }
+        if Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
+        if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far
         still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)
       }
@@ -146,6 +152,7 @@ struct Blocks: Part {
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
     let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
+    boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.pose == nil || ($0.transform.w.xyz - moment.camera.eye).length > 6 }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
@@ -172,6 +179,7 @@ struct Blocks: Part {
       }
     }
     let (splash, lost) = splash(moment)
+    let rings = splash + fish(moment)
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
@@ -194,7 +202,8 @@ struct Blocks: Part {
         }
       }
     }
-    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
+    if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
+    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
     if moment.shot == .workshop {
@@ -205,7 +214,7 @@ struct Blocks: Part {
       let far = ([Batch(mesh: 0, instances: boxes)] + plates).map { Batch(mesh: $0.mesh, instances: $0.instances.filter(isFar)) }
       return far + workshop(moment)
     }
-    var pieces = car(game, dark: moment.dark)
+    var pieces = car(game, dark: moment.dark, air: moment.air)
     if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
   }
@@ -280,6 +289,55 @@ struct Blocks: Part {
     }
   }
 
+  /// Trees lean with the wind and back, one after the other as a gust goes along the road.
+  private func sway(_ block: inout Instance, _ z: Double, _ moment: Moment) {
+    let gust = moment.isStill ? 1 : 0.65 + 0.35 * sin(moment.idle * 2 - z * 0.06)
+    let lean = Float(moment.air.wind * (0.4 + 0.6 * moment.air.windy) * gust) * 0.035
+    block.transform.y.x += lean * block.transform.y.xyz.length
+    block.transform.w.x += lean * 6
+  }
+
+  /// At night there can be something in the sea that shines where the water moves.
+  private func shine(_ ring: inout Instance, _ share: Double, _ moment: Moment) {
+    guard moment.game.track.biome == .sea, moment.air.glow > 0 else { return }
+    let much = Float(moment.air.glow * share) * moment.dark
+    ring.look.y = max(ring.look.y, 0.6 * much)
+    ring.colour = SIMD4(ring.colour.xyz + (Palette.seaglow - ring.colour.xyz) * much, ring.colour.w)
+  }
+
+  /// Rings where fish come up, or drops and waves, seen only when the water shines.
+  private func fish(_ moment: Moment) -> [Instance] {
+    guard moment.game.track.biome == .sea, moment.air.glow > 0.01 else { return [] }
+    let sea = Palette.atNight(Palette(.sea).ground, dark: moment.dark)
+    return drops.prefix(Int(24 + 40 * max(moment.air.rain, moment.air.windy))).map { drop in
+      let share = around(drop.y + moment.idle * 0.12)
+      let z = ((moment.game.car.z / 160 - drop.z).rounded(.up) + drop.z) * 160
+      let x = (drop.x < 0.5 ? -1 : 1) * (8 + 40 * around(drop.x * 2))
+      let water = ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
+      let wide = Float(0.4 + 3 * share.squareRoot())
+      let place = path.transform(at: [x, water + 0.15, z], scale: [wide, 1, wide])
+      var ring = Instance(place, grey: 1, colour: sea, castsShadow: false)
+      shine(&ring, 1 - share, moment)
+      return ring
+    }
+  }
+
+  /// What the wheels at the back throw up: water, snow or dust. It is low, so that the road ahead is seen over it.
+  private func spray(_ moment: Moment) -> [Instance] {
+    let (game, air) = (moment.game, moment.air)
+    guard game.isOnPlatform, !moment.isStill, moment.pose == nil else { return [] }
+    let colour: SIMD3<Float> = air.dust > air.rain ? Palette.sand : [1, 1, 1]
+    return drops.prefix(Int(36 * max(air.rain, air.dust) * min(1, game.speed / 20))).enumerated().map { index, drop in
+      let age = around(drop.x + moment.idle * 2.2)
+      let side = index.isMultiple(of: 2) ? -0.75 : 0.75
+      let place = game.car + [
+        side + (drop.y - 0.5) * (0.3 + 1.4 * age), 0.08 + age * (1.2 + drop.z) * (1 - 0.75 * age), -1.3 - age * (1.4 + 1.2 * drop.z),
+      ]
+      let size = Float(0.04 + 0.07 * age)
+      return Instance(path.transform(at: place, scale: SIMD3(repeating: size)), grey: 0.6, glow: 0.12, colour: colour, castsShadow: false)
+    }
+  }
+
   /// What was lost falls into the water, and the rings spread from there and fade.
   private func splash(_ moment: Moment) -> (rings: [Instance], lost: [Instance]) {
     guard let splash = moment.splash else { return ([], []) }
@@ -298,7 +356,9 @@ struct Blocks: Part {
     let colour = Palette.stone + (palette.ground - Palette.stone) * share * share
     let wide = 0.8 + 13 * share.squareRoot()
     let place = path.transform(at: [at.x, water + 0.15, at.z], scale: [wide, 1, wide])
-    return ([Instance(place, grey: 1, colour: colour, castsShadow: false)], [])
+    var ring = Instance(place, grey: 1, colour: colour, castsShadow: false)
+    shine(&ring, Double(1 - share), moment)
+    return ([ring], [])
   }
 
   /// What can be taken has a colour of its own. For those who do not see it, there is a dark one behind, a little wider.
@@ -359,11 +419,11 @@ struct Blocks: Part {
   }
 
   /// `arriving` is how far each part still is from its place, from 1 to 0. It comes from the side of the car where it belongs.
-  private func car(_ game: Game, arriving: [Change: Float] = [:], dark: Float = 0) -> [Piece] {
+  private func car(_ game: Game, arriving: [Change: Float] = [:], dark: Float = 0, air: Air = Air()) -> [Piece] {
     var pieces: [Piece] = []
     // The nose follows the jump.
     let nose = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
-    let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12)
+    let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12 + Float(air.lean))
     /// Not further than that, since the eye is on the same side.
     func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * 6 * (change.flatMap { arriving[$0] } ?? 0) }
     func box(
@@ -467,9 +527,19 @@ struct Blocks: Part {
       round(barrel, Transform(at: [across, 0.8 + up, -1.7] + off(barrel, back), scale: [0.4, 0.6, 0.4]), metal)
     }
     for index in pieces.indices {
-      guard let change = pieces[index].change, let metal = Alloy(change, level: game.level(change)), !pieces[index].isCloth else { continue }
-      pieces[index].block = Instance(pieces[index].block.transform, metal: metal, glow: 0.12 + 0.18 * dark)
-      if pieces[index].mesh == Self.soft { pieces[index].mesh = Self.cut }
+      if let change = pieces[index].change, let metal = Alloy(change, level: game.level(change)), !pieces[index].isCloth {
+        pieces[index].block = Instance(pieces[index].block.transform, metal: metal, glow: 0.12 + 0.18 * dark)
+        if pieces[index].mesh == Self.soft { pieces[index].mesh = Self.cut }
+      }
+      let clean = pieces[index].block.colour
+      pieces[index].block.colour += SIMD4((Palette.sand - clean.xyz) * 0.25 * Float(air.dirt), 0)
+    }
+    // Snow stays on the roof and the nose.
+    let deep = 0.14 * Float(air.snow)
+    if deep > 0.01 {
+      let snow = SIMD3<Float>(0.86, 0.92, 1)
+      crooked([0, 0.38 + up + high + deep / 2, -0.4], [1.4, deep, 2], 0, snow)
+      crooked([0, 0.49 + up + high + deep / 2, 1.05], [1.2, deep, 0.7], 0.02, snow)
     }
     return pieces
   }
@@ -483,42 +553,48 @@ struct Blocks: Part {
   /// What the weather is made of, blowing or falling through the air around the car.
   private func weather(_ moment: Moment) -> [Instance] {
     let (game, clock) = (moment.game, moment.idle)
-    let (weather, biome, wind) = (game.track.weather, game.track.biome, game.wind)
-    let platform = game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0
+    let (air, biome) = (moment.air, game.track.biome)
+    let platform = air.ground
     /// The same place in the world again and again, `width` metres apart.
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
-    /// How many, how fast each way, how large, how high up they reach, and how far down they begin.
+    // On the front page and the end page the eye is close to them.
+    let near: Float = moment.pose == nil ? 1 : 0.4
+    /// How many, how far they have moved each way, how large, how high up they reach, and how far down they begin.
     func fill(
-      _ count: Double, _ speed: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, low: Double, grey: Float = 0.4,
-      colour: SIMD3<Float> = .one
+      _ count: Double, _ moved: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, low: Double, grey: Float = 0.4,
+      pitch: Double = 0, roll: Double = 0, tumble: Double = 0, colour: SIMD3<Float> = .one
     ) -> [Instance] {
       drops.prefix(Int(count)).map { drop in
         let place: SIMD3<Double> = [
-          game.car.x * 0.8 - 15 + around(drop.x * 30 + speed.x * clock, 30),
-          platform - low + around(drop.y * high + speed.y * clock, high),
-          game.car.z - 1 + around(drop.z * 60 + speed.z * clock - game.car.z, 60),
+          game.car.x * 0.8 - 15 + around(drop.x * 30 + moved.x, 30),
+          platform - low + around(drop.y * high + moved.y, high),
+          game.car.z + 4 + around(drop.z * 60 + moved.z - game.car.z, 60),
         ]
-        return Instance(path.transform(at: place, scale: size), grey: grey, glow: 0.25, colour: colour, castsShadow: false)
+        let turned = path.transform(at: place, pitch: Float(pitch), roll: Float(roll + tumble * (drop.x * 9 + clock * 3)), scale: size * near)
+        return Instance(turned, grey: grey, glow: 0.14, colour: colour, castsShadow: false)
       }
     }
     var all: [Instance] = []
-    let rain = game.strength(of: .rain)
-    if rain > 0 {
-      all +=
-        biome == .peaks
-        ? fill(260 * rain, [wind * 1.6, -5, -1], [0.13, 0.13, 0.13], high: 16, low: 4, grey: 0.9)
-        : fill(260 * rain, [wind, -26, 0], weather.contains(.dust) ? [0.08, 0.8, 0.08] : [0.03, 1, 0.03], high: 16, low: 4)
+    if biome == .peaks {
+      all += fill(260 * air.rain, [air.blown * 1.6, -5 * clock, -clock], [0.15, 0.15, 0.15], high: 16, low: 4, grey: 0.9)
+    } else {
+      // Long the way it falls as seen from the car, so that it comes towards the one who drives fast.
+      let isMud = game.track.phenomena.contains(.mudrain)
+      all += fill(
+        260 * air.rain, [air.blown, -26 * clock, 0], isMud ? [0.09, 0.7, 0.09] : [0.045, 1.1, 0.045], high: 16, low: 4, grey: 0.55,
+        pitch: atan(game.speed * 0.5 / 26), roll: atan(air.wind / 26), colour: isMud ? [0.75, 0.55, 0.4] : [0.88, 0.95, 1])
     }
-    all += fill(150 * game.strength(of: .dust), [5, 0.4, -4], [0.16, 0.16, 0.16], high: 9, low: 2, colour: [1, 0.72, 0.5])
-    all += fill(110 * game.strength(of: .windy), [wind * 5, 0, -2], [2.4, 0.03, 0.03], high: 10, low: 2)
-    switch game.track.phenomenon {
-    case .dustdevil: all += warmAir(moment)
-    case .duststorm: all += dustPillars(moment, on: platform)
-    case .thunder: all += bolt(moment, on: platform)
-    case .rainbow: all += rainbow(moment, on: platform)
-    case .mirage: all += mirage(moment)
-    case .mudrain, .blizzard, .fogsea, .ice, nil: break
-    }
+    all += fill(150 * air.dust, [5 * clock, 0.4 * clock, -4 * clock], [0.3, 0.07, 0.12], high: 9, low: 2, grey: 0.6, colour: Palette.sand)
+    // A wind is seen in what the place has that is light enough to blow away.
+    let carried = biome.setting.carried
+    all += fill(
+      130 * air.windy, [air.blown * 5, 0, -2 * clock], carried.size, high: carried.high, low: 1, grey: 1,
+      tumble: carried.tumbles ? 1 : 0, colour: carried.colour)
+    let phenomena = game.track.phenomena
+    if phenomena.contains(.dustdevil) { all += warmAir(moment) }
+    if phenomena.contains(.thunder) { all += bolt(moment, on: platform) }
+    if phenomena.contains(.rainbow) { all += rainbow(moment, on: platform) }
+    if phenomena.contains(.mirage) { all += mirage(moment) }
     return all
   }
 
@@ -532,7 +608,8 @@ struct Blocks: Part {
     let wind = way.start.x < 0 ? 4.0 : -4
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
     func fill(
-      _ kind: Weather, _ count: Double, _ speed: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, grey: Float
+      _ kind: Weather, _ count: Double, _ speed: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, grey: Float,
+      colour: SIMD3<Float> = .one
     ) -> [Instance] {
       drops.prefix(Int(count * moment.game.strength(of: kind, on: track))).map { drop in
         let place: SIMD3<Double> = [
@@ -540,17 +617,17 @@ struct Blocks: Part {
           way.start.y - 6 + around(drop.y * high + speed.y * clock, high),
           way.start.z + around(drop.z * 90 + speed.z * clock, 90),
         ]
-        var one = Instance(way.path.transform(at: place, scale: size), grey: grey, glow: 0.12, castsShadow: false)
+        var one = Instance(way.path.transform(at: place, scale: size), grey: grey, glow: 0.12, colour: colour, castsShadow: false)
         one.colour.w = dust * 0.7
         return one
       }
     }
-    let isSnow = track.biome == .peaks
+    let (isSnow, carried) = (track.biome == .peaks, track.biome.setting.carried)
     let drop: SIMD3<Float> = isSnow ? [0.5, 0.5, 0.5] : [0.2, 5, 0.2]
     let fall: SIMD3<Double> = isSnow ? [wind, -5, -1] : [0, -30, 0]
     return fill(.rain, 240, fall, drop, high: 44, grey: isSnow ? 0.95 : 0.22)
       + fill(.dust, 260, [wind, 0.4, 0], [0.6, 0.4, 0.6], high: 24, grey: 0.42)
-      + fill(.windy, 60, [wind * 5, 0, 0], [9, 0.18, 0.18], high: 30, grey: 0.4)
+      + fill(.windy, 160, [wind * 5, 0, 0], carried.size * 5, high: 26, grey: 1, colour: carried.colour)
   }
 
   /// What looks like water on the road far ahead, and is gone before the car is there.
@@ -593,19 +670,21 @@ struct Blocks: Part {
     }
   }
 
-  /// Two pillars of dust that turn, one on each side of the road.
-  private func dustPillars(_ moment: Moment, on platform: Double) -> [Instance] {
-    drops.prefix(140).enumerated().map { index, drop in
-      let side = index.isMultiple(of: 2) ? -1.0 : 1
-      let up = around(drop.y + moment.idle * 0.12)
-      let turn = drop.x * 2 * .pi + moment.idle * (3.5 - 1.5 * up)
-      let wide = 1 + 4.5 * up * up
-      let z = moment.game.car.z + 62 + side * 14 + sin(turn) * wide
-      let place = [side * (16 + 2 * sin(moment.idle * 0.4 + side)) + cos(turn) * wide, platform - 8 + 34 * up, z]
-      let size = Float(0.5 + 0.9 * drop.z)
-      return Instance(
-        path.transform(at: SIMD3(place[0], place[1], place[2]), turn: Float(turn), scale: SIMD3(repeating: size)),
-        grey: 0.3, castsShadow: false)
+  /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up.
+  private func dustPillars(_ moment: Moment) -> [Instance] {
+    return [-1.0, 1].flatMap { side in
+      (0..<14).map { index in
+        let up = Double(index) / 13
+        let turn = moment.idle * (1.6 - up) + Double(index) * 2.4
+        let wide = 2.2 + 8 * up * up
+        let z = moment.game.car.z + 74 + side * 14 + sin(turn) * wide * 0.16
+        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * wide * 0.16
+        var one = Instance(
+          path.transform(at: [x, moment.air.ground - 8 + 36 * up, z], turn: Float(turn), scale: [Float(wide), 4.6, Float(wide)]),
+          grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
+        one.colour.w = 0.6 + 0.35 * Float(up)
+        return one
+      }
     }
   }
 
@@ -664,7 +743,7 @@ struct Blocks: Part {
   static func air(_ game: Game) -> SIMD2<Float> {
     let (dust, rain) = (Float(game.dust), Float(game.strength(of: .rain)))
     // Among sunlit drops there is a rainbow.
-    let cloud: Float = game.track.phenomenon == .rainbow ? 0.25 : 0.6
+    let cloud: Float = game.track.phenomena.contains(.rainbow) ? 0.25 : 0.6
     return [haze(dust: dust), 1 - cloud * rain - 0.3 * dust * (1 - rain)]
   }
 }

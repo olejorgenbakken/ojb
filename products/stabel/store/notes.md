@@ -5,6 +5,26 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Pictures under Settings shows the exercise or the muscle on the widgets and the Lock Screen, and is off to begin with
+- Apple Watch and CarPlay have a card of their own for a session, and a tap on the watch opens Stabel there
+
+### Better
+
+- The Lock Screen shows the rest or the weight in large figures, and which set it is
+- The Dynamic Island shows the set when there is no rest
+- The Recovery widget says which muscle is resting and when it is ready
+- The Training widget says what the next session starts with
+
+### Try first
+
+1. Start a session, log a set and lock the iPhone, and read the rest from a distance
+2. Turn on Pictures under Settings, and look at the Lock Screen again
+3. Add small Training and Recovery widgets, and see that nothing is cut off
+4. Tap the session in the Smart Stack on the watch, and see that Stabel opens there
+5. Choose the largest text on the iPhone, and look at the Lock Screen during a rest
+
 ## 202612300106
 
 ### New
