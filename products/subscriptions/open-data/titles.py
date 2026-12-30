@@ -7,13 +7,18 @@ AGENT = {"User-Agent": "BackrowData/1.0 (https://backrow.download) python-urllib
 # The order is the order of the lists each title has in the file.
 FACTS = {"place": "P840", "subject": "P921", "source": "P144", "award": "P166", "period": "P2408"}
 # Every subject, award and period that is used, chosen by hand. The rest is left out, since much of it is sensitive, such
-# as faith, illness, sexuality and abuse, or is on so few titles that it says nothing.
-KEPT = collections.defaultdict(set)
+# as faith, illness, sexuality and abuse, or is on so few titles that it says nothing. The app uses the names that are
+# written there, since it says "About robots" and "Set in the Alps", and a like is saved under the name. "name only" is
+# for places and what a title is based on, which are not chosen one by one.
+KEPT, NAMES = collections.defaultdict(set), {}
 for line in (pathlib.Path(__file__).parent / "titles-kept.txt").read_text().splitlines():
     if line.startswith("# "):
         kind = line[2:]
     else:
-        KEPT[kind].add(line.split()[0])
+        item, name = line.split(" ", 1)
+        NAMES[item] = name
+        if kind != "name only":
+            KEPT[kind].add(item)
 STUDIO = "P272"
 # Named one by one, because everything under "film" and "television series" also takes in episodes, seasons and games.
 KINDS = {
@@ -95,7 +100,7 @@ def collect(least, parts):
     years = {v for of in facts.values() for v in of["period"]}
     for row in many(shared | set(sites) | set(kept) | years, query, parts):
         if row["g"] == "en" or row["i"] not in labels:
-            labels[row["i"]] = row["l"]
+            labels[row["i"]] = NAMES.get(row["i"], row["l"])
     decades = {labels[v]: v for v in KEPT["period"]}
     for of in facts.values():
         # A film set in 1944 is set in the 1940s, and the war is a subject also when it is said to be the time.
