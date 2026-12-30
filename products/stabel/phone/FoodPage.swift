@@ -383,7 +383,7 @@ struct AgainSection: View {
     var all = kitchen.again(at: at ?? .now).filter {
       search.isEmpty || $0.kind == .saved && $0.dish.name.localizedStandardContains(search)
     }
-    if let kept, !all.contains(where: { $0.id == kept.id }) {
+    if let kept, kept.again.kind == .usual, !all.contains(where: { $0.id == kept.id }) {
       all.insert(kept.again, at: min(kept.index, all.count))
     }
     return all
