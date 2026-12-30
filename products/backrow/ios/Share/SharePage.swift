@@ -10,11 +10,12 @@ struct Given: Sendable {
 
 /// Finds the title, and asks what to do with it. The app saves it the next time it is open.
 ///
-/// An address of a title is looked up at once. An article, a text and a picture can be about something private,
-/// so the words from them stand in a field, and are not sent before "Search Trakt" is tapped.
+/// An address of a title is looked up at once. An article, a text and a picture can be about something private, so
+/// the first time it is explained that Trakt gets the words from them. After that they are sent at once, and stand
+/// in a field where they can be changed and searched for again.
 struct SharePage: View {
   private enum Step: Equatable {
-    case reading, asking, searching
+    case reading, explaining, asking, searching
     case found([Trakt.Listed])
     case nothing(String)
   }
@@ -30,7 +31,9 @@ struct SharePage: View {
   var body: some View {
     NavigationStack {
       Group {
-        if !hasField, case .found(let titles) = step, let title = titles.first, titles.count == 1 {
+        if step == .explaining {
+          Explanation(allow: allow)
+        } else if !hasField, case .found(let titles) = step, let title = titles.first, titles.count == 1 {
           TitleChoice(title: title, choose: choose)
         } else {
           List {
@@ -79,7 +82,7 @@ struct SharePage: View {
 
   @ViewBuilder private var results: some View {
     switch step {
-    case .asking: EmptyView()
+    case .explaining, .asking: EmptyView()
     case .reading: Text("Reading").foregroundStyle(Color.grey)
     case .searching: Text("Searching").foregroundStyle(Color.grey)
     case .nothing(let why): Text(why).foregroundStyle(Color.grey)
@@ -130,7 +133,24 @@ struct SharePage: View {
         (words, isFromPicture) = (name, true)
       }
     }
-    (hasField, step) = (true, .asking)
+    hasField = true
+    if name.isEmpty {
+      step = .asking
+    } else if Handover.folder.map(Handover.maySearch) ?? false {
+      search()
+    } else {
+      step = .explaining
+    }
+  }
+
+  private func allow() {
+    do {
+      guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
+      try Handover.setMaySearch(true, in: folder)
+      search()
+    } catch {
+      problem = error.localizedDescription
+    }
   }
 
   private func search() {
@@ -164,6 +184,27 @@ struct SharePage: View {
         }
       }
     return Shared.name(in: lines)
+  }
+}
+
+/// Stands there until it is allowed. Close sends nothing.
+private struct Explanation: View {
+  let allow: () -> Void
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Trakt gets the words").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+        Text(
+          """
+          When a picture, a short text or a Wikipedia article is shared to Backrow, the words found \
+          are sent to Trakt at once, every time. They can be private.
+          """)
+        Text("The picture stays on this device.").padding(.bottom, 12)
+        MainButton("Allow", isWide: true, action: allow)
+      }
+      .padding()
+    }
   }
 }
 

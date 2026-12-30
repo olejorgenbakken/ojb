@@ -35,6 +35,23 @@ public struct Handover: Codable, Equatable, Sendable {
     .sorted { $0.handover.date < $1.handover.date }
   }
 
+  /// If words found in a picture, a text or an article may be sent to Trakt at once. It is a file here, since the
+  /// share sheet asks and the settings of the app can take it back. ``deleteAll(in:)`` takes it back too.
+  public static func maySearch(in folder: URL) -> Bool {
+    FileManager.default.fileExists(atPath: permission(in: folder).path)
+  }
+
+  public static func setMaySearch(_ isAllowed: Bool, in folder: URL) throws {
+    if isAllowed {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try Data().write(to: permission(in: folder))
+    } else if maySearch(in: folder) {
+      try FileManager.default.removeItem(at: permission(in: folder))
+    }
+  }
+
+  private static func permission(in folder: URL) -> URL { folder.appending(path: "may-search") }
+
   public static func deleteAll(in folder: URL) throws {
     guard FileManager.default.fileExists(atPath: folder.path) else { return }
     try FileManager.default.removeItem(at: folder)

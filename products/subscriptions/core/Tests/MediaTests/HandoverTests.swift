@@ -28,6 +28,20 @@ struct HandoverTests {
     #expect(Handover.waiting(in: folder).isEmpty)
   }
 
+  @Test func `permission to search at once is not a title, and goes with the rest`() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    #expect(!Handover.maySearch(in: folder))
+    try Handover.setMaySearch(false, in: folder)
+    try Handover.setMaySearch(true, in: folder)
+    #expect(Handover.maySearch(in: folder))
+    #expect(Handover.waiting(in: folder).isEmpty)
+    try Handover.setMaySearch(false, in: folder)
+    #expect(!Handover.maySearch(in: folder))
+    try Handover.setMaySearch(true, in: folder)
+    try Handover.deleteAll(in: folder)
+    #expect(!Handover.maySearch(in: folder))
+  }
+
   @Test(arguments: [
     ("The Film https://www.imdb.com/title/tt0000007/", Shared.imdb("tt0000007")),
     ("https://example.com/a https://trakt.tv/shows/the-series", .trakt("the-series", .series)),

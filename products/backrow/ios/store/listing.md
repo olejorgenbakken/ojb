@@ -60,7 +60,7 @@ SEARCH
 
 SHARE TO BACKROW
 
-- A link, a text or a picture shared from another app finds the film or series
+- Share a link, a text or a picture from another app to find the film or series
 - It is saved for later or marked as seen, and Backrow shows it the next time it is opened
 
 PRIVACY
@@ -68,7 +68,7 @@ PRIVACY
 - No Backrow account, no ads and no tracking
 - The library is kept on the device, and is not sent to the developer
 - Everything can be exported to a file, or deleted
-- Trakt gets the text of a search, the links and words that are shared to Backrow, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that suggestions follow, and titles with the same places, subjects, sources, awards and times
+- Trakt gets the text of a search, the number or the name in a link to a title, and the words found in a text, a picture or a Wikipedia link, that are shared to Backrow, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that suggestions follow, and titles with the same places, subjects, sources, awards and times
 
 There is no sync between devices. The library is deleted with the app, so export it first to keep it.
 

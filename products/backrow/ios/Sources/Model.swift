@@ -69,6 +69,9 @@ final class Model {
       }
     }
   }
+  /// If Trakt gets the words in what is shared to Backrow without asking first. The share sheet can change it too, so
+  /// it is read again each time the app comes to the front.
+  private(set) var maySearchShared = false
   /// What the person has said that they should follow.
   var following = Model.savedFollowing() {
     didSet {
@@ -134,6 +137,7 @@ final class Model {
 
   /// Saves what was chosen in the share sheet since the last time.
   func takeOver() async {
+    readMaySearchShared()
     guard isOpen, !isExample, let folder = Handover.folder else { return }
     for (file, one) in Handover.waiting(in: folder) {
       // The next time, when it fails.
@@ -149,6 +153,20 @@ final class Model {
         try FileManager.default.removeItem(at: file)
       }
     }
+  }
+
+  func setMaySearchShared(_ isAllowed: Bool) {
+    do {
+      guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
+      try Handover.setMaySearch(isAllowed, in: folder)
+    } catch {
+      problem = "Not saved. \(Self.reason(error))"
+    }
+    readMaySearchShared()
+  }
+
+  private func readMaySearchShared() {
+    maySearchShared = Handover.folder.map(Handover.maySearch) ?? false
   }
 
   /// Taste itself, and not a page that was left open there.
@@ -338,6 +356,7 @@ final class Model {
       try self.forgetGroups()
       try await self.finder.delete()
       if let folder = Handover.folder { try Handover.deleteAll(in: folder) }
+      self.readMaySearchShared()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.

@@ -42,6 +42,20 @@ struct SettingsPage: View {
         Text(about).foregroundStyle(Color.grey)
       }
       Section {
+        Toggle(
+          "Search at once for what is shared", systemImage: "magnifyingglass",
+          isOn: Binding {
+            model.maySearchShared
+          } set: {
+            model.setMaySearchShared($0)
+          }
+        )
+        .tint(.green)
+        .id("backrow:shared")
+      } footer: {
+        Text("Words from pictures, texts and articles are sent to Trakt.").foregroundStyle(Color.grey)
+      }
+      Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
           .tint(.green)
       }

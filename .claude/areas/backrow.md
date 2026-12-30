@@ -9,8 +9,6 @@ It owns the product: [the plan](https://github.com/olejorgenbakken/ojb/issues/14
 work, and what is in the first version. The advisers advise, and it decides within what the repo owner
 has said. Taste, cost and release go to the repo owner through `coordination`.
 
-Session: `session_01Y4CEwYcCTe98ReEDmgNR2G`
-
 RO is the repo owner, and all dates are December 2026. **What is called provisional was chosen by a session and can be
 changed.** What RO decided is changed only by RO.
 
@@ -96,8 +94,9 @@ changed.** What RO decided is changed only by RO.
   for 111, on the same descriptions the weights were chosen with. What is written there never goes to Trakt (RO). English only.
 - **The share sheet has two buttons**, "Save for later" and "Mark as seen" (RO, 30, issue 447). `Share` is a program of its own,
   `ojb.backrow.share`, and puts a `Handover` in the group `group.ojb.backrow`. Only the app writes to the store, and takes
-  over when it comes to the front, since Apple names no way for it to open the app. A link to a title is looked up at once. The name of an article
-  at Wikipedia, which can be about anything, and words from a text or a picture stand in a field and are not sent before a tap (`adviser-legal`). **RO has not seen that step.** Provisional: a text
+  over when it comes to the front, since Apple names no way for it to open the app. A link to a title is looked up at once. Words from
+  a picture, a short text or an article are sent at once too (RO, 30), after "Allow" the first time (RO, 30). `adviser-apple`
+  and `adviser-legal` ask for that, since the words can be private. A switch in Settings takes it back. Provisional: a text
   over 80 characters leaves the field empty. The search by description is not in it: the memory of a share extension is not looked up.
 - **Apple's Private Cloud Compute** can be the reserve when nothing on the device fits (RO asked, 30, and has applied to Apple).
   Before it is built, `adviser-legal` and `adviser-security` read what is sent, and RO sees a drawing.
