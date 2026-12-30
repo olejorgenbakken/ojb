@@ -140,7 +140,7 @@ As of 28 December 2026. Remove a line when it is done.
   on the Lock Screen, and on the card in the Smart Stack of Apple Watch and in CarPlay.
 - **Live Activity:** the Lock Screen and its margins, the Dynamic Island, a long rest with the
   iPhone locked, that "Skip rest" becomes "Done" when the rest is over, and both with the watch training.
-- **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
+- **Camera:** barcodes, nutrition labels and package text on Norwegian packs, and that Scan changes between them.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
   them in the App Store before that.
@@ -979,15 +979,21 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
 - [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
   correction before they are used. Open Database License.
 
-New food can read a nutrition label with the phone's camera. The text is read on the device;
-the image and recognized text are not kept or sent. Values are shown for review and only fill
-empty fields. Reading a label with a real camera has not yet been checked.
+Scan is one page, `phone/Scanner.swift`, wherever the camera is opened. It looks for a barcode, the front of a
+package and a nutrition label at the same time, says so at the bottom, and marks the one it reads now. The first it
+is sure of closes the page. When a food is to be logged, a barcode is looked up, a front gives the foods it can be,
+and a label begins a new food. In New food, a barcode and a label fill in the figures that are empty, with where they came from, and a front gives only the name.
 
-Find from package searches the foods already on the phone with what the camera reads, and nothing is
-chosen by hand. `Package.swift` weighs large text, text that is seen in many frames and rare words
-the most, and answers when one food, or at most five, stand out for about a second. No image or text
-is sent. The largest text can be saved as the name of a new food. This has not been tried on a real
-package.
+A barcode in view always goes first. A label is known by three different rows in it, `FoodLabel.isSeen`. When it has
+been in view for a moment, a picture is taken by itself and its table is read on the device. The picture and the text
+are not kept or sent. It is accepted when energy, fat, carbohydrate and protein are read, or at the third try with what there is.
+
+A label per 100 ml keeps its figures on the page, so that they can be compared, and they are saved per 100 g. 100 ml is counted as 100 g, except for oil, honey, ketchup and ice cream, which the Norwegian food table has another weight for. Under One serving are the sizes the kind is mostly eaten in, such as a glass or a piece, and the whole package when its size is known. None is filled in before it is pressed, and any other number can be typed. A size is there when at least two foods in the table have it and they agree. A syrup or a powder gets none, which the energy tells from the drink it is mixed into. The kind comes from `library/kinds.json`, then the word meanings of the system, and last Apple's model on phones with Apple Intelligence. The model only chooses among the kinds, and never gives a figure. It has not been tried.
+
+A front is searched for among the foods already on the phone. `Package.swift` weighs large text, text that is seen in
+many frames and rare words the most, and answers when one food, or at most five, stand out for about a second. No
+image or text is sent. The largest text can be saved as the name of a new food. None of this has been tried with a
+real camera.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction
