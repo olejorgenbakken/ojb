@@ -57,7 +57,6 @@ struct Splash: Sendable {
   /// The first of them, down to the water.
   static let fall = 0.7
   var at: SIMD3<Double>
-  var isPart: Bool
   var since = 0.0
 }
 
@@ -114,6 +113,7 @@ public struct Moment: Sendable {
   public var shot = Shot.driving
   var stance = Stance()
   var bench = Bench()
+  var doing = Car.Doing()
   var splash: Splash?
   var air = Air()
   /// How the car is held in a shot that is not from the track.
@@ -198,7 +198,8 @@ public struct World: Sendable {
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
-  private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
+  private var doing = Car.Doing()
+  private var last: (car: SIMD3<Double>, falls: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
@@ -274,11 +275,11 @@ public struct World: Sendable {
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
-    if let last, game.tally.falls > last.falls { splash = Splash(at: last.car, isPart: game.parts < last.parts) }
+    if let last, game.tally.falls > last.falls { splash = Splash(at: last.car) }
     // It is on the water already.
-    if let last, game.tally.bounces > last.bounces { splash = Splash(at: last.car, isPart: false, since: Splash.fall + step) }
+    if let last, game.tally.bounces > last.bounces { splash = Splash(at: last.car, since: Splash.fall + step) }
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
-    last = (game.car, game.tally.falls, game.parts, game.tally.bounces)
+    last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
@@ -288,6 +289,9 @@ public struct World: Sendable {
     if isWorkshop { weather = Air() }
     self.weather = weather
     moment.air = weather
+    // On a page that stands still, all of it is as it is in the workshop.
+    if shot == .driving { doing.follow(game, clock: clock, step: step, isStill: isStill) } else { doing = Car.Doing(clock: isStill ? 0 : Float(clock)) }
+    moment.doing = doing
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -338,9 +342,9 @@ public struct World: Sendable {
   public func around(_ game: Game, on bench: Bench) -> Around {
     var camera = Camera()
     camera.stand(before: path.place(game.car), on: bench)
-    let (blocks, spots) = Blocks(track: game.track, path: path).standing(game, on: bench)
+    let blocks = Blocks(track: game.track, path: path).standing(game, on: bench)
     let owned = Change.allCases.filter(game.changes.contains)
-    return Around(owned, on: blocks, spots: spots, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
+    return Around(owned, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
   /// The real sun, or where it is at the time that a way led into.

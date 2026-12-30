@@ -19,8 +19,8 @@ struct Pose: Sendable {
   var wide: SIMD2<Float>
   /// In the picture that is shared, under the numbers.
   static let square: SIMD2<Float> = [0.52, 0.67]
-  /// Parts that fall beside the car, each with where it is, how far it is tipped and how far it is turned.
-  var lost: [(at: SIMD3<Float>, tip: Float, turn: Float)] = []
+  /// It tumbles, and does not hang.
+  var isFalling = false
 
   /// Nothing for the shots where the car is on the track or in the workshop.
   init?(_ shot: Shot) {
@@ -38,7 +38,7 @@ struct Pose: Sendable {
       (at, tip, turn, lean) = ([0.6, -6.96, 2.2], 38, 172, 22)
       (eye, look, roll) = ([1.6, 6, 1.4], [0.6, -7, 2.4], 175)
       (high, wide) = ([0.5, 0.49], [0.48, 0.49])
-      lost = [([-1.2, -3.6, 1], 30, 40), ([2.4, -5, 2.6], 70, 10), ([0.9, -3.4, 3.6], 10, 80)]
+      isFalling = true
     }
   }
 
@@ -53,7 +53,6 @@ struct Pose: Sendable {
     var pose = self
     let lift: SIMD3<Float> = [0, max(0, -at.y + 4 - Float(depth)), 0]
     (pose.at, pose.eye, pose.look) = (at + lift, eye + lift, look + lift)
-    for index in lost.indices { pose.lost[index].at += lift }
     return pose
   }
 
@@ -61,7 +60,7 @@ struct Pose: Sendable {
   func moved(by clock: Double) -> Pose {
     var pose = self
     func wave(_ size: Float, _ pace: Double) -> Float { size * Float(sin(clock * pace)) }
-    if lost.isEmpty {
+    if !isFalling {
       pose.tip += wave(1.2, 1.1)
       if at.y > 0 {
         pose.at.y += wave(0.12, 0.8)
@@ -70,10 +69,6 @@ struct Pose: Sendable {
     } else {
       pose.turn += wave(4, 0.5)
       pose.lean += wave(5, 0.7)
-      for index in lost.indices {
-        pose.lost[index].tip += wave(12, 0.6 + 0.2 * Double(index))
-        pose.lost[index].turn += wave(16, 0.5)
-      }
     }
     return pose
   }
