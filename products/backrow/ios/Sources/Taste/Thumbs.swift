@@ -71,21 +71,22 @@ struct TitleThumbs: View {
   }
 }
 
-/// A name with what it is, and its thumbs. They go under it at the largest text.
+/// A name with what it is, and its thumbs. They go under it at the largest text. On its own page it
+/// is only the thumbs, since the rest is there.
 struct LeadRow: View {
   @Environment(\.dynamicTypeSize) private var size
   let lead: Lead
-  var name: String?
-  var detail: String?
+  var isOnOwnPage = false
 
   var body: some View {
     let layout =
       size.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
     layout {
+      if !isOnOwnPage { LeadPicture(lead: lead) }
       VStack(alignment: .leading) {
-        Text(name ?? lead.shownName)
-        if let detail { Text(detail).font(.subheadline).foregroundStyle(Color.grey) }
+        Text(isOnOwnPage ? "Opinion" : lead.shownName)
+        if !isOnOwnPage { RoleWords(lead: lead) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)

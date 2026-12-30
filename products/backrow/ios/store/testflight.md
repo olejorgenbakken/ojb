@@ -51,8 +51,8 @@ In App Store Connect, under TestFlight.
 > The library is only on this device. There is no sync yet, and it is deleted with the app, so use Export
 > in Settings first.
 >
-> Posters, search and suggestions come from Trakt, which can see the text of a search, the filters, which
-> titles posters, suggestions and the filters in History are fetched for, and the people, genres, decades, countries and lists that
+> Posters, pictures of people, search and suggestions come from Trakt, which can see the text of a search, the filters, which
+> titles posters, suggestions and the filters in History are fetched for, the people whose pictures are fetched, and the people, genres, decades, countries and lists that
 > suggestions follow. Suggestions can be turned off in Settings.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.

@@ -417,6 +417,7 @@ struct TitlePage: View {
       let found = try await More.fetch(known)
       if Task.isCancelled { return }
       model.posters.remember(found.similar)
+      model.posters.remember(found.portraits)
       more = found
       failure = found.missing.map(Model.reason)
     } catch {

@@ -87,6 +87,121 @@ struct Poster: View {
   }
 }
 
+/// The picture of a person. Until it is there, or when there is none, it is a shape. The name
+/// always stands beside it.
+struct Portrait: View {
+  @Environment(Model.self) private var model
+  @State private var image: UIImage?
+  /// The number at Trakt.
+  let person: String
+  let width: Double
+
+  private nonisolated struct Need: Equatable {
+    let person: String, isMet: Bool
+  }
+
+  var body: some View {
+    Circle()
+      .fill(Color(.secondarySystemFill))
+      .overlay {
+        if let image = image ?? model.posters.known(person: person) {
+          Image(uiImage: image).resizable().scaledToFill()
+            // The face is in the upper part.
+            .frame(width: width, height: width, alignment: .top)
+            .accessibilityIgnoresInvertColors()
+        } else {
+          Image(systemName: "person").font(.system(size: width * 0.45))
+            .foregroundStyle(Color.grey)
+        }
+      }
+      .frame(width: width, height: width)
+      .clipShape(.circle)
+      .accessibilityHidden(true)
+      // Again when the connection is back, and there is none yet.
+      .task(id: Need(person: person, isMet: image != nil || model.isOnline)) {
+        image = await model.posters.image(ofPerson: person)
+      }
+  }
+}
+
+/// What stands before a name: the face of a person, the poster of a title, and the symbol of the
+/// rest. It is left out at the largest text.
+struct LeadPicture: View {
+  @Environment(Model.self) private var model
+  @Environment(\.dynamicTypeSize) private var size
+  let lead: Lead
+
+  var body: some View {
+    if !size.isAccessibilitySize {
+      Group {
+        if lead.isPerson {
+          Portrait(person: lead.number, width: 44)
+        } else if lead.kind == .title, let work = model.library.work(of: lead) {
+          Poster(work: work, width: 32)
+        } else {
+          Circle().fill(Color(.secondarySystemFill))
+            .overlay { Image(systemName: lead.kind.symbol).foregroundStyle(Color.grey) }
+            .frame(width: 44, height: 44)
+            .accessibilityHidden(true)
+        }
+      }
+      // So that the names are in line.
+      .frame(width: 44)
+    }
+  }
+}
+
+/// "Director", with its symbol when the picture before the name does not show it.
+struct RoleWords: View {
+  let lead: Lead
+  var liked = 0
+
+  var body: some View {
+    HStack(spacing: 4) {
+      if lead.isPerson || lead.kind == .title {
+        Image(systemName: lead.kind.symbol).imageScale(.small).accessibilityHidden(true)
+      }
+      Text(liked > 0 ? "\(lead.role), \(liked.formatted()) liked" : lead.role)
+    }
+    .font(.subheadline)
+    .foregroundStyle(Color.grey)
+  }
+}
+
+/// Over a part of a page that is a list.
+struct Heading: View {
+  let name: String
+  var symbol: String?
+
+  var body: some View {
+    HStack {
+      if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+      Text(name)
+    }
+    .font(.title3.weight(.semibold))
+    .foregroundStyle(Color.primary)
+    .textCase(nil)
+  }
+}
+
+extension Lead.Kind {
+  /// The same everywhere, so that it is known again.
+  var symbol: String {
+    switch self {
+    case .series: "film.stack"
+    case .title: "rectangle.on.rectangle"
+    case .director: "megaphone"
+    case .creator: "lightbulb"
+    case .composer: "music.quarternote.3"
+    case .actor: "theatermasks"
+    case .person: "person"
+    case .genre: "tag"
+    case .decade: "calendar"
+    case .country: "globe"
+    }
+  }
+}
+
 /// A poster in a grid, with a check when it is seen. At the largest text it is a row.
 struct SeenPoster: View {
   @Environment(Model.self) private var model
@@ -222,14 +337,20 @@ struct Onward<Words: View>: View {
 /// A name with what it is beside it. Apple's own is too pale.
 struct ValueRow: View {
   let name: String, value: String
+  let symbol: String?
 
-  init(_ name: String, _ value: String) {
+  init(_ name: String, _ value: String, symbol: String? = nil) {
     self.name = name
     self.value = value
+    self.symbol = symbol
   }
 
   var body: some View {
-    LabeledContent(name) { Text(value).foregroundStyle(Color.grey) }
+    LabeledContent {
+      Text(value).foregroundStyle(Color.grey)
+    } label: {
+      if let symbol { Label(name, systemImage: symbol) } else { Text(name) }
+    }
   }
 }
 

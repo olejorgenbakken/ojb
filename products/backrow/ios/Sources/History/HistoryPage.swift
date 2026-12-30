@@ -136,15 +136,18 @@ private struct HistoryFilter: View {
     NavigationStack {
       Form {
         choice(
-          "Opinion", \.state,
+          "Opinion", "hand.thumbsup", \.state,
           [.liked, .disliked, .unanswered].filter { options.states.contains($0) }
         ) { $0.name }
-        choice("Kind", \.kind, options.kinds.sorted { $0.name < $1.name }) {
+        choice("Kind", "movieclapper", \.kind, options.kinds.sorted { $0.name < $1.name }) {
           $0 == .film ? "Films" : $0 == .game ? "Games" : $0.name
         }
-        choice("Decade", \.decade, options.decades.sorted(by: >)) { "\($0)s" }
-        group("Genre", \.genre, Trakt.Group.name(ofSlug:), \.genres)
-        group("Country", \.country, Trakt.Group.name(ofCountry:), \.countries)
+        choice("Decade", Lead.Kind.decade.symbol, \.decade, options.decades.sorted(by: >)) {
+          "\($0)s"
+        }
+        group("Genre", Lead.Kind.genre.symbol, \.genre, Trakt.Group.name(ofSlug:), \.genres)
+        group(
+          "Country", Lead.Kind.country.symbol, \.country, Trakt.Group.name(ofCountry:), \.countries)
         if model.chosen != Narrowing() {
           Button("Clear filters") { model.chosen = Narrowing() }
         }
@@ -165,11 +168,11 @@ private struct HistoryFilter: View {
   }
 
   private func choice<Value: Hashable>(
-    _ name: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
+    _ name: String, _ symbol: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
     _ word: @escaping (Value) -> String
   ) -> some View {
     @Bindable var model = model
-    return Picker(name, selection: $model.chosen[dynamicMember: part]) {
+    return Picker(name, systemImage: symbol, selection: $model.chosen[dynamicMember: part]) {
       Text("Any").tag(Value?.none)
       // What is chosen is always there, so that it can be read.
       ForEach(values, id: \.self) { Text(word($0)).tag(Optional($0)) }
@@ -177,13 +180,13 @@ private struct HistoryFilter: View {
   }
 
   private func group(
-    _ name: String, _ part: WritableKeyPath<Narrowing, String?>,
+    _ name: String, _ symbol: String, _ part: WritableKeyPath<Narrowing, String?>,
     _ word: @escaping (String) -> String, _ values: KeyPath<Narrowing.Options, Set<String>>
   ) -> some View {
     NavigationLink {
       GroupChoice(name: name, part: part, word: word, values: values)
     } label: {
-      ValueRow(name, model.chosen[keyPath: part].map(word) ?? "Any")
+      ValueRow(name, model.chosen[keyPath: part].map(word) ?? "Any", symbol: symbol)
     }
   }
 }

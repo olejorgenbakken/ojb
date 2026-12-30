@@ -1,8 +1,8 @@
 import Media
 import UIKit
 
-/// The posters, in the cache of the device: outside iCloud and the backup, and emptied by the
-/// system when it needs the room. They are fetched when they are to be seen.
+/// The posters and the pictures of people, in the cache of the device: outside iCloud and the
+/// backup, and emptied by the system when it needs the room. They are fetched when they are to be seen.
 final class Posters {
   private let folder = URL.cachesDirectory.appending(path: "posters")
   private let memory: NSCache<NSString, UIImage> = {
@@ -23,6 +23,24 @@ final class Posters {
   /// Without waiting, so that one that has been seen does not blink.
   func known(_ work: Work) -> UIImage? {
     name(of: work).flatMap { memory.object(forKey: $0 as NSString) }
+  }
+
+  func known(person number: String) -> UIImage? {
+    memory.object(forKey: "person \(number)" as NSString)
+  }
+
+  /// - Parameter portraits: where the pictures of people are, by their number. Nothing for those
+  ///   without one, so that Trakt is not asked about each of them.
+  func remember(_ portraits: [String: URL?]) {
+    for (number, url) in portraits {
+      let name = "person \(number)"
+      addresses[name] = url
+      if url == nil { missing.insert(name) } else { missing.remove(name) }
+    }
+  }
+
+  func image(ofPerson number: String) async -> UIImage? {
+    await image("person \(number)", askedFor: Trakt.details(ofPerson: number))
   }
 
   func remember(_ titles: [Trakt.Listed]) {
@@ -48,13 +66,13 @@ final class Posters {
   /// - Parameter askedFor: what to ask for the address, when it is not known.
   private func image(_ name: String, askedFor request: URLRequest?) async -> UIImage? {
     if let known = memory.object(forKey: name as NSString) { return known }
-    guard !missing.contains(name) else { return nil }
     let before = deletions
     if let image = await Self.read(file(name)) {
       if before == deletions { memory.setObject(image, forKey: name as NSString) }
       return image
     }
-    guard addresses[name] != nil || request != nil else { return nil }
+    // After the file, since one that is kept can be shown also when Trakt has it no longer.
+    guard !missing.contains(name), addresses[name] != nil || request != nil else { return nil }
     // Trakt is not asked about what is only scrolled past. This ends when the row goes.
     do { try await Task.sleep(for: .milliseconds(300)) } catch { return nil }
     if let known = memory.object(forKey: name as NSString) { return known }
@@ -113,7 +131,7 @@ final class Posters {
   private func address(_ name: String, _ request: URLRequest?) async throws -> URL? {
     if let address = addresses[name] { return address }
     guard let request else { return nil }
-    return try Trakt.poster(in: await answer(to: request))
+    return try Trakt.picture(in: await answer(to: request))
   }
 
   private struct Paused: Error {}
