@@ -206,6 +206,11 @@ extension Lead.Kind {
     case .decade: "calendar"
     case .country: "globe"
     case .language: "character.bubble"
+    case .place: "mappin.and.ellipse"
+    case .subject: "text.book.closed"
+    case .source: "books.vertical"
+    case .award: "trophy"
+    case .period: "hourglass"
     }
   }
 }

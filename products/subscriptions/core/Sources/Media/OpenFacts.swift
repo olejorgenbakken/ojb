@@ -107,5 +107,6 @@ extension Library {
 
 extension Lead {
   /// Those that come from the file and not from Trakt.
-  public static let openKinds: Set<Kind> = [.place, .subject, .source, .award, .period]
+  public static let openKinds = storyKinds.union([.award])
+  public static let storyKinds: Set<Kind> = [.place, .subject, .source, .period]
 }

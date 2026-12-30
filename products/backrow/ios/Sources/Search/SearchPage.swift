@@ -32,7 +32,7 @@ struct SearchPage: View {
         groups("Decades", decades)
       } else {
         let known = matching
-        groups("Genres, subgenres, decades, countries and languages", known)
+        groups("Genres, places and more", known)
         switch found {
         case .all(let leads, let works) where !(leads.isEmpty && works.isEmpty):
           groups("People", leads.filter { $0.kind == .person })
@@ -115,7 +115,7 @@ struct SearchPage: View {
       .filter { $0.count == 2 && !["nb", "nn"].contains($0) }.map { Lead(.language, $0, $0) }
     var all = genres.map { Lead(.genre, $0.slug, $0.name) }
     all += subgenres.map { Lead(.subgenre, $0.slug, $0.name) }
-    all += decades + countries + languages
+    all += decades + countries + languages + model.openFacts.leads
     // From the start of a word. One letter is in too many.
     return name.count < 2
       ? []

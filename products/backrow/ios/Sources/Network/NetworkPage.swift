@@ -241,6 +241,8 @@ struct NetworkPage: View {
         toggle("Channels", Lead.Kind.channel.symbol, [.channel])
         toggle("Genres", Lead.Kind.genre.symbol, [.genre])
         toggle("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre])
+        toggle("Stories", Lead.Kind.subject.symbol, Lead.storyKinds)
+        toggle("Awards", Lead.Kind.award.symbol, [.award])
         toggle("Decades", Lead.Kind.decade.symbol, [.decade])
         toggle("Countries", Lead.Kind.country.symbol, [.country])
         toggle("Languages", Lead.Kind.language.symbol, [.language])
