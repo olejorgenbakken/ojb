@@ -111,11 +111,10 @@ extension Blocks {
   }
 
   /// The one that Towing let the car down in, up and out of the picture.
-  func chain(_ moment: Moment, from hook: Float) -> [Instance] {
-    let middle = path.place(moment.game.car)
-    return (0..<30).map { link in
+  func chain(from hook: SIMD3<Float>) -> [Instance] {
+    (0..<30).map { link in
       let size: SIMD3<Float> = link.isMultiple(of: 2) ? [0.16, 0.26, 0.05] : [0.05, 0.26, 0.16]
-      let place = Transform(at: [middle.x, hook + 0.13 + 0.24 * Float(link), middle.z], scale: size)
+      let place = Transform(at: hook + [0, 0.13 + 0.24 * Float(link), 0], scale: size)
       return Instance(place, grey: 1, glow: 0.2, colour: Alloy.gold.colour, castsShadow: false)
     }
   }

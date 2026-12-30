@@ -59,7 +59,6 @@ struct Splash: Sendable {
   /// The first of them, down to the water.
   static let fall = 0.7
   var at: SIMD3<Double>
-  var isPart: Bool
   var since = 0.0
 }
 
@@ -122,12 +121,11 @@ public struct Moment: Sendable {
   /// What the clocks show.
   var hour = 3.0
   var bench = Bench()
+  var doing = Car.Doing()
   var splash: Splash?
   var air = Air()
   /// How the car is turned, when it is not only by its driving.
   var twist: Twist?
-  /// A part that has left the car, from where the car is.
-  var part: Transform?
   /// The ledges, and how far ahead of its place the front of each is.
   var ledges: [(ledge: Ledge, out: Double)] = []
   /// How much this is a page and not the road, from 0 to 1.
@@ -224,7 +222,8 @@ public struct World: Sendable {
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
-  private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
+  private var doing = Car.Doing()
+  private var last: (car: SIMD3<Double>, falls: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
   /// What was seen in the last frame, and the way from the shot before it.
@@ -296,7 +295,7 @@ public struct World: Sendable {
     if shot == .driving { trail.follow(game, step: step, isStill: isStill) } else { trail = Trail() }
     moment.trail = trail
     moment.bench = bench
-    if let hold { (moment.twist, moment.part, moment.page, moment.ledges) = hold }
+    if let hold { (moment.twist, moment.page, moment.ledges) = hold }
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized
     moment.hour = game.track.hasOwnDaytime ? sun.azimuth / 15 : hour
@@ -307,11 +306,11 @@ public struct World: Sendable {
     moment.land = land
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
-    if let last, game.tally.falls > last.falls, shot == .driving { splash = Splash(at: last.car, isPart: game.parts < last.parts) }
+    if let last, game.tally.falls > last.falls, shot == .driving { splash = Splash(at: last.car) }
     // It is on the water already.
-    if let last, game.tally.bounces > last.bounces { splash = Splash(at: last.car, isPart: false, since: Splash.fall + step) }
+    if let last, game.tally.bounces > last.bounces { splash = Splash(at: last.car, since: Splash.fall + step) }
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
-    last = (game.car, game.tally.falls, game.parts, game.tally.bounces)
+    last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
@@ -319,6 +318,9 @@ public struct World: Sendable {
     if self.weather == nil { weather.blown = 0 }
     self.weather = weather
     moment.air = weather
+    // On a page that stands still, all of it is as it is in the workshop.
+    if shot == .driving { doing.follow(game, clock: clock, step: step, isStill: isStill) } else { doing = Car.Doing(clock: isStill ? 0 : Float(clock)) }
+    moment.doing = doing
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -368,15 +370,15 @@ public struct World: Sendable {
     var (camera, game) = (Camera(), game)
     if game.status != .finished { game.stand(on: game.track.before) }
     camera.stand(before: path.place(game.car), heading: path.heading(at: game.car.z), on: bench)
-    let (blocks, spots) = Blocks(track: game.track, path: path).standing(game, on: bench)
+    let blocks = Blocks(track: game.track, path: path).standing(game, on: bench)
     let owned = Change.allCases.filter(game.changes.contains)
-    return Around(owned, on: blocks, spots: spots, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
+    return Around(owned, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
   /// Puts the car where the shot has it, and the eye where it sees it, or on its way there from the last shot.
   private mutating func see(
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
-  ) -> (twist: Twist, part: Transform?, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
+  ) -> (twist: Twist, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
     if let seen, seen.shot != shot {
       if shot == .fall { fall = Fall(game, among: rocks) }
       if shot == .leap { flight = game.track.after.map { Flight(game, from: $0) } }
@@ -390,7 +392,7 @@ public struct World: Sendable {
     let (before, after) = (game.track.before, game.track.after)
     // A run that was saved between two tracks is on the ledge before the last one.
     if [.workshop, .ledge].contains(shot), game.status != .finished { game.stand(on: before) }
-    var (twist, part, aim) = (Twist.driven(game), Transform?.none, Aim?.none)
+    var (twist, aim) = (Twist.driven(game), Aim?.none)
     let idle = isStill ? 0 : clock
     switch shot {
     case .workshop:
@@ -416,7 +418,7 @@ public struct World: Sendable {
       if fall == nil || isStill { now.advance(by: max(0, Fall.settled - now.since)) } else { now.advance(by: step) }
       fall = now
       game.put(at: now.at)
-      (twist, part) = (now.twist, now.part)
+      twist = now.twist
     case .driving, .ledge, .preview: break
     }
     if let from = move?.at, [.workshop, .ledge].contains(shot) { game.put(at: from + (game.car - from) * Double(move!.turned)) }
@@ -464,7 +466,7 @@ public struct World: Sendable {
       out = Double(max(0.5, front)) - (ledge.edge - ledge.stand).z
       if let move { out *= Double(move.share) }
     }
-    return (twist, part, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0) })
+    return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0) })
   }
 
   /// How low the eye can be there without going into the road or a ledge: over what it is above, and less the further beside it is.

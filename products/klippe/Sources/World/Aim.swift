@@ -177,13 +177,6 @@ struct Fall: Sendable {
       lean: 12 * out(0, 1.3) + Float(2 * sin(since * 0.7)))
   }
 
-  /// The last part leaves the roof, from where the car is.
-  var part: Transform {
-    let away = out(0.05, 1.3) + Float(since) * 0.02
-    return Transform(
-      at: [1.5 * away, 1.3 + 1.2 * away, -1.35 * away], turn: 1.1 * away, pitch: 0.8 * away, roll: 0.6 * away, scale: [0.24, 0.24, 0.9])
-  }
-
   func aim(_ shape: Float) -> Aim {
     var aim = Pose.fall(shape)
     aim.yaw = yaw

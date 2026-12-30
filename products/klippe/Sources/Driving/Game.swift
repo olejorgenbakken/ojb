@@ -354,7 +354,7 @@ public struct Game: Equatable, Sendable {
   /// The car has done something for the player since the last landing.
   public private(set) var isHelped = false
   /// Landings without a fall.
-  private(set) var row = 0
+  public private(set) var row = 0
   private let nuts: Int
   /// How many places it has been to in the run, with this one.
   private let places: Int
@@ -373,7 +373,7 @@ public struct Game: Equatable, Sendable {
     return (Double(stretches) + share) / Double(max(track.allChoices, stretches) + 1)
   }
   /// Metres on the inside of the bend it is in.
-  private var inside = 0.0
+  public private(set) var inside = 0.0
   /// How fast the speed falls after the finish.
   private var brake = 0.0
 
@@ -526,6 +526,22 @@ public struct Game: Equatable, Sendable {
   /// How many of them the car has reached, from 0 to 3, and 0 again in the air. Each one more is to be felt.
   public var rumble: Int {
     isOnPlatform ? strips(on: track.platforms[lastPlatform]).count { $0 <= car.z } : 0
+  }
+
+  /// Whether a fall now would take the multiplier and not a part.
+  public var isTowed: Bool { level(.towing) > 0 && tally.times > value(.towing, Feel.towingNeeds, without: 0) - 1e-9 }
+  /// How much there is of what is needed for the next that comes after so many: a boost of `piston`, a `×` of `streak` and a part
+  /// of `dynamo`. From 0 to 1.
+  public func share(of change: Change) -> Double {
+    func of(_ levels: [Int]) -> Int { levels[max(0, min(levels.count, level(change)) - 1)] }
+    let (now, each): (Int, Int)
+    switch change {
+    case .piston: (now, each) = (row, of(Feel.pistonLandings))
+    case .streak: (now, each) = (row, of(Feel.streakLandings))
+    case .dynamo: (now, each) = (tally.boosts, of(Feel.dynamoBoosts))
+    default: return 0
+    }
+    return Double(now % each) / Double(each)
   }
 
   private var lost: Double { Double(max(0, model.parts - parts)) }
@@ -1006,7 +1022,6 @@ public struct Game: Equatable, Sendable {
 
   /// What one fall takes.
   private var cost: Int { burden == .fragile ? 2 : 1 }
-  private var isTowed: Bool { level(.towing) > 0 && tally.times > value(.towing, Feel.towingNeeds, without: 0) - 1e-9 }
 
   /// Whether nothing can save the last parts any more. It is under the road, and too low to get up on anything ahead with
   /// all the jumps and the wings it has.

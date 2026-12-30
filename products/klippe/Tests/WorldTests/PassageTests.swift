@@ -60,7 +60,7 @@ private struct Watch {
   mutating func see(_ shot: Shot, _ what: String, isFree: Bool = true) {
     let bench = Bench(stand: Stand(size: shape < 1 ? [400, 400 / shape] : [400 * shape, 400]))
     let frame = world.frame(game, step: step, sun: sun, shape: shape, shot: shot, bench: bench)
-    let body = frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances).map { $0.transform.w.xyz }
+    let body = frame.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances).map { $0.transform.w.xyz }
     let middle = body.reduce(SIMD3<Float>(), +) / Float(body.count)
     let seen = frame.camera.matrix * SIMD4(middle, 1)
     let on = SIMD2(seen.x, seen.y) / seen.w
@@ -178,7 +178,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   while !game.isStopped { game.advance(by: step, input: Input()) }
   func place(_ world: inout World, _ game: Game, _ shot: Shot, _ step: Double) -> SIMD2<Float> {
     let frame = world.frame(game, step: step, sun: sun, shape: 0.46, shot: shot)
-    let body = frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances).map { $0.transform.w.xyz }
+    let body = frame.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances).map { $0.transform.w.xyz }
     let seen = frame.camera.matrix * SIMD4(body.reduce(SIMD3<Float>(), +) / Float(body.count), 1)
     return SIMD2(seen.x, seen.y) / seen.w
   }

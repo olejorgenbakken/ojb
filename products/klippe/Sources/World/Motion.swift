@@ -314,7 +314,7 @@ struct Motion: Sendable {
     let risen = new.changes.intersection(old.changes).filter { new.level($0) > old.level($0) }
     for change in come.isEmpty ? risen : come { arrivals[change] = 0 }
     // The wheels and the car itself stay, whatever is done to them.
-    for change in old.changes.subtracting(new.changes).subtracting([.steering, .springs, .tripod]) {
+    for change in old.changes.subtracting(new.changes).subtracting([.steering, .springs]) {
       departures.append((Stance.Gone(change: change, game: old), !come.isEmpty || new.model != old.model, 0))
     }
   }
