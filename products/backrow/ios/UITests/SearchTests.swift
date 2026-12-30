@@ -73,7 +73,7 @@ final class SearchTests: XCTestCase {
   private func shared(_ step: String, _ text: String, _ more: [String], answer: String?) {
     app.launchArguments = ["-example", "YES", "-fake", text] + more
     app.launch()
-    Thread.sleep(forTimeInterval: 7)
+    Thread.sleep(forTimeInterval: 10)
     state("\(step) shared", app)
     guard let answer else { return }
     let button = app.alerts.buttons[answer].firstMatch
@@ -83,18 +83,29 @@ final class SearchTests: XCTestCase {
     state("\(step) \(answer)", app)
   }
 
-  private func cover(_ name: String, _ cover: String, wait: String, late: String) {
-    for turn in 1...4 {
-      app.launchArguments = ["-example", "YES", "-fake", "Dune", "-forget", "YES", "-cover", cover, "-wait", wait, "-late", late]
+  func testAsk() {
+    shared("Q1", "Dune", ["-forget", "YES", "-cover", "YES"], answer: "Don't Allow")
+    write("Q2 key", "\n")
+    shared("Q3", "Dune", [], answer: nil)
+    write("Q4 changed", "a")
+    shared("Q5", "Dune", ["-forget", "YES", "-cover", "YES"], answer: "Allow")
+    close("Q6")
+    tap("Q7", "Taste")
+    shared("Q8", "Dune", ["-cover", "YES"], answer: nil)
+  }
+
+  /// Something is shared while another page is open in Search.
+  func testPushed() {
+    for forget in ["YES", "NO"] {
+      app.launchArguments = ["-example", "YES", "-fake", "Dune", "-forget", forget]
       app.launch()
-      Thread.sleep(forTimeInterval: 8)
-      let told = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'asking'")).firstMatch
-      say("\(name)\(turn) alerts=\(app.alerts.count) field=\(app.searchFields.count) keys=\(app.keyboards.count) told=\(told.exists ? told.label : "")")
+      tab("Search").tap()
+      let row = app.staticTexts["Describe a film or series"].firstMatch
+      if row.waitForExistence(timeout: 2) { row.tap() }
+      say("P\(forget) before page=\(app.navigationBars.allElementsBoundByIndex.map(\.identifier))")
+      Thread.sleep(forTimeInterval: 10)
+      state("P\(forget)", app)
+      if app.alerts.buttons["Allow"].exists { app.alerts.buttons["Allow"].tap(); state("P\(forget) Allow", app) }
     }
   }
-  func testA() { cover("A plain", "NO", wait: "700", late: "0") }
-  func testB() { cover("B cover", "YES", wait: "700", late: "0") }
-  func testC() { cover("C cover wait 1500", "YES", wait: "1500", late: "0") }
-  func testD() { cover("D cover late 700 wait 1400", "YES", wait: "1400", late: "700") }
-  func testE() { cover("E cover late 700 wait 2000", "YES", wait: "2000", late: "700") }
 }

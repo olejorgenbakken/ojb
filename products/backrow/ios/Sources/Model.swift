@@ -162,7 +162,7 @@ final class Model {
       if given.bool(forKey: "forget") { maySearchShared = nil }
       if given.bool(forKey: "cover") { isAnswering = true }
       Task {
-        try? await Task.sleep(for: .seconds(3))
+        try? await Task.sleep(for: .seconds(5))
         show(fake == "none" ? .noTitle(in: "link") : .field(fake))
       }
       return
@@ -174,14 +174,7 @@ final class Model {
   private func show(_ shared: Handover) {
     (isAnswering, isFiltering, networkStart, networkZoom) = (false, false, nil, nil)
     searchPath = []
-    tab = .search
-    let late = UserDefaults.standard.integer(forKey: "late")
-    if late == 0 { isSearching = true } else {
-      Task {
-        try? await Task.sleep(for: .milliseconds(late))
-        isSearching = true
-      }
-    }
+    (tab, isSearching) = (.search, true)
     switch shared {
     case .field(let text):
       searched = text

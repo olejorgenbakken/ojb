@@ -75,9 +75,6 @@ struct SearchPage: View {
       text: $model.searched, isPresented: $model.isSearching, prompt: "Titles, people, genres"
     )
     .onSubmit(of: .search) { model.isFromSharing = false }
-    .overlay(alignment: .bottom) {
-      Text("asking \(isAsking ? "yes" : "no") waiting \(isWaiting ? "yes" : "no") from \(model.isFromSharing ? "yes" : "no")").font(.caption)
-    }
     .navigationTitle("Search")
     .alert("Search Trakt for what you share?", isPresented: $isAsking) {
       Button("Allow") { model.maySearchShared = true }
@@ -208,9 +205,11 @@ struct SearchPage: View {
     }
     if isWaiting {
       guard model.maySearchShared == nil else { return }
-      // A page that lay over the tabs is on its way out, and nothing can be shown over it.
-      let wait = UserDefaults.standard.integer(forKey: "wait")
-      try? await Task.sleep(for: .milliseconds(wait == 0 ? 700 : wait))
+      // One that could not be shown would else count as shown.
+      isAsking = false
+      // A page that lay over the tabs is on its way out, and then the field opens. Nothing can be shown until both are
+      // done. After 0.7 seconds the question never came.
+      try? await Task.sleep(for: .milliseconds(1500))
       if !Task.isCancelled, isWaiting, model.maySearchShared == nil { isAsking = true }
       return
     }
