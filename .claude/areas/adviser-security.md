@@ -28,7 +28,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | `release.sh` that asks Apple once more for profiles, #394                  | `c7b8116`                                 |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
 | `websites.yml` that also sends Backrow's page, #469                        | `af990d7`                                 |
-| Backrow: the share sheet and its permission, #478                          | `3bf212cc`, one sentence fixed after      |
+| Backrow: what is shared opens the app, instead of #478, #494               | `3c5f91d3`, three findings fixed before   |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
 
 ## A workflow with a key

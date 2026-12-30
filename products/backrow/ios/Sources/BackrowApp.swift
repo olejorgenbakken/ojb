@@ -9,12 +9,14 @@ struct BackrowApp: App {
   var body: some Scene {
     WindowGroup {
       Pages().environment(model).tint(.primary)
+        // From the share sheet, when the app is in front already.
+        .onOpenURL { _ in model.takeOver() }
     }
     .onChange(of: phase, initial: true) { _, phase in
       if phase == .active {
         Task {
           await model.open()
-          await model.takeOver()
+          model.takeOver()
         }
       }
     }
@@ -24,12 +26,27 @@ struct BackrowApp: App {
 /// The three tabs.
 private struct Pages: View {
   @Environment(Model.self) private var model
-  @State private var searched = ""
   @Environment(\.accessibilityReduceMotion) private var isStill
+  /// From the field in Search is closed until the tab has followed.
+  @State private var isClosing = false
+
+  private var mode: String { UserDefaults.standard.string(forKey: "mode") ?? "again" }
+
+  private var isSearching: Binding<Bool> {
+    Binding {
+      model.isSearching
+    } set: {
+      isClosing = model.isSearching && !$0
+      model.isSearching = $0
+    }
+  }
 
   var body: some View {
     @Bindable var model = model
-    TabView(selection: $model.tab) {
+    TabView(selection: Binding { self.model.tab } set: {
+      if mode == "refuse", self.model.tab == .search, isClosing { return }
+      self.model.tab = $0
+    }) {
       Tab("Taste", systemImage: "hand.thumbsup", value: .taste) {
         TastePage().inStack($model.tastePath)
       }
@@ -37,13 +54,21 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage(text: searched).inStack($model.searchPath)
+        SearchPage().inStack($model.searchPath)
           // On this tab alone. On the tabs together the field comes along to the others.
-          .searchable(text: $searched, prompt: "Titles, people, genres")
+          .searchable(
+            text: $model.searched, isPresented: isSearching, prompt: "Titles, people, genres"
+          )
+          .onSubmit(of: .search) { model.isFromSharing = false }
       }
     }
     // The button by itself at the end grows into the field.
-    .tabViewSearchActivation(.searchTabSelection)
+    .tabViewSearchActivation(mode == "automatic" ? .automatic : .searchTabSelection)
+    // The system also goes back to the tab before when the field is closed. Search is a page to stay on.
+    .onChange(of: model.tab) { old, _ in
+      if mode == "again", old == .search, isClosing { model.tab = .search }
+    }
+    .onChange(of: model.isSearching) { isClosing = false }
     .task { await model.watchNetwork() }
     .modifier(
       NetworkZooming(
