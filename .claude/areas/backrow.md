@@ -220,6 +220,14 @@ second step. No upload is made without a yes.
   and no Facebook, X or TikTok. Studios have no page at Trakt, so theirs come with the file from Wikidata.
 - **An address pasted in Search finds its title**, and one from elsewhere is not sent. It is the first step of the share
   sheet. Apple names no way for a share extension to open its app, so that one has to show the title itself.
+- **"Describe a film or series" finds a title from what is remembered of it** (the repo owner, 2026-12-30, issue 433): on
+  the device, with a language model, in files that are fetched once after a tap. `plots.py`, `stories.py` and `model.py`
+  in `open-data` make them, and the job `stories.yml` puts them in the release `stories-1` at GitHub with their licences,
+  where nobody can change them. New files are a new release, with new sums in `Finder`. 18,000 titles, the ones with an
+  article in the most languages. Of 136 descriptions, the right one was first for 84, among five for 111 and
+  among ten for 116. The weights were chosen with the same descriptions, and 16 were written after reading the stories,
+  so real use will be worse. **Provisional:** its own page with its own field, so that what is written there never goes to
+  Trakt, and English only.
 - **"What stood out" is in groups**, and "More like this" is one button and not a row that scrolls sideways (the same
   day). The button opens the same groups without the people. The names and the order of the groups are provisional.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
