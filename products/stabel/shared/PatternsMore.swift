@@ -1652,7 +1652,7 @@ extension Patterns {
         up,
         [
           (1, down), (0.9, up), (0.7, turned(28, V3(5.2, -3.4, 0), V3(1, 0, 0.1))),
-          (0.7, turned(56, V3(1.6, 3.2, 0), V3(0.2, 1, 0))),
+          (0.7, turned(56, V3(1.3, 5.7, -0.7), V3(0.2, 1, 0))),
         ], like: m)
       m.helps = ["triceps", "deltoids", "obliques"]
       return m
