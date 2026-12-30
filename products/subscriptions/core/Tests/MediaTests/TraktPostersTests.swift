@@ -25,8 +25,35 @@ struct TraktPostersTests {
     (#"{"images":{"poster":["a@example.com/.trakt.tv"]}}"#, false),
   ])
   func `a poster is at Trakt or nowhere`(answer: String, isThere: Bool) throws {
-    let poster = try Trakt.poster(in: Data(answer.utf8))
+    let poster = try Trakt.picture(in: Data(answer.utf8))
     #expect(
       poster == (isThere ? URL(string: "https://walter-r2.trakt.tv/a.jpg.webp") : nil))
+  }
+
+  @Test func `a person is asked about by number alone`() {
+    #expect(
+      Trakt.details(ofPerson: "7")?.url?.absoluteString
+        == "https://api.trakt.tv/people/7?extended=full")
+    #expect(Trakt.details(ofPerson: "../users") == nil)
+  }
+
+  @Test func `the picture of a person is in the answer about them`() throws {
+    let answer = #"{"name":"Ada","images":{"headshot":["media.trakt.tv/a.webp"],"fanart":[]}}"#
+    #expect(
+      try Trakt.picture(in: Data(answer.utf8)) == URL(string: "https://media.trakt.tv/a.webp"))
+  }
+
+  @Test(arguments: [
+    #"{"cast":[LINES],"crew":{"sound":[{"person":{"ids":{"trakt":3}}},{"person":null}]}}"#,
+    #"{"crew":{"directing":[LINES]}}"#, "[LINES]",
+  ])
+  func `pictures of people are found by number`(answer: String) throws {
+    let lines = """
+      {"person":{"name":"Ada","ids":{"trakt":1},"images":{"headshot":["media.trakt.tv/a.webp"]}}},
+      {"person":{"name":"Bo","ids":{"trakt":2},"images":{"headshot":["example.com/b.webp"]}}}
+      """
+    let found = try Trakt.portraits(
+      in: Data(answer.replacing("LINES", with: lines).utf8))
+    #expect(found == ["1": URL(string: "https://media.trakt.tv/a.webp")!])
   }
 }
