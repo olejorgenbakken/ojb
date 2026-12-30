@@ -13,7 +13,7 @@ public enum Haptic: Equatable, Sendable {
     } else if isNewShelf {
       guard new.hasLegendaryOffer else { return nil }
       self = .legendary
-    } else if new.offers.count < old.offers.count {
+    } else if new.offers.count < old.offers.count || new.tool != old.tool || new.model != old.model {
       self = .bought
     } else {
       return nil

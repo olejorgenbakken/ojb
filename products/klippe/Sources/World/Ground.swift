@@ -87,7 +87,9 @@ struct Ground {
   private static func marks(on stretch: Stretch, depth: Double) -> [Mark] {
     let (track, path) = (stretch.track, stretch.path)
     let from = max(-96, (stretch.from / 16).rounded(.up) * 16)
-    return stride(from: from, to: stretch.last, by: 16).map { z in
+    // Also under all of the last platform, which can go on for long after it.
+    let last = max(stretch.last, track.platforms.last { $0.start < stretch.last }?.end ?? 0)
+    return stride(from: from, to: last, by: 16).map { z in
       let place = path.place([0, track.lowest(near: z) - depth, z])
       return Mark(at: [Double(place.x), Double(place.z)], height: Double(place.y), z: z)
     }

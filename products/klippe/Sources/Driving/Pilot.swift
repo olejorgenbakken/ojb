@@ -142,7 +142,7 @@ public struct Pilot: Sendable {
   /// Glides until it is over the platform, or jumps again on the way down when it would not get that far.
   private func isSaving(itselfIn game: Game, over next: Box) -> Bool {
     let isOver = game.car.z > next.start
-    guard game.level(.airjump) > 0 else { return game.level(.wings) > 0 && !isOver }
+    guard game.airJumps > 0 else { return game.canGlide && !isOver }
     let height = game.car.y - next.top
     return !isOver && game.climb < 0 && height < 1 && game.car.z + game.speed * height / -game.climb < next.start
   }

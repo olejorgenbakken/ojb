@@ -1,8 +1,6 @@
-import Foundation
-
-/// Prototype, not for the game yet: a few platforms that belong together and have a rhythm of their own.
+/// A few platforms that belong together and have a rhythm of their own.
 public enum Phrase: String, CaseIterable, Sendable {
-  /// One like the next, as the road is today.
+  /// One like the next.
   case plain
   /// Many short ones in a row.
   case hops
@@ -23,12 +21,6 @@ public enum Phrase: String, CaseIterable, Sendable {
   /// Not written: the ways that have a rhythm of their own.
   case narrow, slope
 
-  nonisolated(unsafe) public static var isOn = ProcessInfo.processInfo.environment["PHRASES"] != nil
-  /// All of them this one, to measure and draw it.
-  nonisolated(unsafe) public static var only: Phrase?
-
-  /// What the new upgrades leave out, and what made a car much faster or higher in the middle of a track.
-  static let gone: Set<Change> = ProcessInfo.processInfo.environment["NEWCHANGES"] == nil ? [] : [.unlimited, .ramp, .highway]
   static let written: [Phrase] = [.hops, .limp, .leap, .weave, .climb, .drops, .taper, .islands]
   /// How much it asks of the player. After a 2 comes something calmer.
   var tension: Int {
@@ -40,7 +32,7 @@ public enum Phrase: String, CaseIterable, Sendable {
   }
 }
 
-/// Prototype: how fast and how far one car goes. What it can lose on the track is counted, so that nothing is too short for it then.
+/// How fast and how far one car goes. What it can lose on the track is counted, so that nothing is too short for it then.
 public struct Ride: Equatable, Sendable {
   public init() {}
   var top = Feel.topSpeed + 2
@@ -109,7 +101,7 @@ extension Track {
       repeat {
         let phrase = next(isBumps: isBumps, isFirst: isFirst && maker.phrases.isEmpty)
         // Too little room for it: some of the plain road, or nothing.
-        if left < 45, !maker.phrases.isEmpty, Phrase.only == nil {
+        if left < 45, !maker.phrases.isEmpty {
           if left > 20 { left -= Self.add(.plain, count: 1, on: &maker, hard: hard, easier: easier, way: way, using: &random) }
           return
         }
@@ -124,7 +116,6 @@ extension Track {
     }
 
     private mutating func next(isBumps: Bool, isFirst: Bool) -> Phrase {
-      if let only = Phrase.only { return only }
       if isBumps { return last == .climb ? .drops : .climb }
       if isFirst { return theme }
       let isTense = last.tension == 2

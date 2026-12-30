@@ -62,21 +62,26 @@ private struct Setup: Sendable {
   var daring = 0.25
   /// Whether falls are looked into, which takes time.
   var isDetailed = true
+  var usesItems = false
+  var isEndless = false
+  var car: String?
 }
 
 private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
   var log = Log()
   var run = Run(seed: seed)
-  if !setup.carrying.isEmpty { run = with(setup.carrying, run) }
+  if !setup.carrying.isEmpty || setup.car != nil { run = with(setup.carrying, run, car: setup.car) }
   var random = SeededRandom(state: seed ^ 0xCAFE)
   let daytime = Daytime.allCases.randomElement(using: &random)!
+  var extra: [String] = []
   var player = Player(level, human: setup.human, seed: random.next())
   (player.greed, player.daring, player.isLoose) = (setup.greed, setup.daring, setup.isLoose)
   var (falls, bought): ([Int], [String]) = ([], [])
   var (seconds, earned, spent, poor, fallsAtFirst) = (0.0, 0, 0, 0, 0)
   var (longest, passed, taken) = (0.0, 0, 0)
   var firstFall = -1.0
-  var (boosts, finishedNuts, finishedTime, finishedBoosts) = (0, 0, 0.0, 0)
+  var (finishedNuts, finishedTime, finishedBoosts) = (0, 0.0, 0)
+  var wanted: Int?
 
   while run.stage == .ready {
     run.choose(.go)
@@ -194,25 +199,45 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
     taken += there.count { game.taken.contains($0.offset) }
     passed += there.count
     seconds += clock
-    boosts += game.tally.boosts
-    if game.status == .finished { (finishedNuts, finishedTime, finishedBoosts) = (finishedNuts + game.tally.nuts, finishedTime + clock, finishedBoosts + game.tally.boosts) }
+    let y = game.tally
+    if game.status == .finished { (finishedNuts, finishedTime, finishedBoosts) = (finishedNuts + y.nuts, finishedTime + clock, finishedBoosts + y.boosts) }
     run.end(game)
+    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, 0, y.boosts, y.fastBoosts, 0, 0, y.skips, y.mended, Int(clock), game.status == .finished ? 1 : 0, run.parts, run.nuts].map(String.init).joined(separator: ":"))
     falls.append(game.tally.falls)
     if game.status == .finished { earned += run.pay.reduce(0) { $0 + $1.nuts } }
-    guard run.stage == .workshop else { break }
+    if setup.isEndless, run.stage == .won { run.choose(.endless) }
+    guard run.stage == .workshop, falls.count < 40 else { break }
     let had = run.nuts
     for change in shop(&run, setup.buying) { bought.append("\(run.number):\(change)") }
     spent += had - run.nuts
     if had < 6 { poor += 1 }
+    if setup.usesItems {
+      let ways = run.options.filter { option in
+        switch option {
+        case .copy, .swap: run.canChoose(option)
+        default: false
+        }
+      }
+      if let way = ways.randomElement(using: &random) { run.choose(way); bought.append("\(run.number):tool") }
+    }
     run.choose(.tracks)
-    run.choose(.track(Int.random(in: run.plans.indices, using: &random)))
+    if setup.usesItems {
+      while let way = run.options.filter({ if case .putUp(let item, _) = $0 { !run.plans.contains { $0.notices.contains(item) } } else { false } }).randomElement(using: &random) {
+        run.choose(way)
+        bought.append("\(run.number):\(way)")
+        if case .putUp(_, let index) = way { wanted = index }
+      }
+    }
+    run.choose(.track(wanted ?? Int.random(in: run.plans.indices, using: &random)))
+    wanted = nil
   }
   let isWon = run.stage == .won
   let line: [String] = [
     setup.name, level.name, "\(seed)", isWon ? "1" : "0", "\(falls.count - (isWon ? 0 : 1))", tenth(seconds),
     falls.map(String.init).joined(separator: ","), "\(earned)", "\(spent)", "\(run.nuts)", "\(poor)", bought.joined(separator: ","),
-    tenth(longest), "\(taken)", "\(passed)", "\(fallsAtFirst)", tenth(firstFall), "\(boosts)", "\(run.number)", "\(finishedNuts)", tenth(finishedTime), "\(finishedBoosts)",
-    run.modifiers.map { "\($0.rawValue):\(run.level($0))" }.joined(separator: ","),
+    tenth(longest), "\(taken)", "\(passed)", "\(fallsAtFirst)", tenth(firstFall),
+    extra.joined(separator: ","), run.owned.map { "\($0.rawValue):\(run.level($0))" }.joined(separator: ","),
+    "\(finishedNuts)", tenth(finishedTime), "\(finishedBoosts)",
   ]
   log.runs.append(line.joined(separator: "\t"))
   return log
@@ -227,16 +252,9 @@ private func shop(_ run: inout Run, _ buying: Buying) -> [String] {
       bought.append(one.rawValue)
     }
   }
-  if buying == .changesFirst { buy() }
-  if buying != .nothing {
-    while run.canChoose(.repair) {
-      run.choose(.repair)
-      bought.append("repair")
-    }
-  }
   if buying == .sensible || buying == .spends { buy() }
   while buying == .spends {
-    if let one = run.offers.first(where: { !$0.isLoss && $0 != .monsoon && run.canChoose(.buy($0)) }) {
+    if let one = run.offers.first(where: { !$0.isLoss && $0 != .monsoon && run.replaced(by: $0) == nil && run.canChoose(.buy($0)) }) {
       run.choose(.buy(one))
       bought.append(one.rawValue)
     } else if run.nuts >= run.price(.newOffers) + 6 {
@@ -268,13 +286,14 @@ func playTest() async throws {
     case "greedy": setup.greed = 1
     case "never": setup.greed = 0
     case "quick": setup.isDetailed = false
+    case _ where word.hasPrefix("car-"): setup.car = String(word.dropFirst(4))
+    case "items": setup.usesItems = true
+    case "endless": setup.isEndless = true
     default:
       if let buying = Buying.allCases.first(where: { "\($0)" == word }) { setup.buying = buying }
       if word.hasPrefix("+") { setup.carrying = changes(in: String(word.dropFirst())) }
     }
   }
-  Phrase.isOn = environment["PHRASES"] != nil
-  Phrase.only = environment["PHRASES"].flatMap(Phrase.init)
   let seeds = (environment["SEEDS"] ?? "1-100").split(separator: "-").map { UInt64($0)! }
   let made = setup
   var log = Log()

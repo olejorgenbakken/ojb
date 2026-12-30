@@ -83,8 +83,8 @@ private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double
 @Test(arguments: Biome.allCases)
 func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
   let cars: [[Change: Int]] = [
-    [:], [.turbo: 3, .unlimited: 3], [.springs: 3], [.springs: 3, .airjump: 3], [.wings: 3], [.piston: 3, .turbo: 3], [.ramp: 3], [.waterski: 1],
-    [.homing: 3], [.shoulder: 3],
+    [:], [.turbo: 3], [.springs: 3], [.springs: 3, .airjump: 3], [.wings: 3], [.piston: 3, .turbo: 3],
+    [.homing: 3], [.rocket: 3, .airjump: 1],
   ]
   for car in cars {
     let whole = Game(track: Track(seed: 1, biome: biome), changes: Set(car.keys), levels: car)

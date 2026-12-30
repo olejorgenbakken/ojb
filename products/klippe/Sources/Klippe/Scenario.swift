@@ -32,8 +32,6 @@ struct Scenario {
       }, uniquingKeysWith: { $1 })
     func number(_ name: String, _ fallback: Double) -> Double { Self.number(options, name, fallback) }
 
-    Phrase.isOn = options["phrases"] != nil
-    Phrase.only = options["phrases"].flatMap(Phrase.init)
     let shape = Float(number("width", 430) / number("height", 900))
     let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { Change(rawValue: String($0)) })
     var sun = Sun(at: .now, from: Place(latitude: 60, longitude: 10))
@@ -81,17 +79,20 @@ struct Scenario {
       }
     }
     // The car stands at the start in the workshop, as in the game.
-    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels) }
-    if options["workshop"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop) }
+    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels, parts: Int(number("parts", 4))) }
+    let stand = Stand(size: [Float(number("width", 430)), Float(number("height", 900))])
+    var home = Orbit.home
+    home.yaw += number("turn", 0) * .pi / 180
+    if options["workshop"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: Bench(view: home, stand: stand)) }
     if let one = options["selecting"].flatMap(Change.init) {
       let wanted = Game(track: track, changes: changes.union([one]), levels: levels)
-      let bench = Bench(view: Orbit.view(of: one, level: 1), selected: one, wanted: wanted)
+      let bench = Bench(view: home, stand: stand, selected: one, wanted: wanted)
       frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: bench)
     }
     if let new = options["adding"].flatMap(Change.init) {
       let bought = Game(track: track, changes: changes.union([new]), levels: levels)
       _ = world.frame(bought, step: 0, sun: sun, shape: shape, shot: .workshop)
-      frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: Orbit.view(of: new, level: 1)))
+      frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: home, stand: stand))
     }
     if let shot = ["edge": Shot.edge, "leap": .leap, "fall": .fall][options["page"] ?? ""] {
       let car = Game(track: game.track, changes: changes, levels: levels, parts: Int(number("parts", shot == .fall ? 0 : 4)))

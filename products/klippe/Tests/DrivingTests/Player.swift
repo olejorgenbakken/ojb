@@ -1,8 +1,12 @@
+import Foundation
+
 @testable import Driving
 
 /// A person with a thumb on the screen, as far as that can be guessed. `Pilot` holds the car exactly still against the wind
 /// from the first moment. A person sees where it was a moment ago, moves the thumb now and then, and misses a flick.
 /// Nothing here is measured on people, so it compares one place in the game with another.
+private let isFelt = ProcessInfo.processInfo.environment["FELT"] != "no"
+
 struct Player {
   struct Level: Sendable {
     let name: String
@@ -128,7 +132,7 @@ struct Player {
     guard let middle = choice.middlePlatform, random.happens(daring) else { return side }
     let (from, to) = (game.track.platforms[choice.approach], game.track.platforms[middle])
     let rise = to.top - from.top
-    let canReach = game.level(.airjump) > 0
+    let canReach = game.airJumps > 0
       || (game.jumpHeight > rise && game.topSpeed * Self.airTime(game, rise: rise, lift: game.lift) > to.start - from.end)
     // A new player does not see that it is too high, and nobody new finds the secret one.
     return level.learns >= 3 ? (choice.isEscape ? side : .middle) : canReach ? .middle : side
@@ -183,7 +187,7 @@ struct Player {
 
     let wanted = index + 1 < path.count && forced == nil
       ? game.track.pickups.enumerated().first {
-        $1.kind == .times && $1.toll <= game.level(.toll) && $1.place.z < here.end && $1.place.z > here.start && abs($1.place.x - here.centre.x) < here.size.x / 2
+        $1.kind != .nut && game.isThere($0) && $1.place.z < here.end && $1.place.z > here.start
       } : nil
     var isGreedy = false
     if let wanted {
@@ -228,7 +232,9 @@ struct Player {
 
     var isFlick = false
     if index + 1 < path.count, here != game.track.below.last, !isUp || sinceEdge(here, car.z, game) {
-      let error = without.contains(.mistimed) ? 0 : (early * much - level.late * human) * game.speed
+      // What is felt before the edge is taken to halve how much it misses in time.
+      let felt = game.level(.rumble) > 0 && isFelt ? 0.5 : 1.0
+      let error = without.contains(.mistimed) ? 0 : (early * much - level.late * human) * felt * game.speed
       let before = forced?.before ?? (isAtEdge ? -0.3 : max(latest, tooFar + 3)) + error
       if !hasFlicked, here.end - car.z < before {
         hasFlicked = true
@@ -259,7 +265,7 @@ struct Player {
   private func sinceEdge(_ here: Box, _ z: Double, _ game: Game) -> Bool { game.climb <= 0 && z > here.end && z < here.end + 3 }
 
   private func isSaving(_ game: Game, over next: Box) -> Bool {
-    guard game.level(.airjump) > 0 else { return false }
+    guard game.airJumps > 0 else { return false }
     let height = game.car.y - next.top
     return game.car.z < next.start && game.climb < 0 && height < 1 && game.car.z + game.speed * height / -game.climb < next.start
   }
