@@ -5,7 +5,7 @@ import Media
 struct More {
   var details: Trakt.Details?
   var people: [Trakt.Credit] = []
-  var portraits: [String: URL] = [:]
+  var portraits: [String: URL?] = [:]
   /// Who made it and who is in it, and the series of films it is in.
   var names: [Lead] = []
   var series: Lead?

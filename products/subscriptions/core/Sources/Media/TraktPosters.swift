@@ -35,7 +35,7 @@ extension Trakt {
 
   /// Where the pictures of people are, by their number, from the answer to ``people(of:)`` or
   /// ``searchPeople(_:)``.
-  public static func portraits(in answer: Data) throws -> [String: URL] {
+  public static func portraits(in answer: Data) throws -> [String: URL?] {
     struct Line: Decodable {
       struct Person: Decodable {
         struct Numbers: Decodable { let trakt: Int }
@@ -61,9 +61,8 @@ extension Trakt {
       lines = (workers.cast ?? []) + (workers.crew ?? [:]).values.flatMap(\.self)
     }
     return Dictionary(
-      lines.compactMap(\.value?.person).compactMap { person in
-        person.pictures.portrait.map { (String(person.ids.trakt), $0) }
-      }, uniquingKeysWith: { one, _ in one })
+      lines.compactMap(\.value?.person).map { (String($0.ids.trakt), $0.pictures.portrait) },
+      uniquingKeysWith: { $0 ?? $1 })
   }
 
   struct Pictures: Decodable {
