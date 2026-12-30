@@ -11,6 +11,9 @@ pnpm-lock.yaml
 products/*/web/public/favicon.svg
 products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
 
+# Written by products/subscriptions/open-data/titles.py.
+products/backrow/ios/Sources/wikidata.json
+
 # Written by products/stabel/library/build.mjs.
 products/stabel/library/exercises.json
 products/stabel/web/public/exercises.json

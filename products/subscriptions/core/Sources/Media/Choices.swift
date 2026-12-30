@@ -38,7 +38,7 @@ extension Trakt {
 }
 
 extension Lead {
-  /// What the most watched titles of it are asked for with. Nothing when it is a list or a person.
+  /// What the most watched titles of it are asked for with. Nothing for the rest.
   public var group: Trakt.Group? {
     switch kind {
     case .genre: Trakt.Group(genre: number)
@@ -49,7 +49,7 @@ extension Lead {
     case .channel: Trakt.Group(channel: number)
     case .language: Trakt.Group(language: number)
     case .series, .title, .person, .director, .creator, .writer, .cinematographer, .composer,
-      .actor:
+      .actor, .place, .subject, .source, .award, .period:
       nil
     }
   }

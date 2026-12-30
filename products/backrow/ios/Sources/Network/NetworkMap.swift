@@ -332,7 +332,7 @@ extension Network.Node {
   var symbol: String {
     switch thing {
     case .title(let work): work.kind.symbol
-    case .name(let lead): lead.kind.symbol
+    case .name(let lead): lead.symbol
     }
   }
 
