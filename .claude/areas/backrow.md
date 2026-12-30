@@ -106,11 +106,13 @@ changed.** What RO decided is changed only by RO.
   state spesifikt for det tilfellet"): "No title found in the link", "text" or "picture" as the header of the ordinary page, without buttons
   (RO, 30), until somebody writes or leaves Search. Provisional: a text over 80 characters without its links is not a
   name, and words that look like an address are left out, also "Mr.Robot" without the space.
-- **Search is built as in Stabel** (RO, 30, issue 504: "det jeg vil ha er at tastaturet skal dismisses, ikke noe mer"). The ×
-  closes the keyboard and Search stays, since `searchable` is on the list inside the stack, without `.tabViewSearchActivation`.
-  Search is then an ordinary tab, and the field comes when the page is pulled down, which is the same in Stabel. `isPresented` is
-  there for sharing, since the words would else be in a hidden field. The question waits 1.5 seconds: after 0.7 it never came
-  when another page lay over the tabs. All of it is seen in a simulator, iPhone 18 Pro with iOS 27.
+- **The field in Search is always at the top** (RO, 30, issue 512). The first tap on the tab opens the page, and a tap on it while
+  Search is open puts the cursor in the field: the binding of the `TabView` is set once more, which `Pages` counts. From a page
+  inside Search, the system goes back first, and the same tap opens the field. The × closes the keyboard and Search
+  stays (RO, 30, issue 504), since `searchable` is on the list inside the stack, without `.tabViewSearchActivation`. The field is
+  the system's, in the drawer of the bar, while Stabel has one of its own to have Scan beside it. `isPresented` is there for what is
+  shared. The question waits 1.5 seconds: after 0.7 it never came when another page lay over the tabs. All of it is seen in a
+  simulator, iPhone 18 Pro with iOS 27.
 - **Apple does not support opening the app from the share sheet** (RO knows, 30), and can say no in the review. `Share` finds
   `UIApplication` among its responders and calls the public `open`, which [others report works](https://developer.apple.com/forums/thread/848791)
   on iOS 26 and 27. Not tried on a device. When it does not open, the sheet says so in one line, and what was shared waits as a
