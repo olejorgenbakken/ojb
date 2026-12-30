@@ -106,10 +106,8 @@ changed.** What RO decided is changed only by RO.
   state spesifikt for det tilfellet"): "No title found in the link", "text" or "picture" as the header of the ordinary page, without buttons
   (RO, 30), until somebody writes or leaves Search. Provisional: a text over 80 characters without its links is not a
   name, and words that look like an address are left out, also "Mr.Robot" without the space.
-- **The × by the field in Search closes the field, and Search stays** (RO, 30). With `.searchTabSelection`, which gives the button
-  by itself, [the system goes back to the tab before](https://developer.apple.com/documentation/swiftui/tabsearchactivation/searchtabselection),
-  so `Pages` chooses Search again, [as another developer does](https://ilyashallak.de/blog/ios27-search-tab-swiftui). Not tried on a
-  device. If the field then opens again by itself, `.automatic` is the way that Apple describes, without the button by itself.
+- **The × by the field in Search goes back to the tab before**, which the system does with `.searchTabSelection`, the button by
+  itself. RO wants Search to stay (30). Making it stay opens the field again, and nobody gets out (issue 504).
 - **Apple does not support opening the app from the share sheet** (RO knows, 30), and can say no in the review. `Share` finds
   `UIApplication` among its responders and calls the public `open`, which [others report works](https://developer.apple.com/forums/thread/848791)
   on iOS 26 and 27. Not tried on a device. When it does not open, the sheet says so in one line, and what was shared waits as a

@@ -27,17 +27,6 @@ struct BackrowApp: App {
 private struct Pages: View {
   @Environment(Model.self) private var model
   @Environment(\.accessibilityReduceMotion) private var isStill
-  /// From the field in Search is closed until the tab has followed.
-  @State private var isClosing = false
-
-  private var isSearching: Binding<Bool> {
-    Binding {
-      model.isSearching
-    } set: {
-      isClosing = model.isSearching && !$0
-      model.isSearching = $0
-    }
-  }
 
   var body: some View {
     @Bindable var model = model
@@ -52,18 +41,13 @@ private struct Pages: View {
         SearchPage().inStack($model.searchPath)
           // On this tab alone. On the tabs together the field comes along to the others.
           .searchable(
-            text: $model.searched, isPresented: isSearching, prompt: "Titles, people, genres"
+            text: $model.searched, isPresented: $model.isSearching, prompt: "Titles, people, genres"
           )
           .onSubmit(of: .search) { model.isFromSharing = false }
       }
     }
     // The button by itself at the end grows into the field.
     .tabViewSearchActivation(.searchTabSelection)
-    // The system also goes back to the tab before when the field is closed. Search is a page to stay on.
-    .onChange(of: model.tab) { old, _ in
-      if old == .search, isClosing { model.tab = .search }
-    }
-    .onChange(of: model.isSearching) { isClosing = false }
     .task { await model.watchNetwork() }
     .modifier(
       NetworkZooming(
