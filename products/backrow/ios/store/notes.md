@@ -14,6 +14,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Suggestions on Taste say why in a few words, with a small picture or a symbol
 - "What stood out" is in groups: made by, cast, series of films, genres, subgenres, and when and where. A person who did two things has one row, such as "Director, Writer"
+- Settings is one short page, and what Trakt is asked about has a page of its own
 - "More like this" on the page of a title is one button, which opens genres, subgenres, decade and country in groups
 
 ### Fixed
