@@ -58,7 +58,7 @@ final class Model {
   }
   /// While the field in Search is open.
   var isSearching = false
-  /// While what is searched for came from another app and is neither changed nor looked up.
+  /// While what is searched for came from another app and is not changed.
   var isFromSharing = false
   /// If words from another app are sent to Trakt at once. Nothing until it is answered.
   var maySearchShared = UserDefaults.standard.object(forKey: "shared") as? Bool {
@@ -356,7 +356,7 @@ final class Model {
       try self.forgetAnswers()
       try self.forgetGroups()
       try await self.finder.delete()
-      _ = Handover.folder.flatMap(Handover.take)
+      if let folder = Handover.folder { try Handover.delete(in: folder) }
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.

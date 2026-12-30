@@ -53,8 +53,13 @@ struct SettingsPage: View {
         .tint(.green)
         .id("backrow:shared")
       } footer: {
-        Text("Words from pictures, texts and links are sent to Trakt at once. They can be private.")
-          .foregroundStyle(Color.grey)
+        Text(
+          """
+          When this is on, words from pictures, texts and links are sent to Trakt at once. They can be \
+          private.
+          """
+        )
+        .foregroundStyle(Color.grey)
       }
       Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)

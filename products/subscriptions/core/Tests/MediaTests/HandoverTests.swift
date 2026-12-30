@@ -19,6 +19,10 @@ struct HandoverTests {
     try Data([0xff]).write(to: folder.appending(path: file))
     #expect(Handover.take(from: folder) == nil)
     #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+    try Handover.field("The Film").put(in: folder)
+    try Handover.delete(in: folder)
+    try Handover.delete(in: folder)
+    #expect(Handover.take(from: folder) == nil)
   }
 
   @Test(arguments: [
@@ -31,6 +35,7 @@ struct HandoverTests {
       ["https://en.wikipedia.org/wiki/Oslo", "https://www.imdb.com/title/tt0000007/"],
       "https://www.imdb.com/title/tt0000007/"
     ),
+    (["Ada Holm https://www.imdb.com/name/nm0000003/"], "https://www.imdb.com/name/nm0000003/"),
     // Only what says which title it is.
     (["https://www.imdb.com/title/tt0000007/?ref=a-secret#x"], "https://www.imdb.com/title/tt0000007/"),
     // The name of an article can be an address too, which is not looked up.

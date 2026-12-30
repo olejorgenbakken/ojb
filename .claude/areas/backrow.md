@@ -96,8 +96,12 @@ changed.** What RO decided is changed only by RO.
   link to a title at IMDb, TMDB or Trakt opens its page. Anything else opens Search with the words in the field, and they are searched
   for live, as when they are typed, without a button (RO, 30). The first time, Search asks for a permission in place of the results,
   since Apple most likely wants it (`adviser-apple`), and a switch in Settings changes it. After "No" they are sent when somebody
-  changes them. The words are the name in a link to Letterboxd or Wikipedia, the title of the page or the text, a name that can be
+  changes them or taps search. The words are the name in a link to Letterboxd or Wikipedia, the title of the page or the text, a name that can be
   read in the address, or the largest words in a picture (`Shared.field`). A page is never fetched.
+- **There is one search** (RO, 30: "Hvorfor er det annerledes enn det vanlige søket? Søket bør også kunne søke mot ID-er på items og
+  folk og sånn"). `Shared(typed:)` reads a link to a film, a series or a person at IMDb, TMDB, Trakt or Letterboxd, and `tt` or `nm`
+  with a number, whoever put it in the field. A bare number is words, since "1917" is a title. An episode gives its series, since
+  it has no page. Only a shared link to one title opens its page at once.
 - **When there is no title in what was shared, Search says so** (RO, 30: "Det bør nok ikke ende i en tom side, men heller en empty
   state spesifikt for det tilfellet"), such as "No title in the link from netflix.com", with the same hint to describe it that the page
   has otherwise and no buttons (RO, 30), until somebody writes or leaves Search. Provisional: its words, and the address of the

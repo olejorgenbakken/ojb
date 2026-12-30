@@ -43,7 +43,7 @@ struct SearchPage: View {
         if model.maySearchShared == nil {
           permission
         } else {
-          Text("Not sent to Trakt. Change the words to search.")
+          Text("Trakt gets the words when they are changed or search is tapped.")
           describe
         }
       } else {
@@ -213,20 +213,33 @@ struct SearchPage: View {
     if isWaiting { return }
     // What was asked, since something else can be shared or written before the answer.
     let question = question
-    let name = question.name
-    if !Shared.isAddress(name) { model.isFromSharing = false }
+    let isAddress = Shared.isAddress(question.name)
+    let shared = isAddress ? Shared(typed: question.name) : nil
+    // A link can have only a name in it.
+    let words: String? =
+      switch shared {
+      case .words(let name), .article(let name): name
+      default: isAddress ? nil : question.name
+      }
+    // What was found for the one that was shared before is not true of this one.
+    if answered?.turn != question.turn { found = .nothing }
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
-      if Shared.isAddress(name) {
-        // One from another service is not sent anywhere.
+      guard let words else {
+        // An address that says nothing of a title or a person is not sent anywhere.
         var titles: [Trakt.Listed] = []
-        if let shared = URL(string: name).flatMap(Shared.init) {
-          titles = try await Web.ask(shared.request) { try shared.titles(in: $0) } ?? []
+        var people: (leads: [Lead], portraits: [String: URL?]) = ([], [:])
+        if let shared {
+          (titles, people) =
+            try await Web.ask(shared.request) {
+              (try shared.titles(in: $0), try shared.people(in: $0))
+            } ?? (titles, people)
         }
         guard !Task.isCancelled, question == self.question else { return }
+        model.posters.remember(people.portraits)
         model.remember(titles)
-        found = .all(leads: [], works: titles.map(\.work))
+        found = .all(leads: people.leads, works: titles.map(\.work))
         answered = question
         if model.isFromSharing {
           model.isFromSharing = false
@@ -234,11 +247,11 @@ struct SearchPage: View {
         }
         return
       }
-      async let people = Web.part(Trakt.searchPeople(name)) {
+      async let people = Web.part(Trakt.searchPeople(words)) {
         (leads: try Trakt.leads(in: $0), portraits: try Trakt.portraits(in: $0))
       }
-      async let series = Web.part(Trakt.searchSeriesOfFilms(name), Trakt.leads(in:))
-      let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: name)))
+      async let series = Web.part(Trakt.searchSeriesOfFilms(words), Trakt.leads(in:))
+      let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: words)))
         .compactMap(\.self)
       // The titles are shown also when the others fail.
       let known = try? await people.get()

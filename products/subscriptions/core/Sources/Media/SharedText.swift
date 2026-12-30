@@ -4,8 +4,8 @@ extension Shared {
   /// So that a text of several megabytes does not hold the share sheet.
   private static let longest = 100_000
 
-  /// What to put in the field in Search for what another app shared: the address of one title, which can be
-  /// looked up, and otherwise words for a person to read before they are searched for.
+  /// What to put in the field in Search for what another app shared: the address of one title or person, which can be
+  /// looked up, and otherwise words, which can be private.
   ///
   /// - Parameter texts: addresses, and the title of the page or the text that came with them.
   public static func field(for texts: [String]) -> String? {
@@ -13,7 +13,7 @@ extension Shared {
     var words: String?
     for address in addresses {
       switch Shared(address) {
-      case .imdb, .tmdb, .trakt:
+      case .imdb, .tmdb, .tmdbPerson, .trakt, .traktPerson:
         var parts = URLComponents(url: address, resolvingAgainstBaseURL: false)
         parts?.user = nil
         parts?.password = nil

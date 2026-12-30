@@ -6,6 +6,9 @@ import Vision
 /// What the system opens when something is shared to Backrow. It finds what to look for, puts it where the app can
 /// take it, and opens the app. Nothing is sent from here.
 final class ShareController: UIViewController {
+  /// What somebody closed while it was read is not handed over.
+  private var isClosed = false
+
   private var items: [NSExtensionItem] {
     (extensionContext?.inputItems ?? []).compactMap { $0 as? NSExtensionItem }
   }
@@ -18,6 +21,7 @@ final class ShareController: UIViewController {
       } openApp: { [weak self] in
         await self?.openApp() ?? false
       } close: { [weak self] in
+        self?.isClosed = true
         self?.extensionContext?.completeRequest(returningItems: nil)
       })
     addChild(page)
@@ -35,6 +39,7 @@ final class ShareController: UIViewController {
     let hasText = texts.contains { $0.contains { !$0.isWhitespace } }
     let origin =
       Shared.site(in: texts).map { "the link from \($0)" } ?? (hasText ? "the text" : "the picture")
+    guard !isClosed else { throw CancellationError() }
     try (field.map(Handover.field) ?? .noTitle(in: origin)).put(in: folder)
   }
 
