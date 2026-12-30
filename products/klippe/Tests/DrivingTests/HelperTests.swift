@@ -59,14 +59,21 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   #expect(crossing([.homing], x: 4.2) { Input(steer: $0.car.z > 120 ? -0.3 : 0, jump: $0.car.z > 117) }.tally.falls == 1)
 }
 
-@Test func onlyLampsShowHowMuchIsLeft() {
-  var game = Game(track: Track(seed: 3), changes: [.lamps])
-  var pilot = Pilot(takingLeft: true)
-  #expect(Game(track: Track(seed: 3)).choicesLeft == nil)
-  #expect(game.choicesLeft == game.track.allChoices && game.toChoice == nil)
-  #expect(Game(track: Track(seed: 3), changes: [.lamps], levels: [.lamps: 2]).toChoice! > 50)
-  while game.status == .driving { game.advance(by: tick, input: pilot.input(for: game)) }
-  #expect(game.choicesLeft == 0 && game.track.choices.count == game.track.allChoices)
+/// It reaches further at each level, and no car has a light of its own without it.
+@Test func lampsReachFurtherForEachLevel() {
+  func game(_ level: Int) -> Game { Game(track: Track(seed: 3), changes: level == 0 ? [] : [.lamps], levels: [.lamps: level]) }
+  let reach = (0...3).map { game($0).lampReach }
+  #expect(reach[0] == 0 && reach[1] > 0 && reach == reach.sorted() && Set(reach).count == 4)
+
+  // What is beside the road is seen by its glint from afar, not from anywhere, and not when the car is past it.
+  func glint(_ ahead: Double, from needed: Int = 1, with level: Int) -> Double { game(level).glint(at: game(level).car.z + ahead, from: needed) }
+  #expect(glint(60, with: 0) == 0 && glint(60, with: 1) == 1 && glint(-20, with: 3) == 0 && glint(300, with: 3) == 0)
+  let far = (1...3).map { level in (0...300).last { glint(Double($0), with: level) > 0 }! }
+  #expect(far == far.sorted() && Set(far).count == 3)
+  // It comes and goes little by little.
+  for ahead in -30...300 { #expect(abs(glint(Double(ahead), with: 3) - glint(Double(ahead + 1), with: 3)) < 0.11) }
+  // A secret takes more.
+  #expect(glint(60, from: 2, with: 1) == 0 && glint(60, from: 2, with: 2) == 1)
 }
 
 @Test func theBestHelpersAreTheRarest() {

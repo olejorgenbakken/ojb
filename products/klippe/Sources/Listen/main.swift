@@ -230,7 +230,7 @@ func singles(_ style: Style) -> Recording {
   play("the finish", seconds: 2.4) { $0.stage = .finished }
   let actions: [(String, Cue.Action)] = [
     ("move in the workshop", .move), ("choose", .choose), ("buy", .buy), ("cannot afford it", .refuse),
-    ("remove", .remove), ("new offers", .newOffers), ("run finished", .win),
+    ("remove", .remove), ("put a sign up", .putUp), ("new offers", .newOffers), ("run finished", .win),
   ]
   for (text, action) in actions { play(text, seconds: action == .win ? 2.6 : 1) { $0.act(action) } }
   recording.cue.stage = .driving

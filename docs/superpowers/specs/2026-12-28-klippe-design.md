@@ -289,6 +289,9 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
   at once by a button of their own.
 - **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
+- **`Lamps` lights up what is hard to see** (the repo owner, 2026-12-30), and shows no numbers. Level 1 reaches further in the dark, dust
+  and fog, and finds glint. Level 2 lights the way in to a secret way: the end of the line that leads there, and its sign. With level 3 a sign at a choice is read earlier. Proposed:
+  48, 62 and 80 metres of light, glints from 120, 170 and 220, and signs that are 1.4 times as large from 70 metres away.
 - **A repair cannot be bought, and the workshop gives no part back.** Parts come only through upgrades and finds.
 - **A third notice stays on the road**, and none that is held is lost.
 - **There are never more than three things for sale.** A tool or a car takes the place of an upgrade.
@@ -297,9 +300,10 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
 
 Proposed, with numbers that come from simulated drivers and not from people:
 
-- **A part lies on the road for a car with more than one lost**, beside the line on a fifth of the platforms, and one is found
-  on a track at most. It stands in for the car's own lost part and the old car, and goes away when they are built. In simulated
-  runs, middling drivers win 49 % with it and 27 % with nothing, and new ones come 1.8 tracks and not 1.5.
+- **What a fall took lies further on along the same track**, at least 60 m ahead, beside the line. Each fall puts out one, and
+  none is carried to the next track, so a lost part is still felt. From the third track on, one in four also has an old car
+  with a part that still fits, on islands beside the road. In simulated runs, middling drivers win 58 % with these and 23 %
+  with nothing, and new ones come 1.8 tracks and not 1.3.
 - **Upgrades that go together make what another uses.** `Piston` and `Echo` make boosts for `Dynamo` and `Radar`, and `Turbo`
   makes them fast enough. `Monsoon` brings the rain and wind that `Splash` and `Sail` use. `Brink` and `Scrap` use lost parts.
   `Toll` and `Magnet` find the nuts that `Camper`, `Hoarder` and `Streak` multiply.

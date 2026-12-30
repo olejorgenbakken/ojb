@@ -10,7 +10,7 @@ extension Change {
     case .tripod: "Jumps higher, turns worse"
     case .spoiler: "Bends give more speed, for longer"
     case .splash: "Speed and nuts in all weather except clear"
-    case .lamps: "Shows how many choices are left"
+    case .lamps: "Lights up what is hard to see"
     case .sail: "Side wind gives speed, strong wind pushes less"
     case .rumble: "The edge is felt just before it comes"
     case .camper: "Higher × after new places"

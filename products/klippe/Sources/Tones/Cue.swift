@@ -19,10 +19,14 @@ public struct Cue: Equatable, Sendable {
   /// What the player does in the menu.
   public enum Action: Sendable {
     case move, choose, buy, remove, newOffers
+    /// A sign is tapped into the ground at a track.
+    case putUp
     /// It costs too much, or there is no slot for it.
     case refuse
     /// The last track is finished.
     case win
+    /// Birds fly up from the road.
+    case wings
   }
 
   /// What a way gives, by what it does for the car.
@@ -52,6 +56,7 @@ public struct Cue: Equatable, Sendable {
   /// How strong the weather is, from 0 to 1.
   package var strength: Float = 0
   package var biome = Biome.canyon
+  package var isInTunnel = false
   /// From 0 at the start of a run to 1 at the finish of its last track. It rises on each track too.
   package var intensity: Float = 1
 
@@ -63,6 +68,8 @@ public struct Cue: Equatable, Sendable {
   package var landing: Float = 0
   /// How far it was from missing, from 0 to 1.
   package var clean: Float = 1
+  /// How near the edge the last jump from the road was, from 0 to 1. Stones come loose there.
+  package var loosened: Float = 0
   /// The last jump or landing was the car's own doing.
   package var isHelped = false
   package var boosts: UInt8 = 0
@@ -85,6 +92,9 @@ public struct Cue: Equatable, Sendable {
   package var rarity = 0
   package var actions: UInt8 = 0
   package var action = Action.move
+  /// Seconds until what was done is there, and which level it gave.
+  package var wait: Float = 0
+  package var level = 1
   public var isOn = true
   /// Off when the player has other music on. What helps to drive is heard all the same.
   public var hasMusic = true
@@ -113,7 +123,7 @@ public struct Cue: Equatable, Sendable {
 
   public mutating func follow(_ game: Game) {
     // It is only there at the start of a track.
-    if game.car.z == 0 { begin(game) }
+    if !game.hasBegun { begin(game) }
     let landed = game.impact > impact + 1
     followRoad(game)
     // Kept after the landing, where the game forgets it, until the car is in the air again.
@@ -128,7 +138,7 @@ public struct Cue: Equatable, Sendable {
       chain = 0
       isHelped = false
     }
-    if game.tally.boosts > boostsSoFar, game.car.z > 0 { followBoost(game) }
+    if game.tally.boosts > boostsSoFar, game.hasBegun { followBoost(game) }
     if game.tally.found > found {
       gifts &+= 1
       (gift, rarity) = (.safety, 0)
@@ -138,7 +148,7 @@ public struct Cue: Equatable, Sendable {
 
     stage =
       switch game.status {
-      case .driving: game.car.z == 0 ? .waiting : .driving
+      case .driving: !game.hasBegun ? .waiting : .driving
       case .finished: game.isStopped ? .workshop : .finished
       case .over: .over
       }
@@ -149,9 +159,10 @@ public struct Cue: Equatable, Sendable {
     parts = game.parts
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
     multiplier = Int(game.tally.times * 2) - 1
-    weather = game.track.weather
+    weather = game.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
-    biome = game.track.biome
+    biome = game.place
+    isInTunnel = game.isInTunnel
     intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)
 
     z = game.car.z
@@ -159,7 +170,7 @@ public struct Cue: Equatable, Sendable {
     impact = game.impact
     fullSpeed = game.speed
     fallsSoFar = game.tally.falls
-    if z > 0 { boostsSoFar = game.tally.boosts }
+    if game.hasBegun { boostsSoFar = game.tally.boosts }
     (ways, items) = (game.track.ways.count, game.items.count)
   }
 
@@ -178,7 +189,7 @@ public struct Cue: Equatable, Sendable {
   /// Where the car is on the road, or how far below it.
   private mutating func followRoad(_ game: Game) {
     let car = game.car
-    let platforms = game.track.platforms
+    let platforms = game.road
     (edge, bend, depth) = (0, 0, 0)
     guard game.isOnPlatform else {
       // The lowest it can still land on. What it jumped from counts too, when the next is higher.
@@ -213,6 +224,7 @@ public struct Cue: Equatable, Sendable {
     if !isInAir || landed || isLate {
       hasJumped = true
       jumps &+= 1
+      loosened = Float(max(0, 1 - game.leftBefore / 2))
     } else {
       airJumps &+= 1
     }
@@ -258,18 +270,27 @@ public struct Cue: Equatable, Sendable {
 
   /// The player did something in the menu.
   public mutating func act(_ action: Action) {
-    self.action = action
+    (self.action, wait, level) = (action, 0, 1)
     actions &+= 1
   }
 
-  /// The player tried to choose this, before the run does it.
-  public mutating func choose(_ option: Run.Option, in run: Run) {
+  /// The player tried to choose this, before the run does it. `fastening` is how long a part takes to be fast on the car, and
+  /// nothing with Reduce Motion.
+  public mutating func choose(_ option: Run.Option, in run: Run, fastening: Double = 0) {
     guard run.canChoose(option) else { return act(.refuse) }
+    defer {
+      switch option {
+      case .buy(let change), .copy(let change): (wait, level) = (Float(fastening), run.nextLevel(change))
+      case .weld, .swap, .newOffers, .putUp: wait = Float(fastening)
+      default: break
+      }
+    }
     switch option {
     case .go, .tracks, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .remove: act(.remove)
-    case .putUp, .takeBack, .use: act(.choose)
+    case .putUp: act(.putUp)
+    case .takeBack, .use: act(.choose)
     case .rebuild, .weld, .swap, .copy: act(.buy)
     case .newOffers: act(.newOffers)
     }

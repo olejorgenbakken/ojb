@@ -11,7 +11,12 @@ final class Menu {
   private(set) var run: Run
   /// What has been achieved, in all runs.
   private(set) var seen: Set<Achievement>
-  var settings: PlayerSettings { didSet { settings.save(to: .standard) } }
+  var settings: PlayerSettings {
+    didSet {
+      settings.save(to: .standard)
+      if settings.hasHaptics, !oldValue.hasHaptics { felt(.switchedOn) }
+    }
+  }
   /// What was achieved for the first time in this run.
   private(set) var fresh: [Achievement] = []
   /// Until the first track ever is finished or lost.
@@ -26,6 +31,8 @@ final class Menu {
   var shared: CGImage?
   /// Over the road, until the player drives on.
   private(set) var isPaused = false
+  /// When a key was last pressed, and whether it is held. What the keys choose is gone to, and what a finger chooses is there.
+  @ObservationIgnored private(set) var keyed = (at: Date.distantPast, isHeld: false)
   private(set) var isSettingUp = false
   /// It asks whether the run is to end.
   var isGivingUp = false
@@ -37,6 +44,12 @@ final class Menu {
   /// What is touched where the next track is chosen.
   private(set) var crossing = Crossing()
   @ObservationIgnored private var press = Press()
+  /// The offers that were there before the new ones, which turn around.
+  private(set) var renewed: Renewed?
+  /// When something was chosen that costs more than there is.
+  private(set) var stuck: Date?
+  /// With Reduce Motion. It is set when the world is drawn.
+  @ObservationIgnored var isStill = false
   /// The large button has just bought or removed something, and is away for a moment.
   private(set) var isEmptied = false
   /// The keys are at the arrow in the workshop.
@@ -46,9 +59,10 @@ final class Menu {
   private(set) var isNight = false
   /// What the signs of metal reflect, or nothing before anything is drawn.
   private(set) var shine: Alloy.Shine?
-  /// The tracks to choose from as they will be, and the pictures of them.
+  /// The tracks to choose from as they will be.
   var games: [Game] = []
-  var previews: [Preview] = []
+  /// Seconds since the one that is chosen was touched. The pictures are drawn with the world, and what lies on them moves with them.
+  @ObservationIgnored var opened = 0.0
   /// How the car is turned, and where on the screen there is room for it. They are read when it is drawn.
   @ObservationIgnored var orbit = Orbit()
   @ObservationIgnored var room = CGRect.zero
@@ -60,7 +74,7 @@ final class Menu {
   @ObservationIgnored var isPicture = false
   @ObservationIgnored var chosen: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
-  /// In the hand. Not from a view, since the menus are gone in the moment a track is chosen.
+  /// In the hand, when the player wants it. Not from a view, since the menus are gone in the moment a track is chosen.
   @ObservationIgnored var felt: (Haptic) -> Void = { _ in }
   @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored var restartWith: (Run) -> Void = { _ in }
@@ -69,10 +83,27 @@ final class Menu {
   @ObservationIgnored var coding: (Run?) -> Void = { _ in }
   /// Nothing is written any more, so the keys are for the game again.
   @ObservationIgnored var wrote: () -> Void = {}
-  @ObservationIgnored private var shownAt = ContinuousClock.now
+  /// The words are there. After the road the picture turns to the page first, and nothing lies over the car.
+  private(set) var isOpen = true { didSet { if isOpen, !oldValue { feelPlates() } } }
+  /// Where the nuts are counted in the workshop, for what is paid at the finish. Nothing until this screen has shown it.
+  @ObservationIgnored var purse: CGRect?
+  /// A touch does not wait for the camera.
+  @ObservationIgnored var hurry: () -> Void = {}
+  /// Called while the last page is still there, so that it can fade.
+  @ObservationIgnored var leaving: () -> Void = {}
+  @ObservationIgnored private var openedAt = ContinuousClock.now
+  @ObservationIgnored private var takesFrom = ContinuousClock.now + .milliseconds(400)
   @ObservationIgnored private var volumeBefore = 1.0
 
   enum Question { case newRun, code }
+
+  struct Renewed {
+    let run: Run
+    let at = Date.now
+
+    /// Seconds since the sign at this place began to turn. Below 0 it waits for the one to its left.
+    func seconds(_ index: Int, at now: Date = .now) -> Double { now.timeIntervalSince(at) - Moves.offersApart * Double(index) }
+  }
 
   init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
     (self.run, self.seen, self.settings, self.isNew) = (run, seen, settings, isNew)
@@ -95,9 +126,38 @@ final class Menu {
     case .workshop: .workshop
     case .won: .leap
     case .over: .fall
-    case .ready, .driving, .tracks: .driving
+    case .tracks: .ledge
+    case .ready, .driving: .driving
     }
   }
+
+  /// Seconds from the end of a track until there are words.
+  private var delay: Double {
+    if isStill { return 0 }
+    return switch run.stage {
+    case .workshop: 1.2
+    case .over: 0.7
+    case .won: 1.6
+    default: 0
+    }
+  }
+
+  private func open(isFromRoad: Bool) {
+    let delay = isFromRoad ? self.delay : 0
+    // A thumb that was driving a moment ago does not choose anything, and between two pages nobody waits.
+    takesFrom = .now + .seconds(delay + (isFromRoad ? 0.35 : 0.15))
+    isOpen = delay == 0
+    openedAt = .now
+    guard !isOpen else { return feelPlates() }
+    let stage = run.stage
+    Task {
+      try? await Task.sleep(for: .seconds(delay))
+      if run.stage == stage { isOpen = true }
+    }
+  }
+
+  /// The plates of what was achieved are on the page of a run that is over.
+  private func feelPlates() { if [.over, .won].contains(run.stage), !fresh.isEmpty { felt(.newPlate) } }
 
   /// Where a track is chosen nothing is, so that all are seen as they are.
   private var first: Run.Option? { run.stage == .tracks ? nil : run.options.first }
@@ -116,13 +176,34 @@ final class Menu {
     fresh.append(achievement)
   }
 
+  /// The page at once, for one who does not wait. A last jump on the track is not meant for this.
+  func hasten() {
+    guard !isOpen, ContinuousClock.now - openedAt > .milliseconds(350) else { return }
+    hurry()
+    isOpen = true
+    takesFrom = .now + .milliseconds(250)
+  }
+
+  /// Where the picture of the last page is parted, so that what came from above goes up again and the rest goes down, or to the
+  /// side in the workshop on a wide screen.
+  func parted(_ page: CGRect) -> (slice: CGRect, remainder: CGRect) {
+    let isWide = page.width > page.height
+    if run.stage == .workshop, !isAtFront, room.width > 0 {
+      return isWide ? page.divided(atDistance: room.maxX, from: .minXEdge) : page.divided(atDistance: room.maxY, from: .minYEdge)
+    }
+    return page.divided(atDistance: page.height / 2, from: .minYEdge)
+  }
+
   func show(_ run: Run) {
     let hasMoved = run.stage != self.run.stage
-    if settings.hasHaptics, let haptic = Haptic(from: self.run, to: run) { felt(haptic) }
+    let isFromRoad = self.run.stage == .driving
+    if hasMoved { leaving() }
+    if let haptic = Haptic(from: self.run, to: run) { felt(haptic) }
     self.run = run
     // What was chosen is done, or is not there any more.
     counter.clear()
-    if hasMoved { crossing = Crossing() } else { crossing.settle(in: run) }
+    if hasMoved { crossing = Crossing() }
+    crossing.settle(in: run)
     isOnward = false
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1 { fresh = [] }
@@ -130,7 +211,7 @@ final class Menu {
     isBack = false
     if question == .code { wrote() }
     (question, code) = (nil, "")
-    if hasMoved { shownAt = .now }
+    if hasMoved { open(isFromRoad: isFromRoad) }
     if hasMoved || !(selected.map(run.options.contains) ?? true) { selected = first }
   }
 
@@ -144,6 +225,7 @@ final class Menu {
   }
 
   func showSettings() {
+    isOpen = true
     if question != nil { ask(nil) }
     pause()
     isSettingUp = true
@@ -153,7 +235,7 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack() } } else if isPaused { resume() } else { pause() }
+    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
   }
 
   // MARK: The front page
@@ -161,8 +243,9 @@ final class Menu {
   /// On to the track, or to where the run was.
   func go() {
     if run.stage == .ready { return choose(.go) }
+    leaving()
     isBack = false
-    shownAt = .now
+    open(isFromRoad: false)
   }
 
   /// The same one again takes it away.
@@ -208,8 +291,13 @@ final class Menu {
 
   // MARK: Choosing
 
-  func press(_ key: Key) {
+  func press(_ key: Key, isRepeat: Bool = false) {
+    keyed = (.now, isRepeat)
     let doesIt = key == .space || key == .enter
+    guard isOpen else {
+      if doesIt { hasten() }
+      return
+    }
     if isSettingUp {
       if doesIt { hideSettings() }
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
@@ -241,7 +329,8 @@ final class Menu {
 
   /// Not at once, so that a touch meant for the car or for the screen before does not choose anything.
   func choose(_ option: Run.Option) {
-    guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
+    guard isShown, ContinuousClock.now > takesFrom else { return }
+    if option == .newOffers, run.canChoose(option) { renewed = Renewed(run: run) }
     chosen(option)
   }
 
@@ -260,6 +349,7 @@ final class Menu {
   func touch(at x: Double, _ y: Double) {
     // While the car turns, a touch only stops it.
     guard let around else {
+      hurry()
       orbit.hold()
       return orbit.release()
     }
@@ -275,6 +365,10 @@ final class Menu {
     isOnward = false
     guard counter != before else { return }
     press.chose(at: Self.now)
+    if counter.thing != before.thing, counter.isShort(in: run) {
+      stuck = .now
+      felt(.tooFew)
+    }
     moved()
   }
 
@@ -316,11 +410,15 @@ final class Menu {
 
   /// Some of it the run must know, such as a sign that stands at a track.
   private func cross(_ how: (inout Crossing) -> Run.Option?) {
-    let before = crossing
+    let (before, stood) = (crossing, signsUp)
     let option = how(&crossing)
     if crossing != before || option != nil { press.chose(at: Self.now) }
     if let option { choose(option) } else if crossing != before { moved() }
+    if signsUp.contains(where: { !stood.contains($0) }) { felt(.signPutUp) }
   }
+
+  /// The signs that stand at a track, and where.
+  private var signsUp: [Crossing.Held] { crossing.hand(in: run).filter { $0.at != nil } }
 
   /// What only moves among them.
   private func atTracks(_ how: (inout Crossing) -> Void) {
@@ -379,6 +477,7 @@ final class Menu {
 
 struct MenuView: View {
   @Bindable var menu: Menu
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     GeometryReader { space in
@@ -397,7 +496,13 @@ struct MenuView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // Only outside the screen, since the car goes to the place that is left for it.
+      .environment(\.isAway, !menu.isOpen)
+      .animation(menu.isOpen ? (isStill ? .easeOut(duration: 0.22) : .snappy(duration: 0.32, extraBounce: 0.08)) : nil, value: menu.isOpen)
+      .accessibilityHidden(!menu.isOpen)
+      .overlay { if !menu.isOpen { Color.clear.contentShape(.rect).onTapGesture(perform: menu.hasten).accessibilityHidden(true) } }
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
+      .environment(\.page, space.frame(in: .global).outset(by: space.safeAreaInsets))
     }
     .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
       Button("Give up", role: .destructive) { menu.restart() }
@@ -407,6 +512,13 @@ struct MenuView: View {
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
     .modifier(Lit(shine: menu.shine))
+  }
+}
+
+extension CGRect {
+  fileprivate func outset(by edges: EdgeInsets) -> CGRect {
+    CGRect(
+      x: minX - edges.leading, y: minY - edges.top, width: width + edges.leading + edges.trailing, height: height + edges.top + edges.bottom)
   }
 }
 
@@ -488,10 +600,12 @@ private struct PauseView: View {
 /// The nut and a number, over any picture.
 struct NutPill: View {
   let words: String
+  /// How far the nut is turned, in degrees.
+  var roll = 0.0
 
   var body: some View {
     HStack(spacing: -8) {
-      NutView(size: 34).zIndex(1)
+      NutView(size: 34, roll: roll).zIndex(1)
       Text(words)
         .displayFont(17)
         .foregroundStyle(Color.paleStone)
@@ -505,14 +619,66 @@ struct NutPill: View {
   }
 }
 
-/// Tells when the finger comes down, since a touch counts only for what the button said then.
+/// The sum, which counts to what it is now while the nut turns as far. It is stuck when something costs too much.
+struct NutSum: View {
+  let nuts: Int
+  let stuck: Date?
+  @State private var turn: Turn?
+
+  private struct Turn {
+    let from: Int, to: Int
+    let began = Date.now
+  }
+
+  var body: some View {
+    let turned = turn.flatMap { $0.to == nuts ? $0 : nil }
+    let (degrees, seconds) = Moves.nuts(from: turned?.from ?? nuts, to: nuts)
+    Played(began: stuck, lasts: Moves.stuckLasts) { sinceStuck in
+      Played(began: turned?.began, lasts: seconds) { time in
+        let share = Moves.count(time, of: seconds)
+        NutPill(
+          words: "\(nuts - Int((Double(nuts - (turned?.from ?? nuts)) * (1 - share)).rounded()))",
+          roll: share < 1 ? degrees * share : Moves.stuck(sinceStuck))
+      }
+    }
+    .onChange(of: nuts) { old, new in turn = Turn(from: old, to: new) }
+  }
+}
+
+/// Its `Face` goes in at a touch. Tells when the finger comes down, since a touch counts only for what the button said then.
 struct Held: ButtonStyle {
-  let began: @MainActor () -> Void
+  var began: @MainActor () -> Void = {}
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(configuration.isPressed ? 0.8 : 1)
+      .environment(\.isPressed, configuration.isPressed)
       .onChange(of: configuration.isPressed) { if configuration.isPressed { began() } }
+  }
+}
+
+extension EnvironmentValues {
+  /// A finger is on the button that this is in.
+  @Entry var isPressed = false
+}
+
+/// What can be touched goes a little in, with all that is on it. The place that takes the touch stands still. With Reduce Motion
+/// it is darker instead.
+struct Face: ViewModifier {
+  static let deep = 3.0
+  /// A pointer is over it, which only a Mac or an iPad with a mouse has.
+  @State private var isUnder = false
+  @Environment(\.isPressed) private var isPressed
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  func body(content: Content) -> some View {
+    content
+      .offset(y: isStill ? 0 : isPressed ? Self.deep : isUnder ? -1 : 0)
+      .brightness(isPressed && isStill ? -0.12 : 0)
+      .animation(isStill ? nil : .easeOut(duration: isPressed ? 0.06 : 0.12), value: isPressed)
+      .animation(isStill ? nil : .easeOut(duration: 0.06), value: isUnder)
+      // The place itself does not move, or the pointer would be beside it.
+      .contentShape(.rect)
+      .onHover { isUnder = $0 }
   }
 }
 
@@ -562,8 +728,9 @@ struct Chosen: ViewModifier {
     content
       .foregroundStyle(Color.deepWater)
       .background(Color.paleStone, in: corners)
-      .contentShape(corners)
       .modifier(Ring(isShown: isSelected))
+      .modifier(Face())
+      .contentShape(corners)
   }
 }
 
@@ -578,15 +745,19 @@ struct Ring: ViewModifier {
   }
 }
 
-/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge.
+/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge. Its side is seen under it, and
+/// is what it goes down on.
 struct Filled: ViewModifier {
   let isMain: Bool
 
   func body(content: Content) -> some View {
+    let colour = isMain ? Color.lichen : Color.paleStone
     content
       .foregroundStyle(Color.deepWater)
-      .background(isMain ? Color.lichen : Color.paleStone, in: corners)
+      .background(colour, in: corners)
       .overlay { if isMain { corners.strokeBorder(.edge, lineWidth: 2) } }
+      .modifier(Face())
+      .background { corners.fill(colour.mix(with: .deepWater, by: 0.55)).offset(y: Face.deep) }
       .contentShape(corners)
   }
 }
@@ -627,7 +798,7 @@ struct WideButton<Label: View>: View {
         .frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
         .modifier(Filled(isMain: isMain))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
   }
 }
@@ -696,29 +867,23 @@ struct WideButton<Label: View>: View {
     run.choose(.tracks)
     let tracks = Menu(run: run)
     tracks.go()
-    let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
     tracks.games = run.plans.indices.map { run.preview(of: $0) }
-    tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun, areHigh: false)) ?? []
     try save(MenuView(menu: tracks), "tracks")
     tracks.touch(track: 1)
     try save(MenuView(menu: tracks), "tracks-chosen")
     tracks.show(isNight: true)
     try save(MenuView(menu: tracks), "tracks-night")
 
-    // The first is what is always there, and the second is with all that can come.
+    // The first is what is always there, and the second waits for the thumbs.
     var next = Run(seed: 12)
     next.choose(.go)
     var driven = next.game()
     let top = Top()
     driven.advance(by: 1, input: Input())
-    top.show(driven, run: next, now: 0)
-    top.show(driven, run: next, now: 9)
+    top.show(driven, run: next)
     try save(TopView(top: top), "top")
-    var pilot = Pilot(takingLeft: true)
-    while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
-    top.show(driven, run: next, now: 10)
-    top.announce(.skipstone, now: 10)
-    try save(TopView(top: top), "top-boost")
+    top.show(driven, run: next, missing: Hands(isWaiting: true).missing(in: 402))
+    try save(TopView(top: top), "top-thumbs")
   }
 #endif
 

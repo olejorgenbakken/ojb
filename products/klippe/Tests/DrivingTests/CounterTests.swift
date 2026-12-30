@@ -205,3 +205,20 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   let effects = Change.allCases.flatMap { change in (1...4).map { change.effect(at: $0) } } + Item.allCases.map(\.effect) + Model.allCases.map(\.effect)
   for words in effects { #expect(words.count <= 46, "\(words)") }
 }
+
+@Test func aToolShowsWhatComes() throws {
+  var counter = Counter()
+  let weld = try workshop([.piston: 1, .lamps: 1], tool: .weld)
+  counter.touch(.good(.tool(.weld)), in: weld)
+  #expect(counter.isWelding && counter.coming(.piston, in: weld) == nil)
+  counter.touch(.owned(.piston), in: weld)
+  counter.touch(.owned(.lamps), in: weld)
+  #expect(counter.coming(.piston, in: weld) == .higher && counter.coming(.lamps, in: weld) == nil)
+  let swap = try workshop([.piston: 1, .lamps: 1], tool: .swap)
+  counter = Counter()
+  counter.touch(.good(.tool(.swap)), in: swap)
+  let one = try #require(counter.open(in: swap).first)
+  counter.touch(.owned(one), in: swap)
+  #expect(counter.coming(one, in: swap) == Change.Rarity(rawValue: one.rarity.rawValue + 1).map(Counter.Coming.another))
+  #expect(!counter.isWelding)
+}

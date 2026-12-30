@@ -47,7 +47,8 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 ### Brass and metal
 
-**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. Bronze,
+**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. The one
+that hangs at the top while driving has its number cut in, dark. Bronze,
 silver and gold are polished, and are only the sign of an upgrade and its part on the car. A metal sign always has a dark
 picture. Never a price, a times sign or a button.
 
@@ -75,8 +76,8 @@ picture. Never a price, a times sign or a button.
 
 ## The logo
 
-The name in four layers of rock, where the last letter falls under the car. In `ios/App/Assets.xcassets`,
-`logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
+The name in four layers of rock, where the last letter falls under the car, which is the same as in the icon. In
+`ios/App/Assets.xcassets`, `logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
 
 - **(proposed)** Clear space: the height of the first layer of the K on all sides. The file has less.
 - **(proposed)** At least 120 points wide with the car. Smaller than that, use the icon.
@@ -89,6 +90,8 @@ The name in four layers of rock, where the last letter falls under the car. In `
 
 The car tips over an edge that gives way. `ios/App/AppIcon.icon` has light and dark, and Apple makes the clear and
 tinted ones from it. No words, no water and no border in it.
+
+**The car is seen from the side, with a cab in front, an empty bed behind and no face** (the repo owner, 2026-12-30).
 
 ## The front page and the end page
 
@@ -135,22 +138,37 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 ## The car
 
-- Lichen green, a low box with an open deck, and four large dark wheels with a nut of brass.
+- A small pickup built at home: lichen green, a cab in front, an empty bed behind, and four large dark wheels with a nut of
+  brass. The other kinds are of the same colour and pieces, and differ in shape (the repo owner, 2026-12-30).
 - Few parts, each a simple shape that is known from behind and at the size it has on a phone.
 - What is bought is seen on the car, where it sits. A part of a common upgrade is pale stone or grey metal, and one
   of a rarer upgrade is of the metal of its sign.
-- The blocks on the deck are the parts that are left. They keep their places, so that one that is lost leaves a gap (the repo
-  owner, 2026-12-30).
+- Each upgrade is a thing that real cars have, or that those who drive far take with them. It sits where it works, has a place
+  of its own, and is there once for each level. The sign has the same thing (the repo owner, 2026-12-30).
+- It moves or lights up when it works, so that what happened is seen on the car.
+- The car never has a face (the repo owner, 2026-12-30). So two round things are never side by side at the same height, and a
+  nozzle goes dark all at once.
+- Only what is bought is on the roof. The parts that are left are on the windsock (the repo owner, 2026-12-30).
 
 ## The nut
 
-One model, the same on the road, at the top, in prices and in the workshop. What is gained and `×` lie over its edge in
-deep water with a line of pale stone.
+One model, the same on the road, at the top, in prices and in the workshop.
+
+- While driving it is on a thread at the left edge of the screen, with the nuts of this track cut into its side (the repo
+  owner, 2026-12-30). It rests on a black and square one that has `×` cut in, pale. More `×` screws that further up, and it
+  lifts the other. In a fall it runs down and off, and the other drops.
+- A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
+- It turns when the number changes, and is quite still when nothing happens.
+- It hangs from a plate of steel that the edge cuts through, as the windsock does. Nothing is fastened to the car.
+- At the finish the nut itself shows what the track paid, and falls to the others. There is no board.
 
 ## Signs and windsock
 
-- Signs are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
+- Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
+- The windsock has bands of rock and pale stone. While driving it is at the right edge of the screen, and it is on the tracks
+  to choose from.
+- While driving it is a thing in the world with the light of the hour, and has one band for each part that is left. A fall
+  tears one off. It hangs quite still when there is no wind.
 
 ## The menus
 
@@ -161,9 +179,9 @@ deep water with a line of pale stone.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
-  pale stone on a plate of deep water, as `+6` and `×` on the nut.
+  cut in metal, or pale stone on a plate of deep water, as the `×` on the road.
 - An empty place in the shop is only empty, and nothing moves up.
-- There are at most three things for sale, and one window at the top while driving.
+- There are at most three things for sale, and nothing in front of the road while driving.
 
 ### Buttons
 
@@ -180,9 +198,33 @@ deep water with a line of pale stone.
 
 ## Motion and sound
 
-- **(proposed)** What moves in the menus has weight: it leaves fast, lands and is still. 0.5 seconds at most, once.
+- **A movement tells one thing, once** (chosen by the repo owner on 2026-12-30). It answers a touch or something that happened.
+- **What moves has weight.** All that arrives is in place within 0.5 seconds, and what it hits may settle for 0.4 more.
+- **The car has weight and never a face.** It settles on its springs, and only the body and the parts move, since the wheels
+  stand where the game says. Its lamps glow or light, and never blink, look or close.
+- **The place lives, and the car and the page stand still until they are touched** (chosen by the repo owner on 2026-12-30). Wind bends
+  trees, and birds, a fish, a buoy and lit windows may move by themselves. At most two of them are seen at a time. None begins
+  1.6 seconds before a landing that matters, and nothing is ever between the eye and the next landing.
+- **What did it goes first**, then what counts it, and then what it pays, 0.09 seconds apart.
+- **The road tells how near it was**: painted stones shine on the inside of a bend, and stones come loose at the edge.
+- Something that is not there yet is pale with a dashed edge, and what is lost hangs from one nut. Nothing fades.
+- The picture is never shaken. The car is.
+- In the menus a sign may turn when it is new or gets a level, and be tapped into the ground at a track. Its place stands still.
+- **The lamps at the back wait for the thumbs**, one for each side, and glow up and down until it is there. The words are only
+  shown the first three times, and VoiceOver says them each time.
+- A new touch ends all that moves, and nothing waits for a movement.
+- With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
-- **(proposed)** Nothing in the menus moves by itself except the windsock, and the car on the front page and the end page.
+- **(proposed)** Nothing in the menus moves by itself except the windsock, the place behind the car, and the car on the front page
+  and the end page.
+- **Haptics are only for what means something** (chosen by the repo owner on 2026-12-30). On the road: a fall, which is the
+  strongest of all, a softer one when something on the car took it, `×` that is screwed tight, a landing less than 1.5 metres
+  from the edge, and a thumb that the car waits for. In the menus: the nuts of a part that is bought, Weld, too few nuts,
+  something legendary, a track chosen, a sign tapped down, a new plate, and haptics turned on. Two within 0.1 seconds are
+  one, the strongest, and nothing else is felt for 0.4 seconds after a fall. A car with Rumble feels only its strips and falls.
+- Nothing is told by haptics alone, and there is one switch for all of them. A Mac has only a purchase, a sign tapped down and
+  a track chosen.
+- **(proposed)** The three strips of Rumble are felt harder and harder.
 - The sound is `toybox`, a small wooden car, and stays. **(proposed)** A part that falls is heard hitting the water.
 
 ## App Store

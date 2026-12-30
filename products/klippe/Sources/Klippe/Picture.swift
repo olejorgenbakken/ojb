@@ -18,7 +18,6 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
     print("No picture: this machine has no Metal 4")
     return
   }
-  try renderer.load(scenario.world.meshes)
 
   var image: CGImage?
   // Many times, to know how long one takes when nothing waits for a screen.
@@ -34,33 +33,7 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
   print("\(file.path): \(scenario.summary), \(took / times) for each frame")
 }
 
-/// A track to choose, with a sky that words can stand on in this ink.
-struct Preview {
-  let image: CGImage
-  /// For the one that is chosen, which is higher when they lie over each other.
-  let large: CGImage
-  let ink: Ink
-}
-
 extension Renderer {
-  /// Tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
-  func previews(of games: [Game], sun: Sun, areHigh: Bool) throws -> [Preview] {
-    return try games.map { game in
-      var world = World(track: game.track)
-      try load(world.meshes)
-      let ink = Ink(isNight: world.isNight)
-      @MainActor func picture(_ width: Int, _ height: Int) throws -> CGImage {
-        let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)
-        return try image(of: frame, width: width, height: height) { ink.prepare(&$0, width: width, height: height) }
-      }
-      if areHigh {
-        let image = try picture(1500, 1800)
-        return Preview(image: image, large: image, ink: ink)
-      }
-      return try Preview(image: picture(1200, 960), large: picture(1200, 1600), ink: ink)
-    }
-  }
-
   func image(of frame: Frame, width: Int, height: Int, times: Int = 1, change: (inout [UInt8]) -> Void = { _ in }) throws -> CGImage {
     let descriptor = MTLTextureDescriptor.texture2DDescriptor(
       pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)

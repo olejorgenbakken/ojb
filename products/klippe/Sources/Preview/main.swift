@@ -16,7 +16,7 @@ let scenario = Scenario(CommandLine.arguments.dropFirst(2))
 let began = Date.now
 var painter = Painter(
   width: scenario.width, height: scenario.height, fine: Int(scenario.number("fine", 2)),
-  frame: scenario.frame, meshes: scenario.world.meshes)
+  frame: scenario.frame, meshes: World.meshes)
 if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Float($0) }),
   orbit.count == 3
 {
@@ -26,5 +26,5 @@ if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Flo
     at: path.place(scenario.game.car + [0, 0.8, 0]))
 }
 painter.paint()
-try painter.png(under: scenario.options["preview"].map { _ in Ink(isNight: scenario.world.isNight) }).write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))
+try painter.png().write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))
 print(scenario.summary + ", painted in \(Date.now.timeIntervalSince(began)) s")
