@@ -13,8 +13,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Log food is a large button on Food, with Scan beside it
-- Scan reads a barcode, the front of a package or a nutrition label wherever it is opened, and says what it looks for
-- A nutrition label per 100 mL is read, and a usual serving is suggested when the package has none
 - The week on Today opens each of the last seven days, with training, sleep, steps and food
 - The week on Food is the same one, with the calories, the average and all nutrients on one page
 - Another session is in the card for the session on Today
