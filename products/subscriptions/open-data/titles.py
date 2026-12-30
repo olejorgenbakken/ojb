@@ -81,7 +81,10 @@ def collect(least, parts):
     for row in many(known, "SELECT ?i ?p ?v WHERE { VALUES ?i { %s } VALUES ?p { " + asked + " } ?i ?p ?v }", parts):
         if re.fullmatch(r"Q\d+", row["v"]):  # not the ones that are said to be unknown
             facts[row["i"]][names[row["p"].rsplit("/", 1)[-1]]].add(row["v"])
-    studios = {v for of in facts.values() for v in of.pop("studio", ())}
+    # The addresses of those with four titles were looked through on 2026-12-30. Among the smaller ones were some that
+    # make pornography, and one with a name somebody had spoiled. Look through the new ones after each run.
+    made = collections.Counter(v for of in facts.values() for v in of.pop("studio", ()))
+    studios = {v for v, times in made.items() if times >= 4} - KEPT["left out"]
     sites = {}
     for row in many(studios, "SELECT ?i ?u WHERE { VALUES ?i { %s } ?i wdt:P856 ?u }", parts):
         if re.match("https?://", row["u"]):

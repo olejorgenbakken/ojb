@@ -141,7 +141,9 @@ second step. No upload is made without a yes.
   `--least 10`: titles with an article in 10 languages. The key is the number at IMDb. It has places, subjects, what a
   title is based on, awards and periods for 17,751 titles, in 168 kB with gzip (the same day). **Subjects, awards and
   periods are chosen one by one in `titles-kept.txt`**, since the rest has faith, illness, sexuality and abuse. A new one
-  is added there and looked at first. Real people and countries are left out. It also has the pages of studios, by name.
+  is added there and looked at first. Real people and countries are left out. It also has the pages of the 756 studios
+  with four titles or more, by name. Those addresses are looked through by hand after each run, since among the smaller ones
+  were some that make pornography, and an old address can get a new owner.
   Provisional: the limits of 5 titles for a place and 3 for what a title is based on, that a year counts as its decade, and
   that a war said to be the time is a subject. The name in `titles-kept.txt` is the one in the app, so that it can stand after "About"
   and "Set in", and a like is saved under it: a name that is changed there loses its likes. Wikimedia gets `backrow.download` as the contact (the repo owner, the same day).
@@ -157,7 +159,7 @@ second step. No upload is made without a yes.
     all are there.
   - "Story" and "Awards" on the page of a title, "Stories and awards" as one line on Taste, "Stories" and "Awards" in the
     network, off at first. The words and the symbols.
-  - A studio has its official page when the name is the same: 30 of 71 studios at Trakt had one.
+  - A studio has its official page when the name is the same: 30 of 71 studios at Trakt had one, before the smaller ones were left out.
 - **Subgenres are the first of the four new parts** (the repo owner, 2026-12-30, issue 427). They come with the details of a
   title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a

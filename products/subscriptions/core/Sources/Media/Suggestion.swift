@@ -32,6 +32,16 @@ extension Library {
     "political-drama", "political-humor", "political-satire", "political-thriller",
   ]
 
+  /// The same for what comes from Wikidata, where a name is what it is known by. `adviser-legal` read
+  /// the names on 2026-12-30.
+  static let openOnlyWhenLiked: Set = [
+    "period 1st century", "place Jerusalem", "subject the October Revolution",
+    "subject resistance movements", "subject rebellion", "subject corruption",
+    "subject environmental issues", "source Ramayana", "source Ben-Hur: A Tale of the Christ",
+    "source Quo Vadis", "source RuPaul's Drag Race", "source Carmilla",
+    "source Lady Chatterley's Lover",
+  ]
+
   /// Studios that are followed only with a like. They have more than 200 films and series at Trakt, or
   /// have only paid for them, so they say little. Counted on 2026-12-30.
   private static let largeStudios: Set = [
@@ -307,7 +317,7 @@ extension Library {
       case .channel: followed.from.count > 1 && !Self.largeChannels.contains(followed.lead.number)
       case .studio: followed.from.count > 1 && !Self.largeStudios.contains(followed.lead.number)
       case .place, .subject, .source, .award, .period:
-        followed.from.count > 1
+        followed.from.count > 1 && !Self.openOnlyWhenLiked.contains(followed.lead.id)
           && meaning(of: followed.lead, on: followed.from.count, of: known) == 1
       default: true
       }
@@ -507,6 +517,7 @@ extension Library {
     var weights = weights(answers, following)
     // They lift nothing by themselves either, so that nothing private is guessed.
     for slug in Self.onlyWhenLiked { weights[Lead(.subgenre, slug, slug).key] = nil }
+    for id in Self.openOnlyWhenLiked { weights[id] = nil }
     let value = { [weights] (lead: Lead) -> Double in
       let thumb: Double =
         switch following[lead] {

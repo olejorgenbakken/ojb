@@ -78,5 +78,7 @@ struct OpenFactsTests {
     #expect(facts.count > 10_000)
     #expect(facts.titles(of: Lead(.source, "Dracula", "Dracula"), .film).count > 4)
     #expect(facts.page(ofStudio: "Studio Ghibli") != nil)
+    // One that has got a new name in the file would be followed without a like.
+    #expect(Library.openOnlyWhenLiked.isSubset(of: facts.leads.map(\.id)))
   }
 }
