@@ -205,6 +205,10 @@ second step. No upload is made without a yes.
   the page of the title. The words are provisional.
 - **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
   and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
+- **Genres and subgenres have symbols by Apple** (the repo owner, 2026-12-30, issue 456). Nothing from SF Giant and nothing drawn
+  by us. `Symbols.swift` has all 36 genres and 246 of 288 subgenres. A subgenre that is in many genres, or that says
+  something private, has that of its genre or the general one. Provisional: each choice, and eyes for horror, a police light
+  for crime, that of animation for anime and donghua, and a TV for soap and special interest. None is seen on a screen.
 - **Privacy has the form that Stabel made** (the repo owner, 2026-12-30): four short lines, groups with a symbol, the full
   text one tap in, and rows that open the place of a choice. The symbols are grey. The app reads `store/privacy.md`
   itself, with SF Symbols in braces. "What Trakt is asked" in Settings opens that group of the text, so it is said in one place.

@@ -62,7 +62,7 @@ struct SearchPage: View {
   @ViewBuilder private func groups(_ name: String, _ leads: [Lead]) -> some View {
     if let first = leads.first {
       // Where all are the same, the symbol stands once.
-      let isSame = !first.isPerson && leads.allSatisfy { $0.kind == first.kind }
+      let isSame = !first.isPerson && leads.allSatisfy { $0.symbol == first.symbol }
       Section {
         ForEach(leads) { lead in
           if let listing = lead.listing(in: model.library) {
@@ -76,7 +76,7 @@ struct SearchPage: View {
           }
         }
       } header: {
-        if isSame { Label(name, systemImage: first.kind.symbol) } else { Text(name) }
+        if isSame { Label(name, systemImage: first.symbol) } else { Text(name) }
       }
     }
   }

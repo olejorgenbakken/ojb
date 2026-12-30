@@ -23,6 +23,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - "What Trakt is asked" in Settings begins with short lines in groups, and the full text is one tap in
 - Faces are in the middle of their pictures
+- Genres and subgenres have symbols of their own on Taste, in search, in the network and on the page of a title
 
 ### Try first
 

@@ -62,6 +62,8 @@ struct PartsPage: View {
       NavigationLink(value: Route.titles(listing)) {
         if let role = roles(of: lead) {
           ValueRow(lead.shownName, role)
+        } else if lead.isGenre {
+          Label(lead.shownName, systemImage: lead.symbol)
         } else {
           Text(lead.shownName)
         }
