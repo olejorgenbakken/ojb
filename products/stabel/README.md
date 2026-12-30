@@ -78,7 +78,12 @@ The Live Activity has one button, "Skip rest" in a rest and "Done" else. It name
 and does nothing but draw itself again when that set was logged or the rest ended in the meantime, also on
 the watch. A set logged there has no repetitions left unless they were chosen before, and the session page
 says "Set logged" with Undo until something is done after it. A stretch has no button, since it counts down in
-the app. iOS only lets a button act when the iPhone is unlocked.
+the app. iOS only lets a button act when the iPhone is unlocked. On Apple Watch and in CarPlay it is a small card
+without a button, and a tap on the watch opens Stabel there.
+
+Pictures under Settings is off to begin with. When it is on, the Training and Recovery widgets and the Live
+Activity have a picture. The app copies the ones that are needed to `widget-data/pictures` in the shared
+folder, since the extension has none of its own. In a small widget the last line goes first when there is too little room, and then the picture.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
@@ -131,6 +136,8 @@ As of 28 December 2026. Remove a line when it is done.
 - **Restart:** the logs survive the app starting before the first unlock.
 - **Widgets:** on a locked iPhone, after midnight and after a restart.
 - **Watch face:** Stabel, Training and Recovery in every size, and that they update by themselves.
+- **Pictures outside the app:** on small and medium widgets in every size of iPhone, with a tinted Home Screen,
+  on the Lock Screen, and on the card in the Smart Stack of Apple Watch and in CarPlay.
 - **Live Activity:** the Lock Screen and its margins, the Dynamic Island, a long rest with the
   iPhone locked, that "Skip rest" becomes "Done" when the rest is over, and both with the watch training.
 - **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
@@ -203,7 +210,7 @@ bezels and shows Apple's licence, so run it in a terminal.
 **Settings**, in the More menu on Today, has the page Features, with a switch for each thing that is part of the
 app or not. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left. Under Workout is how a session
-goes: Rest, Warm-up sets, Reps left and Count reps. Haptics stands by itself. All but the first two are in `shared/Shown.swift`.
+goes: Rest, Warm-up sets, Reps left and Count reps. Haptics and Pictures, which is off to begin with, stand by themselves. All but Rest, Warm-up sets and Pictures are in `shared/Shown.swift`.
 
 | Off                    | What goes                                                           |
 | ---------------------- | ------------------------------------------------------------------- |

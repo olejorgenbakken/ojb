@@ -28,9 +28,11 @@ enum Picture {
     return image
   }
   private static func read(_ name: String) -> UIImage {
+    url(name).flatMap { UIImage(contentsOfFile: $0.path) } ?? UIImage()
+  }
+  static func url(_ name: String) -> URL? {
     // The ones in moves/ are heic, since there are hundreds of them.
     ["png", "jpg", "heic"].lazy
-      .compactMap { Bundle.main.url(forResource: name, withExtension: $0) }
-      .first.flatMap { UIImage(contentsOfFile: $0.path) } ?? UIImage()
+      .compactMap { Bundle.main.url(forResource: name, withExtension: $0) }.first
   }
 }
