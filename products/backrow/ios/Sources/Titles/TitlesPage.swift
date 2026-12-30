@@ -30,7 +30,7 @@ struct TitlesPage: View {
           Portrait(person: lead.number, width: 120).padding(.top)
         }
         Card {
-          LeadRow(lead: lead, isOnOwnPage: true)
+          LeadRow(lead: lead, place: .ownPage)
           if listing.lead != nil, model.isSuggesting { NetworkRow(start: network) }
         }
         .padding([.horizontal, .top])

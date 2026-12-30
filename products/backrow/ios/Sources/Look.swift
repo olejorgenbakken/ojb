@@ -271,24 +271,39 @@ struct SaveButton: View {
 struct TitleRow: View {
   @Environment(\.dynamicTypeSize) private var size
   let work: Work
-  let detail: Text
-
-  init(work: Work, detail: Text) {
-    self.work = work
-    self.detail = detail
-  }
-
-  init(work: Work, detail: String) { self.init(work: work, detail: Text(detail)) }
+  let detail: String
+  /// Its picture stands before the line.
+  var lead: Lead?
 
   var body: some View {
     HStack {
       if !size.isAccessibilitySize { Poster(work: work, width: 48) }
       VStack(alignment: .leading) {
         Text(work.name).font(.headline)
-        detail.font(.subheadline).foregroundStyle(Color.grey)
+        HStack(spacing: 6) {
+          if let lead, !size.isAccessibilitySize { SmallPicture(lead: lead) }
+          Text(detail)
+        }
+        .font(.subheadline).foregroundStyle(Color.grey)
       }
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// What stands before a name in a line of text.
+private struct SmallPicture: View {
+  @Environment(Model.self) private var model
+  let lead: Lead
+
+  var body: some View {
+    if lead.isPerson {
+      Portrait(person: lead.number, width: 24)
+    } else if lead.kind == .title, let work = model.library.work(of: lead) {
+      Poster(work: work, width: 20)
+    } else {
+      Image(systemName: lead.kind.symbol).accessibilityHidden(true)
+    }
   }
 }
 

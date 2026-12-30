@@ -14,7 +14,8 @@ extension Trakt {
     public let language: String?
     public let genres: [String]?
     /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
-    public let subgenres: [String]?
+    public var subgenres: [String]? { named?.filter(Trakt.isShown) }
+    private let named: [String]?
     /// The age limit where it was made, such as `PG-13`.
     public let certification: String?
     /// What everybody at Trakt has given it, of ten. Zero when nobody has.
@@ -23,6 +24,11 @@ extension Trakt {
     public internal(set) var picture: URL?
     /// An address, often at YouTube.
     let trailer: String?
+
+    enum CodingKeys: String, CodingKey {
+      case overview, runtime, country, language, genres, certification, rating, trailer
+      case named = "subgenres"
+    }
 
     /// Only a page that opens in the browser.
     public var trailerPage: URL? {
@@ -54,6 +60,11 @@ extension Trakt {
     /// Zero is what stands outside the seasons.
     public let number: Int
     public let episodes: Int
+  }
+
+  /// The erotic subgenres are not in the app, for the age rating in the App Store. Their titles are.
+  static func isShown(_ subgenre: String) -> Bool {
+    !["ecchi", "pink-film", "sexploitation"].contains(subgenre)
   }
 
   /// Reads the answer to ``details(of:)``.

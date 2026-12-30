@@ -12,7 +12,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- A person who did two things on a title has one row in "What stood out", such as "Director, Writer"
+- Suggestions on Taste say why in a few words, with a small picture or a symbol
+- "What stood out" is in groups: made by, cast, series of films, genres, subgenres, and when and where. A person who did two things has one row, such as "Director, Writer"
+- Settings is one short page. What suggestions lean towards has moved there from Taste, and what Trakt is asked about has a page of its own
+- "More like this" on the page of a title is one button, which opens genres, subgenres, decade and country in groups
 
 ### Fixed
 
@@ -20,8 +23,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Open "What stood out" for a film with many subgenres. Is the list too long?
-- Dislike a subgenre, and go to Taste. Are there fewer of them in what to see next?
+- Open "What stood out" for a film with many subgenres. Are the groups easy to find your way in?
+- Dislike a subgenre, and go to Taste. Are there fewer of them in the suggestions?
+- Read the suggestions on Taste. Do the few words say enough?
 - Choose a subgenre in the filter of History. Does the count of what is left to look up go down?
 
 ## 202612300756

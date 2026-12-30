@@ -72,7 +72,7 @@ displayed in free and paid apps and must be cached".
 
 - The sentence "Backrow uses Trakt but is not endorsed or certified by Trakt" is under Settings, and in
   the description.
-- What Trakt is asked about is under Settings, with a switch for suggestions, and in the privacy page. The repo owner
+- What Trakt is asked about is under Settings, in one line and on a page of its own, with a switch for suggestions, and in the privacy page. The repo owner
   chose those two places on 2026-12-29. No line in the grid says it, which a reviewer can ask about (rule 5.1.2).
 - Trakt's logo is not used.
 - "API access does not grant ownership of images", so posters are only shown in the app. They are never in

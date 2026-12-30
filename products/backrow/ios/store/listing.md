@@ -46,16 +46,16 @@ WHAT TO SEE NEXT
 PAGES
 
 - What a film or series is about, who made it, and what is like it
-- A person, genre, decade or country opens its titles, with filters
+- A person, genre, subgenre, decade or country opens its titles, with filters
 
 HISTORY
 
 - Films and series that are seen, in one long list
-- Search, sorting, and filters for opinion, genre, decade and country
+- Search, sorting, and filters for opinion, genre, subgenre, decade and country
 
 SEARCH
 
-- Titles, people, genres, decades, countries and series of films
+- Titles, people, genres, subgenres, decades, countries and series of films
 
 PRIVACY
 

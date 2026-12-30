@@ -11,37 +11,31 @@ struct SettingsPage: View {
   var body: some View {
     @Bindable var model = model
     Form {
-      Section("Suggestions") {
+      Section {
         // The tint of the app is white in dark mode, as the knob is.
-        Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
-        Text(
-          """
-          To find suggestions, Trakt is asked up to 60 questions at a time, about films and \
-          series that are liked, not liked, or seen without an opinion, and about the people, \
-          genres, subgenres, decades, countries and lists they lead to, also those that are \
-          disliked. The pages of suggested titles are fetched before they are opened. The \
-          network asks up to 100 more each time it is opened or changed, about titles that are \
-          liked or disliked. In the posters to choose from, Trakt is sometimes asked for a genre \
-          or a decade that much is marked in. Trakt gets no name, but the internet address of \
-          this \(UIDevice.current.model).
-          """
-        )
-        .foregroundStyle(Color.grey)
-        Text(
-          """
-          When this is off, Trakt still gets searches, filters, the pages that are opened, and \
-          which posters and pictures of people are fetched. The filters for genre, subgenre and \
-          country in History ask Trakt about seen titles, up to 300 at a time.
-          """
-        )
-        .foregroundStyle(Color.grey)
+        Toggle("Suggestions", systemImage: "movieclapper", isOn: $model.isSuggesting).tint(.green)
+        if model.isSuggesting {
+          Picker("From", systemImage: "clock", selection: $model.following.reach) {
+            ForEach(Following.Reach.allCases, id: \.self) { Text($0.name) }
+          }
+          Picker("How known", systemImage: "star", selection: $model.following.fame) {
+            ForEach(Following.Fame.allCases, id: \.self) { Text($0.name) }
+          }
+        }
+        NavigationLink(value: Route.asked) {
+          Label("What Trakt is asked", systemImage: "questionmark.circle")
+        }
+      } footer: {
+        Text("To find suggestions, Trakt is asked about titles that are liked, not liked or seen.")
+          .foregroundStyle(Color.grey)
       }
       Section {
-        Toggle("Haptics", isOn: $model.hasHaptics).tint(.green)
+        Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
+          .tint(.green)
       }
-      Section("Data") {
+      Section {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
-        Button("Delete everything", role: .destructive) { isAsking = true }
+        Button("Delete everything", systemImage: "trash", role: .destructive) { isAsking = true }
           .confirmationDialog(
             "Delete everything", isPresented: $isAsking, titleVisibility: .visible
           ) {
@@ -54,10 +48,10 @@ struct SettingsPage: View {
               Everything here is deleted from this \(UIDevice.current.model). Not reversible.
               """)
           }
-      }
-      Section("Source") {
+      } footer: {
         // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
         Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+          .foregroundStyle(Color.grey)
       }
     }
     .navigationTitle("Settings")
@@ -77,6 +71,64 @@ struct SettingsPage: View {
       isExporting = true
     } catch {
       model.problem = "Not exported. \(Model.reason(error))"
+    }
+  }
+}
+
+struct AskedPage: View {
+  var body: some View {
+    Form {
+      Section {
+        Text(
+          """
+          Trakt is asked up to 60 questions at a time, about films and series that are liked, not \
+          liked, seen without an opinion, or marked "More like this", and about the people, \
+          genres, subgenres, decades, countries and lists they lead to, also people and series of \
+          films that are disliked. The pages of suggested titles are fetched before they are \
+          opened. The network asks up to 100 more each time it is opened or changed, about titles \
+          that are liked or disliked. In the posters to choose from, Trakt is sometimes asked for \
+          a genre or a decade that much is marked in.
+          """)
+      } header: {
+        Heading(name: "To find suggestions")
+      }
+      Section {
+        Text(
+          """
+          Trakt still gets searches, filters, the pages that are opened, and which posters and \
+          pictures of people are fetched. The filters for genre, subgenre and country in History \
+          ask Trakt about seen titles, up to 300 at a time.
+          """)
+      } header: {
+        Heading(name: "When suggestions are off")
+      }
+      Section {
+        Text("Trakt gets no name, but the internet address of this \(UIDevice.current.model).")
+      } header: {
+        Heading(name: "Who is asking")
+      }
+    }
+    .navigationTitle("What Trakt is asked")
+    .navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+extension Following.Reach {
+  var name: String {
+    switch self {
+    case .lately: "Liked lately"
+    case .mixed: "Old and new"
+    case .whole: "Everything liked"
+    }
+  }
+}
+
+extension Following.Fame {
+  var name: String {
+    switch self {
+    case .wellKnown: "Well known"
+    case .mixed: "Known or not"
+    case .lesserKnown: "Lesser known"
     }
   }
 }

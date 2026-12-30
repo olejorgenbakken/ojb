@@ -221,6 +221,21 @@ extension Model {
 }
 
 extension Suggestion {
+  /// Beside a picture or a symbol. The whole reason is on the page of the title.
+  var brief: String {
+    let name = lead.shownName
+    return switch lead.kind {
+    case .director, .creator: "By \(name)"
+    case .writer: "Written by \(name)"
+    case .cinematographer: "Filmed by \(name)"
+    case .composer: "Music by \(name)"
+    case .actor, .person: "With \(name)"
+    case .title: "Like \(name)"
+    case .series: isInSeries ? "More of \(name)" : "Like \(name)"
+    case .genre, .subgenre, .decade, .country: name
+    }
+  }
+
   /// It sounds like a friend, and says no more than what is known. The name it follows stands out.
   var reason: (before: String, name: String, after: String) {
     let liked = from.filter { $0.opinion == .like }

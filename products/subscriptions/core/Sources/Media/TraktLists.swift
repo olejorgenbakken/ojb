@@ -82,6 +82,7 @@ extension Trakt {
   public static func subgenres(in answer: Data) throws -> [Genre] {
     struct Parent: Decodable { let subgenres: [Genre]? }
     return try decoder.decode([Parent].self, from: answer).flatMap { $0.subgenres ?? [] }
+      .filter { isShown($0.slug) }
   }
 
   /// Asks for what is like a film or a series. Nothing when Trakt does not know it.
@@ -148,7 +149,7 @@ extension Trakt {
         media = try Media(from: decoder)
         let parts = try? decoder.container(keyedBy: Key.self)
         genres = try? parts?.decode([String].self, forKey: .genres)
-        subgenres = try? parts?.decode([String].self, forKey: .subgenres)
+        subgenres = (try? parts?.decode([String].self, forKey: .subgenres))?.filter(Trakt.isShown)
         country = try? parts?.decode(String.self, forKey: .country)
         votes = try? parts?.decode(Int.self, forKey: .votes)
         pictures = try Pictures(from: decoder)

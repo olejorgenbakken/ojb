@@ -129,11 +129,22 @@ second step. No upload is made without a yes.
   title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a
   like, since 130 of the 300 most watched films have it, and two of the ten names can be subgenres. The question for the
-  details is called `details` and not `groups`, so that what was kept without subgenres is asked for again.
+  details is called `details` and not `groups`, so that what was kept without subgenres is asked for again. Those about love between two of the same sex, sex and politics are followed
+  only with a like too, so that the app says nothing private that somebody has not said (`adviser-legal`).
+- **Ecchi, pink film and sexploitation are not in the app as subgenres** (the repo owner, 2026-12-30). Their titles are still
+  found by name. `adviser-apple` found no text that keeps what is behind an age check out of the age rating, so the age
+  on the Apple account is not asked for. Next, on its own: suggestions follow the limit for films in Screen Time.
 - **Writers and cinematographers are the second** (the same day). Films only, since the 20 series that were counted had
   none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
   Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the
   same reason as `details`.
+- **Suggestions are short** (the repo owner, 2026-12-30). The heading is "Suggestions". Under a title stand a small
+  picture or the symbol of what it follows, and a few words such as "Written by" and the name. The whole reason is on
+  the page of the title. The words are provisional.
+- **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
+  and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
+- **"What stood out" is in groups**, and "More like this" is one button and not a row that scrolls sideways (the same
+  day). The button opens the same groups without the people. The names and the order of the groups are provisional.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.

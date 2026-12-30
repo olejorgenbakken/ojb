@@ -75,25 +75,45 @@ struct TitleThumbs: View {
 /// is only the thumbs, since the rest is there.
 struct LeadRow: View {
   @Environment(\.dynamicTypeSize) private var size
+  enum Place {
+    case list
+    /// Under a heading that says what it is. Only a person has a picture there.
+    case group(roles: String?)
+    case ownPage
+  }
+
   let lead: Lead
-  var roles: String?
-  var isOnOwnPage = false
+  var place = Place.list
 
   var body: some View {
     let layout =
       size.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
     layout {
-      if !isOnOwnPage { LeadPicture(lead: lead) }
+      if hasPicture { LeadPicture(lead: lead) }
       VStack(alignment: .leading) {
         Text(isOnOwnPage ? "Opinion" : lead.shownName)
-        if !isOnOwnPage { RoleWords(lead: lead, roles: roles) }
+        switch place {
+        case .list: RoleWords(lead: lead)
+        case .group(let roles?): RoleWords(lead: lead, roles: roles)
+        case .group, .ownPage: EmptyView()
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)
       LeadThumbs(lead: lead)
     }
     .contextMenu { LeadMenu(lead: lead) }
+  }
+
+  private var isOnOwnPage: Bool { if case .ownPage = place { true } else { false } }
+
+  private var hasPicture: Bool {
+    switch place {
+    case .list: true
+    case .group: lead.isPerson
+    case .ownPage: false
+    }
   }
 }
 

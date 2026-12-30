@@ -117,7 +117,10 @@ nonisolated enum Route: Hashable {
   case names(NameGroup)
   /// What a title is made of, each with a thumb.
   case stoodOut(Work, [Lead])
+  /// The same parts, each with its titles.
+  case alike(Work, [Lead])
   case settings
+  case asked
 }
 
 extension View {
@@ -135,8 +138,10 @@ extension View {
       case .choose: ChoosePage()
       case .likes: LikesPage()
       case .names(let group): NamesPage(group: group)
-      case .stoodOut(let work, let leads): StoodOutPage(work: work, leads: leads)
+      case .stoodOut(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: true)
+      case .alike(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: false)
       case .settings: SettingsPage()
+      case .asked: AskedPage()
       }
     }
   }

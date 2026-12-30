@@ -1,7 +1,7 @@
 import Media
 import SwiftUI
 
-/// What to see next, and everything that decides it.
+/// Suggestions, and everything that decides it.
 struct TastePage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
@@ -30,9 +30,6 @@ struct TastePage: View {
     .network(.taste, $network)
     .navigationTitle("Taste")
     .toolbar {
-      if model.isSuggesting, !model.library.isEmpty {
-        ToolbarItem(placement: .topBarTrailing) { adjusting }
-      }
       ToolbarItem(placement: .topBarTrailing) {
         NavigationLink(value: Route.settings) { Label("Settings", systemImage: "gearshape") }
       }
@@ -65,14 +62,14 @@ struct TastePage: View {
     }
   }
 
-  // MARK: What to see next
+  // MARK: Suggestions
 
   @ViewBuilder private var next: some View {
     let suggestions = model.taste.next
     Section {
       ForEach(suggestions) { suggestion in
         NavigationLink(value: Route.title(suggestion.work)) {
-          TitleRow(work: suggestion.work, detail: Text(suggestion))
+          TitleRow(work: suggestion.work, detail: suggestion.brief, lead: suggestion.lead)
         }
         .contextMenu { TitleMenu(work: suggestion.work) }
         // To the same sides as an opinion. The next one takes its place.
@@ -91,7 +88,7 @@ struct TastePage: View {
       }
       if suggestions.isEmpty { nothing }
     } header: {
-      Heading(name: "What to see next")
+      Heading(name: "Suggestions")
     }
   }
 
@@ -113,35 +110,6 @@ struct TastePage: View {
     } else {
       Text("Nothing yet. Suggestions follow what is liked.")
     }
-  }
-
-  /// Which of the titles count, and how known the suggestions are.
-  @ViewBuilder private var adjusting: some View {
-    if model.following.reach != .mixed || model.following.fame != .mixed {
-      Menu {
-        leanings
-      } label: {
-        // White on the white of dark mode otherwise.
-        Label("Adjust suggestions", systemImage: "slider.horizontal.3")
-          .foregroundStyle(Color(.systemBackground))
-      }
-      .buttonStyle(.glassProminent)
-      .accessibilityValue("Changed")
-    } else {
-      Menu("Adjust suggestions", systemImage: "slider.horizontal.3") { leanings }
-    }
-  }
-
-  @ViewBuilder private var leanings: some View {
-    @Bindable var model = model
-    Picker("From", selection: $model.following.reach) {
-      ForEach(Following.Reach.allCases, id: \.self) { Text($0.name) }
-    }
-    .pickerStyle(.inline)
-    Picker("How known", selection: $model.following.fame) {
-      ForEach(Following.Fame.allCases, id: \.self) { Text($0.name) }
-    }
-    .pickerStyle(.inline)
   }
 
   // MARK: More to see
@@ -214,25 +182,5 @@ struct TastePage: View {
       }
     }
     .padding(.vertical, 8)
-  }
-}
-
-extension Following.Reach {
-  var name: String {
-    switch self {
-    case .lately: "Liked lately"
-    case .mixed: "Old and new"
-    case .whole: "Everything liked"
-    }
-  }
-}
-
-extension Following.Fame {
-  var name: String {
-    switch self {
-    case .wellKnown: "Well known"
-    case .mixed: "Known or not"
-    case .lesserKnown: "Lesser known"
-    }
   }
 }

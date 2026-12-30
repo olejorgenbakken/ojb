@@ -84,6 +84,23 @@ struct TraktDetailsTests {
   }
 }
 
+struct SubgenreTests {
+  @Test func `the erotic subgenres are in no answer, and their titles are`() throws {
+    let title = """
+      {"title": "A Film", "year": 1994, "ids": {"trakt": 1}, "subgenres": ["ecchi", "heist", "pink-film"]}
+      """
+    let listed = try #require(try Trakt.listed(.film, in: Data("[\(title)]".utf8)).first ?? nil)
+    #expect(listed.subgenres == ["heist"])
+    #expect(listed.details?.subgenres == ["heist"])
+    #expect(try Trakt.details(in: Data(title.utf8)).subgenres == ["heist"])
+    let genres = """
+      [{"name": "Drama", "slug": "drama", "subgenres": [
+        {"name": "Sexploitation", "slug": "sexploitation"}, {"name": "Heist", "slug": "heist"}]}]
+      """
+    #expect(try Trakt.subgenres(in: Data(genres.utf8)).map(\.slug) == ["heist"])
+  }
+}
+
 struct NarrowingTests {
   let now = Date(timeIntervalSince1970: 1_798_500_000)
 
