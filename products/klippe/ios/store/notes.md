@@ -27,6 +27,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - The iPhone taps your hand at once when you buy a part and when you choose a track
 - The engine no longer hums all the time
+- A bounce on the sea is not a fall, also where the road ahead is lower
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first

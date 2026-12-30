@@ -128,7 +128,7 @@ public struct Track: Equatable, Sendable {
   public var winds: [Double] = []
   public var length: Double
   public private(set) var weather = Weather.clear
-  public private(set) var biome = Biome.canyon
+  public internal(set) var biome = Biome.canyon
   public private(set) var daytime = Daytime.midday
   /// It has had a way into another time than the real one.
   public private(set) var hasOwnDaytime = false

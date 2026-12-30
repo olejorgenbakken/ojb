@@ -699,7 +699,8 @@ public struct Game: Equatable, Sendable {
     skip(from: before)
     pickUp(from: start)
     bounce()
-    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce {
+    // It is not a fall while the sea throws it up again, which can be from further down when the road ahead is lower.
+    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce, skippingTo == nil || climb <= 0 {
       fall()
     }
 

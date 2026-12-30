@@ -828,6 +828,23 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
   #expect(bounces > 10)
 }
 
+/// The road ahead is lower, so the sea is too, and further down than a fall from the road is.
+@Test(arguments: [0.0, 2, 3, 4, 6])
+func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
+  let quick: [Change: Int] = [.turbo: 3, .highway: 3, .unlimited: 3]
+  var track = Track(
+    platforms: [
+      Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -0.5 - drop, 245], size: [8, 1, 20]),
+      Box(centre: [0, -0.5 - drop, 400], size: [8, 1, 200]),
+    ], length: 10_000)
+  track.biome = .sea
+  var game = Game(track: track, changes: Set(quick.keys), levels: quick)
+  while game.isOnPlatform { game.advance(by: tick, input: Input()) }
+  #expect(game.speed >= Feel.skipSpeed)
+  while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.tally.bounces == 1 && game.tally.falls == 0 && game.parts == Feel.parts)
+}
+
 /// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.
 @Test func aBounceIsTheSameWithAThumb() {
   var bounces = 0
