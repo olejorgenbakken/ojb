@@ -28,7 +28,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Open the page of a title that shares a director with one that is liked. Is the network there?
 - Tap the search button, search, and leave it. Does the field grow out of the button and go back?
 - Open People on Taste, hold a name and like it. Is there a small thumb beside the name?
-- Open the page of a film and all its people. Do the pictures come?
 - Turn on "Lesser known" with the button at the top of Taste. Is the button filled?
 
 ## 202612292348
