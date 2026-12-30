@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612300100
+
 ### Better
 
 - The thumbs can be anywhere. The first one down steers, and a tap with another jumps, also right beside it
