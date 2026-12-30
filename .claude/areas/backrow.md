@@ -131,6 +131,9 @@ second step. No upload is made without a yes.
   like, since 130 of the 300 most watched films have it, and two of the ten names can be subgenres. The question for the
   details is called `details` and not `groups`, so that what was kept without subgenres is asked for again. Those about love between two of the same sex, sex and politics are followed
   only with a like too, so that the app says nothing private that somebody has not said (`adviser-legal`).
+- **Ecchi, pink film and sexploitation are not in the app as subgenres** (the repo owner, 2026-12-30). Their titles are still
+  found by name. `adviser-apple` found no text that keeps what is behind an age check out of the age rating, so the age
+  on the Apple account is not asked for. Next, on its own: suggestions follow the limit for films in Screen Time.
 - **Writers and cinematographers are the second** (the same day). Films only, since the 20 series that were counted had
   none. Who has the job "Writer", "Screenplay" or "Director of Photography" itself, and not who made up the characters.
   Provisional: followed from two titles that are liked. The question is called `people` and not `makers`, for the

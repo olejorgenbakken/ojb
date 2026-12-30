@@ -27,8 +27,8 @@ extension Library {
   /// Subgenres that are followed only with a like. Trakt has "epic" on almost half of the most
   /// watched films, so it says little. The rest could be read as something private about somebody.
   private static let onlyWhenLiked: Set = [
-    "epic", "boys-love-bl", "yuri", "gay-romance", "erotic-thriller", "ecchi", "harem",
-    "reverse-harem", "pink-film", "sex-comedy", "sexploitation", "political-documentary",
+    "epic", "boys-love-bl", "yuri", "gay-romance", "erotic-thriller", "harem",
+    "reverse-harem", "sex-comedy", "political-documentary",
     "political-drama", "political-humor", "political-satire", "political-thriller",
   ]
 
