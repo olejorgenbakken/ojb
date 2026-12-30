@@ -39,15 +39,8 @@ private struct Pages: View {
       }
       Tab(value: Model.Tab.search, role: .search) {
         SearchPage().inStack($model.searchPath)
-          // On this tab alone. On the tabs together the field comes along to the others.
-          .searchable(
-            text: $model.searched, isPresented: $model.isSearching, prompt: "Titles, people, genres"
-          )
-          .onSubmit(of: .search) { model.isFromSharing = false }
       }
     }
-    // The button by itself at the end grows into the field.
-    .tabViewSearchActivation(.searchTabSelection)
     .task { await model.watchNetwork() }
     .modifier(
       NetworkZooming(
