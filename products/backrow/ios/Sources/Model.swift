@@ -174,7 +174,14 @@ final class Model {
   private func show(_ shared: Handover) {
     (isAnswering, isFiltering, networkStart, networkZoom) = (false, false, nil, nil)
     searchPath = []
-    (tab, isSearching) = (.search, true)
+    tab = .search
+    let late = UserDefaults.standard.integer(forKey: "late")
+    if late == 0 { isSearching = true } else {
+      Task {
+        try? await Task.sleep(for: .milliseconds(late))
+        isSearching = true
+      }
+    }
     switch shared {
     case .field(let text):
       searched = text
