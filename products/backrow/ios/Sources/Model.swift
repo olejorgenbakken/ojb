@@ -136,13 +136,18 @@ final class Model {
   func takeOver() async {
     guard isOpen, !isExample, let folder = Handover.folder else { return }
     for (file, one) in Handover.waiting(in: folder) {
-      let isSaved =
-        switch one.choice {
-        case .later: await save(one.work, forLater: true)
-        case .seen: await mark(one.work, seen: true)
-        }
-      // The next time, when it was not saved.
-      if isSaved { try? FileManager.default.removeItem(at: file) }
+      // The next time, when it fails.
+      _ = await inTurn(orSay: "What was shared to Backrow is not taken over.") {
+        // Everything can be deleted, or this one taken over, while it waits for its turn.
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        let change =
+          switch one.choice {
+          case .later: self.library.saving(one.work, forLater: true, now: .now)
+          case .seen: self.library.marking(one.work, seen: true, now: .now)
+          }
+        try await self.apply(change)
+        try FileManager.default.removeItem(at: file)
+      }
     }
   }
 
@@ -283,15 +288,16 @@ final class Model {
 
   /// Saves what the person said. The answer is false when it was not saved.
   private func change(_ say: @escaping (Library) -> Library.Change) async -> Bool {
-    await inTurn(orSay: "Not saved.") {
-      let change = say(self.library)
-      if !change.facts.isEmpty {
-        // The one it is about can be taken away while this is saved, so it is saved once more.
-        let known = change.facts.compactMap { self.works[$0.work] }
-        try await self.keep(change.works + known, change.facts)
-      }
-      try await self.forget(change.gone)
+    await inTurn(orSay: "Not saved.") { try await self.apply(say(self.library)) }
+  }
+
+  private func apply(_ change: Library.Change) async throws {
+    if !change.facts.isEmpty {
+      // The one it is about can be taken away while this is saved, so it is saved once more.
+      let known = change.facts.compactMap { works[$0.work] }
+      try await keep(change.works + known, change.facts)
     }
+    try await forget(change.gone)
   }
 
   /// - Returns: if it was done.
