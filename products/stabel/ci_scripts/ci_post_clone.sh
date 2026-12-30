@@ -1,5 +1,4 @@
 #!/bin/bash
-# A trial for Klippe. It says how it went in the check, and always ends red.
 cd "$(dirname "$0")/.." || exit
 start=$SECONDS
 ran() {
@@ -7,6 +6,8 @@ ran() {
   local code=${PIPESTATUS[0]}
   echo "[$code] $((SECONDS - start)) s: $*"
   [ $code = 0 ] && grep -aE 'Test run with|^Ready|Shaders:' /tmp/one.txt || grep -aE 'error:|^- |Not ready|failed' /tmp/one.txt | sort -u | head -40
+  # Where the compiler itself stopped.
+  [ $code = 0 ] || grep -aE 'LLVM ERROR|note:|^[0-9]+\.[[:space:]]' /tmp/one.txt | cut -c1-300 | head -12
   [ $code = 0 ] || [ -n "$(grep -aE 'error:|^- ' /tmp/one.txt)" ] || tail -15 /tmp/one.txt
 }
 {
@@ -35,41 +36,3 @@ SWIFT
 LC_ALL=C sed "s|$(cd ../.. && pwd)/||g" /tmp/said.txt | LC_ALL=C tr -d '\r"\\' | LC_ALL=C sed 's/[^ -~]//g; /^ *$/d; s/.*/#error("&")/' | head -90 >>phone/App.swift
 touch ci_scripts/failed
 exit 0
-# Xcode Cloud runs this before it builds Stabel. It tests Stabel, and tests and builds Backrow, whichever is changed.
-# A red one stops the build. Only one such folder in the repo is recognised, so both are here.
-set -uo pipefail
-cd "$(dirname "$0")/.." || exit
-log=$(mktemp) || exit
-(
-  set -e
-  git fetch -q --depth 1 origin main
-  # When git cannot tell, it is changed. All that is under `paths` in swift.yml and subscriptions-core.yml must fit here.
-  changed() { ! git diff --quiet FETCH_HEAD HEAD -- "$@"; }
-  backrow=no
-  if changed :/products/backrow :/products/subscriptions/core :/packages/tokens :/products/stabel/release.sh \
-    :/products/stabel/ci_scripts :/.github/workflows; then
-    backrow=yes
-  fi
-  if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
-    # Linux has run nearly all of these. The rest give the same answer until something they read is changed.
-    if changed :/products/stabel/core :/products/stabel/library :/products/stabel/reps :/products/stabel/ci_scripts :/.github/workflows; then
-      xcrun swift test --package-path core -Xswiftc -O
-    fi
-    xcrun swift test --package-path .
-    xcrun swift test --package-path ../../packages/tokens/apple
-  fi
-  if [ $backrow = yes ]; then
-    xcrun swift test --package-path ../subscriptions/core
-    ./release.sh preview backrow
-  fi
-) 2>&1 | tee "$log"
-code=$?
-[ $code != 0 ] || exit 0
-# The check at GitHub would only say that this failed. It shows what does not compile, so the errors are put in the app.
-export LC_ALL=C
-errors=$(grep -aE 'error:|✘' "$log" | sed "s|$(cd ../.. && pwd)/||g" | tr '"\\' "''" | tr -d '\r' |
-  awk '!seen[$0]++' | head -20)
-[ -n "$errors" ] && [ -f phone/App.swift ] || exit $code
-# ci_post_xcodebuild.sh makes it red also if the app compiles.
-touch ci_scripts/failed || exit $code
-{ echo && sed 's/.*/#error("&")/' <<<"$errors"; } >>phone/App.swift || exit $code
