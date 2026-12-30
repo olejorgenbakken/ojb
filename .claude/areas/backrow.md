@@ -151,6 +151,10 @@ second step. No upload is made without a yes.
 - **Pictures of people** are asked for by the repo owner on 2026-12-30, and `adviser-legal` said yes. Trakt sends the
   address with the people of a title and with a search, and who has none, so nothing extra is asked there. Nearly all actors have one, and
   about half of the crew. The rules are in `service-terms.md`, under Trakt.
+- **Links out of the app, issue 446.** `Trakt.links` reads them from what Trakt says of a title or a person. Titles have no
+  language beside the article name, and it is the one on the English Wikipedia (41 of 41, 2026-12-30). A person without a
+  language gets no link to it. Letterboxd is for films only. Provisional: the order, an official page named after its host, and
+  nothing for Facebook, X and TikTok. Where they stand waits for the repo owner, and nothing shows them before that.
 - **Search is a tab with `role: .search`**, with `searchable` on that tab alone and `tabViewSearchActivation` on them
   all. On the `TabView`, `searchable` puts the field on every tab. On the page, the button is not by itself on iOS 27.
 - **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so
