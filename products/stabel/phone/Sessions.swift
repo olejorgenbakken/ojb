@@ -76,7 +76,7 @@ struct RemovedSets: View {
   private let store = Store.shared
   var body: some View {
     let sets = Set(workout.entries.flatMap(\.done).map(\.key))
-    if store.active?.id == workout.id, let old = store.removed, old.id == workout.id {
+    if let old = store.removed, old.id == workout.id {
       let gone = old.entries.flatMap(\.done).filter { !sets.contains($0.key) }
       if let first = gone.first { Undoable(what: "Removed \(first.text)") { store.bringBack() } }
     }

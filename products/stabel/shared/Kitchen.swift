@@ -166,6 +166,7 @@ import SwiftUI
         diary = before
         // One of the two files may have been written.
         try? files.write(before)
+        Journal.shared.remember(nil, before)
         return false
       }
       #if DEBUG
@@ -175,14 +176,14 @@ import SwiftUI
       // Pictures of packs.
       URLCache.shared.removeAllCachedResponses()
       do {
+        if problem == storageProblem { problem = nil }
+        storageProblem = nil
         try files.removeCareAndUnread()
+        careNeedsAnswer = false
       } catch {
+        // The rest is deleted, so it is told as done with this beside it.
         problem = "Some old files were not deleted. \(error.localizedDescription)"
-        return false
       }
-      careNeedsAnswer = false
-      if problem == storageProblem { problem = nil }
-      storageProblem = nil
       review(Store.shared.log)
       Task { await refresh() }
       return true

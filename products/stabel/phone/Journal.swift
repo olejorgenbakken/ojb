@@ -12,6 +12,8 @@ import SwiftUI
   @ObservationIgnored private var isRead = false
   /// The one that is being taken back now.
   @ObservationIgnored private var turning: UUID?
+  /// What was there before `forget`, until what it lists is deleted.
+  @ObservationIgnored private var forgotten: Deeds?
   private static let folder = URL.applicationSupportDirectory.appending(
     path: "NotInBackup", directoryHint: .isDirectory)
   private static let file = folder.appending(path: "journal.json")
@@ -80,7 +82,16 @@ import SwiftUI
     }
     // What is deleted next is not something that was done.
     if food { diary = nil } else { log = nil }
+    forgotten = before
     return true
+  }
+  /// Nothing was deleted after all, so it is listed again.
+  func remember(_ log: Log? = nil, _ diary: Diary? = nil) {
+    guard let old = forgotten else { return }
+    (deeds, forgotten) = (old, nil)
+    if let log { self.log = log }
+    if let diary { self.diary = diary }
+    write()
   }
 
   /// Nothing is written before what is there has been read. One that holds something else is begun

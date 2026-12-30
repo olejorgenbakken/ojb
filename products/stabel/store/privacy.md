@@ -30,7 +30,7 @@ The Apple Watch keeps its own copy of muscle rest times for the Recovery complic
 
 For the Training complication, the watch also keeps a separate copy of the session name, exercise and next set, including weight. This copy is excluded from backup. Others may see it on the watch face. Settings has no switch for this training information.
 
-What was done in the app during the last nine weeks is listed under Changes, so that it can be taken back: sessions, pain, places, food, water, weight, the food plan and choices for a session. The list is on the iPhone only, and is marked to be left out of the backup. It holds no position. A weight read from Health is not in it, and one that was corrected or removed is listed without its number. Something that is removed is kept in the list for nine weeks. Until then it can be taken back, if nothing newer has changed it and, for pain, if it would still count.
+What was done in the app during the last nine weeks is listed under Changes, so that it can be taken back: sessions, pain, places, food, water, weight, the food plan and choices for a session. The list is on the iPhone only, and is marked to be left out of the backup. It holds no position. A weight read from Health is not in it, and one that was corrected or removed is listed without its number, and cannot be taken back. Something that is removed is kept in the list for nine weeks. Until then it can be taken back, if nothing newer has changed it and, for pain, if it would still count.
 
 ## Deleting it
 

@@ -163,6 +163,9 @@ private struct DeedRow: View {
             Text(deed.title).fontWeight(.medium).strikethrough(deed.isUndone)
             Text("\(deed.verb), \(deed.at.formatted(date: .omitted, time: .shortened))")
               .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            if let stays = deed.stays {
+              Text(stays).font(.sans(13, .caption)).foregroundStyle(.secondary)
+            }
           }
           Spacer(minLength: 4)
         }.opacity(deed.isUndone ? 0.6 : 1).contentShape(.rect)
@@ -238,6 +241,15 @@ extension Deed {
     case .water(let was, let now): "\(((now ?? was)?.ml ?? 0).formatted()) mL"
     case .glass(_, let now): "\((now ?? 250).formatted()) mL per tap"
     default: name.isEmpty ? "Food" : name
+    }
+  }
+  /// What Undo does not bring back.
+  fileprivate var stays: String? {
+    switch turns.first {
+    case .plan where !isUndone: "Height, age and activity stay as they are"
+    case .place(_, let now) where now.isGone: "Comes back without its position"
+    case .fromHealth: "Cannot be undone, as the weight is not kept"
+    default: nil
     }
   }
   fileprivate var verb: String {

@@ -813,14 +813,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       pains[index] = pains[index].undone(to: old, after: pain, at: now)
     }
     if let before { putBack(before, at: now) }
-    #if OWN
-      // What an answer brought back goes out again.
-      if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
-        back.counts(at: now)
-      {
-        apply(back, at: now)
-      }
-    #endif
+    // What it took out, or an answer brought back, goes out again.
+    if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
+      back.counts(at: now)
+    {
+      apply(back, at: now)
+    }
   }
   /// The session as it was before pain changed it.
   mutating func putBack(_ before: Workout, at now: Date) {

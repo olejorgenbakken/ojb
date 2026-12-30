@@ -211,8 +211,8 @@ bezels and shows Apple's licence, so run it in a terminal.
 why. A row opens where it is changed, and has Undo, or Redo when it was undone. Undo is there only while
 everything is as that row left it, so that nothing newer is lost.
 
-Undo is nowhere else, except where Changes does not reach: in a session that is on, such as Undo last set, a
-removed set, an exercise that was left out or pain, and on Apple Watch. A row that was swiped has a red
+Undo is nowhere else, except where Changes does not reach: in a session that is on, such as Undo last set, an exercise
+that was left out, pain, or a removed set, which also has it after the session until the app is closed, and on Apple Watch. A row that was swiped has a red
 Remove, `RemoveButton`, since the colour of the app would make it yellow.
 
 Nothing reports to the list. `Journal` compares the log and the food at each save with what they were before, and
@@ -220,7 +220,7 @@ Nothing reports to the list. `Journal` compares the log and the food at each sav
 ten minutes are one row too. The first time, the list is filled with the sessions, meals, water, weighings and
 pain that are there with a date. A session from the watch has the time it ended, and food that comes from Health
 later is not listed. It is in `NotInBackup/journal.json` on iPhone, without positions and without
-a weight read from Health. A goal and a swapped exercise are
+a weight read from Health, so the app asks before it removes such a weight. A goal and a swapped exercise are
 in `Log.changes` already, and are shown among the rest. The switches in Settings, and the choice of a place or a
 next session, are not on the list.
 

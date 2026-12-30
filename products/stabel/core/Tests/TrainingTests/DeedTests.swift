@@ -120,6 +120,23 @@ private struct Kept {
     #expect(kept.deeds.all.map(\.how) == [.added, .removed, .added])
     #expect(!kept.deeds.all[1].isUndone)
   }
+  @Test func painToldAgainLeavesTheSessionOnceMore() {
+    var kept = Kept()
+    let pain = Pain(part: "chest", isLeft: nil, level: .strong, at: now)
+    var on = workout(now)
+    (on.entries[0].done, on.ended) = ([], nil)
+    let session = on
+    kept.log.active = session
+    kept.train { $0.hurts(pain) }
+    #expect(kept.log.active?.entries.isEmpty != false)
+    let deed = kept.deeds.all[0]
+    let trained = kept.log
+    kept.log.undo(deed, session, at: now + 60)
+    kept.deeds.turn(deed.id, Deed.turns(from: trained, to: kept.log, isTurned: true))
+    #expect(kept.log.active?.entries.count == 1)
+    kept.undo(0, at: now + 120)
+    #expect(kept.log.active?.entries.isEmpty != false)
+  }
   @Test func painIsForgottenHereToo() {
     var deeds = Deeds()
     let day = 86_400.0

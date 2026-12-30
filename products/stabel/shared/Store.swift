@@ -389,10 +389,7 @@ import UserNotifications
       var session: Workout?
       if case .pain(_, let told) = deed.turns.first, let pained, pained.pain.key == told.key {
         // What the pain took out of the session comes back with it.
-        session = pained.before
-        #if OWN
-          session = pained.whole ?? session
-        #endif
+        session = pained.first
       }
       log.undo(deed, session, at: .now)
       guard log != before else { return }
@@ -423,6 +420,7 @@ import UserNotifications
         log = before
         // One of the two files may have been written.
         try? files.write(before)
+        Journal.shared.remember(before)
         return false
       }
       Pair.shared.cancelTraining()
@@ -431,8 +429,8 @@ import UserNotifications
       do {
         try files.removeUnread()
       } catch {
+        // The rest is deleted, so it is told as done with this beside it.
         problem = "Some old files were not deleted. \(error.localizedDescription)"
-        return false
       }
       return true
     }
@@ -815,6 +813,9 @@ import UserNotifications
   /// told, or another session starts or ends.
   struct Pained {
     var pain: Pain, old: Pain?, before: Workout?
+    /// The session before it was told the first time, and when. Told again within ten minutes it is
+    /// one row in Changes, which takes back all of it.
+    var first: Workout?, since: Date
     /// How many exercises it took out of the session, and whether it made some lighter.
     var out: Int, isLighter: Bool
     #if OWN
@@ -852,12 +853,16 @@ import UserNotifications
   func tell(_ pain: Pain, _ change: (inout Log) -> Void) {
     let before = log.active.flatMap { $0.isOver ? nil : $0 }
     let old = log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
+    let last = pained.flatMap {
+      $0.pain.key == pain.key && $0.first?.id == before?.id && -$0.since.timeIntervalSinceNow < 600
+        ? $0 : nil
+    }
     change(&log)
     let (was, now) = (before?.entries ?? [], log.active?.entries ?? [])
     let left = Set(now.filter { !$0.isDone }.map(\.lift))
     pained = Pained(
       pain: log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft } ?? pain,
-      old: old, before: before,
+      old: old, before: before, first: last?.first ?? before, since: last?.since ?? .now,
       out: was.count { !$0.isDone && !left.contains($0.lift) },
       isLighter: now.contains { entry in
         entry.start.most != nil
