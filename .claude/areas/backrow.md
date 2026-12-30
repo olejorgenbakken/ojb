@@ -90,6 +90,8 @@ second step. No upload is made without a yes.
 - **Haptics** (the repo owner, 2026-12-29): a poster that lets go, like and dislike, and ten that are done. The switch is in
   Settings, on from the start. `InFront` plays them. Provisional: a light tap, a rigid and a soft one, and the system's
   success. The switch stays after "Delete everything". A thumb on a name is felt as one on a title is.
+  In the network a node that is chosen and a page that takes over are felt too (the repo owner, 2026-12-30). Provisional:
+  the system's selection, and a medium tap.
 - **The page of a title, [issue 361](https://github.com/olejorgenbakken/ojb/issues/361):** layout 1, in `TitlePage`. The wide
   picture is `images.fanart` at Trakt, kept in the cache as the posters are. Twenty of them were looked at on
   2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order
@@ -107,6 +109,15 @@ second step. No upload is made without a yes.
   show", because they tie everything together. Text at an accessibility size and VoiceOver get a list. Provisional: 100
   titles, 100 questions each time, and which tie Taste shows (the maker or series with the most liked titles).
   `adviser-legal` said yes on 2026-12-30, when Settings, `answers.md` and the listing name its questions too.
+- **Into a page from the network** (the repo owner, 2026-12-30): the first tap chooses a node, and the next one opens its
+  page, which grows out of the node. So do two fingers that go apart on it, when the node is half as wide as the screen.
+  The panel is one button in the place of "Open page". `Model.enterPage` is the way out, run backwards.
+- **The light in the network** is subtle and in the colours of the chosen one (the repo owner, 2026-12-30, after three
+  sketches with one colour and more light). `Light` takes the two strongest colours from the picture. They glow behind it, and run
+  out along its lines once when it is chosen. A name without a picture has grey light. Nothing runs with Reduce Motion, and
+  there is no light with Reduce Transparency or Increase Contrast. Provisional: how strong, and 0.6 seconds.
+- **Faces are cut 35 % from the top** of what does not fit (`Portrait.above`). Chosen by eye among five cuts of 14 pictures
+  from Trakt on 2026-12-30, after the repo owner asked for them better centred. Nothing looks for a face in a picture.
 - **More parts of taste** are chosen by the repo owner on 2026-12-30: subgenre, writer, cinematographer, studio, network,
   language, and then Wikidata. They are in issue 427.
 - **A page is never empty when the app knows what goes there** (the repo owner, 2026-12-30). A page that was open is kept
@@ -186,7 +197,8 @@ second step. No upload is made without a yes.
 - **Links out of the app, issue 446.** `Trakt.links` reads them from what Trakt says of a title or a person. Titles have no
   language beside the article name, and it is the one on the English Wikipedia (41 of 41, 2026-12-30). A person without a
   language gets no link to it. Letterboxd is for films only. Provisional: the order, an official page named after its host, and
-  nothing for Facebook, X and TikTok. Where they stand waits for the repo owner, and nothing shows them before that.
+  nothing for Facebook, X and TikTok. They stand on one line, "Links", which
+  opens a menu (the repo owner, 2026-12-30, option 1 of three).
 - **Search is a tab with `role: .search`**, with `searchable` on that tab alone and `tabViewSearchActivation` on them
   all. On the `TabView`, `searchable` puts the field on every tab. On the page, the button is not by itself on iOS 27.
 - **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so

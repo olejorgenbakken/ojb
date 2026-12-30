@@ -13,6 +13,7 @@ struct NetworkPage: View {
   @State private var chosen: Network.Node.ID?
   @State private var images: [Network.Node.ID: UIImage]
   @State private var camera = Camera()
+  @State private var lit = 0.0
   @State private var spread: Double
   @State private var size = CGSize.zero
   @State private var kinds: Set<Lead.Kind>
@@ -24,6 +25,8 @@ struct NetworkPage: View {
   /// How far the fingers had come the last time, since a drag and a pinch come together.
   @State private var dragged = CGSize.zero
   @State private var pinched = 1.0
+  /// The one that the fingers go apart on.
+  @State private var pinchedNode: Network.Node.ID?
   /// The system sets these back also when it takes the fingers over, and `onEnded` never comes.
   @GestureState private var isDragging = false
   @GestureState private var isPinching = false
@@ -38,6 +41,9 @@ struct NetworkPage: View {
     // From a page they are in their places already.
     _spread = State(initialValue: start.place == .taste ? 0.6 : 1)
   }
+
+  /// How near the fingers can come when they are not on a node.
+  private static let nearest = 3.0
 
   private nonisolated struct Need: Equatable {
     let kinds: Set<Lead.Kind>, tries: Int, isOnline: Bool
@@ -73,7 +79,7 @@ struct NetworkPage: View {
   private var map: some View {
     let map = NetworkMap(
       plan: plan, chosen: chosen, images: images, camera: camera,
-      spread: spread)
+      spread: spread, turns: lit, lit: lit)
     return
       map
       .onGeometryChange(for: CGSize.self) {
@@ -85,7 +91,13 @@ struct NetworkPage: View {
       .contentShape(.rect)
       .gesture(
         SpatialTapGesture().onEnded { tap in
-          if let id = map.node(at: tap.location, size) { choose(id) }
+          guard let id = map.node(at: tap.location, size) else { return }
+          if id == chosen {
+            enter(id)
+          } else {
+            choose(id)
+            model.feel(.choose)
+          }
         }
       )
       .simultaneousGesture(
@@ -98,17 +110,32 @@ struct NetworkPage: View {
       )
       .simultaneousGesture(
         MagnifyGesture().updating($isPinching) { _, state, _ in state = true }.onChanged { pinch in
+          guard model.networkZoom == nil else { return }
+          if pinched == 1 { pinchedNode = map.node(at: pinch.startLocation, size, room: 60) }
+          let node = pinchedNode.flatMap { plan.network[$0] }.flatMap {
+            route(to: $0) == nil ? nil : $0
+          }
+          // Half of the screen is so near that the page takes over.
+          let whole = node.map { min(size.width, size.height) / NetworkMap.width(ofChosen: $0) / 2 }
           // What is between the fingers stays there.
           let still = camera.point(pinch.startLocation, size)
-          camera.zoom = min(3, max(0.15, camera.zoom * pinch.magnification / pinched))
+          camera.zoom = min(
+            whole ?? Self.nearest, max(0.15, camera.zoom * pinch.magnification / pinched))
           pinched = pinch.magnification
           let moved = camera.point(pinch.startLocation, size)
           camera.x += still.x - moved.x
           camera.y += still.y - moved.y
+          if let node, camera.zoom == whole, pinch.magnification > 1 { enter(node.id) }
         }
       )
       .onChange(of: isDragging) { if !isDragging { dragged = .zero } }
-      .onChange(of: isPinching) { if !isPinching { pinched = 1 } }
+      .onChange(of: isPinching) {
+        guard !isPinching else { return }
+        pinched = 1
+        if camera.zoom > Self.nearest, model.networkZoom == nil {
+          withAnimation(isStill ? nil : .smooth) { camera.zoom = Self.nearest }
+        }
+      }
       .ignoresSafeArea()
       // The drawing has nothing to read, so VoiceOver gets the same as the list.
       .accessibilityRepresentation { list }
@@ -118,12 +145,23 @@ struct NetworkPage: View {
   private var panel: some View {
     VStack(alignment: .leading) {
       if let node = chosen.flatMap({ plan.network[$0] }) {
-        Text(node.name).font(.title3.weight(.semibold))
-        words(about: node)
-        Button("Open page") { open(node) }.buttonStyle(.bordered).buttonBorderShape(.capsule)
-          .controlSize(.large)
+        Button {
+          enter(node.id)
+        } label: {
+          HStack {
+            VStack(alignment: .leading) {
+              Text(node.name).font(.title3.weight(.semibold))
+              words(about: node)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").foregroundStyle(Color.grey)
+          }
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(route(to: node) == nil)
       } else {
-        Text("Tap a title or a name to see what it is tied to.")
+        Text("Tap a title or a name to see what it is tied to, and once more to open it.")
       }
       progress
     }
@@ -258,17 +296,37 @@ struct NetworkPage: View {
       })
   }
 
-  private func open(_ node: Network.Node) {
+  private func route(to node: Network.Node) -> Route? {
     switch node.thing {
-    case .title(let work): path.append(.title(work))
-    case .name(let lead):
-      if let listing = lead.listing(in: model.library) { path.append(.titles(listing)) }
+    case .title(let work): .title(work)
+    case .name(let lead): lead.listing(in: model.library).map { .titles($0) }
     }
+  }
+
+  private func open(_ node: Network.Node) {
+    if let route = route(to: node) { path.append(route) }
+  }
+
+  /// The page grows out of the node on the map.
+  private func enter(_ id: Network.Node.ID) {
+    // The fingers can go on after the page has taken over.
+    guard path.isEmpty, let route = plan.network[id].flatMap(route(to:)) else { return }
+    chosen = id
+    model.enterPage(
+      from: NetworkStart(
+        place: start.place, plan: plan, chosen: id, images: images, sentence: start.sentence),
+      at: camera
+    ) { path.append(route) }
+    // Under the page, so that the network is not too near when the page is closed.
+    if pinched != 1 { camera = fitting() }
   }
 
   private func choose(_ id: Network.Node.ID?) {
     chosen = id
-    withAnimation(isStill ? nil : .smooth) { camera = fitting() }
+    withAnimation(isStill ? nil : .smooth(duration: 0.6)) {
+      camera = fitting()
+      lit += 1
+    }
   }
 
   private func fitting() -> Camera { plan.camera(around: chosen, in: size) }
