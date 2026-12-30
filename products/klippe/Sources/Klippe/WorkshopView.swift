@@ -73,9 +73,10 @@ struct WorkshopView: View {
           .padding(.bottom, 14)
           .frame(maxWidth: 640 * fit.scale)
           .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { menu.edge = $0 }
-          // The nut stands on the edge of the stone, right over all of this.
-          .overlay(alignment: .topTrailing) { nuts.padding(.trailing, 16).alignmentGuide(.top) { $0[.bottom] } }
           .comes(from: .bottom)
+          // The nut stands on the edge of the stone, right over all of this. It comes by itself, since the page only goes as far down as it is
+          // high, and this would be left at the bottom of the screen.
+          .overlay(alignment: .topTrailing) { nuts.padding(.trailing, 16).comes(from: .bottom).alignmentGuide(.top) { $0[.bottom] } }
         }
       }
     }
