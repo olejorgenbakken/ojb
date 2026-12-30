@@ -15,6 +15,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
+- The game no longer stops when a sign you have just put up is used
 - The windsock in the workshop rises out of the ground, and does not jump up
 
 ### Try first
