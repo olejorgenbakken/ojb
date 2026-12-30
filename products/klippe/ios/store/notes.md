@@ -12,11 +12,13 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
 - The nuts of the workshop stand on the edge of the stone, beside the car
 - The pause button is at the left, below the windsock
+- An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 
 ### Fixed
 
 - The game no longer stops when you go from the workshop to the choice of track
 - The windsock in the workshop rises out of the ground, and does not jump up
+- The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
 
 ### Try first
 

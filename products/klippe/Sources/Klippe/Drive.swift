@@ -147,6 +147,9 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.show(run)
   }
 
+  /// In the workshop, or where the next track is chosen.
+  private var isBetween: Bool { [.workshop, .tracks].contains(run.stage) }
+
   /// Seconds since the nuts of the track began to be counted at the finish, or nothing when they are not.
   var paying: Double? { world.paying }
 
@@ -405,8 +408,8 @@ final class Drive: NSObject, MTKViewDelegate {
         if let thumbs = world.thumbs { palm.wait(thumbs: (thumbs.left ? 1 : 0) + (thumbs.right ? 1 : 0)) }
         game.wait(by: time)
       }
-    } else if [.workshop, .tracks].contains(run.stage) {
-      if world.isStill { game.stop() } else if !game.isStopped { game.advance(by: time, input: Input()) }
+    } else if isBetween {
+      if world.isStill { game.stop() } else { game.roll(by: time) }
     }
     let knocks = palm.knocks(after: time)
     if menu.settings.hasHaptics {
@@ -416,7 +419,7 @@ final class Drive: NSObject, MTKViewDelegate {
     }
     sound.volume = menu.settings.volume
     // It fades out while the car stands still on a track, except where it is made louder.
-    if isMoving || game.isOnItsOwn || run.stage != .driving || menu.isSettingUp { sound.update(game: game, step: time) }
+    if isMoving || game.isOnItsOwn || run.stage != .driving || menu.isSettingUp { sound.update(game: game, isBetween: isBetween, step: time) }
 
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
     let sun = Sun(at: date, from: place)

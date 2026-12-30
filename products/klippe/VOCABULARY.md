@@ -40,7 +40,7 @@ bottom do something with one touch: the large one is New offers, Buy or Remove a
 the tracks. What is bought goes from the shop to its place by the car, while the part comes to the car from the side where it
 belongs. What is sold leaves its place empty. The tracks are pictures of themselves over the car, with the
 nuts and the windsock on each. A touch on one makes its place all there is, with its name and its conditions, and then the
-button says "Go to track 4/8". One more touch on the scene goes back to the pictures. What each condition does is learned on the way. A sign from the hand and a track are touched in any order, or the
+large button says "Go to track 4/8". The arrow before it goes back to the pictures, and a touch on the scene does nothing. What each condition does is learned on the way. A sign from the hand and a track are touched in any order, or the
 sign is dragged there. It stands ready beside the road with a dashed edge, can be taken back, and is used when the player goes.
 `Detour` and `Forecast` show something new, so the button is "Use Detour" first.
 

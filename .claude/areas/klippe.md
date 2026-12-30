@@ -56,7 +56,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
   for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
-- The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. A touch goes back.
+- The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
+  bottom, back and go to the track. A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.

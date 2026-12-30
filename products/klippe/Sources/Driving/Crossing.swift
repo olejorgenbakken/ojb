@@ -56,21 +56,30 @@ public struct Crossing: Equatable, Sendable {
       ready = nil
       return nil
     }
-    if let track, canPut(index, at: track, in: run) { return put(index, at: track, in: run) }
+    if let track {
+      if canPut(index, at: track, in: run) { return put(index, at: track, in: run) }
+      // It cannot stand here, and only says what it does. With one track there is no other to wait for either.
+      (sign, told) = (nil, held.item)
+      return nil
+    }
     let isAgain = sign == index
     (sign, told) = isAgain ? (nil, nil) : (index, held.item)
-    leave(in: run)
     return nil
   }
 
-  /// The same one once more is not chosen any longer.
+  /// Nothing when one is chosen already, so that a touch meant for that one never opens another. `goBack` is the way out of it.
   public mutating func touch(track index: Int, in run: Run) -> Run.Option? {
+    guard track == nil else { return nil }
     focus = nil
     if let sign, canPut(sign, at: index, in: run) { return put(sign, at: index, in: run) }
-    let isAgain = track == index
     (track, sign, told) = (index, nil, nil)
-    if isAgain { leave(in: run) }
     return nil
+  }
+
+  /// To all the tracks, at once.
+  public mutating func goBack(in run: Run) {
+    (sign, told, focus) = (nil, nil, nil)
+    leave(in: run)
   }
 
   /// Back to all of them. When there is only one, it is always chosen.

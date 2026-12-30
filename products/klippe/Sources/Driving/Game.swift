@@ -796,6 +796,10 @@ public struct Game: Equatable, Sendable {
     }
   }
 
+  /// Between two tracks, where nobody drives. After the finish it rolls out. One that has not been driven, as when the app is opened
+  /// there, stays where it is.
+  public mutating func roll(by seconds: Double) { if status == .finished { advance(by: seconds, input: Input()) } }
+
   /// Past the finish the car lands, brakes and stops.
   public var isStopped: Bool { status == .over || (status == .finished && speed == 0) }
   /// Nothing more can happen on this track, although the car still rolls.
