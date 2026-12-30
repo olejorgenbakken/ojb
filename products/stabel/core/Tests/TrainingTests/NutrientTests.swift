@@ -255,3 +255,29 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     #expect(try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(diary)) == diary)
   }
 }
+
+@Suite struct TheDayAndItsEnergy {
+  @Test func whereTheEnergyIsFrom() {
+    let food = Nutrients(kcal: 1000, protein: 50, carbs: 100, fat: 40).sources
+    #expect(food.rest == 0)
+    #expect(abs(food.protein + food.carbs + food.fat - 1000) < 0.001)
+    #expect(food.carbs == food.protein * 2)
+    // Wine has energy that none of the three explain.
+    let wine = Nutrients(kcal: 100, protein: 0, carbs: 5, fat: 0).sources
+    #expect(wine.carbs == 20 && wine.rest == 80)
+    let nothing = Nutrients().sources
+    #expect(nothing.protein == 0 && nothing.rest == 0)
+  }
+  @Test func aDayAsPlannedIsNearTheEnergyWithEnoughProtein() {
+    let target = Nutrients(kcal: 2000, protein: 100, carbs: 200, fat: 80)
+    func meets(_ kcal: Double, _ protein: Double, energy: Bool = true) -> Bool {
+      Nutrients(kcal: kcal, protein: protein, carbs: 0, fat: 0)
+        .meets(target, energy: energy, protein: true)
+    }
+    #expect(meets(1800, 90) && meets(2200, 140))
+    #expect(!meets(1790, 90) && !meets(2210, 90) && !meets(2000, 89))
+    #expect(meets(1000, 95, energy: false))
+    let much = Nutrients(kcal: 3000, protein: 100, carbs: 0, fat: 0)
+    #expect(much.meets(target, energy: true, protein: true, mayBeMore: true))
+  }
+}

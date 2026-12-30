@@ -286,7 +286,14 @@ nonisolated extension Diary {
     let step = max(-250, min(250, new.kcal - plan.kcal))
     shift(to(plan.kcal + step), .pace(was: was, wanted: plan.pace), at: now)
   }
-  private var isUnderweight: Bool {
+  /// Whether the targets there are now are those a day had. A plan that was changed later says nothing
+  /// about the days before it.
+  func hadTargets(on day: Date) -> Bool {
+    guard let plan = chosen else { return false }
+    let since = max(plan.since, shifts.last?.changed ?? .distantPast)
+    return day >= Calendar.current.startOfDay(for: since)
+  }
+  var isUnderweight: Bool {
     guard let kg, let low = person.kg(index: 18.5) else { return false }
     return kg < low
   }

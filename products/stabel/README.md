@@ -33,15 +33,14 @@ take back. The same swap made twice is asked about for the place when there is m
 logged sets under each exercise: a tap does that exercise now, and a swipe leaves it out, with Undo until
 the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
-its last set. On iPhone, a tap on the minutes on Plan chooses less time for that session only: stretches go first, then
+its last set. On iPhone, a tap on the minutes on Training chooses less time for that session only: stretches go first, then
 sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
 left out is shown, the whole session is one tap away, and it is not left out again the next time when something else can be.
-Another session, in the card on Plan, chooses one before its turn on both devices, where the latest choice counts; the one
+Switch, in the card on Training, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
-iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Plan, Food,
-or Training. A session that is put away for it goes on in the bar at the bottom. Finished
+iPhone name the chosen one, and a tap on a widget opens what it shows: the session, Food or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
-session, and Changes brings it back. A session without a set left is not
+session, and Log brings it back. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
@@ -144,7 +143,7 @@ As of 28 December 2026. Remove a line when it is done.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
   them in the App Store before that.
-- **The card on Plan:** a tap on an exercise opens the right page.
+- **The card on Training:** a tap on the picture opens the exercises, and each opens its page.
 
 ### Can wait
 
@@ -171,7 +170,7 @@ products/stabel/run.sh watch
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab today|training|food|search`, `-session`, `-pain`,
+Pages open directly: `-tab plan|training|food|search`, `-session`, `-pain`,
 `-changes`, `-shown`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-tab search -look press` for a search, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
@@ -206,11 +205,11 @@ bezels and shows Apple's licence, so run it in a terminal.
 
 ## What was done, and taking it back
 
-**Changes**, in the bar on Plan, lists what was done in the last nine weeks, with what the app changed by itself and
+**Log**, at the bottom of Plan, lists what was done in the last nine weeks, with what the app changed by itself and
 why. A row opens where it is changed, and has Undo, or Redo when it was undone. Undo is there only while
 everything is as that row left it, so that nothing newer is lost.
 
-Undo is nowhere else, except where Changes does not reach: in a session that is on, such as Undo last set, an exercise
+Undo is nowhere else, except where Log does not reach: in a session that is on, such as Undo last set, an exercise
 that was left out, pain, or a removed set, which also has it after the session until the app is closed, and on Apple Watch. A row that was swiped has a red
 Remove, `RemoveButton`, since the colour of the app would make it yellow.
 
@@ -238,8 +237,8 @@ goes: Rest, Warm-up sets, Reps left and Count reps. Haptics and Pictures, which 
 
 | Off                    | What goes                                                           |
 | ---------------------- | ------------------------------------------------------------------- |
-| Food                   | Its tab, what to eat next and its part of the week                  |
-| Calories               | Every number of them, the week, and eaten against burned            |
+| Food                   | Its tab and its part of the week                                    |
+| Calories               | Every number of them, the ring, and eaten against burned            |
 | Protein, carbs and fat | The bars, and the grams in each meal                                |
 | Weight                 | The number, the curve, the goal and the pace                        |
 | Sleep and pulse        | Both of them, also in workouts. Training keeps the muscles and pain |
@@ -274,7 +273,7 @@ What is new or moved in the app is checked against these:
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
 
 Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. Without food, the weight is in The day on Plan, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
+has to be followed on the scale. Without food, the weight is in The week on Plan, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
@@ -285,12 +284,12 @@ sleep and pulse, and the body, each with what goes when it is off. The third is 
 changes at once with sessions a week, the longest session and what comes first. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The watch opens
 at a session that is ready to start. The rest is explained where it is first used. What is on but not
-begun takes no room: "Eat next" waits for a food plan or the first logged food, and a day of the week on
-Plan shows sleep once something is known about it, and the page for a day has steps, cardio and weight too.
+begun takes no room: food is in The week on Plan once there is a food plan or the first logged food, and sleep, steps and
+cardio once something is known about them.
 
 `-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
-`-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
+`-press start`, `later` or `skip` leaves it from there. `-tab plan`, `-session`, `-sets 1` and
 `-rest YES` go past it, to the app, the first set and the first rest.
 
 | Where             | What only a new person sees                 | Until                               |
@@ -321,14 +320,27 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Plan**: the goal, and what to do next to get there. The session comes first until it is done, and then the food.
-  After a pause of twice the usual days between sessions, and five or more, the session is a short one, unless
-  another length is chosen that day. Four weeks in a row with fewer sessions than planned, and at least one in each, gives a suggestion
-  to plan for fewer. Weight that falls too fast or without a plan, underweight and little food stand above
-  everything, with what was done and when to see a doctor. Then one thing to answer, and the week with what helps most now. A tap on a day opens all that is known about it: the training, the night, the steps and the food
-- **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
-  A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
-- **Food**: what is left, the button to log food, water, what was eaten today, what is eaten again, a row to the week, the food plan and weight
+- **Plan**: how it goes, over time. The goal is on top with a graph of the last eight weeks and where it goes: the
+  weight when there is a goal weight, or else the exercise that was done most. Weight that falls too fast or without a
+  plan, underweight and little food are told in the same card, with what was done and when to see a doctor. Then one
+  suggestion, and the week: each day has an icon for training, food, sleep and steps. It is filled when the goal for the
+  day was reached, pale when it was not, a ring for the session that is next, and a dot when nothing is known. Today is
+  chosen, and the rows under it are about the chosen day. Log is at the bottom.
+  Four weeks in a row with fewer sessions than planned, and at least one in each, gives a suggestion to plan for fewer
+- **Training**: now. The session is first, then what hurts, the body with one state for each muscle, the sessions of the
+  plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern. "Something
+  hurts" is last. After a pause of twice the usual days between sessions, and five or more, the session is a short one,
+  unless another length is chosen that day. A tap on a muscle opens a sheet with its sets, strength and rest, and the
+  body moves in on it
+- **Food**: today. What is left, as a ring with a colour for each of protein, carbohydrate and fat, the button to log
+  food, water, what was eaten, and what is eaten again. A tap on what is left opens all nutrients and the targets
+
+Only days since the food plan last changed are measured against it. The others are filled when food is written down.
+A day has food as planned when the energy is within a tenth of the target and the protein is nine tenths of it or more,
+a night is enough from 7 hours, and steps are measured against the goal there is now. Energy that protein,
+carbohydrate and fat do not explain, such as alcohol, is grey in the ring when it is over a twentieth of all.
+The strength on Plan is the estimated best, as on Training, and the share is the middle one of the exercises followed.
+
 - **Search**: every exercise, and food while it is on
 
 Training comes first, and food and recovery support it. They are never added up to one score.
@@ -569,7 +581,7 @@ One main goal, muscle, strength or power, with flexibility and balance as additi
 Balance is offered from 65, and to those whose age is not known.
 A new goal starts with the next session. One button, "Follow this plan", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
-and all of it can be undone at once under Changes.
+and all of it can be undone at once in Log.
 
 | Goal        | What the plan does                                              | From                                                                                                                                |
 | ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -907,7 +919,7 @@ The plan starts at resting energy from weight, height, age and sex
 ([National Academies](https://doi.org/10.17226/26818)). Such a formula
 [misses by a lot for one person](https://doi.org/10.1038/s41598-024-66767-7), so once there
 are enough whole days of food and enough weighings, the app works out what is really burned
-and moves the plan towards it. It changes the plan by itself, says why under Changes, and
+and moves the plan towards it. It changes the plan by itself, says why in Log, and
 each change can be undone.
 
 Before a target, a limit or a piece of advice about training, food, sleep, steps or weight is
@@ -967,7 +979,7 @@ is written down than the weight says, which is
 stays as it is.
 
 An earlier weighing can be corrected or removed under the chart on Weight, when it was made here. The plan is
-then worked out again at once, without the two weeks, as "Weight was corrected" under Changes. It keeps the
+then worked out again at once, without the two weeks, as "Weight was corrected" in Log. It keeps the
 course and the goal, moves only when a figure was wrong by a kilo or more and the energy by 100 kcal, and takes away at most 250 kcal at a time when it was
 learned. A goal that only the wrong figure had reached is not reached any more. Without any weighing left the
 plan keeps the weight until the next one. These limits are our own judgement.

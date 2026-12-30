@@ -6,8 +6,8 @@
     "title": "Muscle is built between sessions, too.",
     "text": "A strength training app for iPhone and Apple Watch.",
     "note": "Free. Not yet in the App Store.",
-    "alt": "Today in Stabel, with the next session, its exercises and the button Start.",
-    "launch": ["-tab", "today"]
+    "alt": "Training in Stabel, with the next session, its first exercise and the button Start.",
+    "launch": ["-tab", "training"]
   },
   {
     "name": "training",
@@ -62,7 +62,7 @@
     "title": "Pain changes the plan",
     "text": "Say where it hurts. The exercises it affects get lighter or are left out for up to seven days.",
     "alt": "The page Where does it hurt? in Stabel, with a body to tap.",
-    "launch": ["-tab", "today", "-pain", "YES"]
+    "launch": ["-tab", "training", "-pain", "YES"]
   },
   {
     "name": "goal",
@@ -80,7 +80,7 @@
     "title": "Health, by choice",
     "text": "Weight, sleep and pulse can come from Apple Health.",
     "alt": "Optional Apple Health data choices in Stabel.",
-    "launch": ["-tab", "today", "-shown", "YES"]
+    "launch": ["-tab", "plan", "-shown", "YES"]
   },
   {
     "name": "equipment",
@@ -89,6 +89,6 @@
     "title": "Use the equipment you have",
     "text": "Save home, a hotel or a gym, and the plan fits what is there.",
     "alt": "The places to train in Stabel: a gym, with home, hotel and gym to add.",
-    "launch": ["-tab", "today", "-at", "gym", "-place", "YES"]
+    "launch": ["-tab", "training", "-at", "gym", "-place", "YES"]
   }
 ]
