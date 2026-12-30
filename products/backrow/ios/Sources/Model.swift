@@ -165,7 +165,7 @@ final class Model {
     readMaySearchShared()
   }
 
-  private func readMaySearchShared() {
+  func readMaySearchShared() {
     maySearchShared = Handover.folder.map(Handover.maySearch) ?? false
   }
 

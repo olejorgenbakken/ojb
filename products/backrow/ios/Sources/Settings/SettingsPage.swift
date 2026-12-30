@@ -11,6 +11,8 @@ struct SettingsPage: View {
   var body: some View {
     ScrollViewReader { rows in
       form.onAppear {
+        // The share sheet can have changed it beside the app.
+        model.readMaySearchShared()
         guard let row = model.rowInSettings else { return }
         model.rowInSettings = nil
         rows.scrollTo(row)
@@ -53,7 +55,13 @@ struct SettingsPage: View {
         .tint(.green)
         .id("backrow:shared")
       } footer: {
-        Text("Words from pictures, texts and articles are sent to Trakt.").foregroundStyle(Color.grey)
+        Text(
+          """
+          When it is on, words from pictures, texts and articles shared to Backrow are sent to Trakt. \
+          They can be private.
+          """
+        )
+        .foregroundStyle(Color.grey)
       }
       Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)

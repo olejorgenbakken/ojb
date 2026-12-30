@@ -200,7 +200,8 @@ private struct Explanation: View {
           When a picture, a short text or a Wikipedia article is shared to Backrow, the words found \
           are sent to Trakt at once, every time. They can be private.
           """)
-        Text("The picture stays on this device.").padding(.bottom, 12)
+        Text("The picture stays on this device. More is in the privacy text in Backrow.")
+          .padding(.bottom, 12)
         MainButton("Allow", isWide: true, action: allow)
       }
       .padding()
