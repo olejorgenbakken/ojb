@@ -27,6 +27,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | Klippe as a third app, and `klippe.yml` without a key, #384                | `b1706da`                                 |
 | `release.sh` that asks Apple once more for profiles, #394                  | `c7b8116`                                 |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
+| `websites.yml` that also sends Backrow's page, #469                        | `af990d7`                                 |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
 
 ## A workflow with a key

@@ -1,8 +1,8 @@
 # App Store listing
 
 `release.sh store` checks the lengths, and stops while something is empty. The rest of what App Store
-Connect asks for is in `answers.md`. The three addresses at the end are empty until the repo owner has
-said yes to the pages.
+Connect asks for is in `answers.md`. The first two addresses at the end are empty until the repo
+owner has said yes to the pages.
 
 ## Name
 
@@ -78,3 +78,5 @@ The first version.
 ## Support URL
 
 ## Privacy policy URL
+
+https://backrow.download/privacy

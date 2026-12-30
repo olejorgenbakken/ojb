@@ -138,26 +138,29 @@ What another service sees.
 
 "Trailer" on the page of a title opens the address Trakt has for it in the browser or in the app of that service, often YouTube. "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, Instagram, Trakt or an official page in the same way, and on the page of a studio its official page. Apart from Trakt, none of them is sent anything before a link is tapped. That service then sees which title, person or studio it was, and the internet address of the device.
 
-## E-mail and crash reports {envelope}
+## E-mail, website and crash reports {envelope}
 
 Who receives it, and for how long.
 
 ### In short {envelope}
 
 - {envelope} E-mail is used to answer it: Cloudflare receives it and Google keeps it, also in the US. It is deleted within three months after the last message.
+- {globe} The website has no account, no cookies and no tracking: Cloudflare in the US delivers it, and gets the internet address of the visitor.
 - {exclamationmark.triangle} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight. For testers, the device model, any feedback, and the name and e-mail address of those invited by e-mail come too.
 
 ### The full text {doc.text}
 
 An e-mail to help@backrow.download is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account, where Google keeps it under its own privacy policy, policies.google.com/privacy. The answer can come from another address. The text and the address it came from are deleted within three months after the last message.
 
-What Cloudflare handles in the US rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
+The website, backrow.download, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. Cloudflare decides how long it keeps the internet address, and says so in its privacy policy, cloudflare.com/privacypolicy.
+
+What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
 
 The copies of crash reports and of feedback from testing that the developer keeps are deleted within three months after they were received. Apple keeps its own, for as long as Apple decides, and can handle them outside the EEA.
 
 Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and e-mail address if they were invited by e-mail.
 
-E-mail, crash reports and feedback from testing rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, and to find and fix faults in the app. Anyone can ask to see, correct or delete what is kept about them, or to have its use limited, and can object to the use. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority, or to the authority in the country where one lives.
+E-mail, the website, crash reports and feedback from testing rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, to run a safe website, and to find and fix faults in the app. Anyone can ask to see, correct or delete what is kept about them, or to have its use limited, and can object to the use. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority, or to the authority in the country where one lives.
 
 ## Exporting and deleting {trash}
 
@@ -192,7 +195,7 @@ What goes, and what stays.
 
 Backrow has no account of its own, no ads and no tracking. The app sends nothing to the developer.
 
-Ole Jørgen Bakken makes Backrow, and is responsible for what is received by e-mail and in crash reports. The address is help@backrow.download. Ole Jørgen Bakken also decides what the app sends to Trakt, but does not receive it. Trakt is responsible for what it does with it.
+Ole Jørgen Bakken makes Backrow, and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@backrow.download. Ole Jørgen Bakken also decides what the app sends to Trakt, but does not receive it. Trakt is responsible for what it does with it.
 
 Backrow uses Trakt but is not endorsed or certified by Trakt.
 
