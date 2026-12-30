@@ -17,6 +17,7 @@ struct TitlePage: View {
   /// How high what it is about is, whole and as shown.
   @State private var heights = (whole: 0.0, shown: 0.0)
   @State private var isPastName = false
+  @State private var network: NetworkStart?
   /// The answers come where the button was, and a double tap is not one of them.
   @State private var isSettling = false
   @AccessibilityFocusState private var isOnSeen: Bool
@@ -51,7 +52,7 @@ struct TitlePage: View {
           if isWaiting { waiting }
           if !isWaiting {
             groups(more?.details)
-            NetworkCard(centre: (known, leads))
+            if let network { NetworkCard(start: network) }
             facts(more ?? More())
           }
         }
@@ -69,6 +70,7 @@ struct TitlePage: View {
     } action: { _, isPast in
       isPastName = isPast
     }
+    .network(.title(known, leads), $network)
     .navigationTitle(known.name)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {

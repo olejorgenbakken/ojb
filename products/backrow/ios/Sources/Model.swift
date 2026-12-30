@@ -28,6 +28,7 @@ final class Model {
   var isAnswering = false
   /// Where the network starts, while it lies over the tabs.
   var networkStart: NetworkStart?
+  var networkZoom: NetworkZoom?
 
   /// What can be felt. The repo owner chooses each one.
   nonisolated enum Haptic { case letsGo, like, dislike, done }

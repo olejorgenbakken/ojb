@@ -11,6 +11,7 @@ struct TitlesPage: View {
   @State private var failure: String?
   @State private var tries = 0
   @State private var chosen = Narrowing()
+  @State private var network: NetworkStart?
   /// How it was when "Mark" was chosen, so that nothing moves while it is on.
   @State private var before: Library?
 
@@ -28,8 +29,11 @@ struct TitlesPage: View {
         if lead.isPerson, !size.isAccessibilitySize {
           Portrait(person: lead.number, width: 120).padding(.top)
         }
-        Card { LeadRow(lead: lead, isOnOwnPage: true) }
-          .padding([.horizontal, .top])
+        Card {
+          LeadRow(lead: lead, isOnOwnPage: true)
+          if let network { NetworkRow(start: network) }
+        }
+        .padding([.horizontal, .top])
       }
       LazyVGrid(columns: .posters(size), alignment: .leading, spacing: 8) {
         if titles == nil, failure == nil { waiting }
@@ -39,6 +43,7 @@ struct TitlesPage: View {
       .padding(.horizontal)
       words(all, hasLeft: !left.isEmpty)
     }
+    .network(listing.lead.map { .name($0) }, $network)
     .navigationTitle(listing.name)
     .navigationSubtitle(titles == nil ? "" : count(all))
     .navigationBarTitleDisplayMode(.inline)

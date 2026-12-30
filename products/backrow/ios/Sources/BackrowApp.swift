@@ -20,6 +20,7 @@ struct BackrowApp: App {
 private struct Pages: View {
   @Environment(Model.self) private var model
   @State private var searched = ""
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     @Bindable var model = model
@@ -39,6 +40,10 @@ private struct Pages: View {
     // The button by itself at the end grows into the field.
     .tabViewSearchActivation(.searchTabSelection)
     .task { await model.watchNetwork() }
+    .modifier(
+      NetworkZooming(
+        zoom: model.networkZoom.flatMap { $0.isInNetwork ? nil : $0 }, isStill: isStill)
+    )
     .modifier(InFront(isInFront: !model.isAnswering && model.networkStart == nil))
     .fullScreenCover(isPresented: $model.isAnswering) {
       NavigationStack { OpinionsPage() }.modifier(InFront(isInFront: true))
@@ -51,14 +56,21 @@ private struct Pages: View {
 
 /// The network lies over the tabs, since a drag to the right goes back on a page in a stack.
 private struct NetworkStack: View {
+  @Environment(Model.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var isStill
   let start: NetworkStart
   @State private var path: [Route] = []
 
   var body: some View {
     NavigationStack(path: $path) {
-      // A new one for each start.
-      NetworkPage(start: start, path: $path).id(start.turn).withPages()
+      NetworkPage(start: start, path: $path).withPages()
     }
+    // A new one for each start.
+    .id(start.turn)
+    .modifier(
+      NetworkZooming(
+        zoom: model.networkZoom.flatMap { $0.isInNetwork ? $0 : nil }, isStill: isStill)
+    )
     // A page that was opened from here can show the network around itself.
     .onChange(of: start.turn) { path = [] }
   }

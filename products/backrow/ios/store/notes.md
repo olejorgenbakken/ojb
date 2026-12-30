@@ -8,6 +8,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### New
 
 - The network: how what is liked and disliked hangs together through people, series of films, genres, decades and countries. A part of it is on Taste and on the page of a title, and a tap opens the whole
+- Pinch a page to go out into the network: a film, a series, a person, a genre, a decade, a country or a series of films. The page shrinks to its place there, and closing goes back into it
 - Pictures of people from Trakt: on pages, in lists, in search and on Taste
 - A symbol for each part of taste, such as director, composer, genre, decade and country, in lists, search and filters
 
@@ -27,7 +28,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Open a suggestion, a similar title from its page, and then the first one again. Does anything stand empty, or move after it came?
 - Open the network from Taste, drag it, pinch it, and tap a title and a name. Is it smooth, and is the chosen one easy to see?
-- Open the page of a title that shares a director with one that is liked. Is the network there?
+- Open the page of a title that shares a director with one that is liked, and pinch it. Does the page follow the fingers into the network, and back when they let go early?
 - Tap the search button, search, and leave it. Does the field grow out of the button and go back?
 - Open People on Taste, hold a name and like it. Is there a small thumb beside the name?
 
