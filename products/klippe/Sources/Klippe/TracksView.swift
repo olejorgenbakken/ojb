@@ -8,6 +8,9 @@ import World
 /// workshop. `Crossing` says what a touch does, and `Outlook` how the world moves.
 struct TracksView: View {
   let menu: Menu
+  /// As it was when the page was made, and not `menu.run`. SwiftUI calls the closures of a sign or a track again when the run changes, also
+  /// for one that is on its way out and before the page is made again, and then its place in the run can be gone.
+  let run: Run
   @Environment(\.fit) private var fit
   @Environment(\.accessibilityReduceMotion) private var isStill
   /// What lies on the pictures is let down with them when the page comes.
@@ -48,7 +51,6 @@ struct TracksView: View {
   private static let page = "tracks"
   private static let signSize = 54.0
 
-  private var run: Run { menu.run }
   private var crossing: Crossing { menu.crossing }
   private var hand: [Crossing.Held] { crossing.hand(in: run) }
   /// The one that waits for a track, and so a post rises at each it can stand at.
@@ -257,8 +259,6 @@ struct TracksView: View {
 
   /// An empty post where the sign that waits can stand, and those that stand there already.
   @ViewBuilder private func posts(_ index: Int, isOpen: Bool, on page: Page) -> some View {
-    // As it is now. A sign on its way out is drawn after it has left the hand, and must not look for itself there.
-    let hand = self.hand
     let standing = crossing.signs(at: index, in: run)
     let isFree = waiting.map { crossing.canPut($0, at: index, in: run) } ?? false
     let size = (isOpen ? 58 : 46) * fit.scale
@@ -327,7 +327,7 @@ struct TracksView: View {
   // MARK: The hand and the way on
 
   private func controls(_ page: Page) -> some View {
-    let (edges, hand) = (page.edges, self.hand)
+    let edges = page.edges
     return VStack(alignment: .leading, spacing: 12) {
       if let told = crossing.told {
         VStack(alignment: .leading, spacing: 2) {
@@ -348,7 +348,7 @@ struct TracksView: View {
       }
       if crossing.track != nil || !hand.isEmpty {
         HStack(spacing: 14) {
-          ForEach(hand.indices, id: \.self) { held(hand[$0], at: $0, on: page) }
+          ForEach(hand.indices, id: \.self) { held($0, on: page) }
           if let words = crossing.words(in: run) { go(words).comes(from: .bottom).transition(shown(0.26, after: 0.14)) } else { Spacer(minLength: 0) }
         }
         .frame(minHeight: 60)
@@ -359,8 +359,8 @@ struct TracksView: View {
     .padding(.bottom, max(16, edges.bottom + 8))
   }
 
-  private func held(_ one: Crossing.Held, at index: Int, on page: Page) -> some View {
-    let size = Self.signSize * fit.scale
+  private func held(_ index: Int, on page: Page) -> some View {
+    let (one, size) = (hand[index], Self.signSize * fit.scale)
     let isWaiting = crossing.sign == index
     return Button { menu.touch(sign: index) } label: {
       if one.at != nil || lifted?.sign == index {

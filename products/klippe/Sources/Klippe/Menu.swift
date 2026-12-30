@@ -514,7 +514,7 @@ struct MenuView: View {
         } else if menu.isShown {
           switch menu.run.stage {
           case .workshop: WorkshopView(menu: menu)
-          case .tracks: TracksView(menu: menu)
+          case .tracks: TracksView(menu: menu, run: menu.run)
           case .over, .won: EndView(menu: menu)
           case .ready, .driving: PauseView(menu: menu)
           }
