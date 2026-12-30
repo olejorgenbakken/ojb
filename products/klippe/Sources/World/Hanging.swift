@@ -56,8 +56,6 @@ struct Hanging: Sendable {
   /// How hard the nut hit the ground since the last frame, from 0 to 1, or nothing.
   private(set) var hit: Double?
   private var hasBegun = false
-  /// Nothing was drawn before this, so in a picture without time the nut is there already.
-  private var isNew = true
   private var isStill = false
   /// How far down from the edge they have come, from 0 to 1.
   private var isThere = 0.0
@@ -102,7 +100,6 @@ struct Hanging: Sendable {
     _ game: Game, isDriving: Bool, hasPlace: Bool = false, isOpen: Bool = true, paid: (before: Int, after: Int)?, step: Double, isStill: Bool
   ) {
     (self.isStill, hit) = (isStill, nil)
-    defer { isNew = false }
     if !isDriving { return settle(hasPlace: hasPlace, isOpen: isOpen, step: step) }
     if !hasBegun || (paid == nil && paying != nil) {
       let sock = sock
@@ -137,7 +134,7 @@ struct Hanging: Sendable {
     }
     guard let now = paying, !isStill else {
       paying = nil
-      return inPlace = isOpen ? (isStill || isNew && step == 0 ? 1 : min(1, inPlace + step / Self.comesIn)) : inPlace
+      return inPlace = isOpen ? (isStill ? 1 : min(1, inPlace + step / Self.comesIn)) : inPlace
     }
     if now < Self.running.black {
       set(owed)
