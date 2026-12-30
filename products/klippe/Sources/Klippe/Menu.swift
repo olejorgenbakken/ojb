@@ -78,6 +78,7 @@ final class Menu {
   @ObservationIgnored var hurry: () -> Void = {}
   /// Called while the last page is still there, so that it can fade.
   @ObservationIgnored var leaving: () -> Void = {}
+  @ObservationIgnored private var openedAt = ContinuousClock.now
   @ObservationIgnored private var takesFrom = ContinuousClock.now + .milliseconds(400)
   @ObservationIgnored private var volumeBefore = 1.0
 
@@ -121,10 +122,11 @@ final class Menu {
   }
 
   private func open(isFromRoad: Bool) {
-    let delay = isFromRoad ? delay : 0
+    let delay = isFromRoad ? self.delay : 0
     // A thumb that was driving a moment ago does not choose anything, and between two pages nobody waits.
     takesFrom = .now + .seconds(delay + (isFromRoad ? 0.35 : 0.15))
     isOpen = delay == 0
+    openedAt = .now
     guard !isOpen else { return }
     let stage = run.stage
     Task {
@@ -148,6 +150,14 @@ final class Menu {
   func see(_ achievement: Achievement) {
     seen.insert(achievement)
     fresh.append(achievement)
+  }
+
+  /// The page at once, for one who does not wait. A last jump on the track is not meant for this.
+  func hasten() {
+    guard !isOpen, ContinuousClock.now - openedAt > .milliseconds(350) else { return }
+    hurry()
+    isOpen = true
+    takesFrom = .now + .milliseconds(250)
   }
 
   func show(_ run: Run) {
@@ -180,6 +190,7 @@ final class Menu {
   }
 
   func showSettings() {
+    isOpen = true
     if question != nil { ask(nil) }
     pause()
     isSettingUp = true
@@ -247,6 +258,10 @@ final class Menu {
 
   func press(_ key: Key) {
     let doesIt = key == .space || key == .enter
+    guard isOpen else {
+      if doesIt { hasten() }
+      return
+    }
     if isSettingUp {
       if doesIt { hideSettings() }
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
@@ -439,6 +454,7 @@ struct MenuView: View {
       .opacity(menu.isOpen ? 1 : 0)
       .animation(menu.isOpen ? .easeOut(duration: 0.22) : nil, value: menu.isOpen)
       .accessibilityHidden(!menu.isOpen)
+      .overlay { if !menu.isOpen { Color.clear.contentShape(.rect).onTapGesture(perform: menu.hasten).accessibilityHidden(true) } }
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
     }
     .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {

@@ -204,10 +204,10 @@ struct WorkshopView: View {
       .contentTransition(.numericText(value: Double(run.nuts)))
       .animation(isStill ? nil : .smooth, value: run.nuts)
       .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.purse = $0 }
-    .accessibilityElement()
-    .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
-    .accessibilitySortPriority(7)
-    .accessibilityFocused($isAtNuts)
+      .accessibilityElement()
+      .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
+      .accessibilitySortPriority(7)
+      .accessibilityFocused($isAtNuts)
   }
 
   // MARK: What is for sale
