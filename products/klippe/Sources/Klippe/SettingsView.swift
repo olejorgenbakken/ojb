@@ -105,7 +105,7 @@ struct SettingsView: View {
   private var colours: some View {
     Toggle(isOn: $menu.settings.isEdged) {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Dark edges on nuts and ×")
+        Text("Dark edges on nuts")
         Text("For colour blindness. Always on with Differentiate Without Colour in the settings of the system").textFont(16, .callout)
       }
       .frame(maxWidth: .infinity, alignment: .leading)

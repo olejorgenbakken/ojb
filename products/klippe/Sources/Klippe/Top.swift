@@ -3,45 +3,33 @@ import Observation
 import SwiftUI
 import World
 
-/// What stands at the top while driving. Only what is new is shown, except for the speed and the nuts.
+/// What lies over the road while driving, and what is said. The windsock is in the world, and shows the wind and the parts
+/// that are left.
 @MainActor @Observable
 final class Top {
-  /// In km/h.
-  private(set) var speed = 0
-  private(set) var topSpeed = 0
   /// In whole metres a second, to the right.
   private(set) var wind = 0
-  private(set) var blowsLeft = false
-  /// The wind as the sock shows it, which goes evenly from one jump to the next. It is read when the sock is drawn.
-  @ObservationIgnored private(set) var blown = 0.0
-  @ObservationIgnored private var last: Double?
+  private(set) var parts = 0
   private(set) var nuts = 0
   private(set) var collected = 0
   /// What the collected nuts are multiplied by.
   private(set) var times = 1.0
   /// The nuts that just came, until they have been seen.
   private(set) var gained = 0
-  private(set) var parts = 0
-  private(set) var areLostPartsShown = false
-  /// Of the choices ahead, for a car with lamps.
-  private(set) var scouted = ""
-  /// What the car stands still for, in the middle of the screen. Later the lamps at the back of the car say it alone.
-  private(set) var waitsFor: String?
+  /// The thumbs the car waits for, the first times. Later the lamps at the back of the car say it alone.
+  private(set) var missing = Hands.Missing()
 
   @ObservationIgnored private var saidWait: String?
+  @ObservationIgnored private var told = Told()
   @ObservationIgnored private var gainedUntil = 0.0
-  @ObservationIgnored private var partsUntil = 0.0
   /// How long something new is shown, in seconds.
   private static let time = 2.0
 
-  func show(_ game: Game, run: Run, waitsFor: String? = nil, hasLearned: Bool = false, now: Double) {
+  /// `waitsFor` is only said.
+  func show(_ game: Game, run: Run, waitsFor: String? = nil, missing: Hands.Missing = .init(), now: Double) {
     let isDriving = run.stage == .driving
-    set(\.speed, Int((game.speed * 3.6).rounded()))
-    set(\.topSpeed, Int((game.topSpeed * 3.6).rounded()))
     set(\.wind, Int(game.wind.rounded()))
-    if abs(game.wind) > 0.1 { set(\.blowsLeft, game.wind < 0) }
-    blown += (game.wind - blown) * (last.map { 1 - exp(-4 * max(0, now - $0)) } ?? 1)
-    last = now
+    set(\.parts, game.parts)
     set(\.nuts, run.nuts)
 
     let nowCollected = isDriving || run.stage == .ready ? run.collected(in: game) : 0
@@ -53,17 +41,16 @@ final class Top {
     set(\.collected, nowCollected)
     set(\.times, isDriving ? game.tally.times : 1)
 
-    if isDriving, game.parts != parts { partsUntil = now + Self.time * 1.5 }
-    set(\.parts, game.parts)
-    set(\.areLostPartsShown, isDriving && (now < partsUntil || game.parts == 1))
-
-    let left = game.choicesLeft.map { "Choices left: \($0)" }
-    let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
-    set(\.scouted, isDriving ? [left, ahead].compactMap { $0 }.joined(separator: "\n") : "")
+    if isDriving {
+      let words = told.follow(game)
+      if !words.isEmpty { AccessibilityNotification.Announcement(words.joined(separator: ". ")).post() }
+    } else {
+      told = Told()
+    }
     // VoiceOver cannot see the lamps, so it is said each time.
     if let waitsFor, waitsFor != saidWait { AccessibilityNotification.Announcement(waitsFor).post() }
     saidWait = waitsFor
-    set(\.waitsFor, hasLearned ? nil : waitsFor)
+    set(\.missing, missing)
   }
 
   /// Said and not shown. The end page shows what was achieved.
@@ -85,42 +72,15 @@ final class Top {
 struct TopView: View {
   let top: Top
   /// In points on a phone.
-  private static let dial = 76.0
   private static let margin = 20.0
-
-  /// Below the speed, from the top.
-  static func underDial(in size: CGSize) -> Double { (margin + dial + 56) * Fit(width: size.width, height: size.height).scale }
 
   var body: some View {
     GeometryReader { space in
       let fit = Fit(width: space.size.width, height: space.size.height)
-      let size = Self.dial * fit.scale
-      let margin = Self.margin * fit.scale
-      // The sock has room on both sides of its window, whichever way it blows.
-      let edge = size * Windsock.reach
-      let isLeft = top.blowsLeft
       Group {
-        WindsockView(size: size) { top.blown } around: {
-          SpeedRing(speed: top.speed, topSpeed: top.topSpeed, wind: top.wind)
-        }
-        .position(x: space.size.width - edge, y: margin + size / 2)
-        // On the side the wind comes from, where the sock never is.
-        Text("\(top.speed)")
-          .textFont(top.speed > top.topSpeed + 1 ? 26 : 20, nil, isStrong: true)
-          .plate()
-          .accessibilityHidden(true)
-          .position(x: space.size.width - edge + (isLeft ? 0.45 : -0.45) * size, y: margin + size + 18 * fit.scale)
-        left
-          .padding(margin)
-          .frame(maxWidth: max(0, space.size.width - edge - size), alignment: .leading)
-        if let waitsFor = top.waitsFor {
-          Text(waitsFor)
-            .textFont(20, nil, isStrong: true)
-            .multilineTextAlignment(.center)
-            .plate()
-            .frame(maxWidth: 300 * fit.scale)
-            .position(x: space.size.width / 2, y: space.size.height * 0.4)
-        }
+        sock.frame(width: space.size.width, height: space.size.height / 4)
+        nuts.padding(Self.margin * fit.scale)
+        MissingThumbs(missing: top.missing).ignoresSafeArea()
       }
       .environment(\.fit, fit)
     }
@@ -128,97 +88,56 @@ struct TopView: View {
     .allowsHitTesting(false)
   }
 
-  private var left: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 8) {
-        Text("\(top.nuts)").displayFont(20, nil).plate().accessibilityHidden(true)
-        NutView(
-          size: 38, gain: top.collected, times: top.collected > 0 || top.times != 1 ? top.times : nil,
-          isGaining: top.gained > 0)
-      }
-      .accessibilityElement()
-      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
-      if top.areLostPartsShown { PartsView(parts: top.parts).padding(.vertical, 3).plate() }
-      if !top.scouted.isEmpty { Text(top.scouted).textFont(15, nil, isStrong: true).plate() }
-    }
-  }
-}
-
-/// How fast the car is, around the windsock. The colours go from calm to hot at its top speed, wherever that is now, and all
-/// past it is a boost.
-private struct SpeedRing: View {
-  let speed: Int
-  let topSpeed: Int
-  let wind: Int
-  /// In km/h, as far as the ring goes.
-  private static let most = 160.0
-  /// How much of a circle it is, and where it starts: at the lower left, in degrees with the clock from the right.
-  private static let round = 0.72
-  private static let start = 140.0
-
-  private func share(_ speed: Int) -> Double { min(1, max(0, Double(speed) / Self.most)) }
-
-  private var colours: AngularGradient {
-    let top = share(topSpeed)
-    return AngularGradient(
-      stops: [
-        .init(color: Color(red: 0, green: 0.55, blue: 0.6), location: 0),
-        .init(color: Color(red: 0.2, green: 0.68, blue: 0.3), location: top * 0.55),
-        .init(color: Color(red: 0.96, green: 0.68, blue: 0), location: top * 0.85),
-        .init(color: Color(red: 0.95, green: 0.4, blue: 0), location: top),
-        .init(color: Color(red: 0.86, green: 0, blue: 0.3), location: min(1, top + 0.02)),
-      ], center: .center, startAngle: .zero, endAngle: .degrees(360 * Self.round))
-  }
-
-  private func arc(to share: Double, width: Double, from: Double = 0) -> some View {
-    Circle().inset(by: 5).trim(from: Self.round * from, to: Self.round * share)
-      .stroke(colours, lineWidth: width)
-      .rotationEffect(.degrees(Self.start))
-  }
-
-  var body: some View {
-    let top = share(topSpeed)
-    GeometryReader { space in
-      ZStack {
-        // What the car can reach by itself, and fainter what only a boost can.
-        arc(to: top, width: 4).opacity(0.35)
-        arc(to: 1, width: 4, from: top).opacity(0.15)
-        arc(to: min(share(speed), top), width: 5)
-        if speed > topSpeed { arc(to: share(speed), width: 10, from: top) }
-        Rectangle()
-          .fill(Color.deepWater)
-          .frame(width: 12, height: 2.5)
-          .offset(x: space.size.width / 2 - 5)
-          .rotationEffect(.degrees(Self.start + 360 * Self.round * top))
-      }
-      .frame(width: space.size.width, height: space.size.height)
+  private var nuts: some View {
+    HStack(spacing: 8) {
+      Text("\(top.nuts)").displayFont(20, nil).plate().accessibilityHidden(true)
+      NutView(
+        size: 38, gain: top.collected, times: top.collected > 0 || top.times != 1 ? top.times : nil,
+        isGaining: top.gained > 0)
     }
     .accessibilityElement()
-    .accessibilityLabel("Speed and wind")
-    .accessibilityValue("\(speed) km/h, top speed \(topSpeed), \(windText)")
+    .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
   }
 
-  private var windText: String {
-    wind == 0 ? "no wind" : "wind \(abs(wind)) metres a second to the \(wind > 0 ? "right" : "left")"
+  /// The windsock is drawn with the world, so this is only where VoiceOver finds it.
+  private var sock: some View {
+    Color.clear
+      .accessibilityElement()
+      .accessibilityLabel("Windsock")
+      .accessibilityValue("\(Told.words(wind: top.wind)), \(Told.words(parts: top.parts))")
   }
 }
 
-/// One block for each part, as on the roof of the car. Those that are lost are empty.
-struct PartsView: View {
-  let parts: Int
+/// The thumbs that are to hold the screen, coming up from its lower edge. Each one goes when the real one is there.
+private struct MissingThumbs: View {
+  let missing: Hands.Missing
   @Environment(\.fit) private var fit
 
   var body: some View {
-    HStack(spacing: 4) {
-      ForEach(0..<max(parts, 4), id: \.self) { index in
-        Rectangle()
-          .fill(index < parts ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
-          .overlay { Rectangle().strokeBorder(lineWidth: 1.5) }
-          .frame(width: 11 * fit.scale, height: 18 * fit.scale)
-      }
+    HStack {
+      if missing.left { thumb(isRight: false) }
+      Spacer()
+      if missing.right { thumb(isRight: true) }
     }
-    .accessibilityElement()
-    .accessibilityLabel("Parts left")
-    .accessibilityValue("\(parts)")
+    .padding(.horizontal, 36 * fit.scale)
+    .frame(maxHeight: .infinity, alignment: .bottom)
+    .accessibilityHidden(true)
+  }
+
+  private func thumb(isRight: Bool) -> some View {
+    let wide = 56 * fit.scale
+    return Capsule()
+      .fill(Color.deepWater)
+      .overlay { Capsule().strokeBorder(Color.paleStone, lineWidth: 2.5) }
+      .overlay(alignment: .top) {
+        UnevenRoundedRectangle(topLeadingRadius: 15, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 15)
+          .fill(Color.paleStone)
+          .frame(width: wide * 0.58, height: wide * 0.62)
+          .padding(.top, wide * 0.15)
+      }
+      .frame(width: wide, height: wide * 4)
+      // It turns around its tip.
+      .rotationEffect(.degrees(isRight ? -28 : 28), anchor: UnitPoint(x: 0.5, y: 0.12))
+      .frame(height: wide * 2.6, alignment: .top)
   }
 }

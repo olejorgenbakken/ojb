@@ -120,6 +120,12 @@ final class Drive: NSObject, MTKViewDelegate {
     return hands.controls == .twoThumbs ? "Hold both thumbs on the screen to drive on" : "Hold a thumb on the screen to drive on"
   }
 
+  /// The thumbs to draw while it waits, until the player has started it a few times.
+  func missing(in width: Double) -> Hands.Missing {
+    guard menu.isDriving, let hands, menu.settings.starts < PlayerSettings.learned else { return Hands.Missing() }
+    return hands.missing(in: width)
+  }
+
   /// Gives up the run it is on.
   func restart() { restart(with: Run(seed: .random(in: Run.seeds))) }
 

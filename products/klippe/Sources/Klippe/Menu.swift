@@ -785,7 +785,7 @@ struct WideButton<Label: View>: View {
     tracks.show(isNight: true)
     try save(MenuView(menu: tracks), "tracks-night")
 
-    // The first is what is always there, and the second is with all that can come.
+    // The first is what is always there, and the second waits for the thumbs.
     var next = Run(seed: 12)
     next.choose(.go)
     var driven = next.game()
@@ -794,10 +794,8 @@ struct WideButton<Label: View>: View {
     top.show(driven, run: next, now: 0)
     top.show(driven, run: next, now: 9)
     try save(TopView(top: top), "top")
-    var pilot = Pilot(takingLeft: true)
-    while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
-    top.show(driven, run: next, now: 10)
-    try save(TopView(top: top), "top-boost")
+    top.show(driven, run: next, missing: Hands(isWaiting: true).missing(in: 402), now: 10)
+    try save(TopView(top: top), "top-thumbs")
   }
 #endif
 

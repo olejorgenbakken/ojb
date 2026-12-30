@@ -8,7 +8,7 @@ public struct PlayerSettings: Equatable, Sendable {
   /// From 0 to 1.
   public var volume = 1.0
   public var hasHaptics = true
-  /// For colour blindness: a dark edge around nuts and `×`.
+  /// For colour blindness: a dark edge around nuts. `×` is pale on dark for all.
   public var isEdged = false
   /// How many times the car has been started with the thumbs, up to `learned`. Then the lamps of the car say it without words.
   public var starts = 0
