@@ -1300,7 +1300,7 @@ extension Patterns {
         $0.arm.upper.z += 0.12
         $0.arm.fore.z += 0.12
       }
-      m.to.arm.upper = V3(0.8, -0.5, 0.75)
+      m.to.arm.upper = V3(0.8, -0.47, 0.75)
       return m
     case "sumopull":
       // Up from the floor between wide feet, and on up to the chest.
@@ -1366,11 +1366,14 @@ extension Patterns {
     case "bridgepress":
       guard let press = Patterns.move("press floor dumbbells one"), let up = Patterns.move("bridge")
       else { return nil }
+      // The hips go up with the weight, and down with it.
       var m = press
-      each(&m) {
-        ($0.lean, $0.hips, $0.head) = (up.to.lean, up.to.hips, up.to.head)
-        ($0.foot, $0.knee, $0.rests) = (up.to.foot, up.to.knee, nil)
+      let on = { (p: inout Pose, body: Pose) in
+        (p.lean, p.hips, p.head) = (body.lean, body.hips, body.head)
+        (p.foot, p.knee, p.rests) = (body.foot, body.knee, nil)
       }
+      on(&m.from, up.to)
+      on(&m.to, up.from)
       (m.main, m.helps) = (["chest"], ["triceps", "deltoids", "gluteal", "hamstring"])
       return m
     case "inclinecurl":
@@ -1462,12 +1465,22 @@ extension Patterns {
       (m.kit, m.weight) = (.barbell, 30)
       return m
     case "presscrush":
-      guard let press = Patterns.move("press decline barbell narrow"),
-        let bend = Patterns.move("extension decline barbell")
-      else { return nil }
+      // The same bar all the way, so every place is a place for the hand.
+      guard let press = Patterns.move("press decline barbell narrow") else { return nil }
       let (up, down) = (press.from, press.to)
-      let m = there(up, [(1.2, down), (1.1, up), (1.5, bend.to)], like: press)
-      return m
+      let bent = { (y: Float, z: Float, grip: V3, palm: V3) -> Pose in
+        var p = up
+        p.arm = .near(
+          V3(up.arm.hand!.x, y, z), elbow: V3(0.1, -0.3, 1), grip: grip, palm: palm,
+          along: Arm.across)
+        return p
+      }
+      return there(
+        up,
+        [
+          (1.2, down), (1.1, up), (0.8, bent(8.4, 4.2, V3(0, 0.8, 0.6), V3(0, -0.6, 0.8))),
+          (0.8, bent(9.1, 1.2, V3(0, 1, -0.3), V3(0, 0.3, 1))),
+        ], like: press)
     default: return nil
     }
   }
@@ -1601,15 +1614,12 @@ extension Patterns {
     case "seatshrug":
       // Only the shoulder blades move, with the arms straight.
       guard var m = Patterns.move("row seated cable") else { return nil }
-      let start = m.from
       m.keys = []
-      m.from.reach = 0.8
-      m.to = start
-      m.to.reach = -0.6
-      if start.arm.hand != nil {
-        m.to.arm.hand!.z -= 0.75
-        m.from.arm.hand!.z += 0.45
-      }
+      m.to = m.from
+      each(&m) { $0.lean = 4 }
+      (m.from.reach, m.to.reach) = (0.8, -0.6)
+      m.from.arm.hand!.z = 7.6
+      m.to.arm.hand!.z = 5.5
       (m.main, m.helps, m.lower, m.lift, m.stay) = (["trapezius"], ["upper-back"], 1.3, 1.6, 0.6)
       return m
     default: return nil
@@ -1626,6 +1636,11 @@ extension Patterns {
       let (up, down) = (both(m.from), both(m.to))
       let turned = { (deg: Float, hand: V3, grip: V3) -> Pose in
         var p = up
+        // The shoulder that carries goes down as the trunk turns, so the body is lifted.
+        let toes = V3(1.1, -6.36, -6.4)
+        let old = point(up, V3(0, 5.8, 0)).y + deg / 40
+        let q = Pose.plank(ankle: toes, lean: acos((old - toes.y) / 13.29) * 180 / .pi)
+        (p.hips, p.lean, p.knee) = (q.hips, q.lean, q.knee)
         (p.twist, p.look) = (deg, deg * 0.3)
         p.hips.x = -deg / 50
         p.arm = .at(
@@ -1661,6 +1676,12 @@ extension Patterns {
       m.parts = [Room.mat(-6, 8)]
       m.more = [Side(turn: 1.55), Side(turn: 2.4)]
       return m
+    case "pike":
+      guard var m = Patterns.move("pushup pike") else { return nil }
+      m.to = m.from
+      m.to.bend -= 1
+      (m.main, m.helps, m.lower, m.lift) = (["deltoids"], ["abs", "triceps"], 2, 2.4)
+      return m
     case "bodytriceps":
       let bar = V3(1.5, 2.6, 7.3)
       let pose = { (lean: Float, elbow: V3) -> Pose in
@@ -1670,7 +1691,7 @@ extension Patterns {
         return p
       }
       var m = Move(
-        name: "", from: pose(38, V3(0.2, -1, 0)), to: pose(49, V3(0.15, -1, 0.2)),
+        name: "", from: pose(31.2, V3(0.2, -1, 0)), to: pose(49, V3(0.15, -1, 0.2)),
         main: ["triceps"], helps: ["deltoids", "abs"], turn: 1.1, lower: 1.5, lift: 1.5)
       m.parts = [
         Part(
@@ -1699,7 +1720,7 @@ extension Patterns {
       guard var m = Patterns.move("pullup neutral") else { return nil }
       each(&m) {
         $0.arm = .at(
-          V3(0.95, 12.3, 0.1), elbow: V3(1, -0.7, 0.3), grip: V3(0, 1, 0), palm: V3(-1, 0, 0),
+          V3(0.95, 12.3, 0.1), elbow: V3(1, -0.7, 0.3), grip: V3(0, 0.6, 0.8), palm: V3(-1, 0, 0),
           along: V3(0, 1, 0))
         $0.hips.y -= 0.6
       }
@@ -1711,6 +1732,7 @@ extension Patterns {
             look: .pad, pair: true)
         ]
       if hang {
+        m.from.hips.y -= 0.5
         m.to = m.from
         m.to.shrug = -0.1
         (m.keys, m.main, m.helps, m.lower, m.lift, m.stay) = (
@@ -1735,8 +1757,8 @@ extension Patterns {
       m.to = m.from
       each(&m) {
         $0.side = 12
-        $0.leg = Leg(flex: 88, out: 7, knee: 105, ankle: 15)
-        $0.other { $0.leg = Leg(flex: 88, out: -7, knee: 105, ankle: 15) }
+        $0.leg = Leg(flex: 88, out: 7.5, knee: 105, ankle: 15)
+        $0.other { $0.leg = Leg(flex: 88, out: -7.5, knee: 105, ankle: 15) }
       }
       m.to = m.to.mirrored
       if let rest = Patterns.move("hangraise knees chair")?.from { m.keys = [(0.5, both(rest))] }
@@ -1855,11 +1877,19 @@ extension Patterns {
       // Walking the other way: every place is the same, in the opposite order.
       guard var m = Patterns.move("run walk tread") else { return nil }
       m.keys = m.keys.reversed().map { (1 - $0.0, $0.1.mirrored) }
+      let rail = Arm.at(
+        V3(2.9, 2.1, 1.4), elbow: V3(0.6, 0, -1), grip: V3(0, -0.2, 1), palm: V3(0, -1, 0),
+        along: V3(0, 0, 1))
+      each(&m) {
+        $0.arm = rail
+        $0.fist = 1
+        for i in $0.right.indices { ($0.right[i].arm, $0.right[i].fist) = (rail, 1) }
+      }
       m.parts = [
         Part(form: .box(V3(4.6, 0.5, 13)), at: V3(0, Room.floor + 0.3, -0.6), look: .frame),
-        Room.beam(V3(2.7, Room.low, -6.4), V3(2.7, 2.2, -7.4), pair: true),
-        Room.beam(V3(2.7, 2.2, -7.4), V3(2.7, 1.9, -3.6), 0.3, pair: true),
-        Room.beam(V3(-2.7, Room.low, -6.4), V3(2.7, Room.low, -6.4)),
+        Room.beam(V3(2.9, Room.low, -6.4), V3(2.9, 2.2, -7.4), pair: true),
+        Room.beam(V3(2.9, 2.2, -7.4), V3(2.9, 2, 2.4), 0.3, pair: true),
+        Room.beam(V3(-2.9, Room.low, -6.4), V3(2.9, Room.low, -6.4)),
         Room.beam(V3(2.5, Room.low, 5.7), V3(2.5, Room.low, -6.4), pair: true),
         Part(form: .box(V3(5.6, 1.6, 0.4)), at: V3(0, 2.6, -7.5), tilt: 20, look: .frame),
       ]
@@ -1902,11 +1932,11 @@ extension Patterns {
     case "needle":
       let pose = { (t: Float) -> Pose in
         var p = allFours
-        p.lean = 80 + 14 * t
-        p.twist = -32 * t
+        p.lean = 80 + 18 * t
+        p.twist = -34 * t
         p.look = -20 * t
         p.arm = .at(
-          V3(1.9 - 3.5 * t, Room.floor + 0.42, 5.1 - 0.6 * t), elbow: V3(0.6, 0.1, -0.6),
+          V3(1.9 - 3.6 * t, Room.floor + 0.42, 5.1 - 1.2 * t), elbow: V3(0.6, 0.1, -0.6),
           grip: V3(-t, 0, 1 - 0.8 * t), palm: V3(0, -1, 0))
         p.other {
           $0.arm = allFours.arm
@@ -1948,7 +1978,7 @@ extension Patterns {
         return p
       }
       return eased(
-        pose(V3(0, -4.7, -0.3), 86), pose(V3(0, -2.3, -0.6), 113), ["hamstring"], ["calves"],
+        pose(V3(0, -4.7, -0.3), 86), pose(V3(0, -1.95, -1), 117), ["hamstring"], ["calves"],
         turn: 1.2, sides: [Side(turn: 1.55)])
     case "groiner":
       // From the push-up to both feet outside the hands.

@@ -1919,7 +1919,7 @@ const SHOWS = {
   "free groiner": ["Groiners"],
   "curl plate reverse": ["Reverse plate curls"],
   "gym reversehyper": ["Reverse hyperextension"],
-  "pushup pike hold": ["Pike hold (floor)"],
+  "free pike": ["Pike hold (floor)"],
   sidebend: ["Standing side crunches"],
   vup: ["Teaser"],
   stairs: ["Climbmill", "Step mill"],
