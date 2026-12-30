@@ -7,15 +7,31 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- 79 number plates to find. They hang on a garage door in the settings, and what you have from before is there
+- 79 number plates to find. They hang on a garage door, from the front page and the settings, and what you have from before is there
 - Some say what to do, some give a hint, and some tell only how rare they are
 - Touch a plate and it comes forward. Lean the phone and the light follows. Touch it again to see the back, with the place, the track, the day and the run it is from
 - The code on the back starts the same run again
 - What you found in a run is screwed on when the run ends
 
+### Better
+
+- An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
+- The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
+- Nuts and × are seen on all the ways before you choose one
+- The view ends in haze, most of all in the forest. Hills and trees come out of it, and near the finish it opens so that you see the next places
+
+### Fixed
+
+- The game no longer stops if a track is opened while the car still rolls
+- The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
+- Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way
+- Signs far away no longer flicker
+- The road moves evenly, also when the phone is a little late with a picture
+
 ### Try first
 
-- Open the number plates in the settings. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
+- Open the number plates on the front page. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
+- Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
 
 ## 202612302254
 
@@ -26,24 +42,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
 - The nuts of the workshop stand on the edge of the stone, beside the car
 - The pause button is at the left, below the windsock
-- An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
-- The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
-- Nuts and × are seen on all the ways before you choose one
-- The view ends in haze, most of all in the forest. Hills and trees come out of it, and near the finish it opens so that you see the next places
 
 ### Fixed
 
 - The game no longer stops when a sign that stands at a track is used, or when you go on to that track
-- The game no longer stops if a track is opened while the car still rolls
 - The windsock in the workshop rises out of the ground, and does not jump up
-- The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
-- Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way
-- Signs far away no longer flicker
-- The road moves evenly, also when the phone is a little late with a picture
 
 ### Try first
 
-- Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
 - Use Forecast or Detour at a track. Then put up another sign there, and drive to that track. Does the game go on?

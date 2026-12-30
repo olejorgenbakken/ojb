@@ -77,7 +77,9 @@ in `VOCABULARY.md`.
   which the versions up to 202612302254 saved. `Tests/DrivingTests/Saved` has a file as that one writes it.
 - **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
 - **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
-  They hang there as hidden. Once becomes `open` when there is a daily run.
+  They hang there as hidden until they can be found (the repo owner, 2026-12-30). Once becomes `open` when there is a daily run.
+- **The way to the wall is a button on the front page and one in the settings** (the repo owner, 2026-12-30). On the front page it is only a
+  picture beside the gear.
 - **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.
 - **`plates.json` is the source of the pictures now**, one line for each, with flat shapes. `0`, `1`, `2` and `d` are the tones of the place. It
   was made from the drawings on `claude/kart-sketch`, and compared with them.

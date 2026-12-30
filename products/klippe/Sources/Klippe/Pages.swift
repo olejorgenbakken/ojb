@@ -16,6 +16,8 @@ struct FrontView: View {
       HStack {
         PlateButton(act: { menu.ask(.code) }) { Worded("Code", symbol: "number") }
         Spacer()
+        PlateButton(act: menu.showWall) { Image(systemName: "licenseplate.fill").padding(.vertical, 4) }
+          .accessibilityLabel("Number plates, \(menu.wall.count) of \(Achievement.allCases.count)")
         SettingsButton(menu: menu)
       }
       // A phone on its side has no room for it over the keyboard.
