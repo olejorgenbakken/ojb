@@ -3,7 +3,7 @@ import Driving
 import SwiftUI
 
 /// How the game is driven, how loud it is, and what is made clearer for those who do not see all colours. All of it works
-/// at once. What was achieved is under it, until it has a page of its own.
+/// at once. The number plates have a page of their own from here.
 struct SettingsView: View {
   @Bindable var menu: Menu
   @Environment(\.fit) private var fit
@@ -42,7 +42,7 @@ struct SettingsView: View {
       volume
       if Self.canPlayHaptics { Toggle("Haptics", isOn: $menu.settings.hasHaptics).toggleStyle(.switch).frame(minHeight: 44) }
       colours
-      achievements
+      WideButton(act: menu.showWall) { Worded("Number plates, \(menu.wall.count) of \(Achievement.allCases.count)", symbol: "licenseplate.fill") }
     }
     // The ring around what is selected is outside the card.
     .padding(5)
@@ -117,17 +117,5 @@ struct SettingsView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .toggleStyle(.switch)
-  }
-
-  // MARK: What was achieved
-
-  /// The others are only counted.
-  private var achievements: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text("Achievements, \(menu.wall.count) of \(Achievement.allCases.count)").textFont(isStrong: true)
-      ForEach(Achievement.allCases.filter { menu.wall[$0] != nil }, id: \.self) {
-        Text("\($0.title): \($0.fact.text)").textFont(16, .callout)
-      }
-    }
   }
 }
