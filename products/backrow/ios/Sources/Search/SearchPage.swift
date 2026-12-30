@@ -2,8 +2,6 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
-  /// Puts the cursor in the field, which belongs to the tab.
-  let write: () -> Void
   @Environment(Model.self) private var model
   @State private var genres: [Trakt.Genre] = []
   /// More than two hundred, so they are only searched in.
@@ -18,30 +16,40 @@ struct SearchPage: View {
   }
 
   private nonisolated struct Question: Equatable {
-    let name: String, turn: Int
+    let name: String, turn: Int, isWaiting: Bool
   }
 
   private var name: String { model.searched.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  private var question: Question { Question(name: name, turn: model.searchTurn) }
+  private var question: Question {
+    Question(name: name, turn: model.searchTurn, isWaiting: isWaiting)
+  }
 
-  /// Words from another app are for the person to read first.
-  private var isWaiting: Bool { model.isFromSharing && !Shared.isAddress(name) }
+  /// Words from another app can be private, and are not sent before it is allowed. The address of a title is looked up.
+  private var isWaiting: Bool {
+    model.isFromSharing && model.maySearchShared != true && !Shared.isAddress(name)
+  }
 
   var body: some View {
     List {
       if let origin = model.sharedWithoutTitle {
-        noTitle(in: origin)
+        Text(verbatim: "No title in \(origin)")
+        describe
       } else if name.isEmpty {
         describe
         groups("Genres", genres.map { Lead(.genre, $0.slug, $0.name) })
         groups("Decades", decades)
+      } else if isWaiting {
+        if model.maySearchShared == nil {
+          permission
+        } else {
+          Text("Not sent to Trakt. Change the words to search.")
+          describe
+        }
       } else {
         let known = matching
         groups("Genres, places and more", known)
         switch found {
-        case _ where isWaiting:
-          Button("Search Trakt", systemImage: "magnifyingglass") { model.searchShared() }
         case .all(let leads, let works) where !(leads.isEmpty && works.isEmpty):
           groups("People", leads.filter { $0.kind == .person })
           groups("Series of films", leads.filter { $0.kind == .series })
@@ -71,14 +79,20 @@ struct SearchPage: View {
   }
 
   /// In the list, so that the largest text can be scrolled.
-  private func noTitle(in origin: String) -> some View {
+  private var permission: some View {
     ContentUnavailableView {
-      Text(verbatim: "No title in \(origin)").font(.body)
+      Text("Search at once for what is shared?").font(.body)
+    } description: {
+      Text(
+        """
+        Trakt gets the words found, every time, and the internet address of the device. The words \
+        can be private.
+        """
+      )
+      .foregroundStyle(Color.grey)
     } actions: {
-      MainButton("Write the title", action: write)
-      Button("Describe it") { model.searchPath = [.describe] }
-        .buttonStyle(.glass)
-        .controlSize(.large)
+      MainButton("Allow") { model.maySearchShared = true }
+      Button("No") { model.maySearchShared = false }.buttonStyle(.glass).controlSize(.large)
     }
     .listRowBackground(Color.clear)
   }
@@ -200,6 +214,7 @@ struct SearchPage: View {
     // What was asked, since something else can be shared or written before the answer.
     let question = question
     let name = question.name
+    if !Shared.isAddress(name) { model.isFromSharing = false }
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))

@@ -93,14 +93,20 @@ changed.** What RO decided is changed only by RO.
   joined with those from Wikidata outside the device. Of 136 descriptions the right one was first for 84 and among five
   for 111, on the same descriptions the weights were chosen with. What is written there never goes to Trakt (RO). English only.
 - **What is shared opens the app** (RO, 30, instead of a sheet with two buttons, which is in the history at `452305e7`). A
-  link to a title at IMDb, TMDB or Trakt opens its page. Anything else opens Search with the words filled in, and nothing
-  is sent before a tap, so nobody is asked for a permission: the name in a link to Letterboxd or Wikipedia, the title of the page
-  or the text, a name that can be read in the address, or the largest words in a picture (`Shared.field`). A page is never fetched.
-  When there is none, Search has an empty state for that case (RO, 30: "Det bør nok ikke ende i en tom side, men heller en empty
-  state spesifikt for det tilfellet, med handlinger knyttet til det"): "No title in the link from netflix.com", "Write the title" and
-  "Describe it", until somebody writes or leaves Search. Provisional: its words, and the address of the site, since its name cannot
-  be known from the address without a list. Also provisional: a text over 80 characters without its links is not a name, and words that look like an address are left out, also
-  "Mr.Robot" without the space.
+  link to a title at IMDb, TMDB or Trakt opens its page. Anything else opens Search with the words in the field, and they are searched
+  for live, as when they are typed, without a button (RO, 30). The first time, Search asks for a permission in place of the results,
+  since Apple most likely wants it (`adviser-apple`), and a switch in Settings changes it. After "No" they are sent when somebody
+  changes them. The words are the name in a link to Letterboxd or Wikipedia, the title of the page or the text, a name that can be
+  read in the address, or the largest words in a picture (`Shared.field`). A page is never fetched.
+- **When there is no title in what was shared, Search says so** (RO, 30: "Det bør nok ikke ende i en tom side, men heller en empty
+  state spesifikt for det tilfellet"), such as "No title in the link from netflix.com", with the same hint to describe it that the page
+  has otherwise and no buttons (RO, 30), until somebody writes or leaves Search. Provisional: its words, and the address of the
+  site, since its name cannot be known without a list. Also provisional: a text over 80 characters without its links is not a
+  name, and words that look like an address are left out, also "Mr.Robot" without the space.
+- **The × by the field in Search closes the field, and Search stays** (RO, 30). With `.searchTabSelection`, which gives the button
+  by itself, [the system goes back to the tab before](https://developer.apple.com/documentation/swiftui/tabsearchactivation/searchtabselection),
+  so `Pages` chooses Search again, [as another developer does](https://ilyashallak.de/blog/ios27-search-tab-swiftui). Not tried on a
+  device. If the field then opens again by itself, `.automatic` is the way that Apple describes, without the button by itself.
 - **Apple does not support opening the app from the share sheet** (RO knows, 30), and can say no in the review. `Share` finds
   `UIApplication` among its responders and calls the public `open`, which [others report works](https://developer.apple.com/forums/thread/848791)
   on iOS 26 and 27. Not tried on a device. When it does not open, the sheet says so in one line, and what was shared waits as a

@@ -10,9 +10,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
 - Share a link, a text or a picture to Backrow from another app to open the film or series, or Search with the words filled in
 
+### Fixed
+
+- The × beside the field in Search went back to the tab before. Search now stays
+
 ### Try first
 
 - Share a film from IMDb to Backrow, then a page from a streaming service, and then a picture of a poster. Does Backrow open each time, and are the words right?
+- Open Search, write something and tap the × beside the field. Does Search stay, and does the keyboard close?
 - Open Search, choose "Describe a film or series", download the files and describe a film from memory, in English. Is the right one among the first?
 
 ## 202612301752

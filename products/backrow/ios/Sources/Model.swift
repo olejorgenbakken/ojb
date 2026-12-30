@@ -49,11 +49,21 @@ final class Model {
   var historyText = ""
   /// What is searched for in Search.
   var searched = "" {
-    didSet { if searched.isEmpty { isFromSharing = false } else { sharedWithoutTitle = nil } }
+    didSet {
+      guard searched != oldValue else { return }
+      // Words that somebody has changed are their own, but the question is answered first.
+      if searched.isEmpty || maySearchShared != nil { isFromSharing = false }
+      if !searched.isEmpty { sharedWithoutTitle = nil }
+    }
   }
-  /// While what is searched for was shared from another app and nobody has tapped search. It can be private, so words
-  /// are not sent, also not when some of them are changed.
+  /// While the field in Search is open.
+  var isSearching = false
+  /// While what is searched for came from another app and is neither changed nor looked up.
   var isFromSharing = false
+  /// If words from another app are sent to Trakt at once. Nothing until it is answered.
+  var maySearchShared = UserDefaults.standard.object(forKey: "shared") as? Bool {
+    didSet { UserDefaults.standard.set(maySearchShared, forKey: "shared") }
+  }
   /// What was shared when no title was found in it, until somebody writes or leaves Search.
   var sharedWithoutTitle: String?
   /// Changes when the same is to be searched for again.
@@ -143,13 +153,12 @@ final class Model {
     }
   }
 
-  /// Shows what was shared to the app since the last time. Another app can ask for this too, so nothing is saved, and only
-  /// the number of a known title is looked up.
+  /// Shows what was shared to the app since the last time. Another app can ask for this too, so nothing is saved.
   func takeOver() {
     guard isOpen, !isExample, let shared = Handover.folder.flatMap(Handover.take) else { return }
     (isAnswering, networkStart, networkZoom) = (false, nil, nil)
     searchPath = []
-    tab = .search
+    (tab, isSearching) = (.search, true)
     switch shared {
     case .field(let text):
       searched = text
@@ -158,12 +167,6 @@ final class Model {
       searched = ""
       sharedWithoutTitle = origin
     }
-    searchTurn += 1
-  }
-
-  func searchShared() {
-    guard isFromSharing else { return }
-    isFromSharing = false
     searchTurn += 1
   }
 
@@ -366,6 +369,7 @@ final class Model {
       chosen = Narrowing()
       historyText = ""
       searched = ""
+      maySearchShared = nil
       historyPath = []
       searchPath = []
       showTaste()
