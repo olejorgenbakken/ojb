@@ -8,6 +8,9 @@ struct PersonFacts: View {
   private let kitchen = Kitchen.shared
   @State private var isEmpty = false
   @State private var isFilling = false
+  init(person: Binding<Person>, kg: Binding<Double?>, isTyping: FocusState<Bool>.Binding) {
+    (_person, _kg, self.isTyping) = (person, kg, isTyping)
+  }
   static var known: Double? { Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 } }
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {

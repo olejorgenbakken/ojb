@@ -161,6 +161,9 @@ private struct NamedExercises: View {
   var draft: PlanDraft, name: String, list: WritableKeyPath<Aim, Set<String>?>
   @State private var search = ""
   private let library = Library.shared
+  init(draft: PlanDraft, name: String, list: WritableKeyPath<Aim, Set<String>?>) {
+    (self.draft, self.name, self.list) = (draft, name, list)
+  }
   var body: some View {
     let ids = draft.aim[keyPath: list] ?? []
     List {

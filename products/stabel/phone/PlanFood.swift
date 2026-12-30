@@ -8,6 +8,7 @@ struct PlanFood: View {
   /// What is part of food is chosen when food is first set up.
   @State private var isFirst = Kitchen.shared.diary.plan == nil
   private let kitchen = Kitchen.shared
+  init(draft: PlanDraft) { _draft = Bindable(draft) }
   var body: some View {
     let plan = draft.food
     List {
