@@ -13,8 +13,10 @@ nonisolated enum Listing: Hashable {
   func fetch() async throws -> [Trakt.Listed] {
     switch self {
     case .person(let person):
-      async let films = Web.ask(Trakt.titles(of: person, .film)) { try Trakt.titles(.film, in: $0) }
-      async let series = Web.ask(Trakt.titles(of: person, .series)) {
+      async let films = Web.ask(Trakt.titles(of: person, .film), isKept: true) {
+        try Trakt.titles(.film, in: $0)
+      }
+      async let series = Web.ask(Trakt.titles(of: person, .series), isKept: true) {
         try Trakt.titles(.series, in: $0)
       }
       let titles = try await (films ?? []) + (series ?? [])
@@ -32,11 +34,11 @@ nonisolated enum Listing: Hashable {
         [one, other].compactMap { $0.indices.contains(place) ? $0[place] : nil }
       }
     case .similar(let work):
-      return try await Web.ask(Trakt.related(to: work)) {
+      return try await Web.ask(Trakt.related(to: work), isKept: true) {
         try Trakt.listed(work.kind, in: $0).compactMap(\.self)
       } ?? []
     case .series(let lead):
-      return try await Web.ask(Int(lead.number).map(Trakt.titles(inList:))) {
+      return try await Web.ask(Int(lead.number).map(Trakt.titles(inList:)), isKept: true) {
         try Trakt.listed(.film, in: $0).compactMap(\.self)
       } ?? []
     }
@@ -55,7 +57,7 @@ nonisolated enum Listing: Hashable {
   private static func watched(
     _ kind: Work.Kind, in group: Trakt.Group
   ) async throws -> [Trakt.Listed] {
-    try await Web.ask(Trakt.list(kind, in: group, page: 1)) {
+    try await Web.ask(Trakt.list(kind, in: group, page: 1), isKept: true) {
       try Trakt.listed(kind, in: $0).compactMap(\.self)
     } ?? []
   }

@@ -25,7 +25,7 @@ extension Model {
       for (id, answer) in found {
         do {
           let found = try answer.get()
-          posters.remember(found.titles)
+          remember(found.titles)
           posters.remember(found.portraits)
           answers[id] = found.answer
         } catch {
@@ -43,6 +43,26 @@ extension Model {
     if isExample { return }
     // Without the file they are fetched again the next time.
     try? JSONEncoder().encode(answers).write(to: Self.answersFile, options: .atomic)
+  }
+
+  /// Fetches the pages of what Taste suggests, one after the other, since those are the ones that
+  /// are opened. The answers are kept, so it is seldom more than once a day for each.
+  func preparePages() async {
+    for suggestion in taste.next where pages[suggestion.id] == nil {
+      if Task.isCancelled || !isSuggesting { return }
+      let turn = answersTurn
+      guard let found = try? await More.fetch(suggestion.work), found.missing == nil,
+        turn == answersTurn
+      else { return }
+      keep(found, for: suggestion.work)
+      _ = await posters.wide(suggestion.work, at: found.details?.picture)
+    }
+  }
+
+  func keep(_ more: More, for work: Work) {
+    remember(more.similar)
+    posters.remember(more.portraits)
+    if more.missing == nil { pages[work.id] = more }
   }
 
   /// Asks for the genres and countries of what is seen, at most 300 titles, while the filter for

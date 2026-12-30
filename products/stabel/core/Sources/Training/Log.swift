@@ -224,6 +224,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   var picked: Picked?
   /// How sessions are done, once it was chosen.
   var options: Options?
+  /// When everything was deleted. Nothing from before it counts, whatever the other device has.
+  private(set) var cleared: Date?
 
   private static let day: TimeInterval = 86_400
 
@@ -811,14 +813,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       pains[index] = pains[index].undone(to: old, after: pain, at: now)
     }
     if let before { putBack(before, at: now) }
-    #if OWN
-      // What an answer brought back goes out again.
-      if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
-        back.counts(at: now)
-      {
-        apply(back, at: now)
-      }
-    #endif
+    // What it took out, or an answer brought back, goes out again.
+    if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
+      back.counts(at: now)
+    {
+      apply(back, at: now)
+    }
   }
   /// The session as it was before pain changed it.
   mutating func putBack(_ before: Workout, at now: Date) {
@@ -1077,12 +1077,40 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
   }
 
+  /// Deletes what is from before a date: sessions, the goal, pain and places. How sessions are done
+  /// is a setting, and stays. So do the names of the sessions that are over, which are only numbers,
+  /// so that one of them does not begin again.
+  mutating func clear(at date: Date) {
+    cleared = date
+    workouts = workouts.compactMap { $0.after(date) }
+    changes.removeAll { $0.date <= date }
+    pains.removeAll { $0.at <= date }
+    for index in pains.indices {
+      pains[index].earlier?.removeAll { $0.began <= date }
+      pains[index].since = pains[index].since.map { max($0, date) }
+    }
+    // One that goes on where nothing was heard of this keeps what was done since.
+    active = active?.after(date)
+    otherSessions = otherSessions?.compactMap { $0.after(date) }
+    undone?.removeAll { $0.at <= date }
+    if chosen.map({ $0.since <= date }) == true { chosen = nil }
+    // One from before can have been changed since on a device that had not heard of this.
+    places?.removeAll { $0.made ?? .distantPast <= date }
+    if chose ?? .distantPast <= date { (here, chose, seen) = (nil, nil, nil) }
+    if origin.map({ $0.since <= date }) == true { origin = nil }
+    if picked.map({ $0.at <= date }) == true { picked = nil }
+  }
   /// Two that began together stand in the same order on both devices.
   private mutating func sortWorkouts() {
     workouts.sort { ($0.began, $0.id.uuidString) < ($1.began, $1.id.uuidString) }
   }
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
+    var other = other
+    if let date = [cleared, other.cleared].compactMap(\.self).max() {
+      if cleared != date { clear(at: date) }
+      if other.cleared != date { other.clear(at: date) }
+    }
     let (mine, theirs) = (followed, other.followed)
     for workout in other.workouts {
       if let at = workouts.firstIndex(where: { $0.id == workout.id }) {
@@ -1115,7 +1143,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       if let theirs, mine.map({ theirs.since > $0.since }) ?? true { chosen = theirs }
     }
     // The other device can have an older app.
-    var other = other
     other.updatePlaces()
     for spot in other.places ?? [] {
       if let at = places?.firstIndex(where: { $0.id == spot.id }) {

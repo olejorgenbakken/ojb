@@ -167,7 +167,7 @@ struct SearchPage: View {
       let leads = [known?.leads, try? await series.get()].flatMap { ($0 ?? []).prefix(4) }
       if Task.isCancelled { return }
       model.posters.remember(known?.portraits ?? [:])
-      model.posters.remember(titles)
+      model.remember(titles)
       found = .all(leads: leads, works: titles.map(\.work))
       answered = question
     } catch {
