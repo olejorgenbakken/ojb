@@ -149,6 +149,9 @@ enum Feel {
   /// How many of the platforms have one, and how many more for each level of `toll`.
   static let timesShare = 0.06
   static let tollShare = 0.015
+  /// How many of the platforms have a part beside the line, for a car with more than one lost. It finds one on a track at
+  /// most. This stands in for the car's own lost part and the old car, and goes away when they can be found.
+  static let partShare = 0.2
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -230,6 +233,8 @@ public struct Tally: Equatable, Sendable {
   public var fastBoosts = 0
   /// Parts that were put back on the way.
   public var mended = 0
+  /// Parts that were found on the road.
+  public var found = 0
   /// It got onto an escape.
   public var isEscaped = false
   /// A hard way was driven to its end.
@@ -383,7 +388,10 @@ public struct Game: Equatable, Sendable {
   private func isBest(_ change: Change) -> Bool { level(change) > Change.highestLevel }
 
   /// Whether a pickup is there for this car, and not taken.
-  public func isThere(_ index: Int) -> Bool { track.pickups[index].toll <= level(.toll) && !taken.contains(index) }
+  public func isThere(_ index: Int) -> Bool {
+    let one = track.pickups[index]
+    return one.toll <= level(.toll) && !taken.contains(index) && (one.kind != .part || tally.found == 0 && parts < model.parts - 1)
+  }
 
   /// What the last way raised, if it did.
   public private(set) var raised: Change?
@@ -823,7 +831,7 @@ public struct Game: Equatable, Sendable {
   private mutating func pull(for time: Double) {
     let reach = value(.magnet, Feel.magnetReach, without: 0)
     guard reach > 0 else { return }
-    for (index, pickup) in track.pickups.enumerated() where abs(pickup.place.z - car.z) < Feel.magnetAhead && isThere(index) {
+    for (index, pickup) in track.pickups.enumerated() where abs(pickup.place.z - car.z) < Feel.magnetAhead && pickup.kind != .part && isThere(index) {
       let (place, was) = (pickup.place, pulled[index] ?? 0)
       let ahead = place.z - car.z
       let isInReach = ahead >= 0 && abs(car.x - place.x) < 1.1 + reach && abs(car.y - place.y) < 2.5 + reach
@@ -845,6 +853,11 @@ public struct Game: Equatable, Sendable {
       case .times:
         guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
         multiply(by: Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
+      case .part:
+        // No magnet helps here.
+        guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
+        parts += 1
+        tally.found += 1
       }
       taken.insert(index)
     }

@@ -469,8 +469,6 @@ public struct Run: Codable, Equatable, Sendable {
     otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
     drawTool()
     renewOffers()
-    // A car that has lost more than one gets one back. The last of them is for what is on the car.
-    if parts < mostParts - 1 { parts += 1 }
     parts = min(mostParts, parts + mended)
     stage = .workshop
   }
