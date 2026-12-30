@@ -18,7 +18,7 @@ private struct Result {
 
 /// What helps nearly any car, the best first.
 private let useful: [Change] = [
-  .airjump, .steering, .springs, .towing, .garage, .wings, .turbo, .spoiler,
+  .airjump, .steering, .rumble, .springs, .towing, .hopper, .homing, .garage, .wings, .turbo, .spoiler,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.

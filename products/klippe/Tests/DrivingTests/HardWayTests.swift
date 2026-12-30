@@ -11,11 +11,11 @@ private func entry(_ track: Track) -> String {
 }
 
 /// Jumps from each place near the edge, and once more in the air at each time, and says whether it ever got up.
-private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, glides: Bool = false) -> Bool {
+private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, glides: Bool = false, model: Model = .rally) -> Bool {
   let choice = track.nextChoice!
   for before in stride(from: 0.2, to: 9, by: 0.6) {
-    for again in levels[.airjump] == nil ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
-      var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: parts)
+    for again in levels[.airjump] == nil && model != .buggy ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
+      var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: parts, model: model)
       game.place(on: choice.approach)
       let edge = track.platforms[choice.approach].end
       var ticks = 0
@@ -114,6 +114,23 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
   #expect(nearest.allSatisfy { $0.1 < Feel.reachAcross + 0.5 })
   for (levels, reach) in nearest {
     for track in far { #expect(canGetUp(track, levels), "\(levels) reaches \(reach), seed \(track.seed)") }
+  }
+}
+
+/// A car that is only fast in bad weather could be there in clear weather.
+@Test func weatherDoesNotMakeACarReachFurther() {
+  func reach(_ weather: Weather) -> Double {
+    Game(track: Track(seed: 3, weather: weather), changes: [.splash, .sail], levels: [.splash: 3, .sail: 3]).reach.across
+  }
+  #expect(reach([.rain, .windy]) == reach(.clear))
+}
+
+@Test(arguments: [Model.buggy, .paper]) func anotherCarReachesTheHardWaysItGets(model: Model) {
+  for kind in ["high", "far"] {
+    for track in hardTracks.filter({ entry($0) == kind }).prefix(4) {
+      let its = Track(seed: track.seed, reach: Game(track: track, model: model).reach)
+      #expect(canGetUp(its, [:], glides: model == .paper, model: model), "\(kind), \(model)")
+    }
   }
 }
 

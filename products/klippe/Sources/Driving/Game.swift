@@ -401,10 +401,10 @@ public struct Game: Equatable, Sendable {
   }
 
   /// Where on a platform the strips are, the first one first. None where there is nothing to jump over. They are as far from
-  /// the edge as the car goes at top speed, so that they do not move when a boost ends.
+  /// the edge as the car goes at its own speed, so that a boost or a slope does not move them.
   public func strips(on platform: Box) -> [Double] {
     guard level(.rumble) > 0, track.platforms.contains(where: { $0.start > platform.end }) else { return [] }
-    return Feel.rumbleStrips.map { platform.end - $0 * value(.rumble, Feel.rumbleTime, without: 0) * topSpeed }
+    return Feel.rumbleStrips.map { platform.end - $0 * value(.rumble, Feel.rumbleTime, without: 0) * ownSpeed }
   }
 
   /// How many of them the car has reached, from 0 to 3, and 0 again in the air. Each one more is to be felt.
@@ -418,9 +418,12 @@ public struct Game: Equatable, Sendable {
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend or a boost gives.
   public var topSpeed: Double {
-    Feel.topSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + value(.turbo, Feel.turboSpeed, without: 0)
-      + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
+    ownSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
       + (track.weather.isEmpty ? 0 : value(.splash, Feel.splashSpeed, without: 0))
+  }
+  /// The part of it that is the same all the way, in all weather.
+  private var ownSpeed: Double {
+    Feel.topSpeed + value(.turbo, Feel.turboSpeed, without: 0)
       + Double(min(nuts, Feel.mostHoarded) / 5) * value(.hoarder, Feel.hoarderSpeed, without: 0)
   }
   /// Where the speed settles. The best piston is a boost that never ends.
@@ -547,13 +550,13 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// What it can do for a hard way, with all its jumps and as it is now.
+  /// What it can do for a hard way, with all its jumps and as it is now. Weather can change before it gets there.
   var reach: Track.Reach {
     let again = Double(airJumps) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
     let glide = canGlide ? glide : 1
     return Track.Reach(
       up: jumpHeight + again * again / (2 * Feel.gravity) / max(1, Double(airJumps)),
-      across: topSpeed * (jumpSpeed + again) * 2 / Feel.gravity * Feel.airTime(lift: 1 - glide))
+      across: ownSpeed * (jumpSpeed + again) * 2 / Feel.gravity * Feel.airTime(lift: 1 - glide))
   }
 
   /// How much further one jump goes than with a new car, on level ground and at top speed.
