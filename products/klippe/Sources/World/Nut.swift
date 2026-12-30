@@ -54,10 +54,11 @@ public enum Nut {
   static let turned: Float = 0.35
 
   /// What is seen of it from a little above, with the furthest first. `turn` is more to the side, in radians. The colours
-  /// are without the curve of a screen, and it is 1 across with its middle in 0 and up as up.
-  public static func faces(turn: Float = 0) -> [Windsock.Face] {
+  /// are without the curve of a screen, and it is 1 across with its middle in 0 and up as up. `roll` is around its hole.
+  public static func faces(turn: Float = 0, roll: Float = 0) -> [Windsock.Face] {
     let (side, over) = (turned + turn, Float(28) * .pi / 180)
     func seen(_ at: SIMD3<Float>) -> SIMD3<Float> {
+      let at = SIMD3(at.x * cos(roll) + at.y * sin(roll), at.y * cos(roll) - at.x * sin(roll), at.z)
       let level = SIMD3(at.x * cos(side) + at.z * sin(side), at.y, at.z * cos(side) - at.x * sin(side))
       return [level.x, level.y * cos(over) + level.z * sin(over), level.z * cos(over) - level.y * sin(over)]
     }

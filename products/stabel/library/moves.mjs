@@ -573,7 +573,10 @@ const RULES = {
 
   pullover(e) {
     const { n, load } = e;
-    if (/front raise|row|side straight/.test(n)) {
+    if (/front raise/.test(n)) {
+      return "free raisepull barbell";
+    }
+    if (/row|side straight/.test(n)) {
       return;
     }
     if (load === "machine") {
@@ -821,7 +824,10 @@ const RULES = {
 
   "front-raise"(e) {
     const { n, load } = e;
-    if (/pullover|lateral-to|side/.test(n)) {
+    if (/pullover/.test(n)) {
+      return load === "dumbbell" ? "free raisepull dumbbells" : undefined;
+    }
+    if (/lateral-to|side/.test(n)) {
       return load === "cable" ? "raise front cable" : undefined;
     }
     return say(
@@ -1503,7 +1509,7 @@ const SHOWS = {
   "row cable one": ["Shotgun row"],
   "curl preacher dumbbells hold": ["Preacher curl isometric"],
   "pullover band": ["Band pullover"],
-  crunch: ["Levitation crunch"],
+  crunch: ["Levitation crunch", "3008 abdominal crunch"],
   "curl dumbbells reverse alt": ["Kong curl"],
   "bridge frog": ["Frog pump"],
   "curl barbell narrow": ["Close-grip barbell curl"],
@@ -1714,7 +1720,6 @@ const SHOWS = {
     "Leg swings (front-to-back)",
   ],
   "stretch lunge": ["Spiderman stretch"],
-  "stretch lunge hips": ["Runner's stretch"],
   "stretch lunge turn": ["Worlds greatest stretch"],
   "stretch lungeturn": ["Reverse lunge with torso rotation"],
   "stretch neck": ["Seated lateral neck flexion (hold)", "Side neck stretch"],
@@ -1765,6 +1770,7 @@ const SHOWS = {
     "Triceps stretch",
     "Triceps stretch left",
     "Triceps stretch right",
+    "Overhead triceps",
   ],
   "stretch turn": ["Torso rotation stretch", "Middle back stretch"],
   "stretch turn ball": ["Torso rotation"],
@@ -1826,9 +1832,102 @@ const SHOWS = {
   "free buttup": ["Butt-ups"],
   "free planchehold": ["Planche lean hold"],
   "free situpbell": ["Dumbbell sit-up"],
-  "sidelunge dumbbells": ["Dumbbell side squat"],
   "raise y prone dumbbells": ["Trap-3 raise"],
   deadbug: ["Dead bug breathing"],
+  "free isorow": ["Single-arm hammer strength iso-lateral row"],
+  "free tricepsmachine": ["Machine triceps extension", "Triceps on machine"],
+  "free cableconcentration": ["Cable concentration curl"],
+  "free lyingcablecurl": ["Lying cable curl"],
+  "free inclinepushdown": ["Cable incline pushdown"],
+  "free crosspull": ["Unilateral cross body cable pulldown"],
+  "free drivers": ["Bus drivers", "Car drivers"],
+  "free renegade": ["Kettlebell renegade rows", "Alternating renegade row"],
+  "free closebell": ["Close-grip push-up off a dumbbell"],
+  "free pseudoplanche": ["Pseudo planche push-up"],
+  "free commando": ["Commando pull-ups"],
+  "free onehang": ["One handed hang"],
+  "free muscleup": ["Muscle-up"],
+  "free zercher": ["Zercher squat"],
+  "free sidesquat": ["Dumbbell side squat"],
+  "free curtsygoblet": [
+    "Dumbbell goblet alternating curtsy lunge",
+    "Kettlebell alternating curtsy lunge",
+  ],
+  "free sissy": ["Sissy squat"],
+  "free smithpistol": ["Smith machine pistol squat"],
+  "free smithshin": ["Smith machine reverse calf raises"],
+  "free legbehind": ["Leg lift"],
+  "free legturned": ["Standing leg lift with external rotation"],
+  "free crossrdl": ["Dumbbell cross body Romanian deadlift"],
+  "free getup": [
+    "Kettlebell Turkish get-up",
+    "Kettlebell Turkish get-up (lunge style)",
+  ],
+  "free getup dumbbell": ["Turkish get-up (dumbbell)"],
+  "free pronekick": ["Prone leg kickback"],
+  "free ballthrust": ["Physioball hip bridge"],
+  "free stepjack": ["Step jack"],
+  "free bandpoint": ["Exercise band plantarflexion"],
+  "free copenhagen": ["Copenhagen plank"],
+  "free touchers": ["Toe touchers"],
+  "free bodysaw": ["Suspension body saw"],
+  "free ballpull": ["Exercise ball pull-in"],
+  "free declineraise": ["Decline reverse crunch"],
+  "free updown": ["Plank-to-elbow extension"],
+  "free ezupright": ["EZ bar upright row"],
+  "free sumopull": ["Kettlebell sumo high pull"],
+  "free feetbridge": ["Dumbbell feet elevated glute bridge"],
+  "free feetthrust": ["Dumbbell feet-elevated hip thrust"],
+  "free bellthrust": ["Kettlebell hip thrust"],
+  "free bridgepress": ["Glute bridge single-arm press"],
+  "free inclinecurl": ["Barbell curls lying against an incline"],
+  "free altclean": [
+    "Alternating hang clean",
+    "Double kettlebell alternating hang clean",
+  ],
+  "free sidelift": ["Single-arm side deadlift"],
+  "free haloextend": ["Kettlebell halo with overhead extension"],
+  "free widepull": ["Wide-grip decline barbell pullover"],
+  "free presscrush": ["Decline close-grip bench to skull crusher"],
+  "free cablereverse": ["Cable reverse crunch"],
+  "free cabletwist": ["Cable Russian twists"],
+  "free seatcrunch": ["Cable seated crunch"],
+  "free kneeband": ["Band terminal knee extension"],
+  "free bandtoes": ["Banded eccentric tibialis raise"],
+  "free highcurl": ["Lying close-grip bar curl on high pulley"],
+  "free sidecable": ["Single-arm high-pulley cable side bends"],
+  "free seatshrug": ["Seated cable mid trap shrug"],
+  "free turnpushup": ["Push-up rotations", "Push-up to side plank"],
+  "free floordip": ["Floor dips"],
+  "free bodytriceps": ["Body triceps press"],
+  "free tuckplanche": ["Tuck planche"],
+  "free towel": ["Towel pull-up"],
+  "free towel hang": ["Towel hang"],
+  "free barlegs": ["Weighted parallel-bar straight-leg raise"],
+  "free chairside": ["Captain's chair oblique knee raise"],
+  "free shrimp": ["Shrimp squat"],
+  "free donkeybell": ["Dumbbell donkey kick"],
+  "free slidelunge": ["Sliding lateral lunge"],
+  "free onebutt": ["Single-leg butt kick"],
+  "free onesidehop": ["Single-leg lateral hop"],
+  "free skip": ["Fast skipping", "High knee skips"],
+  "free retro": ["Retro treadmill walking"],
+  "free stickover": ["Broomstick pass-throughs"],
+  "free bandover": ["Band shoulder dislocates"],
+  "free needle": ["Thread the needle"],
+  "free seatturn": ["Seated spinal twist"],
+  "free groiner": ["Groiners"],
+  "curl plate reverse": ["Reverse plate curls"],
+  "gym reversehyper": ["Reverse hyperextension"],
+  "free pike": ["Pike hold (floor)"],
+  sidebend: ["Standing side crunches"],
+  vup: ["Teaser"],
+  stairs: ["Climbmill", "Step mill"],
+  "row cable above wide one": ["Cable single-arm rear delt row"],
+  "free runner": ["Runner's stretch"],
+  "free neckback": ["Neck extension"],
+  "free neckfront": ["Isometric neck exercise, front and back"],
+  "free neckside": ["Isometric neck exercise, sides"],
 };
 /** What the rules cannot see from the name. */
 const EXACT = {
@@ -1838,7 +1937,6 @@ const EXACT = {
   "Glute kickback": "legback bent",
   "Kneeling kickbacks": "legback fours",
   "Oblique crunches, on the floor": null,
-  "Prone leg kickback": null,
   "Rubber band glute kickback": "legback band",
   "Crossbody leg swings": "stretch legswing side",
   "Mb throw": "toss chest",

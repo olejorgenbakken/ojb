@@ -34,6 +34,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   var needsCare: Bool?
   /// The version of each bite that was logged on this device. The others may have come from Health.
   private(set) var own: [UUID: Date] = [:]
+  /// When everything was deleted. Health still has it, and it is not taken from there again.
+  private(set) var cleared: Date?
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
@@ -43,6 +45,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     return isKept == true ? plan.kept : plan
   }
 
+  /// Deletes everything.
+  mutating func clear(at now: Date) {
+    self = Self()
+    cleared = now
+  }
   /// Whether food is in use: there is a plan, or something was logged.
   var isBegun: Bool { chosen != nil || bites.contains { !$0.isGone } }
   var targets: Nutrients? { plan?.targets }
@@ -218,15 +225,33 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   func pace(at now: Date) -> Double? {
     slope(from: now - 28 * Self.day, to: now).map { $0.perDay * 7 }
   }
-  /// When the goal is reached if it goes on as it does, or as planned until that is known.
-  func arrival(at now: Date) -> Date? {
-    guard let plan, let goal = plan.goal, let kg else { return nil }
+  /// When the goal is reached.
+  enum Arrival: Hashable, Sendable {
+    /// Too little is known, or it is too far away.
+    case early
+    case between(Date, Date)
+  }
+  /// When the goal is reached if it goes on as it does. Nothing without a goal. It takes three weeks
+  /// with the plan, six weighings over two weeks and one in the last, and a weight that moves
+  /// towards the goal beyond chance. All of these are our own judgement.
+  func arrival(at now: Date) -> Arrival? {
+    guard needsCare != true, let chosen, let plan, let goal = plan.goal, let kg else { return nil }
+    // Most of what the first week does is water.
+    let from = max(now - 28 * Self.day, chosen.since + 7 * Self.day)
+    let recent = weighings.filter { $0.at >= from && $0.at <= now }
+    guard now.timeIntervalSince(chosen.since) >= 21 * Self.day, recent.count >= 6,
+      let first = recent.first?.at, let last = recent.last?.at,
+      last.timeIntervalSince(first) >= 14 * Self.day, now.timeIntervalSince(last) <= 7 * Self.day,
+      let slope = slope(from: from, to: now)
+    else { return .early }
     let left = goal - kg
-    let pace = [self.pace(at: now), plan.pace].compactMap(\.self).first {
-      abs($0) >= 0.05 && $0 * left > 0
-    }
-    guard let pace, left / pace < 104 else { return nil }
-    return now + left / pace * 7 * Self.day
+    // Towards the goal is more than nothing, whichever way that is.
+    let speed = left < 0 ? -slope.perDay : slope.perDay
+    let chance = 2 * slope.error
+    guard left != 0, speed > chance else { return .early }
+    let (soon, late) = (abs(left) / (speed + chance), abs(left) / (speed - chance))
+    guard late <= 182, late - soon <= 56 else { return .early }
+    return .between(now + soon * Self.day, now + late * Self.day)
   }
   mutating func weigh(_ weighing: Weighing) {
     weighings.removeAll { $0.id == weighing.id }
@@ -252,7 +277,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   mutating func read(_ others: [Weighing], from: Date) {
     let own = weighings.filter { !$0.isFromHealth || $0.at < from }
     let known = Set(own.map(\.id) + (removedWeighings ?? []))
-    weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
+    weighings = (own + others.filter { !known.contains($0.id) && isNew($0.at) }).sorted {
+      $0.at < $1.at
+    }
   }
 
   /// What goes in the files. What was read from Health is left out and read again.
@@ -285,8 +312,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// Only what is newer, as the same version comes back without all that is known of the food.
   mutating func merge(_ other: [Bite]) {
     let had = Dictionary(bites.map { ($0.id, $0.changed) }) { max($0, $1) }
-    for bite in other where bite.changed > had[bite.id] ?? .distantPast { log(bite) }
+    for bite in other where bite.changed > had[bite.id] ?? .distantPast && isNew(bite.changed) {
+      log(bite)
+    }
   }
+  private func isNew(_ date: Date) -> Bool { cleared.map { date > $0 } ?? true }
 }
 
 nonisolated extension Diary {
@@ -307,6 +337,7 @@ nonisolated extension Diary {
       favourites: try read(.favourites, []),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
       shifts: try read(.shifts, []), aim: try all.decodeIfPresent(Goal.self, forKey: .aim),
-      own: try read(.own, [:]))
+      own: try read(.own, [:]),
+      cleared: try all.decodeIfPresent(Date.self, forKey: .cleared))
   }
 }

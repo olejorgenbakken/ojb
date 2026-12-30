@@ -151,7 +151,8 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   }
 }
 
-@Test func nothingInTheWorkshopPutsAPartBackByItself() throws {
+/// Only what is found and what is on the car give parts back.
+@Test func theWorkshopDoesNotMend() throws {
   #expect(try (1...4).map { try workshop(3, parts: $0).parts } == [1, 2, 3, 4])
 }
 
@@ -253,7 +254,9 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     var pilot = Pilot(takingLeft: true)
     while !game.isStopped { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
     #expect(game.status == .finished && game.isOnPlatform)
-    #expect(game.car.z < game.track.platforms.last!.end - 5)
+    // In the middle of the ledge, where the next track begins.
+    let stand = game.track.after!.stand
+    #expect(abs(game.car.z - stand.z) < 0.5 && abs(game.car.x - stand.x) < 0.1)
   }
 }
 
@@ -452,7 +455,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
 
 @Test func theFourthLevelIsABoostThatNeverEnds() {
   let best = jumping([.piston: 4], jumps: 3).game
-  #expect(best.speed == best.topSpeed + Feel.pistonBoost && best.speedEffects.contains(.boost))
+  #expect(best.speed == best.topSpeed + Feel.pistonBoost && best.boosted > 0)
 }
 
 @Test func otherFourthLevelsHaveARuleOfTheirOwn() {
@@ -524,15 +527,6 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   run.choose(.track(0))
   drive(&run)
   #expect(run.stage == .workshop && run.number == Run.tracks + 1)
-}
-
-@Test func theSpeedometerSaysWhatWorksNow() {
-  func effects(_ levels: [Change: Int], weather: Weather = .clear) -> [SpeedEffect] {
-    Game(track: Track(seed: 3, weather: weather), changes: Set(levels.keys), levels: levels).speedEffects
-  }
-  #expect(effects([:]).isEmpty && effects([.steering: 1]).isEmpty)
-  #expect(effects([.turbo: 1]) == [.change(.turbo)])
-  #expect(effects([.splash: 1]).isEmpty && effects([.splash: 1], weather: .dust) == [.change(.splash)])
 }
 
 @Test func aBurdenIsForOneTrackAndTheWorkshopAfterIt() throws {
@@ -663,6 +657,24 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   }
 }
 
+@Test func theNextPlacesAreSeenBehindTheFinish() throws {
+  for seed in 1...20 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    while run.stage == .ready {
+      run.choose(.go)
+      let track = run.game().track
+      let (seen, isLast) = (track.horizon, run.number == Run.tracks)
+      #expect(track.choices.isEmpty || track.taking(.left).horizon == seen)
+      run.end(finished())
+      #expect(isLast ? seen.isEmpty : seen == run.plans.map(\.biome), "seed \(seed)")
+      guard run.stage == .workshop else { break }
+      run.choose(.tracks)
+      run.choose(.track(0))
+    }
+    #expect(run.number == Run.tracks)
+  }
+}
+
 @Test func thePlaceItLeavesIsNotAmongTheNext() throws {
   var (seen, canyons): ([Int], Int) = ([], 0)
   for seed in 1...200 as ClosedRange<UInt64> {
@@ -725,7 +737,7 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
 @Test func aPurchaseAndAChosenTrackAreFeltAndNothingElse() throws {
   var run = try workshop(with: [.airjump])
   #expect(Haptic(from: run, to: run) == nil)
-  #expect(haptic(&run, .buy(.lamps)) == .bought && haptic(&run, .remove(.airjump)) == nil)
+  #expect(haptic(&run, .buy(.lamps)) == .fastened && haptic(&run, .remove(.airjump)) == nil)
   // It is there already, so nothing is bought.
   #expect(haptic(&run, .buy(.lamps)) == nil)
   #expect(haptic(&run, .tracks) == nil && haptic(&run, .track(0)) == .trackChosen && haptic(&run, .go) == nil)
@@ -748,7 +760,7 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
     // Only when it comes, and not again when something beside it is bought.
     var next = run
     if let other = run.offers.first(where: { run.rarity(of: $0) != .legendary && run.canChoose(.buy($0)) }) {
-      #expect(haptic(&next, .buy(other)) == .bought && next.hasLegendaryOffer)
+      #expect(haptic(&next, .buy(other)) == .fastened && next.hasLegendaryOffer)
     }
   }
   #expect(felt > 0 && felt < renewed / 3, "\(felt) of \(renewed)")

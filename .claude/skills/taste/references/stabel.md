@@ -28,6 +28,8 @@ A new decision goes into the file it is about, and not here.
 
 ## What it is for
 
+- **He sees what changes on a screen before it is merged or uploaded.** A drawing from the code is enough when there is no
+  screenshot, and it says that it is one. "kan jeg få se visuelle endringer før du sender dem videre ut", on 2026-12-30.
 - **The app does the job, and he confirms.** Every page has a ready answer when it
   opens. If he has to type something the app could have known, that is a bug.
 - **It changes the plan by itself, and he can undo.** Every change is in a list with
@@ -38,7 +40,12 @@ A new decision goes into the file it is about, and not here.
   reason, and everything stays as it was until he answers.
 - **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
   are one goal.
-- **One button, "Optimize to goal", makes every change that is needed.** The manual parts
+- **Training and food are one plan, "Your plan".** Stated on 2026-12-30, with the drawing approved: one goal,
+  a weight and a date if wanted, and a page each for what the training and the food are made of. The app says when a
+  date is too soon and never answers with less food. What is left out of the training is named by the
+  exercise, never by what the body can do. Provisional: the words, the limits for own figures, and which
+  exercises can be left out.
+- **One button, now "Follow this plan", makes every change that is needed.** The manual parts
   of planning come second to it.
 - **He chooses which muscles come first.** Chest, biceps and triceps do until he does.
 - **A muscle is chosen by itself, never as a group.** Biceps and triceps, not arms.

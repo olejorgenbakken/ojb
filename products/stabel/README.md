@@ -14,7 +14,7 @@ The gym one begins with has the same identity on both devices, so what is added 
 is in the list until another gym is there. The latest choice of place counts on both devices. When something
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
 New place answers for the whole week at once: `Log.week(at:)` in `Spot.swift` says what each exercise becomes
-there, and one yes is remembered for every session, with Undo on Today. Nothing is saved before it. When equipment
+there, and one yes is remembered for every session, and Today says so. Nothing is saved before it. When equipment
 is added to a place or taken away, its page has a button that says how many exercises change. What was said not to
 be there is kept.
 The six kinds of equipment on the page are those that change the most exercises in the usual weeks. Which they are
@@ -35,13 +35,13 @@ the session page is hidden. A tap on a set corrects it, and a swipe removes it. 
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
 its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
 sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
-left out is shown with Undo, and is not left out again the next time when something else can be.
-Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
+left out is shown, the whole session is one tap away, and it is not left out again the next time when something else can be.
+Another session, in the card on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
 or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
-session, with Undo until another is removed or the app is closed. A session without a set left is not
+session, and Changes brings it back. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
@@ -87,11 +87,11 @@ folder, since the extension has none of its own. In a small widget the last line
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is one row, such as "750 of 2,000 mL", with a plus that logs 250 mL until another amount is
+On Food, water is one row, such as "750 of 2,000 mL water", with a plus that logs 250 mL until another amount is
 chosen. The row opens the water of today and that amount. The time of a meal is a row on its page, and a
 tap moves all of it. What is eaten again is one list,
 **Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
-saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
+saved meals. The plus or a swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
 
@@ -140,7 +140,7 @@ As of 28 December 2026. Remove a line when it is done.
   on the Lock Screen, and on the card in the Smart Stack of Apple Watch and in CarPlay.
 - **Live Activity:** the Lock Screen and its margins, the Dynamic Island, a long rest with the
   iPhone locked, that "Skip rest" becomes "Done" when the rest is over, and both with the watch training.
-- **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
+- **Camera:** barcodes, nutrition labels and package text on Norwegian packs, and that Scan changes between them.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
   them in the App Store before that.
@@ -205,9 +205,34 @@ The nightly run works in a clone of its own, pushes the pictures to `main`, and 
 when it fails. The log is `~/Library/Logs/Stabel website.log`. The first capture on a Mac downloads the
 bezels and shows Apple's licence, so run it in a terminal.
 
+## What was done, and taking it back
+
+**Changes**, in the bar on Today, lists what was done in the last nine weeks, with what the app changed by itself and
+why. A row opens where it is changed, and has Undo, or Redo when it was undone. Undo is there only while
+everything is as that row left it, so that nothing newer is lost.
+
+Undo is nowhere else, except where Changes does not reach: in a session that is on, such as Undo last set, an exercise
+that was left out, pain, or a removed set, which also has it after the session until the app is closed, and on Apple Watch. A row that was swiped has a red
+Remove, `RemoveButton`, since the colour of the app would make it yellow.
+
+Nothing reports to the list. `Journal` compares the log and the food at each save with what they were before, and
+`Deed` in the core says what differs. One save of food is one row. Edits of the same place, food or choice within
+ten minutes are one row too. The first time, the list is filled with the sessions, meals, water, weighings and
+pain that are there with a date. A session from the watch has the time it ended, and food that comes from Health
+later is not listed. It is in `NotInBackup/journal.json` on iPhone, without positions and without
+a weight read from Health, so the app asks before it removes such a weight. A goal and a swapped exercise are
+in `Log.changes` already, and are shown among the rest. The switches in Settings, and the choice of a place or a
+next session, are not on the list.
+
+**Reset**, under Settings, deletes training, food and weight, or everything, after a question. `Log.cleared` and
+`Diary.cleared` hold the date, and nothing from before it is merged or read again. A watch with an older app keeps
+its own copy until it is updated, but cannot bring it back on iPhone, since a place has the date it was made. Of a
+session that went on on a watch out of reach, the sets done after the reset are kept. Reset cannot be used during a
+session on either device, or before the files are read.
+
 ## What can be left out
 
-**Settings**, in the More menu on Today, has the page Features, with a switch for each thing that is part of the
+**Settings**, in the bar on Today, has the page Features, with a switch for each thing that is part of the
 app or not. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left. Under Workout is how a session
 goes: Rest, Warm-up sets, Reps left and Count reps. Haptics and Pictures, which is off to begin with, stand by themselves. All but Rest, Warm-up sets and Pictures are in `shared/Shown.swift`.
@@ -261,8 +286,8 @@ sleep and pulse, and the body, each with what goes when it is off. The third is 
 changes at once with sessions a week, the longest session and what comes first. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The watch opens
 at a session that is ready to start. The rest is explained where it is first used. What is on but not
-begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7 days on Today
-have a row for food, sleep and steps once something is known about them.
+begun takes no room: "Eat next" waits for a food plan or the first logged food, and a day of the week on
+Today shows sleep, steps, cardio and weight once something is known about them.
 
 `-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
@@ -297,11 +322,11 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
-  7 days, always in that order
-- **Training**: the body with one state for each muscle, the plan, sleep and pulse, what goes together with strength once there is a pattern, steps and cardio.
+- **Today**: the next session, the day with what to eat next, one thing to answer, and the week with what
+  helps most now, always in that order. A tap on a day opens all that is known about it: the training, the night, the steps and the food
+- **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
   A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
-- **Food**: what was eaten, what is eaten again, the food plan and weight
+- **Food**: what is left, the button to log food, water, what was eaten today, what is eaten again, a row to the week, the food plan and weight
 - **Search**: every exercise, and food while it is on
 
 Training comes first, and food and recovery support it. They are never added up to one score.
@@ -533,16 +558,16 @@ are chosen by us from common practice, not measured on anyone:
 - What was told about pain can be undone, on both devices, until another session starts or something else is
   told. Exercises, sets and weights are as before, and the sets done since are kept
 
-Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
+Except for the swap and what "Follow this plan" does, the app does this by itself. It always says why, and
 every change can be undone.
 
 ### The goal
 
 One main goal, size, strength or power, with flexibility and balance as additions to any of them.
 Balance is offered from 65, and to those whose age is not known.
-A new goal starts with the next session. One button, "Optimize to goal", makes every change
+A new goal starts with the next session. One button, "Follow this plan", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
-and all of it can be undone at once.
+and all of it can be undone at once under Changes.
 
 | Goal        | What the plan does                                              | From                                                                                                                                |
 | ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -910,7 +935,15 @@ is our own judgement. That more protein helps with overweight too is from
 [Belfield and others](https://doi.org/10.1016/j.ajcnut.2026.101542), who compared about 0.8 with
 1.25 g and found a small difference.
 
-The targets are under Goal, Targets. Another training goal moves the food between keeping and
+The pace, protein, fat and fibre can be chosen in Your plan. The fastest pace for losing is 0.7 % a week, from
+[Garthe and others](https://doi.org/10.1123/ijsnem.21.2.97), and never more than 500 kcal under what is burned.
+Protein goes from 0.8 to 3 g for each kg, near the range in
+[Jäger and others](https://doi.org/10.1186/s12970-017-0177-8). There are always 50 g of carbohydrate, as those who
+lift lost more fat-free mass with next to none in
+[Ashtary-Larky and others](https://doi.org/10.1080/10408398.2021.1890689). The exact limits are our own
+judgement. A date never changes the food.
+
+The targets are in Your plan, under Steps, cardio, water and sleep. Another training goal moves the food between keeping and
 gaining weight, shown first and possible to undo, and never begins or ends losing weight. Energy is
 learned from the food and the weight. Steps start a little over what was walked in the two weeks
 before this one, as in [Adams and others](https://doi.org/10.1371/journal.pone.0082901), and cardio
@@ -954,15 +987,21 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
 - [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
   correction before they are used. Open Database License.
 
-New food can read a nutrition label with the phone's camera. The text is read on the device;
-the image and recognized text are not kept or sent. Values are shown for review and only fill
-empty fields. Reading a label with a real camera has not yet been checked.
+Scan is one page, `phone/Scanner.swift`, wherever the camera is opened. It looks for a barcode, the front of a
+package and a nutrition label at the same time, says so at the bottom, and marks the one it reads now. The first it
+is sure of closes the page. When a food is to be logged, a barcode is looked up, a front gives the foods it can be,
+and a label begins a new food. In New food, a barcode and a label fill in the figures that are empty, with where they came from, and a front gives only the name.
 
-Find from package searches the foods already on the phone with what the camera reads, and nothing is
-chosen by hand. `Package.swift` weighs large text, text that is seen in many frames and rare words
-the most, and answers when one food, or at most five, stand out for about a second. No image or text
-is sent. The largest text can be saved as the name of a new food. This has not been tried on a real
-package.
+A barcode in view always goes first. A label is known by three different rows in it, `FoodLabel.isSeen`. When it has
+been in view for a moment, a picture is taken by itself and its table is read on the device. The picture and the text
+are not kept or sent. It is accepted when energy, fat, carbohydrate and protein are read, or at the third try with what there is.
+
+A label per 100 ml keeps its figures on the page, so that they can be compared, and they are saved per 100 g. 100 ml is counted as 100 g, except for oil, honey, ketchup and ice cream, which the Norwegian food table has another weight for. Under One serving are the sizes the kind is mostly eaten in, such as a glass or a piece, and the whole package when its size is known. None is filled in before it is pressed, and any other number can be typed. A size is there when at least two foods in the table have it and they agree. A syrup or a powder gets none, which the energy tells from the drink it is mixed into. The kind comes from `library/kinds.json`, then the word meanings of the system, and last Apple's model on phones with Apple Intelligence. The model only chooses among the kinds, and never gives a figure. It has not been tried.
+
+A front is searched for among the foods already on the phone. `Package.swift` weighs large text, text that is seen in
+many frames and rare words the most, and answers when one food, or at most five, stand out for about a second. No
+image or text is sent. The largest text can be saved as the name of a new food. None of this has been tried with a
+real camera.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction
@@ -972,7 +1011,7 @@ changes earlier meals too, unless that is turned off.
   but not as a known time in suggestions or the time since eating before training. Health and other
   apps show an approximate time as though it were exact.
 - **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
-- **Saved meals**: found under Again, logged with a swipe, and opened to change what is in
+- **Saved meals**: found under Again, logged with the plus or a swipe, and opened to change what is in
   them or how much to log. They are on the phone only, not on the watch.
 - **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
   again. The earlier meal stays unchanged.

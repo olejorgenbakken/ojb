@@ -23,11 +23,12 @@ private let shader = """
     float4 zenith;
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
-    float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
     float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z, w: `Frame.aurora`
     float4 water;     // What is seen below the edge of the sky
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
     float4 earth;     // The ground nearby, as metal reflects it
+    float4 beam;      // Where the light of the car is. w: how many metres it reaches
+    float4 beamWay;   // Which way it goes. w: how strong it is
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow. The third is also how wet it is, from
@@ -39,21 +40,6 @@ private let shader = """
     const float knee = 0.5;
     float3 pressed = 1 - (1 - knee) * exp((knee - colour) / (1 - knee));
     return float4(select(colour, pressed, colour > knee), 1);
-  }
-
-  // `at` is from 0 to 1 across and down the view.
-  static float3 edged(float3 colour, float2 at, constant Scene &scene) {
-    // In shares of the width, but no more on a wide screen than on a square one.
-    float side = min(at.x, 1 - at.x) * max(1.0f, scene.right.w / scene.up.w);
-    float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.z) + 0.15f * sin(at.y * 41 + scene.edges.z * 1.7f);
-    float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
-    float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));
-    return mix(colour, float3(1.0f, 0.55f, 0.08f), saturate(0.85f * shimmer + 0.75f * burst));
-  }
-
-  // The same place, from the middle of a pixel. What a pixel covers says how many there are.
-  static float2 onScreen(float4 position, constant Scene &scene) {
-    return position.xy * scene.eye.w / (2 * float2(scene.right.w, scene.up.w));
   }
 
   // Three numbers from 0 to 1 that are always the same for the same square metre.
@@ -158,7 +144,7 @@ private let shader = """
 
   fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
     float3 ray = normalize(in.ray);
-    return toned(edged(fogged(sky(ray, scene), ray, 900, scene), onScreen(in.position, scene), scene));
+    return toned(fogged(sky(ray, scene), ray, 900, scene));
   }
 
   // How steep soft, random waves are, across and along.
@@ -223,6 +209,20 @@ private let shader = """
     float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
     // The mountains far away are never quite gone in clear weather.
     return saturate(0.75f + 0.25f * thick) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
+  }
+
+  // The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
+  // slower than a real one would.
+  static float headlight(float3 place, float3 normal, constant Scene &scene) {
+    if (scene.beam.w <= 0) return 0;
+    float3 to = place - scene.beam.xyz;
+    float ahead = dot(to, scene.beamWay.xyz);
+    float aside = length(to - scene.beamWay.xyz * ahead);
+    float wide = 2.7f + 0.13f * max(0.0f, ahead);
+    float reach = 1 - smoothstep(0.55f * scene.beam.w, scene.beam.w, ahead);
+    float across = 1 - smoothstep(0.7f * wide, 1.25f * wide, aside);
+    float facing = max(normal.y, max(0.0f, -dot(normal, to / max(length(to), 0.01f))));
+    return scene.beamWay.w * smoothstep(-1.0f, 5.0f, ahead) * reach * across * (0.3f + 0.7f * facing);
   }
 
   struct Corner {
@@ -290,7 +290,7 @@ private let shader = """
     if (in.look.z < -1) {
       float3 seen = reflected(in.place, surface, ray, in.look, in.colour.rgb, scene, map);
       seen = mix(seen, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
-      return toned(edged(fogged(seen, ray, length(away), scene), onScreen(in.position, scene), scene));
+      return toned(fogged(seen, ray, length(away), scene));
     }
     float snow = max(0.0f, in.look.z);
     float wet = surface.y > 0.9f ? max(0.0f, -in.look.z) : 0;
@@ -318,6 +318,7 @@ private let shader = """
       lit += scene.light.rgb * sqrt(facing) * open;
       if (ground > 0) lit += scene.light.rgb * glitter(on, ray, footprint) * ground * open;
     }
+    lit += float3(1, 0.86f, 0.62f) * (headlight(in.place, normal, scene) * 0.4f);
     // The sky on what turns away from the eye, so that dark things look round.
     float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
     // At night there is little colour in what has no light of its own. That is weaker below, or a thing that
@@ -332,7 +333,7 @@ private let shader = """
     }
     float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
     seen = fogged(seen, ray, length(away), scene);
-    return toned(edged(seen, onScreen(in.position, scene), scene));
+    return toned(seen);
   }
 
   vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -358,11 +359,12 @@ private struct Scene {
   var zenith: SIMD4<Float>
   var horizon: SIMD4<Float>
   var worldUp: SIMD4<Float>
-  var edges: SIMD4<Float>
   var fog: SIMD4<Float>
   var water: SIMD4<Float>
   var weather: SIMD4<Float>
   var earth: SIMD4<Float>
+  var beam: SIMD4<Float>
+  var beamWay: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -378,11 +380,11 @@ private struct Scene {
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
-    edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
     fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
     water = SIMD4(frame.water, 0)
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
     earth = SIMD4(frame.earth, 0)
+    (beam, beamWay) = (frame.beam, frame.beamWay)
   }
 }
 
@@ -503,10 +505,11 @@ final class Renderer {
     residency.addAllocation(shadowMap)
     residency.commit()
     queue.addResidencySet(residency)
+    try load(World.meshes)
   }
 
-  /// Puts the meshes of a new track in place of the last ones.
-  func load(_ meshes: [Mesh]) throws {
+  /// Once, since they are the same for all tracks.
+  private func load(_ meshes: [Mesh]) throws {
     var all = (vertices: [Vertex](), indices: [UInt32]())
     var places: [Place] = []
     for mesh in meshes {

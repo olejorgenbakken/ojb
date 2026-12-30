@@ -2,9 +2,11 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
+  let text: String
   @Environment(Model.self) private var model
-  @State private var text = ""
   @State private var genres: [Trakt.Genre] = []
+  /// More than two hundred, so they are only searched in.
+  @State private var subgenres: [Trakt.Genre] = []
   @State private var found = Found.nothing
   @State private var answered: Question?
   @State private var tries = 0
@@ -30,7 +32,7 @@ struct SearchPage: View {
         groups("Decades", decades)
       } else {
         let known = matching
-        groups("Genres, decades and countries", known)
+        groups("Genres, places and more", known)
         switch found {
         case .all(let leads, let works) where !(leads.isEmpty && works.isEmpty):
           groups("People", leads.filter { $0.kind == .person })
@@ -49,8 +51,6 @@ struct SearchPage: View {
         }
       }
     }
-    // On this page alone. On the tabs together it lies over the others too.
-    .searchable(text: $text, prompt: "Titles, people, genres")
     .navigationTitle("Search")
     .task(id: question) { await search() }
     .task(id: model.isOnline) { await fetchGenres() }
@@ -60,14 +60,23 @@ struct SearchPage: View {
   }
 
   @ViewBuilder private func groups(_ name: String, _ leads: [Lead]) -> some View {
-    if !leads.isEmpty {
-      Section(name) {
+    if let first = leads.first {
+      // Where all are the same, the symbol stands once.
+      let isSame = !first.isPerson && leads.allSatisfy { $0.symbol == first.symbol }
+      Section {
         ForEach(leads) { lead in
           if let listing = lead.listing(in: model.library) {
-            NavigationLink(lead.shownName, value: Route.titles(listing))
-              .contextMenu { LeadMenu(lead: lead) }
+            NavigationLink(value: Route.titles(listing)) {
+              HStack {
+                if !isSame { LeadPicture(lead: lead) }
+                Text(lead.shownName)
+              }
+            }
+            .contextMenu { LeadMenu(lead: lead) }
           }
         }
+      } header: {
+        if isSame { Label(name, systemImage: first.symbol) } else { Text(name) }
       }
     }
   }
@@ -101,7 +110,12 @@ struct SearchPage: View {
   private var matching: [Lead] {
     let countries = Locale.Region.isoRegions.map(\.identifier).filter { $0.count == 2 }
       .map { Lead(.country, $0.lowercased(), $0.lowercased()) }
-    let all = genres.map { Lead(.genre, $0.slug, $0.name) } + decades + countries
+    // Trakt has Norwegian under one code, and not under its two written forms.
+    let languages = Locale.LanguageCode.isoLanguageCodes.map(\.identifier)
+      .filter { $0.count == 2 && !["nb", "nn"].contains($0) }.map { Lead(.language, $0, $0) }
+    var all = genres.map { Lead(.genre, $0.slug, $0.name) }
+    all += subgenres.map { Lead(.subgenre, $0.slug, $0.name) }
+    all += decades + countries + languages + model.openFacts.leads
     // From the start of a word. One letter is in too many.
     return name.count < 2
       ? []
@@ -113,10 +127,17 @@ struct SearchPage: View {
 
   private func fetchGenres() async {
     guard genres.isEmpty else { return }
-    async let films = Web.part(Trakt.genres(of: .film), Trakt.genres(in:))
-    async let series = Web.part(Trakt.genres(of: .series), Trakt.genres(in:))
-    let all = [await films, await series].compactMap { try? $0.get() }.flatMap(\.self)
-    genres = Set(all).filter { $0.slug != "none" }.sorted { $0.name < $1.name }
+    let read: @Sendable (Data) throws -> (genres: [Trakt.Genre], subgenres: [Trakt.Genre]) = {
+      (try Trakt.genres(in: $0), try Trakt.subgenres(in: $0))
+    }
+    async let films = Web.part(Trakt.genres(of: .film), read)
+    async let series = Web.part(Trakt.genres(of: .series), read)
+    let all = [await films, await series].compactMap { try? $0.get() }
+    let sorted = { (some: [Trakt.Genre]) in
+      Set(some).filter { $0.slug != "none" }.sorted { $0.name < $1.name }
+    }
+    genres = sorted(all.flatMap(\.genres))
+    subgenres = sorted(all.flatMap(\.subgenres))
   }
 
   private func check(_ work: Work) -> some View {
@@ -149,16 +170,30 @@ struct SearchPage: View {
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
-      async let people = Web.part(Trakt.searchPeople(name), Trakt.leads(in:))
+      if Shared.isAddress(name) {
+        // One from another service is not sent anywhere.
+        var titles: [Trakt.Listed] = []
+        if let shared = URL(string: name).flatMap(Shared.init) {
+          titles = try await Web.ask(shared.request) { try shared.titles(in: $0) } ?? []
+        }
+        if Task.isCancelled { return }
+        model.remember(titles)
+        found = .all(leads: [], works: titles.map(\.work))
+        answered = question
+        return
+      }
+      async let people = Web.part(Trakt.searchPeople(name)) {
+        (leads: try Trakt.leads(in: $0), portraits: try Trakt.portraits(in: $0))
+      }
       async let series = Web.part(Trakt.searchSeriesOfFilms(name), Trakt.leads(in:))
       let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: name)))
         .compactMap(\.self)
       // The titles are shown also when the others fail.
-      let leads = [await people, await series].flatMap { part in
-        ((try? part.get()) ?? []).prefix(4)
-      }
+      let known = try? await people.get()
+      let leads = [known?.leads, try? await series.get()].flatMap { ($0 ?? []).prefix(4) }
       if Task.isCancelled { return }
-      model.posters.remember(titles)
+      model.posters.remember(known?.portraits ?? [:])
+      model.remember(titles)
       found = .all(leads: leads, works: titles.map(\.work))
       answered = question
     } catch {

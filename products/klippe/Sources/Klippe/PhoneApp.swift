@@ -16,8 +16,9 @@ struct Phone: UIViewControllerRepresentable {
 final class PhoneController: UIViewController {
   private let menu: Menu
   private var drive: Drive?
-  private var underDial: NSLayoutConstraint?
+  private var pauseTop: NSLayoutConstraint?
   private let silence = Silence()
+  private var knockers: [Knock.Weight: UIImpactFeedbackGenerator] = [:]
 
   init(menu: Menu) {
     self.menu = menu
@@ -47,21 +48,47 @@ final class PhoneController: UIViewController {
     let pause = pauseButton()
     cover(with: menus)
     numbers.view.isUserInteractionEnabled = false
-    drive.announce = { top.announce($0, now: CACurrentMediaTime()) }
-    drive.tellRaised = { top.tellRaised($0, to: $1, now: CACurrentMediaTime()) }
+    drive.announce = { top.announce($0) }
+    drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned self] game, run in
-      top.show(game, run: run, waitsFor: self.drive?.waitsFor, now: CACurrentMediaTime())
+      let now = CACurrentMediaTime()
+      top.show(game, run: run, waitsFor: self.drive?.waitsFor, missing: self.drive?.missing(in: self.view.bounds.width) ?? .init(), now: now)
       let isHidden = self.menu.hidesNumbers(isWide: self.view.bounds.width > self.view.bounds.height)
       if numbers.view.isHidden != isHidden { numbers.view.isHidden = isHidden }
       let isDriving = self.menu.isDriving
       if menus.view.isHidden != isDriving {
         menus.view.isHidden = isDriving
-        pause.isHidden = !isDriving
         // The screen does not go dark in a long straight, where nothing is touched.
         UIApplication.shared.isIdleTimerDisabled = isDriving
       }
+      // It is always there for somebody who cannot lift a thumb to find it. With keys there are no thumbs.
+      let isAlways = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+      let hidesPause = !isDriving || !isAlways && self.drive?.hands?.areResting(at: now) == false
+      if pause.isHidden != hidesPause { pause.isHidden = hidesPause }
     }
-    menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
+    menu.leaving = { [unowned self] in
+      // As it is now, since the page under it is already another.
+      guard !menus.view.isHidden else { return }
+      let page = menus.view.bounds
+      let isStill = UIAccessibility.isReduceMotionEnabled
+      let (upper, lower) = self.menu.parted(page)
+      for (part, way) in [
+        (upper, CGPoint(x: 0, y: -upper.maxY)),
+        (lower, lower.minX > 0 ? CGPoint(x: lower.width, y: 0) : CGPoint(x: 0, y: lower.height)),
+      ] {
+        guard let last = menus.view.resizableSnapshotView(from: part, afterScreenUpdates: false, withCapInsets: .zero) else { continue }
+        last.frame = part
+        last.isUserInteractionEnabled = false
+        self.view.addSubview(last)
+        UIView.animate(withDuration: isStill ? 0.12 : 0.18, delay: 0, options: .curveEaseIn) {
+          if isStill { last.alpha = 0 } else { last.frame = part.offsetBy(dx: way.x, dy: way.y) }
+        } completion: { _ in
+          last.removeFromSuperview()
+        }
+      }
+    }
+    drive.knock = { [unowned self] in self.knocker($0.weight).impactOccurred(intensity: $0.strength) }
+    drive.prepareKnock = { [unowned self] in self.knocker($0).prepare() }
     menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
     NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
@@ -76,10 +103,11 @@ final class PhoneController: UIViewController {
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    underDial?.constant = TopView.underDial(in: view.bounds.size)
+    // Below the sock, which on a wide screen is far from the edge.
+    pauseTop?.constant = view.bounds.width > view.bounds.height ? 12 : 96
   }
 
-  /// Under the dial, at the edge, where neither the numbers nor the sock is.
+  /// At the edge, where neither the nuts nor the sock is.
   private func pauseButton() -> UIButton {
     var look = UIButton.Configuration.filled()
     look.image = UIImage(systemName: "pause.fill")
@@ -95,15 +123,23 @@ final class PhoneController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(button)
     let safe = view.safeAreaLayoutGuide
-    let underDial = button.topAnchor.constraint(equalTo: safe.topAnchor)
-    self.underDial = underDial
+    let pauseTop = button.topAnchor.constraint(equalTo: safe.topAnchor)
+    self.pauseTop = pauseTop
     NSLayoutConstraint.activate([
       button.widthAnchor.constraint(equalToConstant: 44),
       button.heightAnchor.constraint(equalToConstant: 44),
       button.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
-      underDial,
+      pauseTop,
     ])
     return button
+  }
+
+  /// One for each weight, made the first time it is needed.
+  private func knocker(_ weight: Knock.Weight) -> UIImpactFeedbackGenerator {
+    if let one = knockers[weight] { return one }
+    let one = UIImpactFeedbackGenerator(style: weight.style, view: view)
+    knockers[weight] = one
+    return one
   }
 
   // MARK: Keys
@@ -145,13 +181,14 @@ final class PhoneController: UIViewController {
   }
 }
 
-extension Haptic {
-  /// The more it means, the heavier it is.
-  fileprivate var weight: UIImpactFeedbackGenerator.FeedbackStyle {
+extension Knock.Weight {
+  fileprivate var style: UIImpactFeedbackGenerator.FeedbackStyle {
     switch self {
-    case .trackChosen: .light
-    case .bought: .medium
-    case .legendary: .heavy
+    case .soft: .soft
+    case .light: .light
+    case .rigid: .rigid
+    case .medium: .medium
+    case .heavy: .heavy
     }
   }
 }

@@ -5,6 +5,89 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Suggestions stay within the limits for films and series in Screen Time. With a limit, titles without an age rating are left out
+- "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, the official page, Instagram or Trakt
+- Paste an address from IMDb, TMDB, Trakt, Letterboxd or Wikipedia in Search to find the title
+- Suggestions follow studios, from two titles that are liked. They can be liked and disliked on the page of a title, have a page with their titles, and can be shown in the network
+- Suggestions follow the channel a series was first shown on, such as HBO or NRK1. It is also in the filters
+- Suggestions follow the language a title was made in, other than English. It is also in search, in the filters and in the network
+- Suggestions follow where a title is set, what it is about, what it is based on, its awards and when it is set. They can be liked and disliked on the page of a title, have a page with their titles, and are in search and in the network
+- "Links" on the page of a studio opens its official page, for some of them
+- In the network, tap one to choose it and once more to open its page, or spread two fingers on it. The page grows out of it
+- The chosen one in the network gives a soft light in its own colours, which runs out along its lines
+- Haptics in the network, when one is chosen and when a page opens
+- "Privacy" in Settings says in short lines what is kept, what is sent and who sees it, with links to where each choice is changed
+
+### Better
+
+- "What Trakt is asked" in Settings begins with short lines in groups, and the full text is one tap in
+- Faces are in the middle of their pictures
+- Genres and subgenres have symbols of their own on Taste, in search, in the network and on the page of a title
+
+### Try first
+
+- Open the network and choose some in turn, then spread two fingers on one. Is the light soft enough, is it smooth, and does the page follow?
+- Open "More like this" for a film, tap a place under Story, and scroll far down. Do the posters come before the end is reached?
+- Like a language and a studio under "What stood out", and go to Taste. Are the suggestions from them right?
+- Open "Links" for a film and tap Letterboxd. Is it the right film? It could not be tried before the upload
+- Set a limit for films in Screen Time and open Taste, then one for series, and then allow none. Are the suggestions within it each time, and do they come back when it is taken away?
+
+## 202612300938
+
+### New
+
+- Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
+- Suggestions follow who wrote a film and who filmed it, from two films that are liked
+
+### Better
+
+- Suggestions on Taste say why in a few words, with a small picture or a symbol
+- "What stood out" is in groups: made by, cast, series of films, genres, subgenres, and when and where. A person who did two things has one row, such as "Director, Writer"
+- Settings is one short page. What suggestions lean towards has moved there from Taste, and what Trakt is asked about has a page of its own
+- "More like this" on the page of a title is one button, which opens genres, subgenres, decade and country in groups
+
+### Fixed
+
+- A suggestion says that somebody directed a film or wrote its music only when that was their job, and not when they assisted
+
+### Try first
+
+- Open "What stood out" for a film with many subgenres. Are the groups easy to find your way in?
+- Dislike a subgenre, and go to Taste. Are there fewer of them in the suggestions?
+- Read the suggestions on Taste. Do the few words say enough?
+- Choose a subgenre in the filter of History. Does the count of what is left to look up go down?
+
+## 202612300756
+
+### New
+
+- The network: how what is liked and disliked hangs together through people, series of films, genres, decades and countries. A part of it is on Taste and on the page of a title, and a tap opens the whole
+- Pinch a page to go out into the network: a film, a series, a person, a genre, a decade, a country or a series of films. The page shrinks to its place there, and closing goes back into it
+- Pictures of people from Trakt: on pages, in lists, in search and on Taste
+- A symbol for each part of taste, such as director, composer, genre, decade and country, in lists, search and filters
+
+### Better
+
+- Pages are quicker: one that was open before is there at once, also without a connection, the pages of suggestions are ready before they are opened, and a title from a list starts with what it is about
+- Taste is shorter: what to see next, then one line each for people, films and series, genres, decades and countries, which open the posters
+- "From history" is gone from Taste. One card opens the swiping, which is the way to like and dislike many titles
+- The choices of what suggestions lean towards are behind one button at the top of Taste
+- Names on Taste have no buttons beside them: hold one to like or dislike it, or open it
+
+### Fixed
+
+- Search is a button by itself again, and grows into the field
+
+### Try first
+
+- Open a suggestion, a similar title from its page, and then the first one again. Does anything stand empty, or move after it came?
+- Open the network from Taste, drag it, pinch it, and tap a title and a name. Is it smooth, and is the chosen one easy to see?
+- Open the page of a title that shares a director with one that is liked, and pinch it. Does the page follow the fingers into the network, and back when they let go early?
+- Tap the search button, search, and leave it. Does the field grow out of the button and go back?
+- Open People on Taste, hold a name and like it. Is there a small thumb beside the name?
+
 ## 202612292348
 
 ### New

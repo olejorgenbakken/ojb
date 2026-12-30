@@ -40,7 +40,7 @@ Apple takes the payment, and the app sends nothing about it to the developer.
   - Exercises, under Training, a muscle, Chest exercises or the like, Sources: MoveKit (CC BY 4.0),
     free-exercise-db (public domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
     stabel.app/library, with the author of each exercise from wger
-  - Food, under Food, Food plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
+  - Food, under Food, Your plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with three consumable in-app purchases, which are tips and unlock nothing
 - Trader in the EU: yes, answered by the owner on 28 December 2026. A trader's address, telephone
@@ -94,19 +94,19 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Network: Open Food Facts for a scanned barcode and its picture, the App Store
 > for tips, and Matvaretabellen, a public food table, about once a month over Wi-Fi.
 >
-> Food: choose Food, then Scan, and point the camera at a barcode. What Open Food Facts has is shown
-> before it is logged. If it has nothing, the values are typed. To read a label, choose Food, Add food,
-> New food, Read nutrition label. It is read on the phone.
-> To search using a name on a package, choose Food, Add food, Find from package and point the camera at
-> the front. It searches the foods on the phone by itself and sends nothing. The hits are shown, and
-> nothing is logged before a food is chosen.
+> Food: choose Food, then Scan, and point the camera at a barcode, the front of a package or a nutrition
+> label. It finds out which by itself. What Open Food Facts has for a barcode is shown before it is
+> logged. If it has nothing, the values are scanned from the label or typed. A front is searched for
+> among the foods on the phone. Labels and fronts are read on the phone, and nothing of them is sent.
+> The same Scan is in New food, as Scan package. Nothing that is scanned is logged before Log is tapped.
 > The watch shows what is eaten today, or what is left with a food plan. Nothing is logged there.
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
 > underweight. Such a plan is never below the energy used at rest and in training, or below the
-> estimated daily use when that is lower. Before the first one it asks about pregnancy, breastfeeding
-> and eating disorders. With a yes there is no such plan and calories are hidden. It says to ask a
-> doctor first with illness or medicine.
+> estimated daily use when that is lower. Before the first one, and before
+> a goal date or a chosen pace, protein, fat or fibre, it asks about pregnancy, breastfeeding and eating
+> disorders. With a yes there is none of these, and calories are hidden. It says to ask a doctor first
+> with illness or medicine.
 >
 > Counting: start a session on the watch. On iPhone, choose More, Swap exercise and search for a
 > biceps curl, then curl the arm with the watch when no rest is running. The number follows. Without
@@ -123,22 +123,22 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings.
 >
-> Tips: choose Today, More, Settings, then Tip the developer at the bottom. The three in-app purchases
+> Tips: choose Today, Settings, then Tip the developer. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training: tap a muscle, then Chest
-> exercises or the like, then Sources. How the food plan is made is in the food plan, under Sources. Both link to the studies. The app
+> exercises or the like, then Sources. How the food plan is made is in Your plan, under Sources. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
 ## Where Apple's rules are met
 
 | Rule         | What it asks                                | Where                                                                                                                        |
 | ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Settings and in the food plan                                      |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, in Your plan too, and the notes under Today, Settings and in Your plan                                              |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
-| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, More, Settings, Tip the developer                                                  |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, More, Settings, Privacy                                                                     |
+| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, Settings, Tip the developer                                                        |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Settings, Privacy                                                                           |
 | 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 
 ## Pictures

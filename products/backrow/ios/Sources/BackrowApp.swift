@@ -19,6 +19,8 @@ struct BackrowApp: App {
 /// The three tabs.
 private struct Pages: View {
   @Environment(Model.self) private var model
+  @State private var searched = ""
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     @Bindable var model = model
@@ -30,14 +32,47 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage().inStack($model.searchPath)
+        SearchPage(text: searched).inStack($model.searchPath)
+          // On this tab alone. On the tabs together the field comes along to the others.
+          .searchable(text: $searched, prompt: "Titles, people, genres")
       }
     }
+    // The button by itself at the end grows into the field.
+    .tabViewSearchActivation(.searchTabSelection)
     .task { await model.watchNetwork() }
-    .modifier(InFront(isInFront: !model.isAnswering))
+    .modifier(
+      NetworkZooming(
+        zoom: model.networkZoom.flatMap { $0.isInNetwork ? nil : $0 }, isStill: isStill)
+    )
+    .modifier(InFront(isInFront: !model.isAnswering && model.networkStart == nil))
     .fullScreenCover(isPresented: $model.isAnswering) {
       NavigationStack { OpinionsPage() }.modifier(InFront(isInFront: true))
     }
+    .fullScreenCover(item: $model.networkStart) { start in
+      NetworkStack(start: start).modifier(InFront(isInFront: true))
+    }
+  }
+}
+
+/// The network lies over the tabs, since a drag to the right goes back on a page in a stack.
+private struct NetworkStack: View {
+  @Environment(Model.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  let start: NetworkStart
+  @State private var path: [Route] = []
+
+  var body: some View {
+    NavigationStack(path: $path) {
+      NetworkPage(start: start, path: $path).withPages()
+    }
+    // A new one for each start.
+    .id(start.turn)
+    .modifier(
+      NetworkZooming(
+        zoom: model.networkZoom.flatMap { $0.isInNetwork ? $0 : nil }, isStill: isStill)
+    )
+    // A page that was opened from here can show the network around itself.
+    .onChange(of: start.turn) { path = [] }
   }
 }
 
@@ -66,6 +101,8 @@ private struct InFront: ViewModifier {
         case .like: .impact(flexibility: .rigid)
         case .dislike: .impact(flexibility: .soft)
         case .done: .success
+        case .choose: .selection
+        case .enter: .impact(weight: .medium)
         }
       }
   }
@@ -79,9 +116,14 @@ nonisolated enum Route: Hashable {
   case shelf(Shelf)
   case choose
   case likes
+  case names(NameGroup)
   /// What a title is made of, each with a thumb.
   case stoodOut(Work, [Lead])
+  /// The same parts, each with its titles.
+  case alike(Work, [Lead])
   case settings
+  /// The whole text, or a part of it.
+  case privacy(PrivacyText)
 }
 
 extension View {
@@ -89,7 +131,7 @@ extension View {
     NavigationStack(path: path) { withPages() }
   }
 
-  private func withPages() -> some View {
+  fileprivate func withPages() -> some View {
     navigationDestination(for: Route.self) { route in
       switch route {
       case .title(let work): TitlePage(work: work)
@@ -98,8 +140,11 @@ extension View {
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
       case .likes: LikesPage()
-      case .stoodOut(let work, let leads): StoodOutPage(work: work, leads: leads)
+      case .names(let group): NamesPage(group: group)
+      case .stoodOut(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: true)
+      case .alike(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: false)
       case .settings: SettingsPage()
+      case .privacy(let text): PrivacyPage(text: text)
       }
     }
   }

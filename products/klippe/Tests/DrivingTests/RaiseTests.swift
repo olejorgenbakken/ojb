@@ -75,8 +75,11 @@ func aRaisedCarStillFinishes(_ side: Side) {
     let track = Track(seed: seed)
     let choice = track.nextChoice!
     guard side == .middle ? choice.isEscape : choice[side].raise != nil else { continue }
-    func start(room: Double) -> Game { Game(track: Track(seed: seed, room: room), changes: Set(levels.keys), levels: levels, nuts: 30) }
-    var game = start(room: start(room: 0).extraReach)
+    func start(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
+      Game(track: Track(seed: seed, room: room, reach: reach), changes: Set(levels.keys), levels: levels, nuts: 30)
+    }
+    let first = start(room: 0)
+    var game = start(room: first.extraReach, reach: first.reach)
     var pilot = Pilot(taking: side)
     game.place(on: game.track.nextChoice!.platform(side))
     while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }

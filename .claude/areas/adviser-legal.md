@@ -63,6 +63,22 @@ secrets in the build and never stand in the repo.
 6. If shared taste (#145) gets a yes, an assessment of the privacy risk (GDPR article 35) comes before
    anything is built, and a lawyer reads it before it is turned on.
 
+Settled on 2026-12-30:
+
+- **What Trakt is asked** has a page of its own in Settings, one tap away, with one true line beside the switch. That is
+  enough, as the privacy page has it all.
+- **Subgenres that say something private**, about love between two of the same sex, sex or politics, are followed only
+  with a like, so that the app does not guess at sensitive data (GDPR article 9).
+- **A language, a studio and a channel can be followed without a like.** Before the App Store, those with a religious,
+  sexual or erotic profile are followed only with one, as the subgenres are. Their names at Trakt are not looked through.
+- **An occasional run by hand through Wikidata's query service** is acceptable: one query at a time, narrow, and waiting as long as a 429 says. Wikimedia wants a name and a contact address in the User-Agent. Regular runs use the dumps.
+- **Files from Wikidata and from Wikipedia are two.** The first is CC0, with IMDb and Trakt numbers from Wikidata itself. The
+  second is made from the dumps, CC BY-SA 4.0, with the address of each article, open, fetched and not bundled. Settings
+  credits it: "Plot search is made from Wikipedia articles by their contributors, CC BY-SA 4.0. The text was changed into
+  numbers and word counts." They are joined only on the device, and no list or vote at Trakt chooses the films.
+- **Files at GitHub** are fine with the licence beside each. The privacy page then says that GitHub sees the internet
+  address. Read Wikimedia's Terms of Use, section 7, before the release, and keep the MIT notice of the bge model.
+
 ## Open, for the repo owner
 
 - Is a copy of any crash report kept outside Apple? The privacy text waits for the answer (#155).

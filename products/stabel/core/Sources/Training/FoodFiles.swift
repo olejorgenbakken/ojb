@@ -40,7 +40,9 @@ nonisolated struct FoodFiles: Sendable {
       try setAside(oldCare, at: now)
     }
     let answerData = savedCare ?? (hasUnreadCare ? nil : savedOldCare)
-    var careNeedsAnswer = answerData == nil && (hasUnreadCare || diary.plan?.course == .lose)
+    var careNeedsAnswer =
+      answerData == nil
+      && (hasUnreadCare || diary.plan?.course == .lose || diary.plan?.wishes != nil)
     let answerFile = savedCare == nil ? oldCare : care
     var answer: Bool?
     if let answerData {
@@ -77,6 +79,15 @@ nonisolated struct FoodFiles: Sendable {
   func writeCare(_ answer: Bool) throws {
     try LogFiles.leaveOutOfBackup(hidden)
     try JSONEncoder().encode(answer).write(to: care, options: .atomic)
+  }
+  static let names = ["food", "body", "care"]
+  /// Deletes the answer about pregnancy, breastfeeding and eating disorders, and what could not be
+  /// read and was kept aside. Nothing else does.
+  func removeCareAndUnread() throws {
+    for file in [care, oldCare] where FileManager.default.fileExists(atPath: file.path) {
+      try FileManager.default.removeItem(at: file)
+    }
+    try LogFiles.removeUnread(in: [hidden]) { name in Self.names.contains { name.hasPrefix($0) } }
   }
 
   /// It may hold what a backup may not take.

@@ -249,14 +249,12 @@ struct Today: View {
         Hurting()
         if kitchen.isOpen {
           DaySoFar { path.append(Place.weight) }
-          if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
         }
         let asks = Ask.all(missing, isFoodLater: isFoodLater)
         if let first = asks.first {
           AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
         }
-        AdviceSection()
-        if kitchen.isOpen { WeekGrid() }
+        WeekSection { path.append(Place.day($0)) }
       }
       .task(
         id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
@@ -269,15 +267,15 @@ struct Today: View {
       .opensPlaces()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
-        Menu("More", systemImage: "ellipsis") {
-          if store.active == nil, !store.sessions.isEmpty {
-            Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
-          }
-          Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
-          Button("Settings", systemImage: "gearshape") { choosing = true }
-        }.tint(.primary)
+        Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
+        Button("Settings", systemImage: "gearshape") { choosing = true }.tint(.primary)
       }
       .sheet(isPresented: $choosing) {
+        // One sheet has to be gone before the welcome can open.
+        if Model.shared.beginsAgain {
+          Model.shared.beginsAgain = false
+          Model.shared.welcomes = true
+        }
         // What was turned on is read from Health, and what was turned off is let go of.
         Task {
           await kitchen.refresh()
@@ -301,7 +299,8 @@ struct Today: View {
     }
   }
 }
-/// The night, the food and the training of this day together, in the order they came.
+/// The night, the food and the training of this day together, in the order they came, and then what
+/// to eat next.
 struct DaySoFar: View {
   private enum Event: Identifiable {
     case ate(Serving)
@@ -319,9 +318,12 @@ struct DaySoFar: View {
       }
     }
   }
-  var openWeight: () -> Void
+  private let openWeight: () -> Void
   private let store = Store.shared
   private let kitchen = Kitchen.shared
+  @State private var selected: Serving?
+  @State private var logged: [NextMeals.Eaten] = []
+  init(openWeight: @escaping () -> Void) { self.openWeight = openWeight }
   var body: some View {
     let diary = kitchen.diary
     let calendar = Calendar.current
@@ -337,7 +339,8 @@ struct DaySoFar: View {
       (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
       .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
-    if left != nil || night != nil || weighs || !events.isEmpty {
+    let next = Shown.food.isOn && diary.isBegun ? kitchen.next() : []
+    if left != nil || night != nil || weighs || !events.isEmpty || !next.isEmpty {
       Section {
         if left != nil || night != nil || weighs {
           Facts {
@@ -392,9 +395,15 @@ struct DaySoFar: View {
             }
           }
         }
+        if !next.isEmpty || NextMeals.last(logged) != nil {
+          Text("Eat next").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+            .listRowSeparator(.visible, edges: .top).listRowSeparator(.hidden, edges: .bottom)
+          NextMeals(next: next, selected: $selected, logged: $logged)
+        }
       } header: {
         Head("clock", "The day")
-      }
+      }.opensMeal($selected)
     }
   }
   private func openFood() { Model.shared.page = .food }
@@ -611,7 +620,7 @@ struct UpNext: View {
         Button(store.log.aim.name, systemImage: store.log.aim.goal.symbol) { choosing = true }
           .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
           .accessibilityLabel("Goal, \(store.log.aim.name)")
-          .sheet(isPresented: $choosing) { GoalPage() }
+          .sheet(isPresented: $choosing) { YourPlan() }
       }
     }
   }
@@ -673,14 +682,12 @@ struct UpNext: View {
     Section {
       title.listRowSeparator(.hidden)
       if store.active == nil, let time = store.time, time.chosen != nil {
-        Undoable(what: Self.text(time)) { store.shorten(time.whole, to: nil) }
-          .listRowSeparator(.hidden)
+        Told(Self.text(time)).listRowSeparator(.hidden)
       }
       if store.active == nil, let made = store.made {
         let changed = "\(made.count) \(made.count == 1 ? "exercise" : "exercises") changed"
-        Undoable(what: "\(made.spot.name) added\(made.count == 0 ? "" : ", " + changed)") {
-          store.undoMade()
-        }.listRowSeparator(.hidden)
+        Told("\(made.spot.name) added\(made.count == 0 ? "" : ", " + changed)")
+          .listRowSeparator(.hidden)
       }
       // With large text the exercises would push Start below the edge.
       if size.isAccessibilitySize { actions }
@@ -694,6 +701,14 @@ struct UpNext: View {
         exercises
       }
       if !size.isAccessibilitySize { actions }
+      if store.active == nil, !store.sessions.isEmpty {
+        Button {
+          isPicking = true
+        } label: {
+          Label("Another session", systemImage: "arrow.left.arrow.right")
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+        }.buttonStyle(.plain).listRowSeparator(.hidden)
+      }
     }
     .onScene().listRowBackground(SceneColour())
     .sheet(isPresented: $placing) { SpotList() }
@@ -766,9 +781,9 @@ struct Question: View {
     }.frame(maxWidth: .infinity, alignment: stacked ? .leading : .center)
   }
 }
-/// Something the app changed. It can be undone, and done again.
+/// Something the app changed. In Changes it can be undone, and done again.
 struct ChangeRow: View {
-  var change: Change
+  var change: Change, isInChanges = false
   private let store = Store.shared
   private var isOff: Bool { change.answer == .no }
   var body: some View {
@@ -801,12 +816,13 @@ struct ChangeRow: View {
         }
       }.opacity(isOff ? 0.6 : 1)
       Spacer(minLength: 4)
-      if canUndo {
+      if isInChanges, canUndo {
         Button(
           isOff ? "Redo" : "Undo",
           systemImage: isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"
         ) {
           withAnimation { store.answer(change, isOff ? .yes : .no) }
+          Kitchen.shared.review(store.log)
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
       }
     }
@@ -818,72 +834,6 @@ struct ChangeRow: View {
       == store.log.changes.last {
         if case .plan = $0.kind { true } else { false }
       }?.id
-  }
-}
-
-struct Changes: View {
-  var missing: [Ask.Missing] = []
-  @Environment(\.dismiss) private var dismiss
-  @AppStorage("foodLater") private var isFoodLater = false
-  private enum One: Identifiable {
-    case training(Change)
-    case food(Shift)
-    var id: UUID {
-      switch self {
-      case .training(let change): change.id
-      case .food(let shift): shift.id
-      }
-    }
-    var date: Date {
-      switch self {
-      case .training(let change): change.date
-      case .food(let shift): shift.date
-      }
-    }
-    var why: String {
-      switch self {
-      case .training(let change): change.why
-      case .food(let shift): shift.reason.name
-      }
-    }
-  }
-  private var all: [One] {
-    (Store.shared.log.changes.filter { $0.answer != .waiting && $0.isGone != true }.map(
-      One.training)
-      + (Shown.food.isOn ? Kitchen.shared.diary.shifts : []).map(One.food)).sorted {
-        $0.date > $1.date
-      }
-  }
-  var body: some View {
-    let waiting = Ask.all(missing, isFoodLater: isFoodLater).filter(\.isWaiting)
-    NavigationStack {
-      List {
-        ForEach(waiting) { AskSection(ask: $0) }
-        ForEach(all) { one in
-          Section {
-            switch one {
-            case .training(let change): ChangeRow(change: change)
-            case .food(let shift): ShiftRow(shift: shift)
-            }
-          } header: {
-            HStack {
-              Text(one.why)
-              Spacer()
-              Text(one.date, format: .dateTime.day().month(.abbreviated))
-            }.font(.sans(15, .subheadline)).textCase(nil)
-          }
-        }
-        if all.isEmpty, waiting.isEmpty {
-          Text("The app has not changed anything yet.").foregroundStyle(.secondary)
-        }
-      }
-      .listSectionSpacing(18)
-      .opensPlaces()
-      .navigationTitle("Changes").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-      }
-    }
   }
 }
 
@@ -1084,7 +1034,11 @@ struct PainSheet: View {
           }
         #endif
         if let pained = store.pained, known != nil {
-          Undoable(what: pained.what) { store.undoPain() }
+          if store.active == nil {
+            Told(pained.what)
+          } else {
+            Undoable(what: pained.what) { store.undoPain() }
+          }
         }
         ForEach(changed, id: \.0.id) { lift, effect in
           HStack(spacing: 14) {

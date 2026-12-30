@@ -23,6 +23,7 @@ struct FrontView: View {
         LogoView().frame(maxWidth: (fit.isWide ? 220 : 330) * fit.scale, alignment: .leading)
       }
     }
+    .comes(from: .top)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .overlay(alignment: fit.isWide ? .bottomTrailing : .bottom) {
       VStack(spacing: 8) {
@@ -35,6 +36,7 @@ struct FrontView: View {
       }
       // Beside the car on a wide screen.
       .frame(maxWidth: (fit.isWide ? 360 : 420) * fit.scale)
+      .comes(from: .bottom)
     }
     .padding(16)
     .background { Veil(biome: (menu.coded ?? run).plan.biome, isFront: true) }
@@ -94,20 +96,25 @@ struct EndView: View {
         Spacer()
         SettingsButton(menu: menu)
       }
+      .comes(from: .top)
       Text(run.reached)
         .displayFont(56, .largeTitle)
         .foregroundStyle(isFalling ? AnyShapeStyle(Color.paleStone) : AnyShapeStyle(.words))
         .accessibilityLabel(run.ending)
         .accessibilityAddTraits(.isHeader)
-      best
+        .comes(from: .top)
+      best.comes(from: .top)
       Spacer(minLength: 0)
       if fit.isWide {
-        signs.padding(.trailing, (Self.side + 24) * fit.scale)
+        signs.padding(.trailing, (Self.side + 24) * fit.scale).comes(from: .bottom)
       } else {
-        achieved
-        signs
-        words
-        buttons
+        VStack(alignment: .leading, spacing: 12) {
+          achieved
+          signs
+          words
+          buttons
+        }
+        .comes(from: .bottom)
       }
     }
     .overlay(alignment: .bottomTrailing) {
@@ -118,6 +125,7 @@ struct EndView: View {
           buttons
         }
         .frame(width: Self.side * fit.scale)
+        .comes(from: .trailing)
       }
     }
     .padding(16)
@@ -144,9 +152,9 @@ struct EndView: View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 46 * fit.scale, maximum: 46 * fit.scale), spacing: 6)], alignment: .leading, spacing: 8) {
       ForEach(run.owned, id: \.self) { change in
         Button { tell(.change(change)) } label: {
-          SignView(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change)))
+          SignView(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change))).modifier(Face())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Held())
         .focusable(false)
       }
     }
@@ -167,8 +175,9 @@ struct EndView: View {
         .frame(minHeight: 44 * fit.scale)
         .background(Color(linear: look.board), in: corners)
         .overlay { corners.inset(by: 2).strokeBorder(Color(linear: look.edge), lineWidth: 1.5) }
+        .modifier(Face())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Held())
       .focusable(false)
       .accessibilityLabel("New achievement: \(achievement.title)")
     }
@@ -209,7 +218,7 @@ struct EndView: View {
             .frame(minWidth: 48 * fit.scale, maxWidth: isStacked ? .infinity : nil, minHeight: 48 * fit.scale)
             .modifier(Filled(isMain: false))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Held())
         .focusable(false)
         .accessibilityLabel("Share")
       }
@@ -456,6 +465,7 @@ private struct Veil: View {
       }
     }
     .opacity(share)
+    .comes(from: .top)
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityHidden(true)
@@ -492,11 +502,12 @@ private struct PlateButton<Label: View>: View {
         .displayFont(15)
         .lineLimit(1)
         .plate()
+        .modifier(Face())
         // As large as a finger.
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
   }
 }

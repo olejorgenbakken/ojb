@@ -14,6 +14,8 @@ struct TracksView: View {
   /// How high the buttons at the bottom are, with the words over them.
   @State private var bar = 0.0
   @State private var lifted: Lifted?
+  /// The sign that was just put up, and when.
+  @State private var tapped: (sign: Int, at: Date)?
 
   /// A sign under the finger.
   private struct Lifted: Equatable {
@@ -42,10 +44,12 @@ struct TracksView: View {
       let edges = Edges(space.safeAreaInsets)
       let (wide, high) = (Double(space.size.width) + edges.leading + edges.trailing, Double(space.size.height) + edges.top + edges.bottom)
       ZStack(alignment: .bottomTrailing) {
-        tracks(wide, high, edges)
+        // They are let down over the place, as a board is.
+        tracks(wide, high, edges).comes(from: .top)
         controls(edges)
           .frame(maxWidth: fit.isWide ? CGFloat(max(360, min(wide * 0.42, 600))) : .infinity)
           .onGeometryChange(for: Double.self, of: { $0.size.height }) { bar = $0 }
+          .comes(from: .bottom)
         if let lifted, hand.indices.contains(lifted.sign) {
           SignView(item: hand[lifted.sign].item, size: 64)
             .rotationEffect(.degrees(-5))
@@ -62,6 +66,10 @@ struct TracksView: View {
     .textFont()
     .monospacedDigit()
     .animation(isStill ? nil : .smooth(duration: 0.3), value: crossing)
+    .onChange(of: hand) { old, new in
+      let put = new.indices.first { new[$0].at != nil && old.indices.contains($0) && old[$0].item == new[$0].item && old[$0].at != new[$0].at }
+      if let put { tapped = (put, .now) }
+    }
     .onChange(of: crossing.told) { _, told in
       guard let told else { return }
       AccessibilityNotification.Announcement([told.title, told.effect, crossing.words(in: run)].compactMap { $0 }.joined(separator: ". ")).post()
@@ -160,7 +168,6 @@ struct TracksView: View {
     return VStack(alignment: .leading, spacing: 7) {
       if isChosen { Text(plan.biome.title).displayFont(24, .title2).fixedSize() }
       NutPill(words: "+\(run.pay(for: plan))").scaleEffect(isPale ? 0.85 : 1, anchor: .topLeading)
-      if isChosen, let choices = run.choices(on: plan) { Text("Choices: \(choices)").textFont(16, .callout, isStrong: true) }
     }
     .foregroundStyle(ink == .light ? Color.paleStone : Color.deepWater)
   }
@@ -169,7 +176,7 @@ struct TracksView: View {
   @ViewBuilder private func sock(_ index: Int, isPale: Bool) -> some View {
     if let wind = game(index)?.strongestWind {
       let size = isPale ? 34.0 : 56
-      WindsockView(size: size * fit.scale) { wind } around: { EmptyView() }
+      WindsockView(size: size * fit.scale) { wind }
         .padding(.trailing, wind > 0 ? size * fit.scale * (Windsock.reach - 0.5) : 0)
     }
   }
@@ -238,10 +245,19 @@ struct TracksView: View {
     GeometryReader { space in
       let (wide, high) = (Double(space.size.width), Double(space.size.height) - top)
       ForEach(Array(standing.enumerated()), id: \.element) { place, sign in
-        post(size, isChosen: isChosen) {
-          // Still dashed, since it is not used before the player goes.
-          SignView(item: hand[sign].item, size: size / fit.scale).padding(6).overlay { dashes }
+        Played(began: tapped?.sign == sign ? tapped?.at : nil, lasts: Moves.tapLasts) { time in
+          let tap = Moves.tap(time)
+          post(size, isChosen: isChosen) {
+            // Still dashed, since it is not used before the player goes.
+            SignView(item: hand[sign].item, size: size / fit.scale).padding(6).overlay { dashes }
+          }
+          // It swings about where it stands in the ground.
+          .rotationEffect(.degrees(tap.degrees), anchor: UnitPoint(x: 0.5, y: 2.1))
+          .offset(y: -tap.up * fit.scale)
+          .hung(from: .bottom)
         }
+        // It comes down by itself, and falls flat when it is taken away.
+        .transition(.asymmetric(insertion: .identity, removal: AnyTransition(Away())))
         .contentShape(.rect)
         .onTapGesture { menu.touch(sign: sign) }
         .gesture(lift(sign))
@@ -326,10 +342,11 @@ struct TracksView: View {
         SignView(item: one.item, size: Self.signSize)
           .overlay { if isWaiting || crossing.focus == index { ring } }
           .rotationEffect(.degrees(index == 0 ? -6 : 5))
+          .modifier(Face())
       }
     }
     .contentShape(.rect)
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .simultaneousGesture(lift(index))
     .accessibilityElement()

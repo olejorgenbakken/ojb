@@ -67,6 +67,8 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   /// Which list of equipment `has` is from. Places from before the second have none.
   private var edition: Int?
   var changed: Date
+  /// When it was saved first. A place from before this has none.
+  private(set) var made: Date?
   var isGone = false
   /// When each part was changed last. Places from before this have only `changed`.
   private var dates: [String: Date]?
@@ -116,6 +118,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
 
   /// Dates what is different from how the place was.
   fileprivate mutating func change(from old: Spot?, at now: Date) {
+    made = old == nil ? now : old?.made
     dates = Dictionary(
       uniqueKeysWithValues: Self.parts.map { part in
         (part.name, old.flatMap { part.isSame($0, self) ? $0.date(of: part) : nil } ?? now)
@@ -137,6 +140,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     machines = all.isEmpty ? nil : all.values.sorted { $0.id.uuidString < $1.id.uuidString }
     self.dates = dates
     changed = max(mine.changed, other.changed)
+    made = [mine.made, other.made].compactMap(\.self).max()
   }
 
   /// Everything there is to choose from, in the order it is shown. A place keeps these names.
@@ -469,7 +473,7 @@ nonisolated extension Log {
         return nil
       }
       let found = Swap.others(
-        for: old, entry.lift.way, in: Array(library.values), without: used,
+        for: old, entry.lift.way, in: library.values.filter { aim.allows($0) }, without: used,
         onlyOtherEquipment: false, at: spot
       )
       let best = found.map(\.score).max() ?? 0

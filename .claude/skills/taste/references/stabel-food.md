@@ -23,14 +23,22 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
   used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
   "Equal portions. Choose raw food for raw weight, and cooked for cooked."
-- **Several foods are logged in a row**: Log goes back to the search, with "Logged" and Undo on top. Decided on
-  2026-12-29. Provisional: the search is empty then, Undo is for the last one, and it is the same for a saved meal and
+- **Several foods are logged in a row**: Log goes back to the search, with "Logged" on top. Decided on
+  2026-12-29. Provisional: the search is empty then, and it is the same for a saved meal and
   for a day that has been.
-- **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
+- **Food is grouped by what explains what**: the numbers of today with water in the same card, then what was
+  eaten today in the order it came, Again, a row to the week, and the plan. What the app changed is the first row of the
+  plan. Before the first food, "Set up food" is on top and there are no zeros. Decided on 2026-12-30 from a
+  drawing he said yes to. Again has a plus on each row there, and the swipe is kept. Provisional: the plus is
+  on Again in Add food and Search too when nothing is reviewed first, "Logged" stands under the row that was
+  logged, and the meals of an earlier day come in the same order.
+- **Log food is the main button of the Food page**, right under the numbers, and not in the bar. Decided on
+  2026-12-30. Provisional: Scan stands beside it, and an earlier day has Log food as a row.
+- **Water is two rows**: how much of the target, with a plus. The row opens
   the history, where the amount per tap is chosen. Decided on 2026-12-29.
-- **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a
+- **A whole meal is moved by a tap on its time**. Decided on 2026-12-29. Provisional: the time is a
   row on the page of the meal, and what was eaten a little later stays that much later.
-- **An earlier weighing can be corrected or removed**, in a list under the chart, with Undo. The food plan
+- **An earlier weighing can be corrected or removed**, in a list under the chart. The food plan
   is worked out again, and weight from other apps is corrected there. Decided on 2026-12-29. Provisional: the
   list has the days the chart shows, only the figure can be corrected, a figure that is over 5 % from
   the nearest one says so, and the limits for the plan are in the README.
@@ -48,14 +56,18 @@ He was asked about these and approved them:
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.
 - A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
-- The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
+- The icons are Apple's food emoji, in full colour on a neutral disc, until they are replaced by icons
+  (`icons-and-imagery.md`, 2026-12-30). Names are in English, and a
   search in Norwegian finds them too.
-- The camera reads the barcodes of foods.
+- **A label per 100 ml is read, and weighed by what the food is.** The page says what 100 mL is counted as. A serving is chosen from buttons with the usual sizes, and none is filled in: "så vi ikke gjetter feil, og brukeren manuelt må endre dette". The models on the phone may find what a food is, and the food table gives the figures. Decided on 2026-12-30. Provisional: that the figures stand per 100 mL until they are saved, and the text under One serving.
+- **Wherever the camera is opened, it reads all it can: a barcode, the front of a package and a nutrition label.** It
+  has one icon that is not a barcode, and says that it is looking and for what. Decided on 2026-12-30. Provisional: the
+  icon `camera.viewfinder`, the three names at the bottom with the one being read in bold, only their icons with large text, the system's spinner beside a line of text, a keyboard at the top for typing instead, and that a label is read by itself without a button.
 - **Find from package chooses the text itself.** His words, translated: it "should search on text in
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
-  the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
+  the swipe, and the log can be undone in Changes. Provisional, chosen by `coordination` on 2026-12-29: this
   holds for usual meals too, in Again. Eat next has a plus in place of it. The row names the foods and grams, so
   the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning

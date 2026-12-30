@@ -46,7 +46,7 @@ private struct GameCommands: Commands {
     CommandMenu("Game") {
       Button("Pause") { menu.pause() }.disabled(!menu.isDriving)
       Button(menu.settings.volume > 0 ? "Turn Sound Off" : "Turn Sound On") { menu.toggleSound() }
-      Toggle("Dark Edges on Nuts and ×", isOn: $menu.settings.isEdged)
+      Toggle("Dark Edges on Nuts", isOn: $menu.settings.isEdged)
     }
   }
 }

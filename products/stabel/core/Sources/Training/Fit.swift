@@ -22,6 +22,10 @@ nonisolated struct Fit {
   var areas: Set<Area>
   /// What can stand in for one smaller exercise when something else comes first.
   var others: [Workout.Entry] = []
+  /// Exercises that are asked for by name, which are neither cut nor exchanged.
+  var kept: Set<String> = []
+  /// Something was left out, so a muscle can have less than growth needs, or nothing.
+  var isPicky = false
 
   static let usual = 60
   static let lengths = 30...90
@@ -42,20 +46,26 @@ nonisolated struct Fit {
   private static let muscles = Area.allCases.map { (area: $0, group: Set([$0.rawValue])) }
   private func weight(_ area: Area) -> Double { areas.contains(area) ? 3 : 1 }
 
+  /// The same without anything that comes first.
+  private var plain: Self {
+    var new = self
+    (new.areas, new.others) = (Aim.usual, [])
+    return new
+  }
   /// The week that is best for the goal, how far it is over the time, and what it is worth.
   /// Nothing when a muscle would get too little, or what comes first less than in the usual week.
   func best(_ week: [Workout], usual: [Workout]?) -> (week: [Workout], over: Double, worth: Double)?
   {
-    guard volumes(week).allSatisfy({ $0 >= Self.least }) else { return nil }
+    guard isPicky || volumes(week).allSatisfy({ $0 >= Self.least }) else { return nil }
     // The usual week as it would be cut or filled without anything else coming first.
-    let known = Fit(minutes: minutes, areas: Aim.usual).closest(usual ?? week)
+    let known = plain.closest(usual ?? week)
     let floor = firsts(volumes(known))
     let isEnough = { (week: [Workout]) in zip(floor, firsts(volumes(week))).allSatisfy(<=) }
     var cut = closest(week)
     if longest(cut) > limit {
       // What comes first is kept back when cutting, and must not make the sessions longer.
-      let plain = Fit(minutes: minutes, areas: Aim.usual).closest(week)
-      if longest(plain) < longest(cut) { cut = plain }
+      let other = plain.closest(week)
+      if longest(other) < longest(cut) { cut = other }
     }
     var week = traded(cut, floor: floor)
     if usual == nil, !isEnough(week) { week = traded(known, floor: floor) }
@@ -141,7 +151,9 @@ nonisolated struct Fit {
     var best = sized(week)
     for more in stride(from: minutes + 5, through: Self.usual, by: 5)
     where longest(best) > limit && longest(best) > Double(more * 60) {
-      let other = Fit(minutes: more, areas: areas).sized(week)
+      var longer = self
+      longer.minutes = more
+      let other = longer.sized(week)
       if longest(other) < longest(best) { best = other }
     }
     return best
@@ -305,7 +317,8 @@ nonisolated struct Fit {
   private func cuts(_ workout: Workout) -> [Workout] {
     let without = workout.entries.indices.compactMap { index -> Workout? in
       let entry = workout.entries[index]
-      guard index > 0, entry.lift.way == nil, entry.sets > 0 else { return nil }
+      guard index > 0, entry.lift.way == nil, entry.sets > 0, !kept.contains(entry.lift.id)
+      else { return nil }
       var new = workout
       new.entries[index].sets = 0
       return new.grown
@@ -354,7 +367,9 @@ nonisolated struct Fit {
     let ids = Set(workout.entries.filter { $0.sets > 0 }.map(\.lift.id))
     return workout.entries.indices.flatMap { index -> [Workout] in
       let old = workout.entries[index]
-      guard index > 0, old.sets > 0, old.lift.way == nil, !old.lift.isCompound else { return [] }
+      guard index > 0, old.sets > 0, old.lift.way == nil, !old.lift.isCompound,
+        !kept.contains(old.lift.id)
+      else { return [] }
       return others.compactMap { other in
         guard !ids.contains(other.lift.id), old.together == nil || !other.lift.isCompound else {
           return nil
@@ -426,8 +441,9 @@ nonisolated extension Log {
   {
     let fit = Fit(
       minutes: aim.minutes ?? Fit.usual, areas: aim.areas,
-      others: aim.areas == Aim.usual ? [] : others(for: aim.areas, in: library, now: now))
-    let weeks = Program.weeks(for: aim)
+      others: aim.areas == Aim.usual ? [] : others(for: aim, in: library, now: now),
+      kept: aim.always ?? [], isPicky: aim.isPicky)
+    let weeks = aim.isPicky ? picked(aim, in: library) : Program.weeks(for: aim)
     var made: [Int: [Plan: Workout]] = [:]
     var usual: [Workout]?
     var best: (plans: [Plan], over: Double, worth: Double)?
@@ -462,14 +478,78 @@ nonisolated extension Log {
     return (new, plain)
   }
   /// What the plans use for some muscles, that can be done where they are.
-  private func others(for areas: Set<Area>, in library: [String: Exercise], now: Date)
+  private func others(for aim: Aim, in library: [String: Exercise], now: Date)
     -> [Workout.Entry]
   {
     Program.known.compactMap { library[$0] }.filter { exercise in
-      spot.offers(exercise) && areas.contains { exercise.main.contains($0.rawValue) }
+      spot.offers(exercise) && aim.allows(exercise)
+        && aim.areas.contains { exercise.main.contains($0.rawValue) }
     }.map {
       let lift = spot.lift($0)
       return Workout.Entry(lift: lift, sets: 0, together: nil, start: start(lift, now: now))
+    }
+  }
+  /// The weeks with what is left out exchanged for what trains the same muscles, and with what is
+  /// asked for by name. When nothing else trains a muscle, its exercise is only left out.
+  private func picked(_ aim: Aim, in library: [String: Exercise]) -> [[Plan]] {
+    let all = library.values.filter { aim.allows($0) }
+    // The plan is made for where there is most to train with, as when it is changed later.
+    let place = biggest
+    return Program.weeks(for: aim).map { week in
+      var week = week
+      for at in week.indices {
+        var used = Set(week[at].parts.map(\.id))
+        week[at].parts = week[at].parts.compactMap { part in
+          guard part.way != .stretch, let old = library[part.id], !aim.allows(old) else {
+            return part
+          }
+          let found = Swap.others(
+            for: old, part.way, in: Array(all), without: used, onlyOtherEquipment: false, at: place)
+          // Something heavy or fast has to be the same movement. Otherwise the muscle is trained
+          // alone, for size.
+          var part = part
+          let same = found.first {
+            part.way == nil || $0.score >= Swap.poor && $0.exercise.movement == old.movement
+          }
+          if same == nil { part.way = nil }
+          guard let new = (same ?? found.first { $0.exercise.joints == "isolation" })?.exercise
+          else { return nil }
+          used.insert(new.id)
+          part.id = new.id
+          return part
+        }
+        for letter in Set(week[at].parts.compactMap(\.together))
+        where week[at].parts.count(where: { $0.together == letter }) == 1 {
+          let index = week[at].parts.firstIndex { $0.together == letter }!
+          week[at].parts[index].together = nil
+        }
+      }
+      week.removeAll { $0.parts.allSatisfy { $0.way == .stretch } }
+      for id in (aim.always ?? []).sorted() {
+        guard let new = library[id], new.kind == .strength,
+          !week.contains(where: { $0.parts.contains { $0.id == id } })
+        else { continue }
+        // It takes the place of what is most like it, and never of the first in a session.
+        var best: (plan: Int, part: Int, score: Double)?
+        for (plan, session) in week.enumerated() {
+          for (index, part) in session.parts.enumerated() where index > 0 && part.way == nil {
+            guard aim.always?.contains(part.id) != true, let old = library[part.id],
+              !Set(old.main).isDisjoint(with: new.main.prefix(1))
+            else { continue }
+            let score = Swap.score(new, for: old)
+            if score > best?.score ?? 0 { best = (plan, index, score) }
+          }
+        }
+        if let best {
+          week[best.plan].parts[best.part].id = id
+        } else if let short = week.indices.min(by: { week[$0].parts.count < week[$1].parts.count })
+        {
+          // Nothing trains that muscle, so it is added before the stretches.
+          let end = week[short].parts.firstIndex { $0.way == .stretch } ?? week[short].parts.count
+          week[short].parts.insert(.init(id: id, sets: 3), at: end)
+        }
+      }
+      return week
     }
   }
   /// The muscles that were chosen and get no more for it, since there is nothing to change.
@@ -501,7 +581,8 @@ nonisolated extension Log {
     return Proposal(
       choice: choice, aim: next, isFitted: isFitted, new: new, now: current,
       changes: isFitted ? [] : fittings(next, in: library, now: now),
-      unmoved: isEven ? [] : unmoved(next, new, asked.outlook(plain, in: library, now: now)))
+      unmoved: isEven ? [] : unmoved(next, new, asked.outlook(plain, in: library, now: now)),
+      untrained: Area.allCases.filter { new.sets(of: [$0.rawValue]) == 0 })
   }
   private func plans(with week: [Workout], in library: [String: Exercise]) -> [Plan] {
     zip(plans, week).map { plan, workout in
