@@ -30,7 +30,7 @@ guard let device = MTLCreateSystemDefaultDevice() else { print("Shaders: this ma
 do { print("Shaders:", try device.makeLibrary(source: source, options: nil).functionNames.sorted()) }
 catch { print("error: shader \(error.localizedDescription)"); exit(1) }
 SWIFT
-  ran xcrun swift /tmp/check.swift /tmp/shader.metal $(grep -rhoE '(systemName|systemImage|symbol): "[a-z0-9.]+"' ../klippe/Sources | sed 's/.*"\(.*\)"/\1/' | sort -u) $(grep -A2 'symbols.swift. hexagon' ../../.github/workflows/klippe.yml | tr -s ' \\' '\n' | grep -E '^[a-z]+(\.[a-z]+)*$' | grep -v swift)
+  ran xcrun swift /tmp/check.swift /tmp/shader.metal $(grep -rhoE '(systemName|systemImage|symbol): "[a-z0-9.]+"' ../klippe/Sources | sed 's/.*"\(.*\)"/\1/' | sort -u) $(sed -n '/symbols.swift. hexagon/,/[^\\]$/p' ../../.github/workflows/klippe.yml | tr -s ' \\' '\n' | grep -E '^[a-z]+(\.[a-z]+)*$' | grep -v swift)
 } >/tmp/said.txt
 LC_ALL=C sed "s|$(cd ../.. && pwd)/||g" /tmp/said.txt | LC_ALL=C tr -d '\r"\\' | LC_ALL=C sed 's/[^ -~]//g; /^ *$/d; s/.*/#error("&")/' | head -90 >>phone/App.swift
 touch ci_scripts/failed
