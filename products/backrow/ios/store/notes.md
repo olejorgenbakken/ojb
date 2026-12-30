@@ -15,6 +15,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Suggestions follow studios, from two titles that are liked. They can be liked and disliked on the page of a title, have a page with their titles, and can be shown in the network
 - Suggestions follow the channel a series was first shown on, such as HBO or NRK1. It is also in the filters
 - Suggestions follow the language a title was made in, other than English. It is also in search, in the filters and in the network
+- Suggestions follow where a title is set, what it is about, what it is based on, its awards and when it is set. They can be liked and disliked on the page of a title, have a page with their titles, and are in search and in the network
+- "Links" on the page of a studio opens its official page, for some of them
 
 ### Better
 
@@ -30,7 +32,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Try first
 
 - Open "What stood out" for a film with many subgenres. Are the groups easy to find your way in?
-- Dislike a subgenre, and go to Taste. Are there fewer of them in the suggestions?
+- Open "More like this" for a film, tap a place under Story, and scroll far down. Do the posters come before the end is reached?
 - Like a language and a studio under "What stood out", and go to Taste. Are the suggestions from them right?
 - Open "Links" for a film and tap Letterboxd. Is it the right film? It could not be tried before the upload
 - Set a limit for films in Screen Time and open Taste. Are the suggestions within it, and do they come back when it is taken away?

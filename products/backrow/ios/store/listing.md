@@ -47,6 +47,7 @@ PAGES
 
 - What a film or series is about, who made it, and what is like it
 - A person, studio, genre, subgenre, decade, country, language or channel opens its titles, with filters
+- So does a place, a subject, an award, the book it is based on or the time it is set in
 
 HISTORY
 
@@ -62,7 +63,7 @@ PRIVACY
 - No Backrow account, no ads and no tracking
 - The library is kept on the device, and is not sent to the developer
 - Everything can be exported to a file, or deleted
-- Trakt gets the text of a search, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that suggestions follow
+- Trakt gets the text of a search, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that suggestions follow, and the titles with the same places, subjects and awards
 
 There is no sync between devices. The library is deleted with the app, so export it first to keep it.
 

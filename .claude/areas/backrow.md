@@ -132,7 +132,21 @@ second step. No upload is made without a yes.
   periods are chosen one by one in `titles-kept.txt`**, since the rest has faith, illness, sexuality and abuse. A new one
   is added there and looked at first. Real people and countries are left out. It also has the pages of studios, by name.
   Provisional: the limits of 5 titles for a place and 3 for what a title is based on, that a year counts as its decade, and
-  that a war said to be the time is a subject. Wikimedia gets `backrow.download` as the contact (the repo owner, the same day).
+  that a war said to be the time is a subject. The name in `titles-kept.txt` is the one in the app, so that it can stand after "About"
+  and "Set in", and a like is saved under it: a name that is changed there loses its likes. Wikimedia gets `backrow.download` as the contact (the repo owner, the same day).
+- **Suggestions follow what is in that file** (issue 427): five more kinds of `Lead`, whose number is the name. `Library`
+  has the file, so nothing is asked to know what a title has. Tried on 2026-12-30 with Trakt's real answers and 20 invented likes:
+  48 questions where there were 44, 7 of them by the number at IMDb, and three of the five first suggestions were new. All of
+  this is provisional:
+  - A name counts from two liked titles, when it is three times as usual among them as in the file (`meaning`). New York City
+    is on 1,848 of 17,751 titles, so 2 of 20 say nothing there, and 2 about chess do. No list by hand.
+  - It counts half in the score, as a decade does, since a war is often the subject, the place and the time at once.
+  - Four titles of each are asked about and twelve in all, after the lists, since those can have some of them.
+  - The page of one shows what is in the library at once and asks about 24 more as it is scrolled. It has filters only when
+    all are there.
+  - "Story" and "Awards" on the page of a title, "Stories and awards" as one line on Taste, "Stories" and "Awards" in the
+    network, off at first. The words and the symbols.
+  - A studio has its official page when the name is the same: 30 of 71 studios at Trakt had one.
 - **Subgenres are the first of the four new parts** (the repo owner, 2026-12-30, issue 427). They come with the details of a
   title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a

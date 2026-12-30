@@ -49,8 +49,13 @@ struct SettingsPage: View {
           }
       } footer: {
         // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
-        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
-          .foregroundStyle(Color.grey)
+        Text(
+          """
+          Backrow uses Trakt but is not endorsed or certified by Trakt. Places, subjects, awards \
+          and the pages of studios are from Wikidata.
+          """
+        )
+        .foregroundStyle(Color.grey)
       }
     }
     .navigationTitle("Settings")
@@ -93,7 +98,8 @@ struct AskedPage: View {
           Trakt is asked up to 60 questions at a time, about films and series that are liked, not \
           liked, seen without an opinion, or marked "More like this", and about the people, \
           studios, genres, subgenres, decades, countries, languages, channels and lists they lead \
-          to, also people, studios and series of films that are disliked. The pages of suggested \
+          to, up to 12 titles from the same places, subjects, sources, awards and times, by their \
+          numbers at IMDb, also people, studios and series of films that are disliked. The pages of suggested \
           titles are fetched before they are opened. The network asks up to 100 more each time it \
           is opened or changed, about titles that are liked or disliked. In the posters to choose \
           from, Trakt is sometimes asked for a genre or a decade that much is marked in.
@@ -107,7 +113,8 @@ struct AskedPage: View {
           Trakt still gets searches, filters, the pages that are opened, and which \
           posters and pictures of people are fetched. The filters for genre, subgenre, \
           country, language and channel in History ask Trakt about seen titles, up to \
-          300 at a time.
+          300 at a time. The page of a place, a subject or an award asks for its titles by \
+          their numbers at IMDb, 24 at a time as it is scrolled.
           """)
       } header: {
         Heading(name: "When suggestions are off")
