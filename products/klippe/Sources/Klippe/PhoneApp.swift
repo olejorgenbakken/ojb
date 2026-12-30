@@ -61,6 +61,13 @@ final class PhoneController: UIViewController {
         UIApplication.shared.isIdleTimerDisabled = isDriving
       }
     }
+    menu.leaving = { [unowned self] in
+      // As it is now, since the page under it is already another.
+      guard !menus.view.isHidden, let last = menus.view.snapshotView(afterScreenUpdates: false) else { return }
+      self.view.addSubview(last)
+      last.isUserInteractionEnabled = false
+      UIView.animate(withDuration: 0.12) { last.alpha = 0 } completion: { _ in last.removeFromSuperview() }
+    }
     menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
     menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
