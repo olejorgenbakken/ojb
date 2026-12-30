@@ -61,6 +61,8 @@ This wins over what is said about the storm further down.
 - **Some tracks have a hard third way**, with more nuts and one better offer in the workshop. It is not always possible
   without certain changes. The sign says that it is hard, and not what it needs.
 - **The weather of a way is seen before its sign.** Rain, snow, dust and wind are drawn over the way that has them.
+- **Weather is seen in the place and on the car.** A wet road reflects the sky, trees bend, the wind takes what is light,
+  and snow and dust settle on the car. The road is still the palest thing there is, and its dark edge is never wet.
 - **The workshop fills the window**, without the wind and the other numbers of the track.
 - **The speedometer and the windsock are small and fine**, and the windsock is in the middle of its window.
 - **One set of pictures is used on the signs and for the changes**, and the signs look like those of a real road.
@@ -76,6 +78,16 @@ is faster with one part left. `ESCAPE`, `ANCHOR` and the trait `RUSH` are remove
 
 Decided by the repo owner on 2026-12-29.
 
+- **Each place has weather it is known for**, and thunder needs luck. How seldom each is stays as it was built, and a
+  track with wind pays 2 nuts more, since that is where most cars fall.
+- **The sea shines at night, there is fog in the streets in the morning, and northern lights over the peaks at night.** They
+  are phenomena like the others, only to look at.
+- **Phenomena overlap where they do in nature.** Each says what it needs of the weather, the place and the hour, and has its
+  own chance. Mirages, rising dust, ice and the sea of fog need still air. Clouds that give snow hide northern lights, but
+  wind does not. Fog in the streets can come with rain, and the sea shines in any weather. No phenomenon got a new place.
+  What fits more kinds of weather has less luck, so that each stays as rare as it was.
+- **Nothing hums.** The engine is only heard as a note while its pitch moves, and is a soft rumble the rest of the time.
+- No haptics for weather, and no bells over the roofs.
 - Phenomena such as `MUDRAIN` and `RAINBOW` are never on a sign. They arise when the weather that has gathered on the
   way, the biome and the time of day come together, and some also need luck.
 - The game follows the real time where the player is. Some ways have a sign for another time of day.
@@ -264,6 +276,25 @@ Proposed, not confirmed, and in the sketch:
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
 
+### The front page and the end page
+
+Decided by the repo owner on 2026-12-29, from drawings.
+
+- **The front page:** the car stands on an edge, in the place and at the hour of the run. One touch goes on. A new run is
+  asked about once, on the page. A code is written there too: what is wrong is said while it is written, and a right one
+  shows where its run begins, which is the canyon in every run.
+- **Before the first track ever** there is only "Drive", and two marks for steering and jumping.
+- **The end page:** the car is in the air when all eight tracks are done, and falls when the last part is lost. It shows how
+  far, the nuts, the longest jump, the highest `×` and what is on the car. A touch says what each is.
+- **Both have the weather of the place**, and it stands still with Reduce Motion. Northern lights are higher there than on
+  the road, or the rock would hide them.
+- **"New run" is the main button on both**, and "Endless" is beside it after eight tracks.
+- **What is shared is a picture** that is made on the device, with the code as text. No server.
+- **The page for all achievements waits** for Game Center. Until then they are listed in the settings.
+
+**Proposed:** the car moves slowly on these pages. A jump is counted from the last touch of a platform to the first of the
+next, and the record begins at nothing for a run that was saved before it was counted.
+
 ## Sound
 
 The repo owner chose **`toybox`** on 2026-12-29, out of three directions they listened to: a small wooden car,
@@ -271,11 +302,12 @@ warm and round, with a swinging tune. The others were a worn rally car and a lea
 
 After driving with it, the repo owner decided on 2026-12-29:
 
-- The sound before an edge is only a hint. On a phone, haptics give the hint too.
+- The sound before an edge is only a hint. On a phone, haptics give the hint too, with an upgrade.
 - The inside of a bend makes no sound. A shimmer along the edges of the screen shows it.
 - The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
 - The wind sounds the same on the road and in a jump.
+- **Weather never hisses and never hides a landing or a miss.** Rain was white noise, with nearly all of it above 5 kHz.
 - Boosts are bigger, and the reward is seen.
 - **A boost for landing is bought, and no car has it from the start.** `PISTON` gives it for each fifth landing in a row,
   each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that
@@ -300,6 +332,13 @@ After driving with it, the repo owner decided on 2026-12-29:
 
 Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
 and what the car did by itself sounds plainer.
+
+The repo owner chose what is felt in the hand on 2026-12-29, and nothing else is: a part that is bought, when it sits on
+the car, a track that is chosen, and something legendary that comes for sale. The heading of the shop then says "Legendary
+for sale". The edge will be felt with an upgrade that is bought. A switch in the settings turns all of it off, and is
+only there on a device that can do it.
+
+Proposed: light for a track, medium for a part and heavy for something legendary, so that what is rarest is strongest.
 
 ## Look
 

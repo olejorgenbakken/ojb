@@ -905,19 +905,37 @@ struct PainSheet: View {
       return effect == .none ? nil : (lift, effect)
     }.sorted { $0.1 > $1.1 }
   }
-  private var colours: [String: Color] {
-    var colours = Dictionary(
-      store.log.hurting.map { ($0.key, Color.danger) }, uniquingKeysWith: { first, _ in first })
-    if let picked { colours[picked.key] = .danger }
-    return colours
+  /// What can hurt: each side first, since a tap on the body means a side, and then all of the part.
+  private static let parts = Muscle.all.flatMap(\.parts) + ["knees", "neck"]
+  private static let places: [(part: String, isLeft: Bool?)] =
+    parts.filter { Pain.hasSides($0) }.flatMap { [($0, true), ($0, false)] } + parts.map { ($0, nil) }
+  private static let keys = places.map {
+    [Pain(part: $0.part, isLeft: $0.isLeft, level: .mild, at: .now).key]
   }
+  private var states: [String: MuscleState] {
+    let all = store.log.hurting + [picked].compactMap(\.self)
+    return Dictionary(all.map { ($0.key, .pain) }, uniquingKeysWith: { first, _ in first })
+  }
+  /// The place that is chosen, as its number in `places`.
+  private var place: Binding<Int?> {
+    Binding {
+      Self.places.firstIndex { $0.part == part && $0.isLeft == isLeft }
+    } set: { new in
+      let new = new.map { Self.places[$0] }
+      withAnimation(calm ? nil : .default) { (part, isLeft) = (new?.part, new?.isLeft) }
+    }
+  }
+  @Environment(\.dynamicTypeSize) private var size
+  @Environment(\.accessibilityReduceMotion) private var calm
+  @State private var pause = MuscleStage.Pause()
+  @State private var isZoomed = false
+  @State private var room = 640.0
+  /// How high the body is while nothing is chosen.
+  @State private var tall: Double?
   #if OWN
     @State private var warning: Pain?
     @State private var which: Pain?
     @ViewBuilder private func questions(_ pain: Pain) -> some View {
-      if pain.answers?.isWarned == true {
-        Text("Stop training. \(PainWords.stop)")
-      }
       Button("Is any of this true?") { warning = pain }
       if pain.answers?.warning?.isTrue == false, pain.level != .strong, !store.lifts(using: pain).isEmpty {
         Button("Which of these hurt?") { which = pain }
@@ -930,112 +948,8 @@ struct PainSheet: View {
   }
   var body: some View {
     NavigationStack {
-      List {
-        Section {
-          if Shown.body.isOn {
-            Stage(colours, turn: 0.4) { muscle, left in
-              withAnimation {
-                part = muscle
-                isLeft = Pain.hasSides(muscle) ? left : nil
-              }
-            }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-              .horizontal, 0)
-          } else {
-            MuscleGrid {
-              ForEach(Muscle.all.flatMap(\.parts) + ["knees", "neck"], id: \.self) { muscle in
-                let pain = Pain(part: muscle, level: .mild, at: .now)
-                Choice(pain.mark, pain.name, isOn: part == muscle) {
-                  part = muscle
-                  isLeft = store.log.hurting.first { $0.part == muscle }?.isLeft
-                }
-              }
-            }.padding(.vertical, 12)
-          }
-        }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
-        #if OWN
-          // Pain there is no question, so what to do comes before how strong it is.
-          Section { Text(PainWords.chest) }
-        #endif
-        if let picked {
-          Section {
-            if !Shown.body.isOn, Pain.hasSides(picked.part) {
-              Picker("Side", selection: $isLeft) {
-                Text("Left").tag(true as Bool?)
-                Text("Both").tag(nil as Bool?)
-                Text("Right").tag(false as Bool?)
-              }.pickerStyle(.segmented).listRowSeparator(.hidden)
-            }
-            HStack(spacing: 8) {
-              ForEach(Pain.Level.allCases, id: \.self) { level in
-                let isOn = known?.level == level
-                Button {
-                  withAnimation { store.hurts(picked.part, isLeft: picked.isLeft, level) }
-                  #if OWN
-                    if let known, known.answers?.warning?.isTrue == nil { warning = known }
-                  #endif
-                } label: {
-                  Text(level.name).fontWeight(.medium).frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .buttonStyle(.bordered).tint(isOn ? .danger : .primary)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-              }
-            }.listRowSeparator(.hidden)
-            #if OWN
-              if let known { questions(known) }
-            #else
-              if known?.level == .strong {
-                Label("Have it examined.", systemImage: "stethoscope")
-              } else {
-                Text(
-                  "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
-                ).foregroundStyle(.secondary)
-              }
-            #endif
-            if let pained = store.pained, known != nil {
-              Undoable(what: pained.what) { store.undoPain() }
-            }
-            ForEach(changed, id: \.0.id) { lift, effect in
-              HStack(spacing: 14) {
-                ExercisePicture(lift, 44)
-                Text(lift.name)
-                Spacer()
-                Label(
-                  effect == .out ? "Left out" : "Lighter",
-                  systemImage: effect == .out ? "minus.circle" : "arrow.down.right"
-                ).labelIconToTitleSpacing(6).font(.sans(15, .subheadline))
-                  .foregroundStyle(.secondary)
-              }
-            }
-            if let known {
-              Button("Pain is gone", systemImage: "checkmark") {
-                withAnimation {
-                  #if OWN
-                    store.gone(known)
-                  #else
-                    store.healed(known)
-                  #endif
-                  part = nil
-                }
-              }
-            }
-          } header: {
-            #if OWN
-              Head("bandage.fill", picked.name)
-            #else
-              Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
-            #endif
-          } footer: {
-            #if OWN
-              PainNote()
-            #else
-              if !changed.isEmpty {
-                Text(
-                  "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
-                ).foregroundStyle(.secondary)
-              }
-            #endif
-          }
-        }
+      Group {
+        if Shown.body.isOn { onBody } else { inList }
       }
       #if OWN
         .navigationDestination(item: $warning) { PainWarning(pain: $0) { dismiss() } }
@@ -1047,7 +961,171 @@ struct PainSheet: View {
         ToolbarItem(placement: .confirmationAction) { Button(role: .confirm) { dismiss() } }
       }
       .onAppear {
-        if let first = store.log.hurting.first { (part, isLeft) = (first.part, first.isLeft) }
+        // Not when it comes back from a question about another one.
+        if part == nil, let first = store.log.hurting.first { (part, isLeft) = (first.part, first.isLeft) }
+      }
+    }
+  }
+  /// The body has the page to itself. When a part is chosen, what is under it comes up over the body,
+  /// which goes in on the part in what is left.
+  private var onBody: some View {
+    let isSmall = part != nil
+    let small = room * (size.isAccessibilitySize ? 0.28 : 0.36)
+    let tall = max(small, tall ?? room - 140)
+    return VStack(spacing: 0) {
+      Color.clear.frame(maxHeight: isSmall ? small : .infinity).allowsHitTesting(false)
+        .onGeometryChange(for: Double.self) {
+          $0.size.height
+        } action: {
+          if !isSmall { self.tall = $0 }
+        }
+      VStack(spacing: 0) {
+        #if OWN
+          if !isSmall {
+            Text(PainWords.chestFirst).frame(maxWidth: .infinity, alignment: .leading)
+              .padding(.horizontal, 20).padding(.top, 8)
+          }
+        #endif
+        MuscleRow(focus: Self.parts.firstIndex { $0 == part }, pause: pause) {
+          ForEach(Self.parts.indices, id: \.self) { index in
+            choice(Self.parts[index]).frame(width: size.isAccessibilitySize ? 172 : 68).id(index)
+          }
+        }.padding(.vertical, 8)
+        if isSmall {
+          List {
+            chest
+            questions
+          }.contentMargins(.top, 8, for: .scrollContent)
+        }
+      }
+      .background(Self.page)
+      .overlay(alignment: .top) {
+        // Up close the body goes on past the edge, and is not cut by it.
+        LinearGradient(
+          colors: [Self.page.opacity(0), Self.page], startPoint: .top, endPoint: .bottom
+        ).frame(height: 16).offset(y: -16).allowsHitTesting(false)
+      }
+    }
+    .background(alignment: .top) {
+      MuscleStage(
+        states: states, groups: Self.keys, focus: place, isZoomed: $isZoomed, icon: 0,
+        covered: tall - small, pause: pause
+      ).frame(height: tall)
+    }
+    .background(Self.page)
+    .onGeometryChange(for: Double.self) {
+      $0.size.height
+    } action: {
+      room = $0
+    }
+  }
+  private static let page = Color(.systemGroupedBackground)
+  private var inList: some View {
+    List {
+      chest
+      MuscleGrid {
+        ForEach(Self.parts, id: \.self) { choice($0) }
+      }.padding(.vertical, 12).listRowBackground(Color.clear).listRowInsets(.vertical, 0)
+      questions
+    }
+  }
+  private func choice(_ muscle: String) -> some View {
+    let pain = Pain(part: muscle, level: .mild, at: .now)
+    return Choice(pain.mark, pain.name, isOn: part == muscle) {
+      let isOn = part == muscle
+      part = isOn ? nil : muscle
+      isLeft = isOn ? nil : store.log.hurting.first { $0.part == muscle }?.isLeft
+    }
+  }
+  /// Pain there is no question, so what to do comes before how strong it is.
+  @ViewBuilder private var chest: some View {
+    #if OWN
+      Section {
+        Text(PainWords.chest)
+        // Before the buttons, or it can be under the edge when the page is opened again.
+        if known?.answers?.isWarned == true { Text("Stop training. \(PainWords.stop)") }
+      }
+    #endif
+  }
+  @ViewBuilder private var questions: some View {
+    if let picked {
+      Section {
+        if Pain.hasSides(picked.part) {
+          Picker("Side", selection: $isLeft) {
+            Text("Left").tag(true as Bool?)
+            Text("Both").tag(nil as Bool?)
+            Text("Right").tag(false as Bool?)
+          }.pickerStyle(.segmented).listRowSeparator(.hidden)
+        }
+        HStack(spacing: 8) {
+          ForEach(Pain.Level.allCases, id: \.self) { level in
+            let isOn = known?.level == level
+            Button {
+              withAnimation { store.hurts(picked.part, isLeft: picked.isLeft, level) }
+              #if OWN
+                if let known, known.answers?.warning?.isTrue == nil { warning = known }
+              #endif
+            } label: {
+              Text(level.name).fontWeight(.medium).frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.bordered).tint(isOn ? .danger : .primary)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+          }
+        }.listRowSeparator(.hidden)
+        #if OWN
+          if let known { questions(known) }
+        #else
+          if known?.level == .strong {
+            Label("Have it examined.", systemImage: "stethoscope")
+          } else {
+            Text(
+              "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
+            ).foregroundStyle(.secondary)
+          }
+        #endif
+        if let pained = store.pained, known != nil {
+          Undoable(what: pained.what) { store.undoPain() }
+        }
+        ForEach(changed, id: \.0.id) { lift, effect in
+          HStack(spacing: 14) {
+            ExercisePicture(lift, 44)
+            Text(lift.name)
+            Spacer()
+            Label(
+              effect == .out ? "Left out" : "Lighter",
+              systemImage: effect == .out ? "minus.circle" : "arrow.down.right"
+            ).labelIconToTitleSpacing(6).font(.sans(15, .subheadline))
+              .foregroundStyle(.secondary)
+          }
+        }
+        if let known {
+          Button("Pain is gone", systemImage: "checkmark") {
+            withAnimation {
+              #if OWN
+                store.gone(known)
+              #else
+                store.healed(known)
+              #endif
+              part = nil
+            }
+          }
+        }
+      } header: {
+        #if OWN
+          Head("bandage.fill", picked.name)
+        #else
+          Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
+        #endif
+      } footer: {
+        #if OWN
+          PainNote()
+        #else
+          if !changed.isEmpty {
+            Text(
+              "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
+            ).foregroundStyle(.secondary)
+          }
+        #endif
       }
     }
   }

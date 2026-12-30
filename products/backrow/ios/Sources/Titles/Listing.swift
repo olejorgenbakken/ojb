@@ -6,6 +6,8 @@ nonisolated enum Listing: Hashable {
   case person(Trakt.Person)
   case group(Trakt.Group)
   case similar(Work)
+  /// A series of films.
+  case series(Lead)
 
   /// All of them at once, so that the filters know what is there.
   func fetch() async throws -> [Trakt.Listed] {
@@ -33,6 +35,20 @@ nonisolated enum Listing: Hashable {
       return try await Web.ask(Trakt.related(to: work)) {
         try Trakt.listed(work.kind, in: $0).compactMap(\.self)
       } ?? []
+    case .series(let lead):
+      return try await Web.ask(Int(lead.number).map(Trakt.titles(inList:))) {
+        try Trakt.listed(.film, in: $0).compactMap(\.self)
+      } ?? []
+    }
+  }
+
+  /// What a thumb on the page is about. One title has its opinion on its own page.
+  var lead: Lead? {
+    switch self {
+    case .person(let person): Lead(.person, String(person.id), person.name)
+    case .group(let group): group.lead
+    case .similar: nil
+    case .series(let lead): lead
     }
   }
 
@@ -49,6 +65,7 @@ nonisolated enum Listing: Hashable {
     case .person(let person): person.name
     case .group(let group): group.name
     case .similar(let work): "Like \(work.title ?? "this")"
+    case .series(let lead): lead.name
     }
   }
 }
@@ -57,6 +74,15 @@ nonisolated extension Trakt.Group {
   var name: String {
     [genre.map(Self.name(ofSlug:)), decade.map { "\($0)s" }, country.map(Self.name(ofCountry:))]
       .compactMap(\.self).joined(separator: ", ")
+  }
+
+  /// Nothing when it is of more than one.
+  var lead: Lead? {
+    let all = [
+      genre.map { Lead(.genre, $0, $0) }, decade.map { Lead(decade: $0) },
+      country.map { Lead(.country, $0, $0) },
+    ].compactMap(\.self)
+    return all.count == 1 ? all[0] : nil
   }
 
   /// Trakt has a name for each, but only in a list of its own.

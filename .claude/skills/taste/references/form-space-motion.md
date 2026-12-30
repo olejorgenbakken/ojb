@@ -172,6 +172,27 @@ positioning without a library — not for animating anything in. Use
 `@starting-style` to define a correct initial state, not to fade something onto
 the screen.
 
+## Haptics
+
+Stated on 2026-12-29. Haptics are for the central moments in an app, and the repo owner chooses each one. A new one is
+asked about first.
+
+| App     | What is felt                                                                                |
+| ------- | ------------------------------------------------------------------------------------------- |
+| Stabel  | A rest that is about to end, a food that is found, a session that starts                    |
+| Backrow | A poster that lets go, like and dislike as two different ones, a round of ten that is done  |
+| Klippe  | A purchase, a track that is chosen, something legendary in the shop, the edge as an upgrade |
+
+- **Every app has its own switch**, on from the start, with the same word in all of them. It covers all of the app's
+  haptics, those from before too.
+- **What is felt is also seen.** Nothing is told by touch alone, also when it is bought in a game.
+
+Chosen against: the end of a hold, the planned repetitions, a muscle that is found, a surprising link, and in Klippe the
+landing, a lost part and the wind. What Stabel had before stays: a set that is logged, a session that is done, a choice.
+
+Provisional: one feeling has one meaning in an app, and the system's own patterns are used only with the meaning Apple
+gives them.
+
 ## States
 
 There is no spinner, in any voice, with one exception in Stabel: a short wait of

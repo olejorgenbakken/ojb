@@ -7,8 +7,58 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
+- The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
+- Share a run as a picture
+- Write a code on the front page. A wrong letter is told at once
+- Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
+- Three new things to discover, in three of the places
+- Each place has its own weather and its own sound
+
+### Better
+
+- Most buttons have an icon
+- With the phone in silent mode, change the volume to hear the game until you leave it
+- Rain, dust and wind are softer to listen to, and thunder is far away
+- A track with wind pays 2 nuts more, since it is the hardest weather
+- Some things in nature can be seen at the same time
+
+### Fixed
+
+- The iPhone taps your hand at once when you buy a part and when you choose a track
+- The engine no longer hums all the time
+- A bounce on the sea is not a fall, also where the road ahead is lower
+- The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
+
+### Try first
+
+- Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
+- Write a code with the phone on its side. Is there room beside the keyboard?
+- Listen with and without headphones. Is the hum gone, and is any sound tiring?
+- Drive in rain and snow for a while. Is it smooth, and does the phone get warm?
+
+## 202612300100
+
+### Better
+
+- The thumbs can be anywhere. The first one down steers, and a tap with another jumps, also right beside it
+
+### Fixed
+
+- The canyon can come again later in a run, so that all that can happen there does. A code from an earlier build now gives other tracks
+
+### Try first
+
+- Steer with one thumb and jump with the other, both on the same side and crossed. Does it always do what you meant?
+- Lift the thumb that steers and put it down somewhere else, also in the air. Does the car go on as you expect, also when you tap to jump in the same moment?
+
+## 202612292354
+
+### New
+
 - The game is for two thumbs. The first one steers, and a tap with the other jumps. A flick up jumps too
-- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, and dark edges on nuts and × for colour blindness
+- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, haptics, and dark edges on nuts and × for colour blindness
+- The iPhone taps your hand when you choose a track, when a part you bought sits on the car, and when something legendary is for sale
 - Turn the phone on its side to play in width, also in the middle of a track. The car waits until the thumbs are on the screen
 - A button for pause, under the windsock
 - The game is made for iPad too, also with a keyboard
@@ -23,6 +73,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The next track is never in the place you just left
 - After workshops with only common things, better ones become more likely
 - A way with HARD only comes when the car can reach its end
+
+### Fixed
+
+- The windsock only follows the wind. It no longer flaps when the car lands
 
 ### Try first
 

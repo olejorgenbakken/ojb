@@ -31,7 +31,7 @@ added to your app".
 - The developer has no server, and gets nothing.
 - Search History is "information about searches performed in the app". A search does go to Trakt, but
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
-- Suggestions send Trakt the numbers of titles that were liked or seen, and the people, genres, decades, countries and lists that come out of them. An opened page sends its number or group. The same holds for them: Trakt is not a partner
+- Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, genres, decades, countries and lists that come out of them. The filters for genre and country in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
@@ -83,8 +83,8 @@ displayed in free and paid apps and must be cached".
 
 > No account is needed. The app opens on a grid of posters.
 >
-> To try it: tap some posters, choose Done, and say what was liked. Home then has
-> suggestions, and Library has what was marked.
+> To try it: tap some posters, choose Done, and say what was liked. Taste then has
+> suggestions, and History has what was marked.
 >
 > Trakt is a service for films and series, trakt.tv. Posters, search, suggestions and the pages about titles and people come from its public interface.
 > There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
@@ -101,12 +101,12 @@ None are taken. Open the build that is submitted with `-example YES`, which has 
 posters. Apple needs one size for each: iPhone 1320 x 2868 and iPad 2064 x 2752. The order and the words
 are provisional.
 
-| Picture | Says                        | Page                          |
-| ------- | --------------------------- | ----------------------------- |
-| 1       | What is seen and liked      | Home, with titles in it       |
-| 2       | Say what was liked          | The opinions, with one title  |
-| 3       | A page for each title       | The page of a film            |
-| 4       | What is seen, and for later | Library, with Saved for later |
+| Picture | Says                   | Page                         |
+| ------- | ---------------------- | ---------------------------- |
+| 1       | What is seen and liked | Taste, with titles in it     |
+| 2       | Say what was liked     | The opinions, with one title |
+| 3       | A page for each title  | The page of a film           |
+| 4       | All that is seen       | History                      |
 
 The grid of posters cannot be shown, since the pictures are from Trakt.
 

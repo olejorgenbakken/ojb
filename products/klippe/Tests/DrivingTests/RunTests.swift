@@ -191,6 +191,58 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   #expect(loaded == run)
 }
 
+@Test func theBestOfTheRunIsKeptForItsEnd() {
+  var run = Run(seed: 1)
+  #expect(run.record == Run.Record())
+  drive(&run)
+  let first = run.record
+  // Longer than the shortest gap, and shorter than a track.
+  #expect(first.jump > 5 && first.jump < 150)
+  #expect(first.nuts == run.nuts && first.nuts > 0)
+  run.choose(.newOffers)
+  #expect(run.record == first && run.nuts < first.nuts)
+  run.choose(.tracks)
+  run.choose(.track(0))
+  drive(&run)
+  #expect(run.record.nuts == first.nuts + run.pay.reduce(0) { $0 + $1.nuts })
+  #expect(run.record.jump >= first.jump && run.record.times >= first.times)
+  run = Run(seed: 2)
+  #expect(run.record == Run.Record())
+}
+
+@Test func aLostRunHasARecordAndNoNuts() {
+  var run = Run(seed: 1)
+  run.choose(.go)
+  var game = run.game()
+  while !game.isStopped { game.advance(by: 1.0 / 120, input: Input()) }
+  run.end(game)
+  #expect(run.stage == .over && run.record.nuts == 0 && run.record.jump == game.tally.jump)
+}
+
+@Test func aRunFromBeforeItWasCountedIsLoaded() throws {
+  var run = Run(seed: 1)
+  drive(&run)
+  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
+  #expect(saved.removeValue(forKey: "counted") != nil)
+  var older = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+  #expect(older.record == Run.Record() && older.nuts == run.nuts && older.plans == run.plans)
+  older.choose(.tracks)
+  older.choose(.track(0))
+  drive(&older)
+  #expect(older.record.jump > 5)
+}
+
+@Test func toBePutBackIsNotAJump() {
+  var game = Run(seed: 1).game()
+  game.place(on: 3)
+  #expect(game.tally.jump == 0 && game.platform == game.track.platforms[3])
+}
+
+@Test func whatIsWrongInACodeIsKnownWhileItIsWritten() {
+  #expect(Run.signs(in: "k7m-2 ol") == ["K", "7", "M", "2", "0", "1"])
+  #expect(Run.signs(in: "7u!").map(Run.isInCodes) == [true, false, false])
+}
+
 @Test func theRunIsOverWithoutParts() {
   var run = Run(seed: 1)
   run.choose(.go)
@@ -463,7 +515,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
     #expect(run.stage != .over)
     if run.stage == .over { return }
   }
-  #expect(run.options == [.endless, .newRun])
+  #expect(run.options == [.newRun, .endless])
   run.choose(.endless)
   #expect(run.isEndless && run.stage == .workshop && run.number == Run.tracks)
   run.choose(.tracks)
@@ -546,7 +598,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 @Test func theFirstTrackHasNothingThatNeedsLuck() {
   for seed in UInt64(1)...60 {
     for daytime in [Daytime.night, .morning, .midday, .evening] {
-      #expect(Run(seed: seed).game(at: daytime).track.phenomenon == nil)
+      #expect(Run(seed: seed).game(at: daytime).track.phenomena.isEmpty)
     }
   }
 }
@@ -614,7 +666,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 }
 
 @Test func thePlaceItLeavesIsNotAmongTheNext() throws {
-  var seen: [Int] = []
+  var (seen, canyons): ([Int], Int) = ([], 0)
   for seed in 1...200 as ClosedRange<UInt64> {
     var run = try workshop(seed)
     var places: Set<Biome> = [run.plan.biome]
@@ -622,6 +674,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
       #expect(!run.plans.map(\.biome).contains(run.plan.biome))
       for option in [Run.Option.tracks, .track(0), .go] { run.choose(option) }
       places.insert(run.plan.biome)
+      canyons += run.plan.biome == .canyon ? 1 : 0
       run.end(finished())
     }
     #expect(run.stage == .won)
@@ -629,6 +682,8 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   // Most runs come to nearly all of the six.
   #expect(seen.filter { $0 >= 5 }.count > 150, "\(seen.filter { $0 >= 5 }.count)")
+  // Where every run begins is not lost for the rest of it.
+  #expect(canyons > 100, "\(canyons)")
 }
 
 @Test func onlyCommonOffersDoNotGoOnForLong() throws {
@@ -667,4 +722,57 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
     Game(track: Track(seed: 1), changes: [.camper], levels: [.camper: 3], places: places).topSpeed
   }
   #expect(abs(speed(6) - speed(1) - 3.5) < 1e-9 && speed(1) > Game(track: Track(seed: 1)).topSpeed)
+}
+
+/// What is felt when the run goes on like this.
+private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
+  let old = run
+  run.choose(option)
+  return Haptic(from: old, to: run)
+}
+
+@Test func aPurchaseAndAChosenTrackAreFeltAndNothingElse() throws {
+  var run = try workshop(with: [.airjump])
+  #expect(Haptic(from: run, to: run) == nil)
+  #expect(haptic(&run, .buy(.nomad)) == .bought && haptic(&run, .remove(.airjump)) == nil)
+  // It is there already, so nothing is bought.
+  #expect(haptic(&run, .buy(.nomad)) == nil)
+  #expect(haptic(&run, .tracks) == nil && haptic(&run, .track(0)) == .trackChosen && haptic(&run, .go) == nil)
+  // A repair, and a new run in the middle of this one.
+  run = try workshop(3, parts: 2)
+  #expect(haptic(&run, .repair) == nil && Haptic(from: run, to: Run(seed: 1)) == nil)
+  run.choose(.tracks)
+  #expect(Haptic(from: run, to: Run(seed: 1)) == nil)
+}
+
+@Test func somethingLegendaryIsFeltWhenItComesForSale() throws {
+  var run = try workshop(with: [.piston], levels: [.piston: 3])
+  var (felt, renewed) = (0, 0)
+  while run.canChoose(.newOffers) {
+    let now = haptic(&run, .newOffers)
+    #expect(now == (run.hasLegendaryOffer ? .legendary : nil))
+    renewed += 1
+    guard now != nil else { continue }
+    felt += 1
+    // Only when it comes, and not again when something beside it is bought.
+    var next = run
+    if let other = run.offers.first(where: { run.rarity(of: $0) != .legendary && run.canChoose(.buy($0)) }) {
+      #expect(haptic(&next, .buy(other)) == .bought && next.hasLegendaryOffer)
+    }
+  }
+  #expect(felt > 0 && felt < renewed / 3, "\(felt) of \(renewed)")
+}
+
+@Test func somethingLegendaryIsFeltWhenTheWorkshopOpens() throws {
+  var (felt, opened) = (0, 0)
+  for seed in 1...400 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    run.choose(.go)
+    let driving = run
+    run.end(finished())
+    let now = Haptic(from: driving, to: run)
+    #expect(now == (run.hasLegendaryOffer ? .legendary : nil))
+    (felt, opened) = (felt + (now == nil ? 0 : 1), opened + 1)
+  }
+  #expect(felt > 0 && felt < opened / 10, "\(felt) of \(opened)")
 }

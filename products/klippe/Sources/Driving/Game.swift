@@ -203,6 +203,10 @@ public struct Tally: Equatable, Sendable {
   public var nuts = 0
   /// What all nuts from the way are multiplied by at the finish. A fall takes it back to the first.
   public var times = Feel.firstTimes
+  /// The most that was, also when a fall took it back.
+  public var mostTimes = Feel.firstTimes
+  /// The longest jump that was landed, in metres.
+  public var jump = 0.0
   public var boosts = 0
   /// Parts that were put back on the way.
   public var mended = 0
@@ -278,6 +282,10 @@ public struct Game: Equatable, Sendable {
   private var jumpWasHeld = false
   private var lastPlatform = 0
   private var checkpoint = 0
+  /// The platform it was on last.
+  public var platform: Box { track.platforms[lastPlatform] }
+  /// Where it was on the road last.
+  private var leftAt = 0.0
   private var unspent = 0.0
   /// How far the thumb went since the last step.
   private var unspentMove = 0.0
@@ -302,8 +310,8 @@ public struct Game: Equatable, Sendable {
   public let burden: Burden?
   /// What the car has driven through on this track.
   public private(set) var phenomena: Set<Phenomenon> = []
-  private var weatherTime = 0.0
-  private var lastPhenomenon: Phenomenon?
+  /// How long it has been in each of them.
+  private var seconds: [Phenomenon: Double] = [:]
   /// How far the track has come, from 0 to 1. A track is as many stretches as it has ways to choose, and one more.
   public var progress: Double {
     let stretches = track.ways.count
@@ -704,9 +712,10 @@ public struct Game: Equatable, Sendable {
       fall()
     }
 
-    weatherTime = track.phenomenon == lastPhenomenon ? weatherTime + time : 0
-    lastPhenomenon = track.phenomenon
-    if let phenomenon = lastPhenomenon, weatherTime > Feel.timeToSee { phenomena.insert(phenomenon) }
+    for phenomenon in track.phenomena {
+      seconds[phenomenon, default: 0] += time
+      if seconds[phenomenon]! > Feel.timeToSee { phenomena.insert(phenomenon) }
+    }
 
     if isOnPlatform { tally.hazards = max(tally.hazards, track.hazards.reduce(0) { $0 + (car.z >= $1.end ? $1.nuts : 0) }) }
     if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
@@ -808,6 +817,7 @@ public struct Game: Equatable, Sendable {
       case .times:
         guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
         tally.times = min(Feel.mostTimes, tally.times + Feel.moreTimes * (isBest(.toll) ? 2 : 1))
+        tally.mostTimes = max(tally.mostTimes, tally.times)
       }
       taken.insert(index)
     }
@@ -848,8 +858,8 @@ public struct Game: Equatable, Sendable {
     return inwards < -platform.size.x / 6 ? .outside : .middle
   }
 
-  /// Puts the car at the start of a platform, for the tests.
-  mutating func place(on platform: Int) {
+  /// Puts the car at the start of a platform, for a picture of it there and for the tests.
+  public mutating func place(on platform: Int) {
     checkpoint = platform
     putBack()
   }
@@ -966,6 +976,8 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func rest(on box: Box) {
+    tally.jump = max(tally.jump, car.z - leftAt)
+    leftAt = car.z
     car.y = box.top
     climb = 0
     isOnPlatform = true
@@ -982,6 +994,8 @@ public struct Game: Equatable, Sendable {
     slide = 0
     aim = car.x
     hopsLeft = hops
+    // To be put back is not a jump.
+    leftAt = car.z
     rest(on: platform)
   }
 

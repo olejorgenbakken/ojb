@@ -129,7 +129,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       }
       let place: [String] = [
         setup.name, level.name, "\(seed)", "\(run.number)", plan.biome.rawValue, track.weather.parts.map { $0.title(in: .canyon) }.joined(separator: "+"),
-        track.phenomenon?.rawValue ?? "-", track.daytime.rawValue, plan.trait?.rawValue ?? "-", plan.burden?.rawValue ?? "-", road, entry ?? "-",
+        track.phenomena.map(\.rawValue).sorted().first ?? "-", track.daytime.rawValue, plan.trait?.rawValue ?? "-", plan.burden?.rawValue ?? "-", road, entry ?? "-",
       ]
       let jump: [String] = [
         tenth(abs(one.game.wind)), tenth(to.size.x), tenth(to.start - from.end), tenth(to.top - from.top), isAfterBend ? "1" : "0",

@@ -97,12 +97,23 @@ public struct Camera: Equatable, Sendable {
     (tilt, widening, lastZ) = (0, 0, .infinity)
     let height = tan(Float.pi / 6)
     half = [height * shape, height]
-    // Prototype: tried from other places.
-    if let six = ProcessInfo.processInfo.environment["EYE"]?.split(separator: ",").compactMap({ Double($0) }), six.count == 6 {
-      let (from, to) = (path.place(edge + [0, 0, six[2]]) + [Float(six[0]), Float(six[1]), 0], path.place(edge + [0, 0, six[5]]) + [Float(six[3]), Float(six[4]), 0])
-      return look(from: from, at: to, shape: shape)
-    }
     look(from: path.place(edge + [0, 21, -22]), at: path.place(edge + [0, 0, 34]), shape: shape)
+  }
+
+  /// On the front page and the end page the eye stands still, and the car is where the words are not.
+  mutating func look(at pose: Pose, from edge: Transform, shape: Float) {
+    func place(_ one: SIMD3<Float>) -> SIMD3<Float> { (edge * SIMD4(one, 1)).xyz }
+    (tilt, widening, lastZ) = (0, 0, .infinity)
+    (eye, half) = (place(pose.eye), Pose.half(shape))
+    let ahead = (place(pose.look) - eye).normalized
+    let level = SIMD3<Float>(0, 1, 0).cross(ahead).normalized
+    let roll = pose.roll * .pi / 180
+    let (across, upwards) = (level * cos(roll) - ahead.cross(level) * sin(roll), level * sin(roll) + ahead.cross(level) * cos(roll))
+    let aside = (shape < 1 ? pose.high : shape > 1 ? pose.wide : Pose.square) * 2 - 1
+    forward = (ahead - across * (aside.x * half.x) + upwards * (aside.y * half.y)).normalized
+    right = (across - forward * across.dot(forward)).normalized
+    up = forward.cross(right)
+    setMatrix()
   }
 
   /// How many times narrower the view is than 60 degrees up and down gives. Past 16 to 10 it is never wider than 85 degrees, or

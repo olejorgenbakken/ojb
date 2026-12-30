@@ -14,6 +14,7 @@ struct Training: View {
   /// Stays while the sheet goes away.
   @State private var last = 0
   @State private var room = CGSize(width: 390, height: 640)
+  @State private var pause = MuscleStage.Pause()
   /// Another sheet than the one for a muscle, which goes away first.
   @State private var other: Open?
   private enum Open: Identifiable {
@@ -45,7 +46,8 @@ struct Training: View {
       let height = page.size.height + page.safeAreaInsets.bottom
       return CGSize(width: page.size.width, height: height)
     } action: {
-      room = $0
+      // The sheet keeps the height it came with. The bars can move while it comes.
+      if focus == nil || $0.width != room.width { room = $0 }
     }
   }
   private var list: some View {
@@ -63,9 +65,10 @@ struct Training: View {
   /// Nothing here moves when a muscle is chosen, so the row is over the body, where the sheet never is.
   private var top: some View {
     VStack(spacing: 0) {
-      MusclePicker(focus: $focus)
+      MusclePicker(focus: $focus, pause: pause)
       if Shown.body.isOn {
-        MuscleBody(focus: $focus, height: tall, covered: covers ? 0 : max(0, tall - free))
+        MuscleBody(
+          focus: $focus, height: tall, covered: covers ? 0 : max(0, tall - free), pause: pause)
       }
     }.id("muscles").listRowInsets(.init()).listRowSeparator(.hidden)
   }
@@ -115,7 +118,7 @@ struct Training: View {
 private struct MuscleBody: View {
   @Binding var focus: Int?
   /// `covered` is how much of it the sheet hides, from the bottom, while a muscle is chosen.
-  var height: Double, covered: Double
+  var height: Double, covered: Double, pause: MuscleStage.Pause
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
   @Environment(\.accessibilityReduceMotion) private var calm
@@ -126,7 +129,7 @@ private struct MuscleBody: View {
     MuscleStage(
       states: log.states, groups: Muscle.trained.map { Array($0.parts) }, focus: $focus,
       marks: $marks, isZoomed: $isZoomed, icon: size.isAccessibilitySize ? 42 : 30,
-      apart: size.isAccessibilitySize ? 52 : 44, covered: covered
+      apart: size.isAccessibilitySize ? 52 : 44, covered: covered, pause: pause
     )
     .frame(height: height)
     // The whole body keeps inside this. Up close it goes on past the edge, and is not cut by it.
@@ -220,20 +223,11 @@ extension MuscleState {
 /// Every muscle the plans train, always in the same place.
 private struct MusclePicker: View {
   @Binding var focus: Int?
+  var pause: MuscleStage.Pause
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     if Shown.body.isOn {
-      ScrollViewReader { row in
-        ScrollView(.horizontal) {
-          HStack(alignment: .top, spacing: 2) { all(width: size.isAccessibilitySize ? 172 : 68) }
-            .padding(.horizontal, 14)
-        }
-        .scrollIndicators(.hidden)
-        .onChange(of: focus) {
-          guard let focus else { return }
-          withAnimation { row.scrollTo(focus, anchor: .center) }
-        }
-      }
+      MuscleRow(focus: focus, pause: pause) { all(width: size.isAccessibilitySize ? 172 : 68) }
     } else {
       MuscleGrid { all(width: nil) }.padding(.horizontal, 14)
     }
@@ -243,6 +237,28 @@ private struct MusclePicker: View {
       let isOn = focus == index
       MuscleButton(muscle: Muscle.trained[index], isOn: isOn) { focus = isOn ? nil : index }
         .frame(width: width).id(index)
+    }
+  }
+}
+/// One button for each muscle, beside the body. The one that is chosen is brought to the middle.
+struct MuscleRow<Buttons: View>: View {
+  var focus: Int?, pause: MuscleStage.Pause
+  @ViewBuilder var buttons: Buttons
+  var body: some View {
+    ScrollViewReader { row in
+      ScrollView(.horizontal) {
+        HStack(alignment: .top, spacing: 2) { buttons }.padding(.horizontal, 14)
+      }
+      .scrollIndicators(.hidden)
+      // Not while it goes to the middle by itself, since the body moves then too.
+      .onScrollPhaseChange { _, phase in
+        pause.isOn = [.tracking, .interacting, .decelerating].contains(phase)
+      }
+      .onDisappear { pause.isOn = false }
+      .onChange(of: focus) {
+        guard let focus else { return }
+        withAnimation { row.scrollTo(focus, anchor: .center) }
+      }
     }
   }
 }
@@ -494,7 +510,7 @@ struct GoalRow: View {
   @State private var isFitted = true
   /// What the length of a session depends on.
   private struct Key: Hashable {
-    var aim: Aim, spot: Spot, sessions: Int, waiting: Int
+    var aim: Aim, spot: Spot, sessions: Int, waiting: Int, options: Options?
   }
   var body: some View {
     let aim = store.log.aim
@@ -519,7 +535,7 @@ struct GoalRow: View {
       .task(
         id: Key(
           aim: aim, spot: store.log.spot, sessions: store.log.workouts.count,
-          waiting: store.log.pending.count)
+          waiting: store.log.pending.count, options: store.log.options)
       ) {
         let new = await store.proposal(for: aim).isFitted
         if !Task.isCancelled { isFitted = new }

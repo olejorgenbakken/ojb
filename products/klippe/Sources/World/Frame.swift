@@ -42,6 +42,12 @@ public enum Shot: Sendable {
   case workshop
   /// A track to choose, seen from above its start and without what is on the screen while driving.
   case preview
+  /// The car at the edge of a platform, about to tip over. The front page.
+  case edge
+  /// In the air past the last platform, seen from below. The end of a run that was finished.
+  case leap
+  /// On its way down, seen from above. The end of a run without parts left.
+  case fall
 }
 
 /// Where the car fell, and what it left there.
@@ -53,6 +59,42 @@ struct Splash: Sendable {
   var at: SIMD3<Double>
   var isPart: Bool
   var since = 0.0
+}
+
+/// The weather as it is seen. It comes and goes over some seconds, while the rules change at once.
+struct Air: Sendable {
+  /// How much there is, from 0 to 1.
+  var (rain, dust, windy) = (0.0, 0.0, 0.0)
+  /// Metres a second to the right, and how far it has blown.
+  var (wind, blown) = (0.0, 0.0)
+  /// How much snow and dust lies on the car, and how far it leans against the wind, in radians.
+  var (snow, dirt, lean) = (0.0, 0.0, 0.0)
+  /// How much the sky or the sea shines by itself, from 0 to 1.
+  var glow = 0.0
+  /// How high the road is. What falls does not jump with the car from one platform to the next.
+  var ground = 0.0
+
+  /// Somebody who drives into a way has seen its weather already, so half of it is there at once.
+  mutating func enter(_ game: Game) {
+    rain = max(rain, game.strength(of: .rain) / 2)
+    dust = max(dust, game.strength(of: .dust) / 2)
+    windy = max(windy, game.strength(of: .windy) / 2)
+  }
+
+  mutating func follow(_ game: Game, step: Double, isStill: Bool) {
+    func ease(_ value: inout Double, to goal: Double, over seconds: Double) { value += (goal - value) * min(1, step / seconds) }
+    ease(&rain, to: game.strength(of: .rain), over: 1)
+    ease(&dust, to: game.strength(of: .dust), over: 1)
+    ease(&windy, to: game.strength(of: .windy), over: 1)
+    ease(&wind, to: game.wind, over: 0.4)
+    if !isStill { blown += wind * step }
+    ease(&snow, to: game.track.biome == .peaks ? rain : 0, over: 8)
+    ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
+    ease(&ground, to: game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
+    ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
+    // Rain washes it off.
+    ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
+  }
 }
 
 /// What a part of the world needs to know to draw itself now.
@@ -76,6 +118,9 @@ public struct Moment: Sendable {
   var leaving: [(change: Change, game: Game, share: Float)] = []
   var bench = Bench()
   var splash: Splash?
+  var air = Air()
+  /// How the car is held in a shot that is not from the track.
+  var pose: Pose?
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
@@ -114,8 +159,14 @@ public struct Frame: Sendable {
   public var dark: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
   public var haze: Float
+  /// How much of the sky has clouds, from 0 to 1, and how far they have drifted.
+  public var clouds: SIMD2<Float>
+  /// How much of the sun and the stars the rain or the snow hides, from 0 to 1.
+  public var rain: Float
   /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
   public var fog: SIMD2<Float>
+  /// How bright the northern lights are, from 0 to 1, and how much higher they are than on the road.
+  public var aurora: SIMD2<Float>
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -146,6 +197,7 @@ public struct World: Sendable {
   static let departure = 0.35
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
+  private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
   private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
@@ -179,6 +231,10 @@ public struct World: Sendable {
     _ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving, bench: Bench = Bench()
   ) -> Frame {
     let isWorkshop = shot == .workshop
+    var game = game
+    var pose = Pose(shot)?.above(game.track.biome.setting.depth)
+    // What is seen is around the platform the car leaves, and the last one is as far as the road is known.
+    if pose != nil { game.place(on: shot == .leap ? game.track.platforms.count - 1 : 1) }
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
@@ -186,6 +242,7 @@ public struct World: Sendable {
       parts = [Blocks(track: game.track, path: path)]
       // The way had this haze already when it was seen from the other.
       if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
+      weather?.enter(game)
     }
     clock += step
     var sun = moved(sun, in: game.track, step: step)
@@ -198,6 +255,11 @@ public struct World: Sendable {
     case .driving: camera.follow(game, on: path, step: step, shape: shape)
     case .workshop: camera.show(game, on: path, bench: bench, shape: shape)
     case .preview: camera.overlook(game.track, on: path, shape: shape)
+    case .edge, .leap, .fall:
+      if let still = pose {
+        camera.look(at: still, from: game.platform.edge(on: path), shape: shape)
+        if !isStill { pose = still.moved(by: clock) }
+      }
     }
     var moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
@@ -205,6 +267,7 @@ public struct World: Sendable {
     moment.arriving = arriving(game, isWorkshop: isWorkshop)
     moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
     moment.bench = bench
+    moment.pose = pose
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
@@ -214,6 +277,12 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.parts, game.tally.bounces)
     moment.splash = splash
+    // What is there when the track begins has been there for long.
+    var weather = weather ?? Air()
+    weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
+    if self.weather == nil { weather.blown = 0 }
+    self.weather = weather
+    moment.air = weather
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -228,6 +297,8 @@ public struct World: Sendable {
     wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
     let air = isWorkshop ? wanted : air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
     self.air = air
+    // The sun is out where there is a rainbow.
+    let overcast = isWorkshop ? 0 : Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
     let palette = Palette(game.track.biome)
@@ -237,8 +308,9 @@ public struct World: Sendable {
       // Nothing but the colour of an evening around the stone.
       (light.zenith, light.horizon, water) = (Palette.evening, Palette.evening, Palette.evening)
     } else {
-      // Clouds take the light out of the sky, and the blue.
+      // Clouds take the light out of the sky, and most of its colour.
       var sky = palette.sky(at: sun.altitude)
+      sky += (SIMD3<Float>(0.94, 1, 1.05) * sky.brightness - sky) * 0.6 * overcast
       // As light as it was, so that the dust does not shine at night.
       let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
       // Fog has the colour of the sky.
@@ -253,8 +325,10 @@ public struct World: Sendable {
     }
     return Frame(
       camera: camera, light: light, sun: towards,
-      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock), water: water, dark: isWorkshop ? 0 : moment.dark,
-      haze: air.x, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
+      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: isWorkshop ? 0 : moment.dark,
+      haze: air.x, clouds: [max(overcast, isWorkshop ? 0 : 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02],
+      rain: overcast, fog: isWorkshop ? .zero : fog,
+      aurora: [isWorkshop || game.track.biome != .peaks ? 0 : Float(weather.glow) * moment.dark, pose?.aurora ?? 0], edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
@@ -304,7 +378,7 @@ public struct World: Sendable {
     return shown
   }
 
-  /// It lies a little below the road that can be seen, and is gone where the road goes down into it: there it is
+  /// It lies a little below the road that can be seen, or down in the streets, and is gone where the road goes down into it: there it is
   /// all around, and is haze.
   private mutating func sea(_ game: Game, step: Double) -> SIMD2<Float> {
     let (track, z) = (game.track, game.car.z)
@@ -312,8 +386,9 @@ public struct World: Sendable {
       platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
-    let isThere = track.phenomenon == .fogsea && !isDown
-    let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - 3 }
+    let isThere = !track.phenomena.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
+    let below: Float = track.biome == .roofs ? 4.5 : 3
+    let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]
     let share = Float(min(1, step * 1.5))
     let now: SIMD2<Float> = [

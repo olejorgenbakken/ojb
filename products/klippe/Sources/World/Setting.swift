@@ -9,10 +9,20 @@ protocol Setting {
   var reach: Double { get }
   /// Rings spread on it, around what stands in it and what falls into it.
   var isWater: Bool { get }
+  /// What a strong wind takes with it here.
+  var carried: Carried { get }
   /// All that holds one platform up, from `under` and down into the ground.
   func carry(_ platform: Platform, on site: inout Site)
   /// What nobody drives on.
   func surround(_ site: inout Site)
+}
+
+/// Something light that blows past: how large, how high up it reaches in metres, and whether it turns over as it goes.
+struct Carried {
+  let size: SIMD3<Float>
+  let colour: SIMD3<Float>
+  let high: Double
+  let tumbles: Bool
 }
 
 /// A platform as what is under it sees it.

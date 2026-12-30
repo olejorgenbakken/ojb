@@ -49,6 +49,8 @@ struct Poster: View {
   /// Nothing to fill the room there is.
   let width: CGFloat?
   var isOnShelf = false
+  /// All of a picture with another shape, and not cut to fill.
+  var isWhole = false
 
   private nonisolated struct Need: Equatable {
     let work: Work, isMet: Bool
@@ -59,7 +61,8 @@ struct Poster: View {
       .fill(Color(.secondarySystemFill))
       .overlay(alignment: isOnShelf ? .bottomLeading : .center) {
         if let image = image ?? model.posters.known(work) {
-          Image(uiImage: image).resizable().scaledToFill()
+          Image(uiImage: image).resizable()
+            .aspectRatio(contentMode: isWhole ? .fit : .fill)
             // In the middle, also where the words stand in a corner.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .accessibilityIgnoresInvertColors()

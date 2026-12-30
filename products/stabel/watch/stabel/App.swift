@@ -358,7 +358,8 @@ struct SessionPage: View {
   @State private var count = Count.planned
   /// The set to count, and nothing while there is a rest or when the wrist is still.
   private var counting: String? {
-    guard let workout = store.active, !workout.isOver, store.rest == nil else { return nil }
+    guard Shown.counting.isOn, let workout = store.active, !workout.isOver, store.rest == nil
+    else { return nil }
     let lift = workout.current.lift
     guard lift.way != .stretch, Library.shared.byID[lift.id]?.movesWrist == true else { return nil }
     return "\(lift.id) \(workout.entries.reduce(0) { $0 + $1.done.count })"
@@ -837,7 +838,7 @@ struct SetPage: View {
     }
   }
   private func log(_ left: Int?) {
-    WKInterfaceDevice.current().play(.success)
+    Haptic.done.play()
     store.done(left: left)
   }
   private func kg(_ lift: Lift) -> some View {

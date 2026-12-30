@@ -12,17 +12,19 @@ What is logged is kept on the device. Sessions, pain, the goal and places are on
 
 Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in its backup. Water logged there is not sent to Health or the watch. New food entries classified as water with no energy are not sent to Health. Entries already sent can still be changed or removed there.
 
-What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is eaten today, and the targets when there is a food plan, are sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers and the latest sessions to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
+What is chosen to be shown, and whether haptics are on, is sent between the iPhone and the Apple Watch, so they do the same. What is eaten today, and the targets when there is a food plan, are sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers and the latest sessions to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
 
 A set or session that is removed no longer counts. It stays in the training log, marked as removed, so that the other device removes it too.
 
 Training history, sets, which place a set on a machine or a cable was done at, which gym older sets count at, pain, the training goal, which place and which next session are chosen and when, and places with their position, equipment names, units, weight steps, heaviest weights and the exercises that cannot be done there, and machines removed from a place, are also sent between the iPhone and the Apple Watch. A pending copy stays on the sending device, out of the backup, until delivery succeeds. What is received waits the same way on the other device until it is saved. This uses Apple's connection between the paired devices, not a server or account. Different versions of a changed set are kept until the correct one is chosen on iPhone. Draft numbers are shared as described above; they become training history when the set is logged. HealthKit can also mirror a watch workout session to the iPhone. Its measurements are not used in the Live Activity.
 
-The iPhone widgets use a separate copy of what they show: the session name, exercise and next set, the last seven days with training or logged food, muscle rest times, and saved place coordinates. For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken from what is usually eaten. Food from Health, and food logged before this distinction was kept, are left out, so the widget can show less than the app.
+The iPhone widgets use a separate copy of what they show: the session name, exercise and next set, the last seven days with training or logged food, the name of each muscle and when it is rested, and saved place coordinates. For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken from what is usually eaten. Food from Health, and food logged before this distinction was kept, are left out, so the widget can show less than the app.
 
-The switches under Settings also apply to this copy. With Food off, it has no food. With Calories off, it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and pulse off, it has no muscle rest times.
+The switches under Settings also apply to this copy. With Food off, it has no food. With Calories off, it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and pulse off, it has no muscles and no rest times.
 
-This copy is not included in the device backup. During a session, a Live Activity can show the exercise, next set and rest timer on the Lock Screen and in the Dynamic Island. Others may be able to see the exercise and weight there.
+Pictures under Settings is off until it is chosen. When it is on, copies of the app's own pictures of the exercise and the muscles are kept for the widgets and the Live Activity, out of the device backup. They are removed when it is turned off.
+
+This copy is not included in the device backup. During a session, a Live Activity can show the exercise, next set, which set it is and the rest timer on the Lock Screen, in the Dynamic Island, on a paired Apple Watch and in CarPlay. Others may be able to see the exercise and weight there.
 
 The Apple Watch keeps its own copy of muscle rest times for the Recovery complication. The times are estimated from logged sets, not Health data. The copy contains no sets, weights or pain, is excluded from backup, and has no rest times when Sleep and pulse is off. Others may see the estimate on the watch face.
 
@@ -59,7 +61,7 @@ A notification says when a rest or a stretch is over, and names the exercise. It
 
 ## Movement
 
-The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set.
+The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set. With Count reps off under Settings, the watch does not read movement.
 
 ## Camera
 
@@ -91,6 +93,6 @@ E-mail, the website and crash reports all rest on a legitimate interest, article
 
 ## Changing a choice
 
-Access to Health, location, movement, the camera, Photos and notifications is changed in Settings.
+Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
 
 Last changed 29 December 2026.

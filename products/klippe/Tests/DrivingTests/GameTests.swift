@@ -634,15 +634,44 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
       for seed in 1...60 as ClosedRange<UInt64> {
         var track = Track(seed: seed, daytime: daytime, biome: biome)
         while let choice = track.nextChoice {
-          if let phenomenon = track.phenomenon { met.insert(phenomenon) }
-          #expect(!track.weather.isPair || track.phenomenon != nil)
+          met.formUnion(track.phenomena)
+          // Only thunder needs luck too.
+          #expect(!track.weather.isPair || track.weather == [.rain, .windy] && biome != .peaks || !track.phenomena.isEmpty)
           track = track.taking(choice.left.weather != nil ? .left : .right)
         }
-        if let phenomenon = track.phenomenon { met.insert(phenomenon) }
+        met.formUnion(track.phenomena)
       }
     }
   }
   #expect(met == Set(Phenomenon.allCases))
+}
+
+/// Those that nature can show at the same time, and no others. Each has its own chance.
+@Test func whatBelongsTogetherIsSeenTogether() {
+  var pairs: Set<Set<Phenomenon>> = []
+  for biome in Biome.allCases {
+    for weather in [.clear] + biome.kinds + [[.rain, .windy], [.rain, .dust], [.dust, .windy]] where weather.isSubset(of: biome.kinds.reduce([]) { $0.union($1) }) {
+      for daytime in Daytime.allCases {
+        let fitting = Phenomenon.allCases.filter { $0.fits(weather, in: biome, at: daytime) }
+        #expect(fitting.count < 3)
+        guard fitting.count == 2 else { continue }
+        pairs.insert(Set(fitting))
+        let seen = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: daytime, biome: biome).phenomena }
+        // Both, one, the other and none.
+        #expect(Set(seen).count == 4, "\(fitting)")
+      }
+    }
+  }
+  #expect(pairs == [[.fogsea, .aurora], [.rainbow, .thunder], [.seaglow, .thunder]])
+}
+
+@Test func bothThatAreThereCount() {
+  let track = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .night, biome: .peaks) }
+    .first { $0.phenomena.count == 2 }!
+  var game = Game(track: track)
+  var pilot = Pilot(takingLeft: true)
+  while game.car.z < 200 { game.advance(by: tick, input: pilot.input(for: game)) }
+  #expect(game.achievements.isSuperset(of: [.seen(.fogsea), .seen(.aurora)]))
 }
 
 @Test func aPhenomenonCountsAfterSomeTimeInIt() {
@@ -657,7 +686,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
 /// The first tracks where a phenomenon is there from the start.
 private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Daytime, difficulty: Double = 0.5) -> [Track] {
   (1...80 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: daytime, biome: biome, difficulty: difficulty) }
-    .filter { $0.phenomenon == phenomenon }
+    .filter { $0.phenomena.contains(phenomenon) }
 }
 
 @Test func warmAirMakesSomeJumpsLonger() {
@@ -685,7 +714,7 @@ private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Dayt
 @Test func oneOfTheWaysGoesDownIntoTheFog() {
   var checked = 0
   for track in tracks(with: .fogsea, .peaks, .morning) {
-    let ways = [Side.left, .right].map(track.taking).filter { $0.phenomenon == .fogsea }
+    let ways = [Side.left, .right].map(track.taking).filter { $0.phenomena.contains(.fogsea) }
     guard ways.count == 2 else { continue }
     checked += 1
     #expect(ways.count { !$0.fog.isEmpty } == 1)
@@ -699,7 +728,7 @@ private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Dayt
 }
 
 /// Each of them can be finished with a new car, and with one that has lost most.
-@Test(arguments: [(Phenomenon.dustdevil, Biome.canyon, Daytime.midday), (.ice, .canyon, .morning), (.ice, .forest, .morning), (.fogsea, .peaks, .night)])
+@Test(arguments: [(Phenomenon.dustdevil, Biome.canyon, Daytime.midday), (.ice, .canyon, .morning), (.ice, .forest, .morning), (.fogsea, .peaks, .evening), (.fogsea, .peaks, .night)])
 func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, daytime: Daytime) {
   for difficulty in [0, 0.5, 1] {
     for track in tracks(with: phenomenon, biome, daytime, difficulty: difficulty).prefix(20) {
@@ -803,17 +832,18 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
 /// The road ahead is lower, so the sea is too, and further down than a fall from the road is.
 @Test(arguments: [0.0, 2, 3, 4, 6])
 func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
-  let turbo: [Change: Int] = [.turbo: 3, .highway: 3, .unlimited: 3]
-  var track = Track(platforms: [
-    Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -0.5 - drop, 245], size: [8, 1, 20]),
-    Box(centre: [0, -0.5 - drop, 400], size: [8, 1, 200]),
-  ], length: 10_000)
+  let quick: [Change: Int] = [.turbo: 3, .highway: 3, .unlimited: 3]
+  var track = Track(
+    platforms: [
+      Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -0.5 - drop, 245], size: [8, 1, 20]),
+      Box(centre: [0, -0.5 - drop, 400], size: [8, 1, 200]),
+    ], length: 10_000)
   track.biome = .sea
-  var game = Game(track: track, changes: Set(turbo.keys), levels: turbo)
+  var game = Game(track: track, changes: Set(quick.keys), levels: quick)
   while game.isOnPlatform { game.advance(by: tick, input: Input()) }
   #expect(game.speed >= Feel.skipSpeed)
   while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
-  #expect(game.tally.falls == 0 && game.parts == Feel.parts)
+  #expect(game.tally.bounces == 1 && game.tally.falls == 0 && game.parts == Feel.parts)
 }
 
 /// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.

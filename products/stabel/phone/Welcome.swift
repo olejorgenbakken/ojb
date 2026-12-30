@@ -18,8 +18,8 @@ struct Welcome: View {
       Opening(next: { path.append(.training) }, skip: { close(false) })
         .navigationDestination(for: Step.self) { page($0) }
     }
-    .sensoryFeedback(.selection, trigger: choice)
-    .sensoryFeedback(.selection, trigger: kind)
+    .haptic(.selection, trigger: choice)
+    .haptic(.selection, trigger: kind)
     // The session on the last page follows what is changed there.
     .task(id: choice) {
       guard result != nil else { return }
@@ -36,7 +36,7 @@ struct Welcome: View {
       Group {
         switch step {
         case .training: scroll { training }
-        case .shown: ShownList(isWelcome: true)
+        case .shown: WelcomeFeatures()
         default: FirstSession(result: $result, choice: $choice) { path.append(.areas) }
         }
       }
@@ -74,7 +74,7 @@ struct Welcome: View {
   private func title(_ step: Step) -> String {
     switch step {
     case .training: "Training"
-    case .shown: "Shown"
+    case .shown: "Features"
     case .session: "First session"
     case .areas: "Comes first"
     }
@@ -87,7 +87,8 @@ struct Welcome: View {
     Task {
       await decide()
       isDeciding = false
-      path.append(.session)
+      // Not when Back or something else was chosen meanwhile, since there is no session to show then.
+      if path.last == .shown, result != nil { path.append(.session) }
     }
   }
   /// The first session as it would be, before anything is saved.

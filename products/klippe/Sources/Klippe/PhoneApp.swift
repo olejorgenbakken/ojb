@@ -17,6 +17,7 @@ final class PhoneController: UIViewController {
   private let menu: Menu
   private var drive: Drive?
   private var underDial: NSLayoutConstraint?
+  private let silence = Silence()
 
   init(menu: Menu) {
     self.menu = menu
@@ -27,8 +28,6 @@ final class PhoneController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    // It is silent when the phone is, and does not stop the music of somebody else.
-    try? AVAudioSession.sharedInstance().setCategory(.ambient)
     let world = TouchView(frame: view.bounds, device: MTLCreateSystemDefaultDevice())
     let drive: Drive
     do {
@@ -62,6 +61,8 @@ final class PhoneController: UIViewController {
         UIApplication.shared.isIdleTimerDisabled = isDriving
       }
     }
+    menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
+    menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
     NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
   }
@@ -144,6 +145,61 @@ final class PhoneController: UIViewController {
   }
 }
 
+extension Haptic {
+  /// The more it means, the heavier it is.
+  fileprivate var weight: UIImpactFeedbackGenerator.FeedbackStyle {
+    switch self {
+    case .trackChosen: .light
+    case .bought: .medium
+    case .legendary: .heavy
+    }
+  }
+}
+
+/// The game is silent when the phone is, until the player changes the volume while it is open. Then it is heard until it
+/// is left. It never stops the music of somebody else.
+@MainActor
+private final class Silence {
+  private let session = AVAudioSession.sharedInstance()
+  private var watch: NSKeyValueObservation?
+  /// The volume also changes when headphones come or go, and may have been changed while the game was away.
+  private var ignoredUntil = ContinuousClock.now
+
+  init() {
+    keep()
+    watch = session.observe(\.outputVolume) { [weak self] _, _ in Task { @MainActor in self?.end() } }
+    let centre = NotificationCenter.default
+    centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.wake() }
+    }
+    centre.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.keep() }
+    }
+    centre.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+      let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
+      // It is also told when the game itself begins to be heard.
+      guard reason == .newDeviceAvailable || reason == .oldDeviceUnavailable else { return }
+      MainActor.assumeIsolated { self?.keep() }
+    }
+  }
+
+  private func keep() {
+    ignoredUntil = .now + .seconds(1)
+    try? session.setCategory(.ambient)
+  }
+
+  /// The volume is only told of while the session is active.
+  private func wake() {
+    ignoredUntil = .now + .seconds(1)
+    try? session.setActive(true)
+  }
+
+  private func end() {
+    guard .now > ignoredUntil, session.outputVolume > 0, session.category != .playback else { return }
+    try? session.setCategory(.playback, options: .mixWithOthers)
+  }
+}
+
 extension Key {
   fileprivate init?(_ key: UIKey) {
     switch key.keyCode {
@@ -170,9 +226,10 @@ private final class TouchView: MTKView {
   weak var drive: Drive? { didSet { isMultipleTouchEnabled = true } }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-    for one in touches {
+    // Two that land at the same moment come in no order of their own. Then the left one steers.
+    for one in touches.sorted(by: { ($0.timestamp, $0.location(in: self).x) < ($1.timestamp, $1.location(in: self).x) }) {
       let place = one.location(in: self)
-      drive?.hands?.touch(one.hash, x: place.x, y: place.y, width: bounds.width, at: one.timestamp)
+      drive?.hands?.touch(one.hash, x: place.x, y: place.y, at: one.timestamp)
     }
   }
 
@@ -181,13 +238,13 @@ private final class TouchView: MTKView {
       // All that the screen has seen since the last frame, so that a quick flick is not cut short.
       for part in event?.coalescedTouches(for: one) ?? [one] {
         let place = part.location(in: self)
-        drive?.hands?.move(one.hash, x: place.x, y: place.y, width: bounds.width, at: part.timestamp)
+        drive?.hands?.move(one.hash, x: place.x, y: place.y, at: part.timestamp)
       }
     }
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-    for one in touches { drive?.hands?.lift(one.hash) }
+    for one in touches { drive?.hands?.lift(one.hash, at: one.timestamp) }
   }
 
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchesEnded(touches, with: event) }

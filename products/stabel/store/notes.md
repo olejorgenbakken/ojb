@@ -5,6 +5,74 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Pictures under Settings shows the exercise or the muscle on the widgets and the Lock Screen, and is off to begin with
+- Apple Watch and CarPlay have a card of their own for a session, and a tap on the watch opens Stabel there
+
+### Better
+
+- The Lock Screen shows the rest or the weight in large figures, and which set it is
+- The Dynamic Island shows the set when there is no rest
+- The Recovery widget says which muscle is resting and when it is ready
+- The Training widget says what the next session starts with
+
+### Try first
+
+1. Start a session, log a set and lock the iPhone, and read the rest from a distance
+2. Turn on Pictures under Settings, and look at the Lock Screen again
+3. Add small Training and Recovery widgets, and see that nothing is cut off
+4. Tap the session in the Smart Stack on the watch, and see that Stabel opens there
+5. Choose the largest text on the iPhone, and look at the Lock Screen during a rest
+
+## 202612300106
+
+### New
+
+- Workout under Settings has shorter or longer rests, warm-up sets on or off, and counting on the watch on or off
+
+### Better
+
+- Settings is shorter, and what the app has in it is on a page of its own called Features
+- Each choice in Settings is said in a few words
+
+### Try first
+
+1. Open Settings and then Features, and turn Food off and on
+2. Choose Longer under Rest in the middle of a session, and look at the next rest
+3. Turn Warm-up sets off, and start a session with a heavy lift
+4. Turn Count reps off, and log a set on the watch with the crown
+
+## 202612292355
+
+### New
+
+- A light tap says that 10 seconds of the rest are left, and a firm one that it is over, on the iPhone and the watch
+- A session that starts can be felt, and so can a food that is found from a barcode or a package
+- Haptics under Settings turns all of it off, on both devices
+
+### Better
+
+- Where does it hurt shows the body from Training, larger, and it gets smaller when a muscle is chosen
+- The muscles are a row under the body there, and the left, right or both sides can be chosen
+- The row of muscles is smoother to swipe
+
+### Fixed
+
+- Choosing how strong the pain is no longer closes the app
+- Choosing equipment during a session no longer closes the app
+- A muscle that is tapped on Training stays open the first time
+- The icons by the body come back to the same places on small iPhones when a muscle is closed
+- A change of goal at the wrong moment in the welcome no longer opens the last page without a session
+
+### Try first
+
+1. Open Pain, tap a shoulder on the body, choose Mild and then Moderate
+2. On Training, tap an icon by the body right after the app has opened, and see that the page stays up
+3. Swipe the row of muscles over the body, slowly and fast
+4. Start a session on the watch, log a set, and feel whether the tap with 10 seconds left is strong enough
+5. Turn off Haptics under Settings on the iPhone, and log a set on the watch
+
 ## 202612292157
 
 ### New

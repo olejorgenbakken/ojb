@@ -88,7 +88,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
 
 @Test func itGivesNutsAndABetterOffer() {
   func workshop(hard: Bool) -> Run {
-    let seed = (1...400 as ClosedRange<UInt64>).first { Track(seed: Run(seed: $0).plan.seed, weather: .clear).nextChoice?.middlePlatform != nil }!
+    let seed = (1...400 as ClosedRange<UInt64>).first { Track(seed: Run(seed: $0).plan.seed, weather: .clear).nextChoice?.isHard == true }!
     var run = Run(seed: seed)
     run.choose(.go)
     var game = run.game()

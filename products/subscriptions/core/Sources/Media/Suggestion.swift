@@ -8,52 +8,85 @@ public struct Suggestion: Equatable, Identifiable, Sendable {
   public let isInSeries: Bool
 }
 
+/// All there is to suggest: five of the best, and more from each name.
+public struct Taste: Equatable, Sendable {
+  public struct Row: Equatable, Identifiable, Sendable {
+    public var id: Lead.ID { lead.id }
+    public let lead: Lead
+    public let from: [Title]
+    public let works: [Work]
+  }
+
+  public var next: [Suggestion] = []
+  public var rows: [Row] = []
+
+  public init() {}
+}
+
 extension Library {
   // MARK: What to ask
 
-  /// What to ask Trakt next: about seven titles first, and then for the lists of what they lead to,
-  /// until there are five suggestions. What is off is not asked about.
+  /// What to ask Trakt next: about seven titles that are liked and four that are not, and then for
+  /// the lists of what they lead to.
   ///
   /// - Parameters:
   ///   - answers: what Trakt has said, under the id of each question.
   ///   - tried: those that could not be answered now.
   public func questions(
-    _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>, year: Int
+    _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>
   ) -> [Question] {
+    let following = counting(following)
     let isNew = { (question: Question) in
       answers[question.id] == nil && !tried.contains(question.id)
     }
-    let first = asked(following).flatMap { work -> [Question] in
-      let series = Question(.series(work))
-      var questions = [Question(.groups(work)), Question(.makers(work)), series]
-      // The series can be off, so that is known first.
-      let isKnown = series.map { !isNew($0) } ?? true
-      if isKnown, following[lead(of: work, answers)] != .off {
-        questions.append(Question(.related(work)))
-      }
-      return questions.compactMap(\.self)
-    }.filter(isNew)
+    let liked = asked(following).flatMap { work in
+      [
+        Question(.groups(work)), Question(.makers(work)), Question(.series(work)),
+        Question(.related(work)),
+      ]
+    }
+    let disliked = disliked(following).prefix(4).flatMap {
+      [Question(.groups($0.work)), Question(.makers($0.work))]
+    }
+    let first = (liked + disliked).compactMap(\.self).filter(isNew)
     if !first.isEmpty { return first }
 
     let followed = follow(answers, following)
-    let sorted = Following.Level.allCases.flatMap { level in
-      followed.filter { following[$0.lead] == level }
-    }
-    var known: [Followed] = []
-    var next: [Question] = []
-    for followed in sorted {
-      if let question = list(of: followed, following), isNew(question) {
-        next.append(question)
-      } else {
-        known.append(followed)
+    let ups = followed.filter { following[$0.lead] == .up }
+    let others = followed.filter { following[$0.lead] != .up }
+    // Without the list of somebody with a thumb down, nothing tells which titles are theirs.
+    let downs = downs(following).map { Followed(lead: $0, from: []) }
+    return (ups + others + downs).flatMap { one in
+      one.lead.kind == .title
+        ? [work(of: one.lead).flatMap { Question(.related($0)) }].compactMap(\.self)
+        : lists(of: one, following)
+    }.filter(isNew)
+  }
+
+  /// Without the titles that more like them was asked for, and that then were disliked or refused.
+  public func counting(_ following: Following) -> Following {
+    var counting = following
+    for change in following.changes where change.lead.kind == .title && change.thumb == .up {
+      let title = work(of: change.lead).flatMap(known)
+      if title?.opinion == .dislike || title?.isNotInterested == true {
+        counting[change.lead] = nil
       }
     }
-    if suggestions(known, answers, following, year: year).count == 5,
-      !sorted.prefix(5).contains(where: { one in !known.contains(one) })
-    {
-      return []
-    }
-    return Array(next.prefix(5))
+    return counting
+  }
+
+  private func downs(_ following: Following) -> [Lead] {
+    following.changes.filter { $0.thumb == .down && ($0.lead.isPerson || $0.lead.kind == .series) }
+      .map(\.lead)
+  }
+
+  /// The title of a lead, which need not be in the library.
+  public func work(of lead: Lead) -> Work? {
+    if let known = self[lead.number] { return known.work }
+    let parts = lead.number.split(separator: " ")
+    guard parts.count == 3, parts[0] == "trakt", let kind = Work.Kind(rawValue: String(parts[1]))
+    else { return nil }
+    return Work(id: lead.number, kind: kind, title: lead.name, numbers: [.trakt: String(parts[2])])
   }
 
   /// The series of films when it is known, and otherwise the title itself.
@@ -74,13 +107,20 @@ extension Library {
     return works
   }
 
-  private func list(of followed: Followed, _ following: Following) -> Question? {
+  /// The titles of a name. One with a thumb counts for both kinds, and the others for the kind that
+  /// they were found in.
+  private func lists(of followed: Followed, _ following: Following) -> [Question] {
     let lead = followed.lead
     let kinds = followed.from.compactMap { self[$0]?.work.kind }
-    let kind: Work.Kind =
-      lead.kind == .creator || kinds.count(where: { $0 == .series }) * 2 > kinds.count
-      ? .series : .film
-    return Question(.list(lead, kind), following.fame)
+    let isBoth = kinds.isEmpty || following[lead] != nil
+    let asked: [Work.Kind] =
+      switch lead.kind {
+      case .creator: [.series]
+      case .series: [.film]
+      case _ where isBoth: [.film, .series]
+      default: kinds.count { $0 == .series } * 2 > kinds.count ? [.series] : [.film]
+      }
+    return asked.compactMap { Question(.list(lead, $0), following.fame) }
   }
 
   /// What is liked, and what is seen without an opinion, in the order they count.
@@ -102,49 +142,81 @@ extension Library {
       .sorted { $0.key < $1.key }.map(\.title)
   }
 
+  private func disliked(_ following: Following) -> [Title] {
+    let all = titles.filter {
+      $0.isSeen && $0.opinion == .dislike && Trakt.details(of: $0.work) != nil
+    }
+    return following.reach == .lately ? Array(all.prefix(20)) : all
+  }
+
   // MARK: What to follow
 
-  /// The ten strongest, and all that the person has changed. Those that are off are left out.
+  /// What Trakt has said that a title is made of.
+  private func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
+    (answers["makers \(title.id)"]?.leads ?? []) + (answers["groups \(title.id)"]?.leads ?? [])
+      + (title.work.year.map { [Lead(decade: $0)] } ?? [])
+  }
+
+  /// From -1 to 1 for each name: how much more of it is liked than not. A thumb is not in it.
+  private func weights(
+    _ answers: [Question.ID: Answer], _ following: Following
+  ) -> [String: Double] {
+    var counts: [String: (liked: Double, all: Double)] = [:]
+    for (titles, isLiked) in [(walk(following).liked, true), (disliked(following), false)] {
+      for title in titles {
+        for key in Set(parts(of: title, answers).map(\.key)) {
+          counts[key, default: (0, 0)].liked += isLiked ? 1 : -1
+          counts[key, default: (0, 0)].all += 1
+        }
+      }
+    }
+    // One title alone says little.
+    return counts.mapValues { $0.liked / ($0.all + 2) }
+  }
+
+  /// The ten strongest, and all with a thumb up. Those with a thumb down are left out, and so is
+  /// what is disliked as often as it is liked.
   public func follow(
     _ answers: [Question.ID: Answer], _ following: Following
   ) -> [Followed] {
+    let following = counting(following)
     var (liked, seen) = walk(following)
     // Those without an opinion help only when little is liked.
     seen.removeLast(max(0, seen.count - max(0, 7 - liked.count)))
     liked += seen
     var counted: [Lead.ID: Followed] = [:]
     var order: [Lead.ID] = []
-    func count(_ lead: Lead, _ id: Work.ID) {
-      if counted[lead.id] == nil { order.append(lead.id) }
-      counted[lead.id, default: Followed(lead: lead, from: [])].from.append(id)
-    }
     for title in liked {
-      for lead in answers["makers \(title.id)"]?.leads ?? [] { count(lead, title.id) }
-      for lead in answers["groups \(title.id)"]?.leads ?? [] { count(lead, title.id) }
-      if let year = title.work.year {
-        count(Lead(.decade, String(year / 10 * 10), "\(year / 10 * 10)s"), title.id)
+      for lead in parts(of: title, answers) {
+        if counted[lead.id] == nil { order.append(lead.id) }
+        counted[lead.id, default: Followed(lead: lead, from: [])].from.append(title.id)
       }
     }
     let titles = titlesToFollow(liked, answers, following)
     for followed in titles { counted[followed.id] = followed }
+    let weights = weights(answers, following)
     let all = order.compactMap { counted[$0] }.filter { followed in
-      switch followed.lead.kind {
+      if following[followed.lead] == .down || weights[followed.lead.key, default: 1] <= 0 {
+        return false
+      }
+      return switch followed.lead.kind {
       // One title says little of a whole genre, and most of what everybody has seen is from there.
-      case .genre, .decade: followed.from.count > 1
+      case .genre, .decade, .actor: followed.from.count > 1
       case .country: followed.from.count > 1 && followed.lead.number != "us"
       default: true
       }
-    }.filter { following[$0.lead] != .off }
+    }
 
     // So that the first five are of different kinds.
     var pools = [
       titles, all.filter { [.director, .creator].contains($0.lead.kind) },
       all.filter { $0.lead.kind == .composer }, all.filter { $0.lead.kind == .genre },
       all.filter { $0.lead.kind == .decade }, all.filter { $0.lead.kind == .country },
+      all.filter { $0.lead.kind == .actor },
     ]
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
-    for pool in [0, 1, 3, 0, 2, 4, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
+    for pool in [0, 1, 3, 0, 6, 2, 4, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
       // The strongest, and of two as strong the one that says something new.
       let news = { (one: Followed) in one.from.contains { !used.contains($0) } ? 1 : 0 }
       let best = pools[pool].indices.max { one, other in
@@ -154,12 +226,15 @@ extension Library {
       }
       guard let best else { continue }
       let followed = pools[pool].remove(at: best)
+      // One who did two things on the same titles is one name.
+      if chosen.contains(where: { $0.lead.key == followed.lead.key }) { continue }
       used.formUnion(followed.from)
       chosen.append(followed)
     }
     for change in following.changes
-    where change.level != .off && !chosen.contains(where: { $0.id == change.lead.id }) {
-      chosen.append(counted[change.lead.id] ?? Followed(lead: change.lead, from: []))
+    where change.thumb == .up && !chosen.contains(where: { $0.lead.key == change.id }) {
+      let known = order.lazy.compactMap { counted[$0] }.first { $0.lead.key == change.id }
+      chosen.append(known ?? Followed(lead: change.lead, from: []))
     }
     return chosen
   }
@@ -175,7 +250,7 @@ extension Library {
       let related = ids(answers["related \(title.id)"])
       let lead = lead(of: title.work, answers)
       if related.isEmpty && lead.kind == .title { continue }
-      if following[lead] == .off { continue }
+      if following[lead] == .down { continue }
       if let place = found.firstIndex(where: { $0.id == lead.id }) {
         found[place].from.append(title.id)
         continue
@@ -207,38 +282,144 @@ extension Library {
 
   // MARK: What to suggest
 
-  /// One from each in turn, as many as its level allows, and one of each series of films unless it
-  /// is the series that is followed. There can be fewer than five, and never one the person has said
-  /// something about.
+  /// Each title gets one score from all that is known about it: which names it belongs to, what it
+  /// is like, its genres, decade and country, and every thumb. So a thumb down on a genre moves its
+  /// titles down, and one that much else speaks for can still be there. Never one the person has
+  /// said something about.
   ///
   /// - Parameters:
   ///   - followed: from ``follow(_:_:)``, so that what is on the page stays when others would be next.
   ///   - year: this year. What comes later cannot be seen yet.
-  public func suggestions(
+  public func taste(
     _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following, year: Int
-  ) -> [Suggestion] {
+  ) -> Taste {
+    let following = counting(following)
     struct Pool {
-      let lead: Lead
-      let level: Following.Level
+      let followed: Followed
       let from: [Title]
-      let works: [Work]
       let films: Set<Work.ID>
+      /// The best first.
+      var found: [(work: Work, score: Double)]
       var taken = 0
     }
-    var pools = followed.compactMap { one -> Pool? in
-      let level = following[one.lead]
+    let score = scores(followed, answers, following)
+    let isFree = freedom(year: year)
+    let pools = followed.compactMap { one -> Pool? in
       let from = one.from.compactMap { self[$0] }.filter { $0.isSeen && $0.opinion != .dislike }
-      if level == .off || (from.isEmpty && !one.from.isEmpty) { return nil }
-      let list = list(of: one, following).flatMap { answers[$0.id]?.found } ?? []
-      let related = from.lazy.compactMap { answers["related \($0.id)"]?.found }.first ?? []
+      if from.isEmpty && !one.from.isEmpty { return nil }
+      // By turns, so that neither the films nor the series come last.
+      let lists = lists(of: one, following).map {
+        following.fame.sorted(answers[$0.id]?.found ?? [])
+      }
+      let list = (0..<(lists.map(\.count).max() ?? 0)).flatMap { place in
+        lists.compactMap { place < $0.count ? $0[place] : nil }
+      }
       let isTitle = [.title, .series].contains(one.lead.kind)
+      let related =
+        (from.map(\.id) + [one.lead.number]).lazy
+        .compactMap { answers["related \($0)"]?.found }.first ?? []
+      let all = list + (isTitle ? following.fame.sorted(related) : [])
+      var ids = Set<Work.ID>()
+      let found = all.enumerated().filter { ids.insert($1.work.id).inserted && isFree($1.work) }
+        // Where it stands in the list of Trakt counts too.
+        .map { (work: $1.work, score: score($1) - 0.6 * Double($0) / Double(max(all.count, 10))) }
       return Pool(
-        lead: one.lead, level: level, from: from,
-        works: following.fame.sorted(list) + (isTitle ? following.fame.sorted(related) : []),
-        films: one.lead.kind == .series ? Set(list.map(\.work.id)) : [])
+        followed: one, from: from,
+        films: one.lead.kind == .series ? Set(list.map(\.work.id)) : [],
+        found: found.enumerated()
+          .sorted { ($1.element.1, $0.offset) < ($0.element.1, $1.offset) }.map(\.element))
     }
-    pools = [.more, .normal, .less].flatMap { level in pools.filter { $0.level == level } }
 
+    var taste = Taste()
+    var open = pools.filter { following[$0.followed.lead] != .down }
+    let isAlone = { (work: Work, pool: Pool) in
+      let isOwn = pool.films.contains(work.id)
+      return !taste.next.contains { other in
+        if other.id == work.id { return true }
+        if isOwn, pool.films.contains(other.id) { return other.lead != pool.followed.lead }
+        return other.work.sharesSeries(with: work)
+          || pools.contains { $0.films.contains(work.id) && $0.films.contains(other.id) }
+      }
+    }
+    while taste.next.count < 5 {
+      var best: (pool: Int, work: Work, score: Double)?
+      for (place, pool) in open.enumerated()
+      where pool.taken < (following[pool.followed.lead] == .up ? 3 : 2) {
+        guard let first = pool.found.first(where: { isAlone($0.work, pool) }) else { continue }
+        // So that the five are not all from one name.
+        let score = first.score - 0.5 * Double(pool.taken)
+        if best.map({ score > $0.score }) ?? true { best = (place, first.work, score) }
+      }
+      guard let best else { break }
+      let pool = open[best.pool]
+      open[best.pool].taken += 1
+      taste.next.append(
+        Suggestion(
+          work: best.work, lead: pool.followed.lead, from: pool.from,
+          isInSeries: pool.films.contains(best.work.id)))
+    }
+    let shown = Set(taste.next.map(\.id))
+    taste.rows = pools.compactMap { pool in
+      // A row that is called a series of films has only those.
+      let isSeries = pool.followed.lead.kind == .series
+      let works = pool.found.map(\.work).filter {
+        !shown.contains($0.id) && (!isSeries || pool.films.contains($0.id))
+      }.prefix(12)
+      // It stays with a thumb down until the names change, so that the thumb can be undone.
+      return works.isEmpty
+        ? nil : Taste.Row(lead: pool.followed.lead, from: pool.from, works: Array(works))
+    }
+    return taste
+  }
+
+  private func scores(
+    _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following
+  ) -> (Answer.Found) -> Double {
+    let weights = weights(answers, following)
+    let value = { (lead: Lead) -> Double in
+      let thumb: Double =
+        switch following[lead] {
+        case .up: 1
+        case .down: -1
+        case nil: 0
+        }
+      return thumb + weights[lead.key, default: 0] / 2
+    }
+    // The names each title belongs to, once for each name.
+    var names: [Work.ID: [String: Double]] = [:]
+    for one in followed + downs(following).map({ Followed(lead: $0, from: []) })
+    where one.lead.isPerson || one.lead.kind == .series {
+      for found in lists(of: one, following).flatMap({ answers[$0.id]?.found ?? [] }) {
+        // No other name says as much as one more film of a series that is liked.
+        let own = one.lead.kind == .series && !one.from.isEmpty ? 0.4 : 0
+        names[found.work.id, default: [:]][one.lead.key] = value(one.lead) + own
+      }
+    }
+    var alike: [Work.ID: Double] = [:]
+    for title in walk(following).liked {
+      for found in answers["related \(title.id)"]?.found ?? [] {
+        alike[found.work.id, default: 0] += 0.2
+      }
+    }
+    for change in following.changes where change.lead.kind == .title {
+      for found in answers["related \(change.lead.number)"]?.found ?? [] {
+        alike[found.work.id, default: 0] += value(change.lead)
+      }
+    }
+    return { found in
+      let genres = found.genres.map { Lead(.genre, $0, $0) }
+      let thumbs = genres.filter { following[$0] != nil }.map(value).reduce(0, +)
+      let mean =
+        genres.map { weights[$0.key, default: 0] }.reduce(0, +) / Double(max(1, genres.count))
+      let decade = found.work.year.map { value(Lead(decade: $0)) } ?? 0
+      let country = found.country.map { value(Lead(.country, $0, $0)) } ?? 0
+      return (names[found.work.id] ?? [:]).values.reduce(0, +)
+        + min(1.5, alike[found.work.id, default: 0]) + thumbs + mean + decade + country
+    }
+  }
+
+  /// If a title can be suggested at all.
+  private func freedom(year: Int) -> (Work) -> Bool {
     // A film and a series can have the same name by chance.
     let name = { (work: Work) in work.seriesName.map { "\(work.kind) \($0)" } }
     let names = { (opinion: Fact.Opinion) in
@@ -246,43 +427,9 @@ extension Library {
     }
     var hidden = names(.dislike)
     if !hidden.isEmpty { hidden.subtract(names(.like)) }
-    var off = Set<Work.ID>()
-    for change in following.changes where change.level == .off && change.lead.kind == .series {
-      // James Bond is in none of the titles of his films.
-      off.formUnion(answers["list \(change.lead.id) film 1"]?.found.map(\.work.id) ?? [])
-      if let name = name(Work(id: "", kind: .film, title: change.lead.name)) { hidden.insert(name) }
+    return { work in
+      name(work).map(hidden.contains) != true && work.year ?? year <= year && !hasSaid(work)
     }
-
-    var found: [Suggestion] = []
-    func isFree(_ work: Work, _ pool: Pool) -> Bool {
-      if name(work).map(hidden.contains) == true || work.year ?? year > year || hasSaid(work)
-        || off.contains(work.id)
-      {
-        return false
-      }
-      let isOwn = pool.films.contains(work.id)
-      return !found.contains { other in
-        if other.id == work.id { return true }
-        if isOwn, pool.films.contains(other.id) { return other.lead != pool.lead }
-        return other.work.sharesSeries(with: work)
-          || pools.contains { $0.films.contains(work.id) && $0.films.contains(other.id) }
-      }
-    }
-    for round in 0..<3 {
-      for place in pools.indices {
-        let turns = round == 0 && pools[place].level == .more ? 2 : 1
-        for _ in 0..<turns where found.count < 5 && pools[place].taken < pools[place].level.most {
-          let pool = pools[place]
-          guard let best = pool.works.first(where: { isFree($0, pool) }) else { break }
-          found.append(
-            Suggestion(
-              work: best, lead: pool.lead, from: pool.from,
-              isInSeries: pool.films.contains(best.id)))
-          pools[place].taken += 1
-        }
-      }
-    }
-    return found
   }
 
   /// If the person has seen it, saved it or refused it.
@@ -296,8 +443,8 @@ extension Library {
 extension Following.Fame {
   /// Compared with the others in the same list, since no number is much both for Norway and for crime.
   /// The third that is asked for is first, in the order of the list, and then the nearest.
-  func sorted(_ found: [Answer.Found]) -> [Work] {
-    if self == .mixed { return found.map(\.work) }
+  func sorted(_ found: [Answer.Found]) -> [Answer.Found] {
+    if self == .mixed { return found }
     let sorted = found.enumerated().sorted { one, other in
       let (left, right) = (one.element.votes, other.element.votes)
       if left == right { return one.offset < other.offset }
@@ -305,7 +452,7 @@ extension Following.Fame {
     }
     let third = (found.count + 2) / 3
     return (sorted.prefix(third).sorted { $0.offset < $1.offset } + sorted.dropFirst(third))
-      .map(\.element.work)
+      .map(\.element)
   }
 }
 
