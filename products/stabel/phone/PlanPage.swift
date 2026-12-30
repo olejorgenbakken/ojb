@@ -140,9 +140,11 @@ private struct GoalCard: View {
     }.sheet(isPresented: $isOpen) { YourPlan() }
   }
   private func name(_ plan: FoodPlan?, _ goal: Double?) -> String {
-    guard let plan, let goal else { return store.log.aim.name }
+    let aim = store.log.aim
+    let name = aim.goal == .size ? "Build \(aim.name.lowercased())" : aim.name
+    guard let plan, let goal else { return name }
     let way = plan.course == .lose ? "down" : "up"
-    return "\(store.log.aim.name), \(way) to \(goal.formatted()) kg"
+    return "\(name), \(way) to \(goal.formatted()) kg"
   }
   private func about(_ goal: Double?) -> String {
     if store.log.isNew { return "Suggested, until a goal is chosen" }

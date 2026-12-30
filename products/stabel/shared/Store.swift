@@ -1611,7 +1611,7 @@ extension Match.Why {
   }
 }
 extension Goal {
-  var name: String { Muscle.title(rawValue) }
+  var name: String { self == .size ? "Muscle" : Muscle.title(rawValue) }
   var symbol: String {
     switch self {
     case .size: "figure.strengthtraining.traditional"

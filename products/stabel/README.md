@@ -565,7 +565,7 @@ every change can be undone.
 
 ### The goal
 
-One main goal, size, strength or power, with flexibility and balance as additions to any of them.
+One main goal, muscle, strength or power, with flexibility and balance as additions to any of them.
 Balance is offered from 65, and to those whose age is not known.
 A new goal starts with the next session. One button, "Follow this plan", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
@@ -573,7 +573,7 @@ and all of it can be undone at once under Changes.
 
 | Goal        | What the plan does                                              | From                                                                                                                                |
 | ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                                                           |
+| Muscle      | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                                                           |
 | Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                                            |
 | Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                                                           |
 | Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65. How long is our own judgement |
