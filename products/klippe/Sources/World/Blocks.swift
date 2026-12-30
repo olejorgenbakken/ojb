@@ -205,6 +205,10 @@ struct Blocks: Part {
         }
       }
     }
+    // In the green of the car, on the road.
+    for one in left where one.kind == .part {
+      boxes.append(Instance(path.transform(at: one.place + [0, 0.45, 0], turn: 0.5, scale: [0.6, 0.6, 1.6]), grey: 1, glow: 0.3, colour: Palette.lichen))
+    }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.

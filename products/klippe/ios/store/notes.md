@@ -34,7 +34,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Some of what keeps the car safe takes ×, and it is never under 0.5
 - There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
 - Bends count as boosts for Dynamo and Radar
-- The workshop puts one part back when more than one is lost, and repairs are no longer sold
+- Repairs are no longer sold. A part lies on the road now and then when more than one is lost
 - Garage puts parts back after a track
 - Steering stops × at 2, and Hopper ends the row of landings
 - Monsoon brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
