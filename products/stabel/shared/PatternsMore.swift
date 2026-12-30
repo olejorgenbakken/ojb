@@ -7,8 +7,11 @@ extension Patterns {
       morePush(name, &w) ?? morePull(name, &w) ?? moreLegs(name, &w) ?? moreLoose(name, &w)
     let other =
       made ?? oneHand(name) ?? otherGrip(name) ?? moreHips(name, &w) ?? moreTrunk(name)
-    return other ?? lastArms(name) ?? lastBars(name) ?? lastLegs(name, &w) ?? lastTrunk(name)
+    let last =
+      lastArms(name) ?? lastBars(name) ?? lastLegs(name, &w) ?? lastTrunk(name)
       ?? necks(name)
+    return other ?? last ?? barsAgain(name, &w) ?? cablesAgain(name) ?? handsAgain(name, &w)
+      ?? legsAgain(name, &w) ?? looseAgain(name)
   }
   private static func named(_ name: String) -> Move? { Move.all.first { $0.name == name } }
 
@@ -1202,9 +1205,10 @@ extension Patterns {
         $0.arm = low.arm
         $0.fist = low.fist
       }
-      let parts = m.parts
-      var n = there(low, [(1, half), (1, high)], like: m)
-      (n.parts, n.stay) = (parts, 0.4)
+      // The other hand goes first the next time.
+      var n = chain(both(low), [(1, half), (1, both(high)), (1, half), (1, both(low))])
+      (n.main, n.helps, n.parts, n.turn, n.more) = (m.main, m.helps, m.parts, m.turn, m.more)
+      (n.loops, n.timed, n.stay) = (true, false, 0)
       return n
     default: return nil
     }
@@ -1242,6 +1246,735 @@ extension Patterns {
       var push = p
       if side { push.tilt = 2 } else { push.head = 2 }
       return shown(p, push)
+    default: return nil
+    }
+  }
+
+  // MARK: Bars and weights, once more
+
+  /// A weight that lies across the hips, with a hand on each end.
+  private static func onHips(_ m: inout Move, bell: Bool = false) {
+    let hold = Arm.near(
+      V3(bell ? 1.15 : 1.95, 2.9, bell ? 2.5 : 2.05), elbow: V3(1, -0.2, -0.6),
+      grip: V3(-0.1, -1, 0.2), palm: V3(-1, 0, 0))
+    each(&m) {
+      $0.arm = hold
+      $0.fist = -0.2
+      for i in $0.right.indices { ($0.right[i].arm, $0.right[i].fist) = (hold, -0.2) }
+    }
+    m.from.arm.hand!.y += 0.75
+    for i in m.from.right.indices { m.from.right[i].arm.hand!.y += 0.75 }
+    let on = Part.Spot.limb("hips")
+    if bell {
+      m.parts += [
+        Part(form: .ball(0.78), on: on, at: V3(0, 1.4, 2.1), look: .dark, rests: true),
+        Part(form: .roll(0.16, 1), on: on, at: V3(0, 2.6, 2.2), look: .steel, rests: true),
+      ]
+      m.weight = 24
+      return
+    }
+    m.parts += [
+      Part(form: .roll(0.16, 1.2), on: on, at: V3(0, 1.4, 1.95), look: .steel, rests: true),
+      Part(
+        form: .wheel(0.7, 0.6), on: on, at: V3(0.6, 1.4, 1.95), look: .dark, pair: true,
+        rests: true),
+    ]
+    m.weight = 24
+  }
+  /// A bar in one hand that points forward and back.
+  private static func lengthwise(_ on: Part.Spot) -> [Part] {
+    [
+      Part(form: .roll(0.15, 14), on: on, at: V3(0, -0.85, 0), look: .steel, rests: true, yaw: 90),
+      Part(
+        form: .wheel(1.9, 0.5), on: on, at: V3(0, -0.85, 5.6), look: .dark, rests: true, yaw: 90),
+      Part(
+        form: .wheel(1.9, 0.5), on: on, at: V3(0, -0.85, -5.6), look: .dark, rests: true, yaw: 90),
+    ]
+  }
+
+  private static func barsAgain(_ name: String, _ w: inout Words) -> Move? {
+    switch name {
+    case "ezupright":
+      guard var m = Patterns.move("upright ez") else { return nil }
+      each(&m) {
+        $0.arm.upper.z += 0.12
+        $0.arm.fore.z += 0.12
+      }
+      m.to.arm.upper = V3(0.8, -0.5, 0.75)
+      return m
+    case "sumopull":
+      // Up from the floor between wide feet, and on up to the chest.
+      guard var m = Patterns.move("hinge sumo bell") else { return nil }
+      let (low, stand) = (m.to, m.from)
+      var high = stand
+      high.arm = Arm(
+        upper: V3(0.5, 0.08, 0.85), fore: V3(-0.86, -0.2, 0.42), elbow: V3(1, 0.4, 0),
+        grip: V3(-0.6, -0.7, 0.4), palm: V3(-0.6, 0.6, -0.3))
+      m = there(low, [(0.8, stand), (0.5, high)], like: m)
+      (m.main, m.helps) = (["trapezius", "gluteal"], ["deltoids", "quadriceps", "adductors"])
+      (m.weight, m.stay) = (20, 0.2)
+      return m
+    case "raisepull":
+      // From the thighs, over the chest and down behind the head in one arc.
+      let bar = w.one(of: ["barbell", "dumbbells"], or: "barbell") == "barbell"
+      guard var m = Patterns.move("pullover flat barbell") else { return nil }
+      if !bar {
+        each(&m) {
+          ($0.arm.along, $0.arm.wide) = (nil, nil)
+          $0.arm.upper.x = 0.2
+          $0.arm.fore.x = 0.1
+        }
+      }
+      var low = m.from
+      low.arm.upper = V3(low.arm.upper.x + 0.1, 0.3, 0.95)
+      low.arm.fore = V3(low.arm.fore.x, 0.3, 0.95)
+      low.arm.grip = V3(-0.1, 0.3, 0.95)
+      low.arm.palm = V3(0, -0.95, 0.3)
+      let (high, back) = (m.from, m.to)
+      m = there(low, [(1.1, high), (1.1, back)], like: m)
+      (m.kit, m.weight) = (bar ? .barbell : .dumbbells, bar ? 25 : 8)
+      (m.main, m.helps) = (["chest", "upper-back"], ["deltoids", "triceps"])
+      return m
+    case "feetbridge":
+      guard var m = Patterns.move("bridge") else { return nil }
+      each(&m) { $0.foot = V3(1.4, -3.7, 5.9) }
+      m.from.hips.z += 0.5
+      m.from.rests = (Room.floor, on: ["hips", "chest", "spine"])
+      m.to.lean = -122
+      m.to.hips = V3(0, -5.68, 0.3)
+      m.to.head += 8
+      m.parts.append(Room.box(V3(5, 3.7, 3), V3(0, 0, 6.4)))
+      onHips(&m)
+      return m
+    case "feetthrust":
+      guard var m = Patterns.move("thrust") else { return nil }
+      let z = m.from.foot.z
+      each(&m) {
+        $0.foot = V3($0.foot.x, -5.3, z + 0.7)
+        for i in $0.right.indices { $0.right[i].foot = $0.foot }
+      }
+      m.parts.append(Room.box(V3(5, 2.1, 3), V3(0, 0, z + 1.2)))
+      onHips(&m)
+      m.from.arm.hand!.y += 1.05
+      for i in m.from.right.indices { m.from.right[i].arm.hand!.y += 1.05 }
+      m.helps = ["hamstring"]
+      return m
+    case "bellthrust":
+      guard var m = Patterns.move("thrust") else { return nil }
+      onHips(&m, bell: true)
+      return m
+    case "bridgepress":
+      guard let press = Patterns.move("press floor dumbbells one"), let up = Patterns.move("bridge")
+      else { return nil }
+      var m = press
+      each(&m) {
+        ($0.lean, $0.hips, $0.head) = (up.to.lean, up.to.hips, up.to.head)
+        ($0.foot, $0.knee, $0.rests) = (up.to.foot, up.to.knee, nil)
+      }
+      (m.main, m.helps) = (["chest"], ["triceps", "deltoids", "gluteal", "hamstring"])
+      return m
+    case "inclinecurl":
+      guard var m = Patterns.move("curl incline barbell") else { return nil }
+      let upper = V3(0.16, -0.62, 0.78)
+      (m.from.arm.upper, m.to.arm.upper) = (upper, upper)
+      m.from.arm.fore = V3(0.08, 0.06, 1)
+      m.from.arm.grip = m.from.arm.fore
+      m.from.arm.palm = V3(0, 1, 0.25)
+      m.to.arm.fore = V3(0.02, 1, -0.15)
+      m.to.arm.grip = m.to.arm.fore
+      m.to.arm.palm = V3(0, -0.15, -1)
+      m.keys = []
+      return m
+    case "altclean":
+      // One comes up while the other hangs, and then the other.
+      guard let m = Patterns.move("clean kettlebells hang power") else { return nil }
+      let hang = Arm(
+        upper: V3(0.34, -1, 0.1), fore: V3(0.3, -1, 0.14), elbow: V3(0.3, 0, -1),
+        grip: V3(0, -1, 0), palm: V3(-1, 0, 0))
+      let still = { (p: Pose) -> Pose in
+        var q = p
+        q.other {
+          $0.arm = hang
+          $0.fist = 1
+        }
+        return q
+      }
+      let low = still(m.from)
+      let top = still(m.to)
+      // Most of the time goes to where the bell turns over the hand.
+      let slow = { (t: Float) -> Float in
+        t < 0.3 ? t * 0.4 : t < 0.42 ? 0.12 + (t - 0.3) * 4.8 : 0.696 + (t - 0.42) * 0.524
+      }
+      let ways = m.keys.map { (slow($0.0), still($0.1)) }
+      var n = m
+      (n.from, n.to, n.back) = (top, top.mirrored, [])
+      n.keys = ways.reversed().map { ((1 - $0.0) / 2, $0.1) } + [(0.5, low)]
+      n.keys += ways.map { (0.5 + $0.0 / 2, $0.1.mirrored) }
+      (n.loops, n.timed, n.stay, n.lower, n.lift) = (true, false, 0, 1.9, 1.9)
+      return n
+    case "sidelift":
+      // A bar beside the body, held in the middle with one hand.
+      guard var m = Patterns.move("hinge floor trap") else { return nil }
+      each(&m) {
+        $0.other {
+          $0.arm = .loose
+          $0.arm.upper.x = 0.6
+          $0.fist = 0.3
+        }
+      }
+      m.kit = .none
+      m.parts = lengthwise(.joint("handL"))
+      (m.main, m.helps, m.weight) = (
+        ["quadriceps", "gluteal"], ["hamstring", "obliques", "forearm"], 40
+      )
+      return m
+    case "haloextend":
+      guard var m = Patterns.move("free halo") else { return nil }
+      let front = m.from
+      var back = front
+      back.arm.hand = V3(0.55, 9.9, -2.5)
+      let behind = back.arm
+      back.other { $0.arm = behind }
+      var up = back
+      up.arm = Arm.near(
+        V3(0.55, 12.6, -0.5), elbow: V3(1, 0, 0.6), grip: V3(0, 1, 0), palm: V3(-1, 0, 0))
+      let top = up.arm
+      up.other { $0.arm = top }
+      let side = m.keys.isEmpty ? [] : Array(m.keys.prefix(2)).map { $0.1 }
+      guard side.count == 2 else { return nil }
+      m = there(
+        front, [(0.7, side[0]), (0.7, side[1]), (0.6, back), (0.8, up)], like: m)
+      (m.main, m.helps) = (["deltoids", "triceps"], ["trapezius", "abs"])
+      return m
+    case "widepull":
+      var words = Words("decline")
+      var b = base(&words)
+      b.bench = -14
+      let at = { (upper: V3, fore: V3, palm: V3) -> Arm in
+        var arm = along(upper, fore, elbow: V3(1, -0.1, 0.2), palm: palm)
+        (arm.along, arm.wide) = (Arm.across, 3.6)
+        return arm
+      }
+      var m = b.move(
+        at(V3(0.35, 0, 1), V3(0.12, 0, 1), V3(0, -1, 0.1)),
+        at(V3(0.4, 1, -0.1), V3(0.12, 1, -0.05), V3(0, 0.1, 1)), ["chest", "upper-back"],
+        ["deltoids", "triceps"])
+      (m.kit, m.weight) = (.barbell, 30)
+      return m
+    case "presscrush":
+      guard let press = Patterns.move("press decline barbell narrow"),
+        let bend = Patterns.move("extension decline barbell")
+      else { return nil }
+      let (up, down) = (press.from, press.to)
+      let m = there(up, [(1.2, down), (1.1, up), (1.5, bend.to)], like: press)
+      return m
+    default: return nil
+    }
+  }
+
+  // MARK: Cables and bands, once more
+
+  private static func cablesAgain(_ name: String) -> Move? {
+    switch name {
+    case "cablereverse":
+      guard var m = Patterns.move("hipraise") else { return nil }
+      m.from.leg = Leg(flex: 62, out: 1, knee: 84, ankle: 5)
+      let (parts, end) = Room.tower(ahead: 13, y: -7)
+      m.parts +=
+        parts + [
+          Part(
+            form: .stick(0.05, to: .room, end), on: .joint("footL"), at: V3(0, 0.6, 0.3),
+            look: .steel, pair: true)
+        ]
+      m.weight = 15
+      return m
+    case "cabletwist":
+      guard var m = Patterns.move("twist") else { return nil }
+      m.from.twist = 12
+      m.to.twist = -34
+      each(&m) {
+        $0.arm.hand!.z = 4.7
+        for i in $0.right.indices { $0.right[i].arm.hand!.z = 4.7 }
+      }
+      let (parts, end) = Room.tower(left: 9, y: -1.4)
+      m.parts += shifted(parts + Room.held("one", to: end), V3(0, 0, 5))
+      (m.weight, m.lower, m.lift, m.stay) = (12, 1.6, 1.6, 0.3)
+      return m
+    case "seatcrunch":
+      let pose = { (lean: Float, bend: Float) -> Pose in
+        var p = Room.sitting(lean)
+        (p.bend, p.head) = (bend, bend * 0.3)
+        p.arm = Arm.near(
+          V3(1.35, 8.2, 1.2), elbow: V3(0.5, -1, 0.4), grip: V3(0, 1, -0.1), palm: V3(-1, 0, 0))
+        return p
+      }
+      let (parts, end) = Room.tower(ahead: -7.5, y: 12)
+      var m = Move(
+        name: "", from: pose(0, 0), to: pose(16, 36), main: ["abs"], helps: ["obliques"],
+        turn: 1.1, lower: 1.4, lift: 2)
+      m.weight = 25
+      m.parts = Room.chair() + parts + Room.held("handles", to: end)
+      m.more = [Side(turn: 1.55)]
+      return m
+    case "kneeband":
+      // The band pulls the knee forward, and the thigh straightens it.
+      let pose = { (bent: Float) -> Pose in
+        var p = Pose()
+        p.hips = V3(0, -0.12 - 0.8 * bent, 0.1 - 0.3 * bent)
+        p.foot = V3(1.4, -7.46, 0.5)
+        p.knee = V3(0.1, 0, 1)
+        p.arm = waist
+        p.fist = 0
+        p.other {
+          ($0.foot, $0.toe, $0.ball) = step(1.4, -1.3, tip: 14)
+          $0.arm = waist
+        }
+        return p
+      }
+      let (parts, end) = Room.post(ahead: 9, y: -3.6)
+      var m = Move(
+        name: "", from: pose(1), to: pose(0), main: ["quadriceps"], helps: [], turn: 0.9,
+        lower: 1.2, lift: 1.6)
+      m.parts =
+        shifted(parts, V3(1.4, 0, 0)) + [
+          Part(
+            form: .stick(0.09, to: .room, end + V3(1.4, 0, 0)), on: .joint("shinL"),
+            at: V3(0.72, 0.1, 0), look: .band),
+          Part(
+            form: .stick(0.09, to: .room, end + V3(1.4, 0, 0)), on: .joint("shinL"),
+            at: V3(-0.72, 0.1, 0), look: .band),
+        ]
+      (m.stay, m.more) = (0.5, [Side(turn: 1.55)])
+      return m
+    case "bandtoes":
+      guard var m = Patterns.move("free bandpoint") else { return nil }
+      (m.from, m.to) = (m.to, m.from)
+      each(&m) {
+        $0.arm = flat(2.6, -1.9, back: true)
+        $0.fist = -1
+        $0.lean = -14
+        for i in $0.right.indices { ($0.right[i].arm, $0.right[i].fist) = ($0.arm, -1) }
+      }
+      m.from.leg?.ankle = 32
+      m.to.leg?.ankle = -12
+      let (parts, end) = Room.post(ahead: 13, y: -6.6)
+      m.parts =
+        [Room.mat(-6, 10)] + parts + [
+          Part(
+            form: .stick(0.09, to: .room, end), on: .joint("toeL"), at: V3(0, 0.3, 0.1),
+            look: .band)
+        ]
+      (m.main, m.helps, m.lower, m.lift, m.stay) = (["tibialis"], [], 1, 2.6, 0.4)
+      return m
+    case "highcurl":
+      let b = lying(0)
+      let arm = { (fore: V3, palm: V3) -> Arm in
+        var arm = along(V3(0.1, 0.06, 1), fore, elbow: V3(0.3, -1, 0), palm: palm)
+        (arm.along, arm.wide) = (Arm.across, 1.2)
+        return arm
+      }
+      var m = b.move(
+        arm(V3(-0.12, 0.12, 1), V3(0, 1, -0.1)), arm(V3(-0.12, 0.95, -0.12), V3(0, -0.1, -1)),
+        ["biceps"], ["forearm"])
+      let (parts, end) = Room.tower(ahead: -12, y: 11.5)
+      m.parts += parts + Room.held("bar", to: end)
+      (m.weight, m.lower, m.lift, m.turn) = (20, 1.4, 2, 1)
+      m.more = [Side(turn: 1.5)]
+      return m
+    case "sidecable":
+      guard var m = Patterns.move("sidebend") else { return nil }
+      each(&m) {
+        $0.arm = Arm.near(
+          V3(2.7, 6.3, 1), elbow: V3(0.6, -1, 0), grip: V3(0.2, 1, 0), palm: V3(-0.8, 0, -0.6))
+        $0.fist = 1
+        $0.other {
+          $0.arm = waist
+          $0.fist = 0
+        }
+      }
+      m.from.side = 0
+      m.to.side = abs(m.to.side)
+      let (parts, end) = Room.tower(left: 6.5, y: 12)
+      m.parts += parts + Room.held("one", to: end)
+      (m.weight, m.main, m.helps) = (15, ["obliques"], ["abs"])
+      return m
+    case "seatshrug":
+      // Only the shoulder blades move, with the arms straight.
+      guard var m = Patterns.move("row seated cable") else { return nil }
+      let start = m.from
+      m.keys = []
+      m.from.reach = 0.8
+      m.to = start
+      m.to.reach = -0.6
+      if start.arm.hand != nil {
+        m.to.arm.hand!.z -= 0.75
+        m.from.arm.hand!.z += 0.45
+      }
+      (m.main, m.helps, m.lower, m.lift, m.stay) = (["trapezius"], ["upper-back"], 1.3, 1.6, 0.6)
+      return m
+    default: return nil
+    }
+  }
+
+  // MARK: The body on the hands, once more
+
+  private static func handsAgain(_ name: String, _ w: inout Words) -> Move? {
+    switch name {
+    case "turnpushup":
+      // Up from the floor, and round on one hand with the other to the ceiling.
+      guard var m = Patterns.move("pushup") else { return nil }
+      let (up, down) = (both(m.from), both(m.to))
+      let turned = { (deg: Float, hand: V3, grip: V3) -> Pose in
+        var p = up
+        (p.twist, p.look) = (deg, deg * 0.3)
+        p.hips.x = -deg / 50
+        p.arm = .at(
+          hand + V3(0, 0, up.arm.hand!.z), elbow: V3(0.6, 0.2, -1), grip: grip, palm: V3(0, 0, 1))
+        p.fist = 0
+        return p
+      }
+      m = there(
+        up,
+        [
+          (1, down), (0.9, up), (0.7, turned(28, V3(5.2, -3.4, 0), V3(1, 0, 0.1))),
+          (0.7, turned(56, V3(1.6, 3.2, 0), V3(0.2, 1, 0))),
+        ], like: m)
+      m.helps = ["triceps", "deltoids", "obliques"]
+      return m
+    case "floordip":
+      let pose = { (y: Float) -> Pose in
+        var p = Pose()
+        p.lean = -45 - (-7.3 - y) * 11
+        p.hips = V3(0, y, 0.9)
+        p.foot = V3(1.4, -7.46, 5.2)
+        p.knee = V3(0.1, 1, 0.3)
+        p.head = 30
+        p.fist = -1
+        p.arm = .at(
+          V3(2.3, Room.floor + 0.36, -2.9), elbow: V3(0.2, 0.3, -1), grip: V3(0.1, 0, 1),
+          palm: V3(0, -1, 0))
+        return p
+      }
+      var m = Move(
+        name: "", from: pose(-7.3), to: pose(-7.9), main: ["triceps"],
+        helps: ["deltoids", "chest"], turn: 1.1, lower: 1.4, lift: 1.4)
+      m.parts = [Room.mat(-6, 8)]
+      m.more = [Side(turn: 1.55), Side(turn: 2.4)]
+      return m
+    case "bodytriceps":
+      let bar = V3(1.5, 2.6, 7.3)
+      let pose = { (lean: Float, elbow: V3) -> Pose in
+        var p = Pose.plank(ankle: V3(1.1, -6.36, -5.4), lean: lean)
+        (p.toe, p.ball, p.head) = (62, -58, -2)
+        p.arm = .at(bar, elbow: elbow, grip: V3(0, 0.1, 1), palm: V3(0, -1, 0), along: Arm.across)
+        return p
+      }
+      var m = Move(
+        name: "", from: pose(38, V3(0.2, -1, 0)), to: pose(49, V3(0.15, -1, 0.2)),
+        main: ["triceps"], helps: ["deltoids", "abs"], turn: 1.1, lower: 1.5, lift: 1.5)
+      m.parts = [
+        Part(
+          form: .stick(Grip.radius, to: .room, V3(-3.4, bar.y, bar.z)), at: V3(3.4, bar.y, bar.z),
+          look: .steel),
+        Room.beam(V3(3.4, bar.y, bar.z), V3(3.4, Room.low, bar.z), pair: true),
+        Room.beam(V3(3.4, Room.low, bar.z - 1.4), V3(3.4, Room.low, bar.z + 1.4), pair: true),
+      ]
+      m.more = [Side(turn: 1.55)]
+      return m
+    case "tuckplanche":
+      guard var m = Patterns.move("free planchehold") else { return nil }
+      each(&m) {
+        let shoulder = point($0, V3(0, 5.8, 0))
+        $0.lean = 98
+        $0.hips += shoulder - point($0, V3(0, 5.8, 0))
+        $0.leg = Leg(flex: 128, out: 3, knee: 136, ankle: 40)
+        $0.arm.hand!.z += 0.3
+      }
+      m.flies = true
+      (m.main, m.helps) = (["deltoids", "abs"], ["chest", "triceps"])
+      return m
+    case "towel":
+      // A hand on each end of a towel that hangs over the bar.
+      let hang = w.has("hang")
+      guard var m = Patterns.move("pullup neutral") else { return nil }
+      each(&m) {
+        $0.arm = .at(
+          V3(0.95, 12.3, 0.1), elbow: V3(1, -0.7, 0.3), grip: V3(0, 1, 0), palm: V3(-1, 0, 0),
+          along: V3(0, 1, 0))
+        $0.hips.y -= 0.6
+      }
+      m.to.hips += V3(0, -1.1, -0.9)
+      m.parts =
+        Room.rig(13.6) + [
+          Part(
+            form: .stick(0.16, to: .room, V3(0.95, 13.6, 0.1)), on: .hand, at: V3(0, -0.9, 0),
+            look: .pad, pair: true)
+        ]
+      if hang {
+        m.to = m.from
+        m.to.shrug = -0.1
+        (m.keys, m.main, m.helps, m.lower, m.lift, m.stay) = (
+          [], ["forearm"], ["upper-back"], 2, 2, 1
+        )
+      }
+      return m
+    case "barlegs":
+      guard var m = Patterns.move("hangraise straight bars") else { return nil }
+      m.parts += [
+        Part(
+          form: .roll(0.16, 0.9), on: .joint("footL"), at: V3(-1.05, -0.5, 0.5), look: .steel,
+          rests: true),
+        Part(
+          form: .wheel(0.55, 0.4), on: .joint("footL"), at: V3(-1.05, -1, 0.5), look: .dark,
+          rests: true),
+      ]
+      m.weight = 6
+      return m
+    case "chairside":
+      guard var m = Patterns.move("hangraise side chair") else { return nil }
+      m.to = m.from
+      each(&m) {
+        $0.side = 12
+        $0.leg = Leg(flex: 88, out: 7, knee: 105, ankle: 15)
+        $0.other { $0.leg = Leg(flex: 88, out: -7, knee: 105, ankle: 15) }
+      }
+      m.to = m.to.mirrored
+      if let rest = Patterns.move("hangraise knees chair")?.from { m.keys = [(0.5, both(rest))] }
+      return m
+    default: return nil
+    }
+  }
+
+  // MARK: Legs, once more
+
+  private static func legsAgain(_ name: String, _ w: inout Words) -> Move? {
+    switch name {
+    case "shrimp":
+      guard var m = Patterns.move("squat pistol") else { return nil }
+      m.from.other { $0.leg = Leg(flex: -4, out: 1, knee: 92, ankle: 30) }
+      m.to.other { $0.leg = Leg(flex: 12, out: 1, knee: 118, ankle: 30) }
+      m.to.hips = V3(m.to.hips.x, -3.7, -1.9)
+      m.to.lean = 38
+      each(&m) {
+        $0.arm = ahead
+        for i in $0.right.indices { $0.right[i].arm = ahead }
+      }
+      m.keys = []
+      (m.main, m.helps) = (["quadriceps", "gluteal"], ["hamstring", "calves"])
+      return m
+    case "donkeybell":
+      guard var m = Patterns.move("legback fours bent") else { return nil }
+      m.from.leg = Leg(flex: 82, out: 0, knee: 92, ankle: 60)
+      m.parts += [
+        Part(
+          form: .roll(0.16, 1.2), on: .limb("shinL"), at: V3(0, -1.35, -1.2), look: .steel,
+          rests: true),
+        Part(
+          form: .wheel(0.5, 0.5), on: .limb("shinL"), at: V3(0.75, -1.35, -1.2), look: .dark,
+          rests: true),
+        Part(
+          form: .wheel(0.5, 0.5), on: .limb("shinL"), at: V3(-0.75, -1.35, -1.2), look: .dark,
+          rests: true),
+      ]
+      m.weight = 5
+      return m
+    case "slidelunge":
+      var low = Pose()
+      low.hips = V3(0, -0.14, 0)
+      low.foot.x = 1.4
+      low.arm = atChest
+      low.fist = 0
+      low.other { _ in }
+      var out = low
+      out.hips = V3(-1.3, -3, -1.7)
+      out.lean = 34
+      out.head = -10
+      out.foot = V3(5.6, -7.36, 0.1)
+      out.knee = V3(0.2, 0, 1)
+      var m = Move(
+        name: "", from: low, to: out, main: ["quadriceps", "gluteal"],
+        helps: ["adductors", "hamstring"], turn: 0.35, lower: 1.8, lift: 1.6)
+      m.parts = [
+        Part(
+          form: .box(V3(1.7, 0.1, 3)), on: .joint("footL"), at: V3(0, -0.7, 0.6), look: .dark,
+          rests: true)
+      ]
+      m.more = [Side(turn: 1.2)]
+      return m
+    case "onebutt":
+      guard var m = Patterns.move("jump one") else { return nil }
+      let heel = { (p: inout Pose) in
+        (p.foot, p.toe, p.ball) = (V3(0.7, p.foot.y + 2.1, -2.6), 82, 0)
+        p.knee = V3(0.05, -1, 0.3)
+      }
+      heel(&m.to)
+      m.main = ["quadriceps", "calves"]
+      return m
+    case "onesidehop":
+      // Over a line and back again on the same foot.
+      let arm = swung(V3(0.45, -1, 0), V3(0.2, -0.5, 0.9))
+      let at = { (x: Float, y: Float, lean: Float, tip: Float, up: Float) -> Pose in
+        var p = feet(V3(x - 0.45, y, -lean * 0.035), lean, x: x, tip: tip, y: up, arm: arm)
+        p.other {
+          $0.foot = V3(1.5 - x, -5.4 + up * 0.5, -2.2)
+          ($0.toe, $0.ball) = (55, 0)
+        }
+        return p
+      }
+      var m = chain(
+        at(2.1, -1.2, 20, 0, 0),
+        [
+          (0.2, at(2, 0.1, 4, 34, 0)), (0.18, at(0.5, 1.3, 4, 26, 1.4)),
+          (0.18, at(-1, 0.1, 4, 34, 0)), (0.2, at(-1.1, -1.2, 20, 0, 0)),
+        ])
+      (m.flies, m.stay, m.turn) = (true, 0.1, 0.5)
+      m.lift = m.lower
+      m.more = [Side(turn: 1.2)]
+      (m.main, m.helps) = (["quadriceps", "calves"], ["gluteal", "adductors"])
+      return m
+    case "skip":
+      // A hop on one foot with the other knee high, and then the other side.
+      guard let run = Patterns.move("run high") else { return nil }
+      let land = both(run.from)
+      var air = land
+      air.hips.y += 1
+      (air.foot, air.toe, air.ball) = (V3(0.95, -6.35, -0.1), 38, 0)
+      air.right[0].foot.y += 1.2
+      var low = land
+      low.hips.y -= 0.3
+      (low.foot, low.toe, low.ball) = step(0.95, 0)
+      low.right[0].foot = V3(0.95, -5.4, 0.6)
+      low.right[0].toe = 20
+      var m = chain(
+        low, [(0.14, land), (0.18, air), (0.18, land), (0.12, low), (0.16, low.mirrored)])
+      (m.loops, m.flies, m.stay, m.turn) = (true, true, 0, 1)
+      m.more = run.more
+      (m.main, m.helps) = (["quadriceps", "calves"], ["gluteal", "abs"])
+      return m
+    case "retro":
+      // Walking the other way: every place is the same, in the opposite order.
+      guard var m = Patterns.move("run walk tread") else { return nil }
+      m.keys = m.keys.reversed().map { (1 - $0.0, $0.1.mirrored) }
+      m.parts = [
+        Part(form: .box(V3(4.6, 0.5, 13)), at: V3(0, Room.floor + 0.3, -0.6), look: .frame),
+        Room.beam(V3(2.7, Room.low, -6.4), V3(2.7, 2.2, -7.4), pair: true),
+        Room.beam(V3(2.7, 2.2, -7.4), V3(2.7, 1.9, -3.6), 0.3, pair: true),
+        Room.beam(V3(-2.7, Room.low, -6.4), V3(2.7, Room.low, -6.4)),
+        Room.beam(V3(2.5, Room.low, 5.7), V3(2.5, Room.low, -6.4), pair: true),
+        Part(form: .box(V3(5.6, 1.6, 0.4)), at: V3(0, 2.6, -7.5), tilt: 20, look: .frame),
+      ]
+      (m.main, m.helps) = (["quadriceps", "calves"], ["gluteal", "hamstring"])
+      return m
+    default: return nil
+    }
+  }
+
+  // MARK: Loosening up, once more
+
+  private static func looseAgain(_ name: String) -> Move? {
+    switch name {
+    case "stickover", "bandover":
+      // Over the head and down behind with straight arms.
+      let band = name == "bandover"
+      let at = { (deg: Float, x: Float) -> Pose in
+        let a = deg * .pi / 180
+        let way = V3(x, -cos(a), sin(a))
+        var p = standing().pose
+        p.arm = along(way, way, elbow: V3(1, 0, 0), palm: V3(0, -sin(a), -cos(a)))
+        p.arm.along = Arm.across
+        return p
+      }
+      var m = there(
+        at(24, 0.62),
+        [(0.9, at(95, 0.7)), (0.9, at(165, 0.8)), (0.7, at(205, 0.95)), (0.8, at(248, 1))],
+        like: standing().move(.loose, .loose, ["deltoids"], ["chest", "upper-back"]))
+      if band {
+        m.parts = [
+          Part(
+            form: .stick(0.1, to: .joint("handR"), .zero), on: .joint("handL"), at: .zero,
+            look: .band)
+        ]
+      } else {
+        m.kit = .stick
+      }
+      (m.weight, m.stay, m.turn, m.more) = (nil, 0.5, 0.6, [Side(turn: 1.5)])
+      return m
+    case "needle":
+      let pose = { (t: Float) -> Pose in
+        var p = allFours
+        p.lean = 80 + 14 * t
+        p.twist = -32 * t
+        p.look = -20 * t
+        p.arm = .at(
+          V3(1.9 - 3.5 * t, Room.floor + 0.42, 5.1 - 0.6 * t), elbow: V3(0.6, 0.1, -0.6),
+          grip: V3(-t, 0, 1 - 0.8 * t), palm: V3(0, -1, 0))
+        p.other {
+          $0.arm = allFours.arm
+          $0.arm.hand!.x -= 0.7 * t
+          $0.fist = -1
+        }
+        return p
+      }
+      return eased(
+        pose(0), pose(1), ["upper-back"], ["deltoids", "obliques"], turn: 0.6,
+        sides: [Side(turn: 1.55)], parts: [Room.mat(-8, 9)])
+    case "seatturn":
+      // The foot stands outside the other thigh, and the trunk turns towards the knee.
+      guard var m = Patterns.move("stretch seattwist") else { return nil }
+      each(&m) {
+        $0.foot = V3(-3.4, -7.4, 3.4)
+        for i in $0.right.indices {
+          $0.right[i].arm.hand! += V3(-0.1, 0.4, -0.35)
+          $0.right[i].leg = Leg(flex: 70, out: 2, knee: 4, ankle: 5)
+        }
+      }
+      return m
+    case "runner":
+      // From a long lunge, the hips go up until the front leg is almost straight.
+      let pose = { (hips: V3, lean: Float) -> Pose in
+        var p = Pose()
+        (p.hips, p.lean, p.head) = (hips, lean, -16)
+        (p.foot, p.knee) = (V3(1.1, -7.46, 3.5), V3(0.1, 0.2, 1))
+        p.arm = .at(
+          V3(2.7, Room.floor + 0.36, 3.9), elbow: V3(0.5, 0.2, -1), grip: V3(0.1, 0, 1),
+          palm: V3(0, -1, 0))
+        p.fist = -1
+        let arm = p.arm
+        p.other {
+          ($0.foot, $0.toe, $0.ball) = step(1.1, -4.6, tip: 52)
+          $0.knee = V3(0.05, -0.5, 1)
+          $0.arm = arm
+        }
+        return p
+      }
+      return eased(
+        pose(V3(0, -4.7, -0.3), 86), pose(V3(0, -2.3, -0.6), 113), ["hamstring"], ["calves"],
+        turn: 1.2, sides: [Side(turn: 1.55)])
+    case "groiner":
+      // From the push-up to both feet outside the hands.
+      guard var m = Patterns.move("pushup") else { return nil }
+      let up = m.from
+      let z = up.arm.hand!.z
+      var low = up
+      low.lean = 62
+      (low.foot, low.toe, low.ball) = (V3(4.4, -7.46, z - 1.9), 0, 0)
+      low.out = 18
+      low.knee = V3(0.9, 0.3, 1)
+      low.head = -20
+      low.hips += V3(0, Room.floor + 5.1, z - 0.5) - point(low, V3(0, 5.8, 0))
+      m.to = low
+      var air = up
+      air.lean = 82
+      let shoulder = point(up, V3(0, 5.8, 0))
+      air.hips += shoulder - point(air, V3(0, 5.8, 0))
+      (air.foot, air.toe, air.ball) = (V3(2.6, -6, (up.foot.z + low.foot.z) / 2), 40, -10)
+      air.knee = V3(0.5, -0.4, 1)
+      m.keys = [(0.5, air)]
+      m.flies = true
+      (m.main, m.helps, m.lower, m.lift, m.stay) = (
+        ["adductors"], ["gluteal", "abs"], 0.6, 0.6, 1.4
+      )
+      return m
     default: return nil
     }
   }
