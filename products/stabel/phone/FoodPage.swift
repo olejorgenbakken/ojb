@@ -54,7 +54,7 @@ struct Food: View {
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Food")
     .sheet(item: $adding) { AddFood(start: $0) }
-    .sheet(isPresented: $planning) { FoodPlanPage() }
+    .sheet(isPresented: $planning) { YourPlan() }
     #if DEBUG
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {

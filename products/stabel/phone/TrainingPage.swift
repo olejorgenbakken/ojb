@@ -70,7 +70,7 @@ struct Training: View {
   }
   @ViewBuilder private func page(_ open: Open) -> some View {
     switch open {
-    case .goal: GoalPage()
+    case .goal: YourPlan()
     case .pain: PainSheet()
     case .muscle:
       let low = PresentationDetent.height(sheet)
@@ -556,7 +556,7 @@ struct TrainingTab: View {
   @State private var choosing = false
   var body: some View {
     NavigationStack(path: $model.trainingPath) {
-      Training().opensPlaces().sheet(isPresented: $choosing) { GoalPage() }
+      Training().opensPlaces().sheet(isPresented: $choosing) { YourPlan() }
     }
     .task {
       let start = UserDefaults.standard
