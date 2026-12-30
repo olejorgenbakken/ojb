@@ -1,7 +1,7 @@
 # Privacy
 
-- {smartphone} Kept on the device: iPhone and Apple Watch. Some of it is also in the backup and Health.
-- {send} Little is sent: Barcodes, and requests for the food table and prices.
+- {smartphone} Kept on the device: Training, food and weight. Some of it is also in the backup and Health.
+- {send} Little is sent: Barcodes, requests for the food table and prices, and crash reports through Apple.
 - {eye-off} No ads or tracking: No account, and health data is never sold.
 - {hand} Every access is a choice: Health, location and camera can be refused.
 
@@ -197,9 +197,9 @@ Reset, under Settings, deletes training, food and weight, or everything. It is d
 
 ## Change a choice {sliders-horizontal}
 
-- {layout-grid} [Features](stabel:features): In Settings in Stabel. Turns off food, weight or sleep.
-- {settings} [Access on iPhone](stabel:access): In the Settings app. Health is under Privacy and Security.
-- {trash-2} [Reset](stabel:reset): In Settings in Stabel. Deletes some of it, or everything.
+- {layout-grid} [Turn off food, weight or sleep](stabel:features): Settings in Stabel, Features.
+- {settings} [Change access to location and camera](stabel:access): The Settings app. Health is under Privacy there.
+- {trash-2} [Delete training, food and weight, or everything](stabel:reset): Settings in Stabel, Reset.
 
 ## More information {info}
 
