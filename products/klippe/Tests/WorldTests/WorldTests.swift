@@ -82,7 +82,8 @@ func theSledStaysInThePicture(steer: Double) {
   }
 }
 
-@Test func lostPartsAndChangesAreSeen() {
+/// Only the windsock tells how many are left.
+@Test func changesAreSeenOnTheCarAndLostPartsAreNot() {
   let track = Track(seed: 1, daytime: .evening)
   // The boxes with soft edges are the car, and nothing else.
   func drawn(_ game: Game, isOnlyCar: Bool = false) -> [Instance] {
@@ -99,7 +100,7 @@ func theSledStaysInThePicture(steer: Double) {
   // Nobody jumps, so the car falls.
   while game.parts == 4, game.status == .driving { game.advance(by: 1.0 / 60, input: Input()) }
   #expect(game.parts < 4)
-  #expect(drawn(game, isOnlyCar: true).count < drawn(Game(track: track), isOnlyCar: true).count)
+  #expect(drawn(game, isOnlyCar: true).count == drawn(Game(track: track), isOnlyCar: true).count)
 }
 
 /// From the ground and up through all that touches: what is not reached floats.
@@ -460,12 +461,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
-@Test func theLuggageLeavesAGap() {
-  #expect(Blocks.luggage(4, of: 4) == [0, 1, 2, 3])
-  #expect(Blocks.luggage(3, of: 4) == [0, 2, 3])
-  #expect(Blocks.luggage(1, of: 5) == [4] && Blocks.luggage(0, of: 4) == [])
-}
-
 /// A sign without ground reaches up to its beam, and one with it stands.
 @Test func aSignHangsOrStands() {
   let signs = Signs()
@@ -481,28 +476,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
       #expect(ends.allSatisfy { abs($0.0) < 0.001 })
     }
   }
-}
-
-/// The platforms ahead stand clear of the light at the sides.
-@Test func theEdgesLeaveTheRoadClear() {
-  #expect(Edges.shimmerReach < Edges.burstReach && Edges.burstReach <= 0.135)
-}
-
-/// The shimmer grows on the inside of a bend, a boost bursts and fades.
-@Test func theEdgesShowWhatHappens() {
-  let track = Track(seed: 3)
-  // Until a landing is a boost.
-  var game = Game(track: track, changes: [.piston], levels: [.piston: 3])
-  var pilot = Pilot(takingLeft: true)
-  while game.boosted < 0.35, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-  var edges = Edges()
-  edges.follow(game, step: 1.0 / 60, isStill: false)
-  #expect(edges.burst > 0.5 && edges.shimmer == 0)
-  for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
-  #expect(edges.burst < 0.05)
-  let phase = edges.phase
-  edges.follow(game, step: 1.0 / 60, isStill: true)
-  #expect(edges.phase == phase)
 }
 
 /// Rain, snow, dust and wind are seen over the way that has them before the sign can be read, and on the right side.
@@ -844,8 +817,9 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   }
 }
 
-/// What only a colour sets apart is seen without it: the dark edge is as clear on the road as text is on a page.
-@Test func nutsAndTimesCanHaveADarkEdge() {
+/// What only a colour sets apart is seen without it: the dark edge is as clear on the road as text is on a page. `×` is pale on
+/// dark for all, and is as clear.
+@Test func nutsCanHaveADarkEdge() {
   let track = Track(seed: 12)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   func colours(isEdged: Bool) -> [SIMD3<Float>] {
@@ -856,7 +830,7 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   let (without, with) = (colours(isEdged: false), colours(isEdged: true))
   #expect(with.count > without.count)
   #expect(with.count { $0 == SIMD3(hex: Brand.deepWater) } - without.count { $0 == SIMD3(hex: Brand.deepWater) } == with.count - without.count)
-  #expect(contrast(Brand.deepWater, 0xFBF1E2) >= 7)
+  #expect(contrast(Brand.deepWater, 0xFBF1E2) >= 7 && contrast(Brand.deepWater, Brand.paleStone) >= 7)
 }
 
 /// An iPhone upright, a small one, on its side, an iPad, and a Mac, with what the workshop leaves free there.

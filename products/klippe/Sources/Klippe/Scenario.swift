@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2]
+///   [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -88,9 +88,6 @@ struct Scenario {
       frame = world.frame(car, step: 0, sun: sun, shape: shape, shot: shot)
     }
     if options["preview"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .preview) }
-    // What is seen along the edges can be asked for, since the pilot stays in the middle of a bend.
-    frame.edges.shimmer = Float(number("shimmer", Double(frame.edges.shimmer)))
-    frame.edges.burst = Float(number("burst", Double(frame.edges.burst)))
     (self.options, self.track, self.game, self.world, self.frame) = (options, track, game, world, frame)
   }
 

@@ -115,6 +115,8 @@ public struct Moment: Sendable {
   var stance = Stance()
   var bench = Bench()
   var splash: Splash?
+  /// Only while driving.
+  var sock: Sock?
   var air = Air()
   /// How the car is held in a shot that is not from the track.
   var pose: Pose?
@@ -166,7 +168,6 @@ public struct Frame: Sendable {
   public var aurora: SIMD2<Float>
   /// The ground nearby, lit as it is now, as metal reflects it.
   public var earth: SIMD3<Float>
-  public var edges: Edges
   public var batches: [Batch]
 }
 
@@ -185,7 +186,6 @@ public struct World: Sendable {
   private let firstMesh: [Int]
   private var camera = Camera()
   private var clock = 0.0
-  private var edges = Edges()
   private var motion = Motion()
   /// Seconds from when a part is bought until it is fast.
   public static let fastening = Motion.fast
@@ -198,6 +198,7 @@ public struct World: Sendable {
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
+  private var sock = Sock()
   private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
@@ -247,7 +248,6 @@ public struct World: Sendable {
     // The hour is the real one, and the light comes from where the car is seen best.
     if isWorkshop { sun.azimuth = sun.altitude < 0 ? 330 : 150 }
     let fog = sea(game, step: step)
-    edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
     switch shot {
     case .driving: camera.follow(game, on: path, step: step, shape: shape)
@@ -280,6 +280,10 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.parts, game.tally.bounces)
     moment.splash = splash
+    if shot == .driving {
+      sock.follow(game, step: step, isStill: isStill)
+      moment.sock = sock
+    }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
@@ -331,7 +335,7 @@ public struct World: Sendable {
       haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: isWorkshop ? .zero : fog,
       aurora: [game.track.biome == .peaks ? Float(weather.glow) * moment.dark : 0, pose?.aurora ?? 0], earth: earth,
-      edges: shot == .driving ? edges : Edges(), batches: batches)
+      batches: batches)
   }
 
   /// Where the signs of what is on the car stand around it, on the page that `bench` has.

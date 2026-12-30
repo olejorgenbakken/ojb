@@ -115,22 +115,9 @@ struct Painter {
         here.depth < .infinity
         ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
         : fogged(sky(ray.normalized), ray.normalized, 900)
-      sum += toned(edged(colour, [(u + 1) / 2, (1 - v) / 2]))
+      sum += toned(colour)
     }
     return sum / Float(fine * fine)
-  }
-
-  /// `at` is from 0 to 1 across and down the view.
-  private func edged(_ colour: SIMD3<Float>, _ at: SIMD2<Float>) -> SIMD3<Float> {
-    let edges = frame.edges
-    // In shares of the width, but no more on a wide screen than on a square one.
-    let side = min(at.x, 1 - at.x) * max(1, frame.camera.half.x / frame.camera.half.y)
-    let slow: Float = 0.3 * sin(at.y * 18 + edges.phase)
-    let quick: Float = 0.15 * sin(at.y * 41 + edges.phase * 1.7)
-    let wave: Float = 0.55 + slow + quick
-    let shimmer: Float = edges.shimmer * wave * (1 - smoothstep(0, Edges.shimmerReach, side))
-    let burst: Float = edges.burst * (1 - smoothstep(0, Edges.burstReach, side))
-    return mix(colour, [1, 0.55, 0.08], saturate(0.85 * shimmer + 0.75 * burst))
   }
 
   /// Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.

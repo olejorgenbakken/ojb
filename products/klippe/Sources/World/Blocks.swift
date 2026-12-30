@@ -9,7 +9,7 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes + [Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner, .cut()] + Scenery.meshes
+  ] + signs.meshes + [Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner, .cut()] + Scenery.meshes + Sock.meshes
   /// Where each of the last ones is.
   private static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
@@ -19,6 +19,7 @@ struct Blocks: Part {
   /// Of metal: flat all over, with its edges cut, so that each side catches its own light.
   static let cut = nut + 5
   static let scenery = nut + 6
+  static let sock = scenery + Scenery.meshes.count
   private static let leaves: Set = [Scenery.crown.mesh, Scenery.spruce.mesh]
   private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
@@ -194,14 +195,7 @@ struct Blocks: Part {
         }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
-    // Two bars across each other, as the sign for times.
-    for one in left where one.kind == .times {
-      for roll in [Float.pi / 4, -.pi / 4] {
-        boxes += Self.brass(isEdged: moment.isEdged) { wider, back in
-          path.transform(at: one.place + [0, 0.75, back], roll: roll, scale: SIMD3(1.7, 0.32, 0.3) + [wider, wider, 0])
-        }
-      }
-    }
+    for one in left where one.kind == .times { boxes += Self.times(path.transform(at: one.place + [0, 0.85, 0])) }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
@@ -216,7 +210,9 @@ struct Blocks: Part {
     }
     var pieces = car(game, moment.stance, dark: moment.dark, air: moment.air)
     if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
-    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
+    let sock = moment.sock?.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark) ?? Sock.Drawn()
+    plates += [Batch(mesh: Self.sock, instances: sock.whole), Batch(mesh: Self.sock + 1, instances: sock.rags)]
+    return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders + sock.rods)] + plates + Self.batches(of: pieces)
   }
 
   /// The car on its stone, and a frame around what is selected.
@@ -367,6 +363,16 @@ struct Blocks: Part {
     return isEdged ? [Instance(place(0.26, 0.3), grey: 1, colour: SIMD3(hex: Brand.deepWater), castsShadow: false), one] : [one]
   }
 
+  /// The sign for times on a plate, pale on dark, so that it is told from a nut without its colour.
+  private static func times(_ place: Transform) -> [Instance] {
+    func one(_ own: Transform, _ colour: SIMD3<Float>, glow: Float) -> Instance { Instance(place * own, grey: 1, glow: glow, colour: colour) }
+    let bars = [Float.pi / 4, -.pi / 4].map { one(Transform(at: [0, 0, -0.06], roll: $0, scale: [1.05, 0.24, 0.08]), Palette.stone, glow: 0.6) }
+    return [
+      one(Transform(at: [0, 0, 0.05], scale: [1.72, 1.42, 0.08]), Palette.stone, glow: 0.45),
+      one(Transform(scale: [1.54, 1.24, 0.1]), SIMD3(hex: Brand.deepWater), glow: 0.12),
+    ] + bars
+  }
+
   /// A block of the car, and the change it is there for.
   private struct Piece {
     var change: Change?
@@ -512,12 +518,6 @@ struct Blocks: Part {
         box([side * (1.2 + 0.3 * level), 1.1, 0], [1 + 0.6 * level, 0.08, 0.9], stone, of: .wings, from: [side, 0, 0])
       }
     }
-    // The luggage on the roof is one for each part that is left. They keep their places, so that a gap is seen.
-    let all = max(game.parts, game.model.parts)
-    for part in Self.luggage(game.parts, of: all) {
-      let across = (Float(part) - Float(all - 1) / 2) * min(0.32, 1.3 / Float(all))
-      box([across, 0.5 + up + high, 0], [0.24, 0.24, 0.9], stone)
-    }
     // A barrel at the back for each that is for a fall.
     let barrels = [Change.towing, .garage].filter(game.changes.contains)
     for (index, barrel) in barrels.enumerated() {
@@ -595,12 +595,6 @@ struct Blocks: Part {
   private static func lit(_ share: Float) -> SIMD3<Float> {
     let more = (share - Motion.lamp) / (1 - Motion.lamp)
     return more < 0 ? Palette.lamp * max(0.35, 1 + more) : Palette.lamp + SIMD3(0.5, 0.08, 0.03) * more
-  }
-
-  /// Which places on the roof still have a part. The first that is lost leaves a gap between the others.
-  static func luggage(_ parts: Int, of all: Int) -> [Int] {
-    let order = Array(stride(from: 1, to: all, by: 2)) + Array(stride(from: 0, to: all, by: 2))
-    return order.dropFirst(all - parts).sorted()
   }
 
   /// What the weather is made of, blowing or falling through the air around the car.
