@@ -1,8 +1,8 @@
 import Media
 import UIKit
 
-/// The posters, in the cache of the device: outside iCloud and the backup, and emptied by the
-/// system when it needs the room. They are fetched when they are to be seen.
+/// The posters and the pictures of people, in the cache of the device: outside iCloud and the
+/// backup, and emptied by the system when it needs the room. They are fetched when they are to be seen.
 final class Posters {
   private let folder = URL.cachesDirectory.appending(path: "posters")
   private let memory: NSCache<NSString, UIImage> = {
@@ -23,6 +23,19 @@ final class Posters {
   /// Without waiting, so that one that has been seen does not blink.
   func known(_ work: Work) -> UIImage? {
     name(of: work).flatMap { memory.object(forKey: $0 as NSString) }
+  }
+
+  func known(person number: String) -> UIImage? {
+    memory.object(forKey: "person \(number)" as NSString)
+  }
+
+  /// - Parameter portraits: where the pictures of people are, by their number.
+  func remember(_ portraits: [String: URL]) {
+    for (number, url) in portraits { addresses["person \(number)"] = url }
+  }
+
+  func image(ofPerson number: String) async -> UIImage? {
+    await image("person \(number)", askedFor: Trakt.details(ofPerson: number))
   }
 
   func remember(_ titles: [Trakt.Listed]) {
@@ -113,7 +126,7 @@ final class Posters {
   private func address(_ name: String, _ request: URLRequest?) async throws -> URL? {
     if let address = addresses[name] { return address }
     guard let request else { return nil }
-    return try Trakt.poster(in: await answer(to: request))
+    return try Trakt.picture(in: await answer(to: request))
   }
 
   private struct Paused: Error {}

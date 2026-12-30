@@ -14,7 +14,7 @@ What suggestions follow is kept in the library too: each director, creator, comp
 
 A backup of the device includes the library. With iCloud Backup, that backup is kept by Apple.
 
-Posters, and the wide pictures on the pages of titles, are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search, a suggestion or on a page that is opened is kept in the same way, also when the title is not marked.
+Posters, the wide pictures on the pages of titles, and pictures of people are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search, a suggestion or on a page that is opened is kept in the same way, also when the title is not marked. A picture of a person is kept in the same way when it has been shown, also when the person is not liked or disliked.
 
 What Trakt answered for suggestions is kept in the same cache: which titles are alike, who made them and who is in them, their genres and countries, which official lists they are in, and what is in the lists that were asked for. What Trakt answered for the filters in History is kept there too: the genres and countries of seen titles. Both can include a title that is no longer liked or seen. An answer older than 30 days is deleted the next time the app is opened. When suggestions are turned off, the answers for suggestions are deleted, and those for the filters stay. "Delete everything" deletes all of it.
 
@@ -22,7 +22,7 @@ Whether suggestions and haptics are on is also kept, and stays after "Delete eve
 
 ## What is sent to Trakt
 
-Trakt is a service for films and series. Posters, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the pictures. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
+Trakt is a service for films and series. Posters, pictures of people, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the pictures. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
 
 - the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films
 - a question for the names of the genres, when Search is opened
@@ -30,6 +30,7 @@ Trakt is a service for films and series. Posters, search, suggestions and the pa
 - up to 60 questions at a time to find suggestions, without a page being opened: the numbers of films and series that are liked, lately or long ago, or seen without an opinion, of up to four that were not liked, and of unseen titles marked "More like this", to find what is like them, who made them and who is in them, their genres and countries and which official lists they are in, and then the directors, creators, composers, actors, genres, decades, countries and lists that come out of it. A person or a series of films that is disliked is asked about too, so that the titles can be placed lower. Trakt is not told about the like or the dislike. This happens when Taste is shown, usually at most once a month about each, and only when suggestions are on
 - the numbers of seen films and series whose genres are not known on the device, when the filter for genre or country in History is opened, and only then. It is one question for each title, at most 300 at a time, also when suggestions are off
 - the number of a film or series when its poster is needed and is not on the device
+- the number of a person when their picture is needed and is not on the device, and the address of the picture. This can show which people are in the library, but not whether they are liked or disliked
 - the number of a film or series whose page is opened, to show what it is about, who made it and what is like it
 - the number of a person or an official list, and the genre, decade or country, whose page is opened
 - the internet address of the device, as every web page does
@@ -40,7 +41,7 @@ These requests have no name, account or cookie in them. They still come from the
 
 "Suggestions" under Settings is on from the start. When it is off, Trakt is asked nothing to find suggestions, and not for a genre or decade that much is marked in. Searches, filters, the seen titles that the filters in History ask about, the pages that are opened and the numbers of posters are still sent. The page of a title asks what is like it, also then.
 
-This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, searches, suggestions and pages the app is for. Trakt can handle it outside the EEA.
+This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, pictures of people, searches, suggestions and pages the app is for. Trakt can handle it outside the EEA.
 
 What Trakt does with this, and for how long it is kept, is in its own privacy policy, app.trakt.tv/privacy.
 
