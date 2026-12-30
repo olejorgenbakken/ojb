@@ -18,6 +18,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - In the network, tap one to choose it and once more to open its page, or spread two fingers on it. The page grows out of it
 - The chosen one in the network gives a soft light in its own colours, which runs out along its lines
 - Haptics in the network, when one is chosen and when a page opens
+- "Privacy" in Settings says in short lines what is kept, what is sent and who sees it, with links to where each choice is changed
 
 ### Better
 
