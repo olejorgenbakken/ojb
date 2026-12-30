@@ -19,14 +19,15 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Undo is gathered in Changes, and is only elsewhere during a session
 - Remove is always red when a row is swiped
 - The buttons at the top of Today, a finished session and Exercises are out in the open, without a menu
+- 42 more exercises are shown on the body, such as the Turkish get-up, the muscle-up and the Zercher squat
 
 ### Try first
 
-1. On Food, press Log food, and log something
-2. On Today, tap a day under The week, and go to another day from there
-3. Remove a meal by a swipe, open Changes on Today, and undo it there
-4. Remove an old session under Training, and bring it back in Changes
-5. Open Reset under Settings, read what it says, and cancel
+1. On Food, press Log food and log something, and remove it by a swipe
+2. Open Changes on Today, and undo the removal there
+3. On Today, tap a day under The week, and go to another day from there
+4. Open Reset under Settings, read what it says, and cancel
+5. Open the Turkish get-up and the muscle-up, and see that the body moves without a jump
 
 ## 202612300618
 
