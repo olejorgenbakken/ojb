@@ -45,6 +45,7 @@ struct TitlePage: View {
           if let more { about(more) }
           if !isWaiting {
             groups(more?.details)
+            NetworkCard(centre: (known, leads))
             facts(more ?? More())
           }
         }
@@ -258,9 +259,8 @@ struct TitlePage: View {
           if !isWhole, heights.whole > heights.shown + 1 {
             Button("More") { isWhole = true }.buttonStyle(.bordered)
           }
-          // `Media` has a `Link` too.
           if let trailer {
-            SwiftUI.Link(destination: trailer) { Label("Trailer", systemImage: "play") }
+            Link(destination: trailer) { Label("Trailer", systemImage: "play") }
               .buttonStyle(.bordered)
           }
         }
@@ -393,7 +393,7 @@ struct TitlePage: View {
           if rating > 0 { ValueRow("Average at Trakt", outOfTen(rating)) }
           // What an account had given it, from the first versions of the app.
           if let given = title?.rating { ValueRow("Given at Trakt", outOfTen(given)) }
-          if let imdb { SwiftUI.Link("IMDb", destination: imdb) }
+          if let imdb { Link("IMDb", destination: imdb) }
         }
       }
     }

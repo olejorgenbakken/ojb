@@ -28,6 +28,8 @@ public struct Network: Equatable, Sendable {
   public private(set) var lines: [Line] = []
   private var places: [Node.ID: Int] = [:]
 
+  public static let empty = Network([], isKept: { _, _ in false })
+
   public subscript(id: Node.ID) -> Node? { places[id].map { nodes[$0] } }
 
   public func line(between one: Node.ID, and other: Node.ID) -> Line? {
@@ -249,14 +251,33 @@ extension Library {
     return Network(all) { work, lead in work.id == middle || following[lead] != nil }
   }
 
-  /// What to ask so that all of them have their names.
+  /// The name that ties the most liked titles together, to show first. Not an actor, since two films
+  /// with the same one say little.
+  public func bestTie(in network: Network) -> (lead: Lead, titles: Int)? {
+    let ties = network.nodes.compactMap { node -> (lead: Lead, titles: Int)? in
+      guard case .name(let lead) = node.thing,
+        [.director, .creator, .composer, .series].contains(lead.kind)
+      else { return nil }
+      let titles = node.near.count { id in
+        self[id]?.opinion == .like
+          && network.line(between: id, and: node.id)?.kinds.contains(lead.kind) == true
+      }
+      return titles > 1 ? (lead, titles) : nil
+    }
+    // The first of those that are alike, so that it is the same each time.
+    return ties.enumerated().max {
+      ($0.element.titles, -$0.offset) < ($1.element.titles, -$1.offset)
+    }?.element
+  }
+
+  /// What to ask so that all of them have their names. The series of films are those that
+  /// suggestions have found.
   public func networkToAsk(
     _ answers: [Question.ID: Answer], of kinds: Set<Lead.Kind>
   ) -> [Question] {
     tasted.map(\.work).flatMap { work in
       [
         kinds.contains(.actor) ? Question(.makers(work)) : nil,
-        kinds.contains(.series) ? Question(.series(work)) : nil,
         kinds.contains(.genre) || kinds.contains(.country) ? Question(.groups(work)) : nil,
       ].compactMap(\.self)
     }.filter { answers[$0.id] == nil }

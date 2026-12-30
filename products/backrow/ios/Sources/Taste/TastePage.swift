@@ -21,6 +21,7 @@ struct TastePage: View {
             }
           }
           names
+          NetworkCard().listRowInsets(EdgeInsets())
           answering
         }
       }

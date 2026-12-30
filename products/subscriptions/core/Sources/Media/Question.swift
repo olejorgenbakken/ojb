@@ -52,6 +52,12 @@ public struct Question: Identifiable, Sendable {
     self.request = request
   }
 
+  /// Where the pictures of those who made a title are.
+  public func portraits(in data: Data) -> [String: URL] {
+    guard case .makers = part else { return [:] }
+    return (try? Trakt.portraits(in: data)) ?? [:]
+  }
+
   /// - Returns: what to keep, and the titles with the addresses of their posters.
   public func read(_ data: Data, now: Date) throws -> (Answer, [Trakt.Listed]) {
     var titles: [Trakt.Listed] = []

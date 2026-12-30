@@ -39,10 +39,28 @@ private struct Pages: View {
     // The button by itself at the end grows into the field.
     .tabViewSearchActivation(.searchTabSelection)
     .task { await model.watchNetwork() }
-    .modifier(InFront(isInFront: !model.isAnswering))
+    .modifier(InFront(isInFront: !model.isAnswering && model.networkStart == nil))
     .fullScreenCover(isPresented: $model.isAnswering) {
       NavigationStack { OpinionsPage() }.modifier(InFront(isInFront: true))
     }
+    .fullScreenCover(item: $model.networkStart) { start in
+      NetworkStack(start: start).modifier(InFront(isInFront: true))
+    }
+  }
+}
+
+/// The network lies over the tabs, since a drag to the right goes back on a page in a stack.
+private struct NetworkStack: View {
+  let start: NetworkStart
+  @State private var path: [Route] = []
+
+  var body: some View {
+    NavigationStack(path: $path) {
+      // A new one for each start.
+      NetworkPage(start: start, path: $path).id(start.turn).withPages()
+    }
+    // A page that was opened from here can show the network around itself.
+    .onChange(of: start.turn) { path = [] }
   }
 }
 
@@ -95,7 +113,7 @@ extension View {
     NavigationStack(path: path) { withPages() }
   }
 
-  private func withPages() -> some View {
+  fileprivate func withPages() -> some View {
     navigationDestination(for: Route.self) { route in
       switch route {
       case .title(let work): TitlePage(work: work)

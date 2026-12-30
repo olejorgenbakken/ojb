@@ -78,10 +78,22 @@ struct NetworkTests {
 
   @Test func `it asks for what is not known, and only for the kinds that are shown`() {
     let library = library([film(1)], unanswered: [film(2)])
-    let ask = { (kinds: Set<Lead.Kind>) in library.networkToAsk(["series f1": leads()], of: kinds) }
+    let ask = { (kinds: Set<Lead.Kind>) in library.networkToAsk([:], of: kinds) }
     #expect(ask([.actor, .series]).map(\.id) == ["makers f1"])
     #expect(ask([.genre]).map(\.id) == ["groups f1"])
     #expect(ask([.decade]).isEmpty)
+  }
+
+  @Test func `the best tie is a maker of liked titles, and not an actor`() throws {
+    let library = library([film(1), film(2), film(3)])
+    let network = library.network(
+      [
+        "makers f1": leads(bo, ada), "makers f2": leads(bo, ada), "makers f3": leads(bo),
+      ], Following(), of: [.director, .actor])
+    let best = try #require(library.bestTie(in: network))
+    #expect(best.lead == ada)
+    #expect(best.titles == 2)
+    #expect(library.bestTie(in: .empty) == nil)
   }
 
   /// Sixty films by twenty people, so that there is something to untangle.
