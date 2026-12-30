@@ -240,7 +240,7 @@ public struct Run: Codable, Equatable, Sendable {
   }
   public func pay(for plan: Plan) -> Int {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
-      + 2 * max(0, level(.junction) - 1)
+      + 2 * max(0, level(.junction) - 1) + level(.splash) * weather(of: plan).rawValue.nonzeroBitCount
   }
 
   /// How many choices there are on a track, for lamps at the highest level.

@@ -289,18 +289,22 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   return (gain, game)
 }
 
+/// How much of the wind pushes a car with scrap of this level.
+private func pushed(_ level: Int, parts: Int) -> Double {
+  let game = Game(track: Track(seed: 3, weather: .windy), changes: level == 0 ? [] : [.scrap], levels: [.scrap: level], parts: parts)
+  return abs(game.push / game.wind)
+}
+
 @Test func changesMakeEachOtherBetter() {
   // Alone, these do nothing.
-  for change in [Change.scrap, .echo] { #expect(jumping([change: 3], parts: 2, jumps: 5).gain == 0) }
+  for change in [Change.echo, .radar] { #expect(jumping([change: 3], parts: 2, jumps: 5).gain == 0) }
   let one = jumping([.piston: 3]).gain
   #expect(one > 3)
-  #expect(jumping([.piston: 3, .scrap: 1], parts: 2).gain > one + 0.8)
   // It counts for more and is not faster.
   #expect(jumping([.piston: 3, .echo: 1]).gain == one)
   #expect(jumping([.piston: 3, .echo: 3], jumps: 3).game.tally.boosts == 12)
-  // With parts lost it turns better, and not worse.
-  func turning(_ levels: [Change: Int], parts: Int) -> Double { Game(track: road, changes: Set(levels.keys), levels: levels, parts: parts).turning }
-  #expect(turning([:], parts: 1) < 1 && turning([.scrap: 1], parts: 1) == 1 && turning([.scrap: 3], parts: 1) > turning([.scrap: 3], parts: 2))
+  // The wind has less to catch in a car with parts lost.
+  #expect(pushed(1, parts: 4) == pushed(0, parts: 1) && pushed(1, parts: 1) < pushed(1, parts: 2) && pushed(3, parts: 1) < 0.3)
 
   // Two on one track, and not one more.
   #expect(jumping([.piston: 3, .dynamo: 3], parts: 1, jumps: 40).game.parts == 3)
@@ -320,12 +324,14 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   func starts(_ levels: [Change: Int], parts: Int = 4, places: Int = 1) -> Double {
     Game(track: road, changes: Set(levels.keys), levels: levels, parts: parts, places: places).tally.times
   }
-  #expect((1...3).map { starts([.brink: $0], parts: 1) } == [1.75, 2.05, 2.5] && starts([.brink: 3], parts: 3) == 1.5)
+  #expect((1...3).map { Int(10 * starts([.brink: $0], parts: 1) + 0.5) } == [16, 19, 22] && abs(starts([.brink: 3], parts: 3) - 1.4) < 1e-9)
+  // Better steering stops it early.
+  #expect(starts([.brink: 3, .camper: 3, .steering: 1], parts: 1, places: 6) == 2)
   #expect((1...3).map { starts([.camper: $0], places: 6) } == [1.25, 1.5, 1.75] && starts([.camper: 1], places: 3) == 1)
   // Also for a part that is lost on the way.
   var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140])], length: 900), changes: [.brink], levels: [.brink: 3], parts: 2)
   while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
-  #expect(game.parts == 1 && game.tally.times == 2.5)
+  #expect(game.parts == 1 && abs(game.tally.times - 2.2) < 1e-9)
 }
 
 @Test func aRadarPaysForFastBoosts() {
@@ -354,11 +360,9 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   #expect(try (1...3).map(parts) == [[3, 3], [3, 4], [4, 4]])
 }
 
-@Test func nutsGiveSpeed() {
-  func speed(_ change: Change, nuts: Int = 0) -> Double {
-    Game(track: road, changes: [change], levels: [change: 1], nuts: nuts).topSpeed
-  }
-  #expect(speed(.hoarder) == 24 && speed(.hoarder, nuts: 20) == 25 && speed(.hoarder, nuts: 500) == 25.5)
+@Test func savedNutsRaiseTheMultiplier() {
+  func times(_ nuts: Int) -> Double { Game(track: road, changes: [.hoarder], levels: [.hoarder: 2], nuts: nuts).tally.times }
+  #expect([9, 10, 29, 30, 500].map(times) == [1, 1.25, 1.5, 1.75, 1.75])
 }
 
 @Test func monsoonChangesTheTracksThatCanBeChosen() throws {
@@ -452,9 +456,8 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
 }
 
 @Test func otherFourthLevelsHaveARuleOfTheirOwn() {
-  // As big as with one part left, also for a whole car.
-  #expect(jumping([.piston: 3, .scrap: 4]).gain == jumping([.piston: 3, .scrap: 3], parts: 1).gain)
-  #expect(jumping([.piston: 3, .scrap: 4]).gain > jumping([.piston: 3, .scrap: 3]).gain)
+  // The wind pushes as little as with one part left, also when it is whole.
+  #expect(abs(pushed(4, parts: 4) - pushed(3, parts: 1)) < 1e-9 && pushed(3, parts: 4) == 1)
   // A bend gives speed from its middle and its outside too.
   func fastest(_ level: Int, x: Double) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 500)
@@ -524,12 +527,11 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
 }
 
 @Test func theSpeedometerSaysWhatWorksNow() {
-  func effects(_ levels: [Change: Int], parts: Int = 4, nuts: Int = 0, weather: Weather = .clear) -> [SpeedEffect] {
-    Game(track: Track(seed: 3, weather: weather), changes: Set(levels.keys), levels: levels, parts: parts, nuts: nuts).speedEffects
+  func effects(_ levels: [Change: Int], weather: Weather = .clear) -> [SpeedEffect] {
+    Game(track: Track(seed: 3, weather: weather), changes: Set(levels.keys), levels: levels).speedEffects
   }
   #expect(effects([:]).isEmpty && effects([.steering: 1]).isEmpty)
   #expect(effects([.turbo: 1]) == [.change(.turbo)])
-  #expect(effects([.hoarder: 1]).isEmpty && effects([.hoarder: 1], nuts: 9) == [.change(.hoarder)])
   #expect(effects([.splash: 1]).isEmpty && effects([.splash: 1], weather: .dust) == [.change(.splash)])
 }
 

@@ -222,7 +222,6 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
     while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
     return game.tally.times
   }
-  #expect((0...3).map { after($0, taking: 6) } == [1, 1.25, 1.5, 2])
-  // It never gives more than there was.
-  #expect((0...3).map { after($0, taking: 1) } == [1, 1.25, 1.5, 1.5])
+  #expect((0...3).map { after($0, taking: 6) } == [1, 2, 2.5, 3])
+  #expect((0...3).map { after($0, taking: 1) } == [1, 1.25, 1.25, 1.25])
 }

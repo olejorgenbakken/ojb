@@ -441,13 +441,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 /// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)
-  // Until a landing is a boost, with nearly as much speed as there can be.
-  var game = Game(track: track, changes: [.piston, .scrap, .streak], levels: [.piston: 3, .scrap: 3, .streak: 3], parts: 1)
+  // Until a landing is a boost.
+  var game = Game(track: track, changes: [.piston], levels: [.piston: 3])
   var pilot = Pilot(takingLeft: true)
-  while game.boosted < 0.6, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+  while game.boosted < 0.35, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
   var edges = Edges()
   edges.follow(game, step: 1.0 / 60, isStill: false)
-  #expect(edges.burst > 0.8 && edges.shimmer == 0)
+  #expect(edges.burst > 0.5 && edges.shimmer == 0)
   for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
   #expect(edges.burst < 0.05)
   let phase = edges.phase

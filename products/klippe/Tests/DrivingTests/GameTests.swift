@@ -466,27 +466,16 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   #expect(Set(Change.allCases.map(\.rarity)).count == 4)
 }
 
-/// Drives off the road again and again. Each gap is too wide, and each platform can be driven on.
-private func fallen(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> Game {
-  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-  let platforms: [(Double, Double)] = (0..<8).map { (index: Int) -> (Double, Double) in
-    let start = Double(index) * 160 - 10
-    return (start, start + 100)
-  }
-  let wide = track(platforms, length: 1200)
-  var game = Game(track: wide, changes: changes, levels: levels)
-  while game.tally.falls < times, game.status == .driving { game.advance(by: tick, input: Input()) }
-  return game
-}
-
-/// It takes the multiplier and not a part, and does nothing when there is too little to take.
+/// It takes the multiplier and not a part, and does nothing when there is too little to take. A plain car starts with too little.
 @Test func towingTakesTheMultiplierAndNotAPart() {
-  #expect(fallen([]).parts == 3 && fallen([.towing]).parts == 3 && fallen([.towing], level: 2).parts == 3)
-  let once = fallen([.towing], level: 3)
-  #expect(once.parts == 4 && once.tally.times == Feel.leastTimes)
-  #expect(fallen([.towing], times: 2, level: 3).parts == 3)
-  // Better steering has taken some of it already.
-  #expect(fallen([.towing, .steering], level: 3).parts == 3)
+  func towed(_ level: Int, places: Int) -> Game {
+    var game = Game(track: track([(-10, 90), (150, 1100)], length: 1000), changes: [.towing, .camper], levels: [.towing: level, .camper: 3], places: places)
+    while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+    return game
+  }
+  // With six places it is 1.75, with eight 2, and with twelve 2.5.
+  #expect([(3, 4), (3, 1), (2, 8), (2, 6), (1, 12), (1, 10)].map { towed($0, places: $1).parts } == [4, 3, 4, 3, 4, 3])
+  #expect(towed(3, places: 4).tally.times == Feel.leastTimes)
 }
 
 @Test func whatIsBetterIsBetter() {
@@ -712,24 +701,25 @@ private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int) -> Gam
   return game
 }
 
+/// With these it is as fast as one that skips, without a boost from anything on the way.
+private let quickest: [Change: Int] = [.turbo: 3, .piston: 4]
+
 /// A car that is too fast for the platforms skips on over five of them, and does not fall.
 @Test func aVeryFastCarSkipsAsAStoneDoes() {
   let short = (0..<30).map { Box(centre: [0, -0.5, 131 + Double($0) * 18], size: [6, 1, 4]) }
   let road = [Box(centre: [0, -0.5, 55], size: [8, 1, 130])] + short + [Box(centre: [0, -0.5, 820], size: [8, 1, 300])]
   func skips(_ changes: Set<Change>) -> Int {
-    let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
-    var game = Game(track: Track(platforms: road, length: 900), changes: changes, levels: levels, nuts: Feel.mostHoarded)
+    var game = Game(track: Track(platforms: road, length: 900), changes: changes, levels: quickest)
     while game.car.z < 119, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
     while !game.isStopped, game.tally.falls == 0 { game.advance(by: tick, input: Input(jump: game.car.z < 121)) }
     return game.tally.skips
   }
-  #expect(skips([.turbo, .hoarder]) == Feel.skips && skips([.turbo]) == 0)
+  #expect(skips([.turbo, .piston]) == Feel.skips && skips([.turbo]) == 0)
 }
 
 /// Drives off the first edge without a jump, until the car is on the road again.
 private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) -> (game: Game, isFast: Bool) {
-  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
-  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: levels, nuts: Feel.mostHoarded)
+  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: quickest)
   while game.isOnPlatform { game.advance(by: tick, input: Input()) }
   let isFast = game.speed >= Feel.skipSpeed
   while !game.isOnPlatform, game.status == .driving { game.advance(by: tick, input: Input()) }
@@ -738,7 +728,7 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
 
 /// It costs nothing then, and a car that is not fast loses a part as everywhere else.
 @Test func aFastCarBouncesOnceOnTheSea() {
-  let quick: Set<Change> = [.turbo, .hoarder]
+  let quick: Set<Change> = [.turbo, .piston]
   var bounces = 0
   for seed in UInt64(1)...60 {
     let (slow, _) = drivingOff(seed, .sea, [])
@@ -760,7 +750,7 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
   var bounces = 0
   for seed in UInt64(1)...60 {
     let track = Track(seed: seed, weather: .clear, daytime: .midday, biome: .sea)
-    var game = Game(track: track, changes: [.turbo, .hoarder], levels: [.turbo: 3, .hoarder: 3], nuts: Feel.mostHoarded)
+    var game = Game(track: track, changes: [.turbo, .piston], levels: quickest)
     while game.isOnPlatform { game.advance(by: tick, input: Input(moved: 0)) }
     while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 {
       let isThrown = game.tally.bounces > 0

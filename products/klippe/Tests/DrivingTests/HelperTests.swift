@@ -37,14 +37,14 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
 @Test func aJumpItMakesTakesFromTheMultiplier() {
   func jumping(_ level: Int) -> Game {
     var platforms = [Box(centre: [0, -0.5, 60], size: [8, 1, 120])]
-    for index in 0..<3 { platforms.append(Box(centre: [0, -0.5, 144 + 40 * Double(index)], size: [8, 1, 30])) }
-    platforms.append(Box(centre: [0, -0.5, 450], size: [8, 1, 440]))
+    platforms.append(Box(centre: [0, -0.5, 144], size: [8, 1, 30]))
+    platforms.append(Box(centre: [0, -0.5, 400], size: [8, 1, 462]))
     var game = Game(track: Track(platforms: platforms, length: 600), changes: [.hopper], levels: [.hopper: level])
     while game.car.z < 300, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
     return game
   }
   #expect([1, 2, 3].map { jumping($0).tally.falls } == [1, 1, 0])
-  #expect(abs(jumping(3).tally.times - 0.7) < 1e-9)
+  #expect(jumping(3).tally.times == 0.5)
 }
 
 @Test func theCarSteersOnlyWhenThePlayerDoesNotAndItWouldMiss() {
