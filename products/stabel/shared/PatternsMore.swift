@@ -421,7 +421,7 @@ extension Patterns {
       m.parts += [
         Part(form: .roll(0.16, 1.2), on: on, at: V3(0, 1.4, 1.95), look: .steel, rests: true),
         Part(
-          form: .roll(0.7, 0.6), on: on, at: V3(0.6, 1.4, 1.95), look: .dark, pair: true,
+          form: .wheel(0.7, 0.6), on: on, at: V3(0.6, 1.4, 1.95), look: .dark, pair: true,
           rests: true),
       ]
       m.weight = 24

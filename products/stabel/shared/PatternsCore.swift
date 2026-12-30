@@ -993,7 +993,7 @@ extension Patterns {
       m.leans = nil
       m.parts += [
         Part(form: .roll(Grip.radius, 6), on: .hands, at: .zero, look: .frame),
-        Part(form: .roll(0.95, 0.5), on: .hands, at: .zero, look: .frame),
+        Part(form: .wheel(0.95, 0.5), on: .hands, at: .zero, look: .frame),
       ]
     }
     return m
