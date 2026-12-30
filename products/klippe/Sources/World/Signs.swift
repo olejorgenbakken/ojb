@@ -20,7 +20,7 @@ public struct Signs: Sendable {
       } else if way.daytime != nil {
         self = .guide
       } else {
-        self = way.roadType == .escape ? .service : [.road, .easy].contains(way.roadType) ? .guide : .warning
+        self = [.escape, .tunnel].contains(way.roadType) ? .service : [.road, .easy].contains(way.roadType) ? .guide : .warning
       }
     }
 

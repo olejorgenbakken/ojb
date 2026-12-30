@@ -294,6 +294,9 @@ public struct Game: Equatable, Sendable {
   public var platform: Box { piece.map { track.below[$0] } ?? track.platforms[lastPlatform] }
   /// The biome where the car is now. All that is about the place asks here, and not the track.
   public var place: Biome { track.place(at: car.z) }
+  /// None in a tunnel.
+  public var weather: Weather { isInTunnel ? .clear : track.weather(at: car.z) }
+  public var isInTunnel: Bool { track.tunnel?.range.contains(car.z) ?? false }
   /// Which piece of the road below it is on or was on last, until it is up again.
   private var piece: Int?
   public var isBelow: Bool { piece != nil }
@@ -416,8 +419,8 @@ public struct Game: Equatable, Sendable {
   public var topSpeed: Double {
     Feel.topSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + value(.turbo, Feel.turboSpeed, without: 0) + value(.unlimited, Feel.unlimitedSpeed, without: 0)
       + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
-      + (track.weather.contains(.rain) ? value(.splash, Feel.rainSpeed, without: 0) : 0)
-      + (track.weather.isEmpty ? 0 : value(.nomad, Feel.nomadSpeed, without: 0))
+      + (weather.contains(.rain) ? value(.splash, Feel.rainSpeed, without: 0) : 0)
+      + (weather.isEmpty ? 0 : value(.nomad, Feel.nomadSpeed, without: 0))
       + Double(min(nuts, Feel.mostHoarded) / 5) * value(.hoarder, Feel.hoarderSpeed, without: 0)
       + (parts == 1 ? value(.brink, Feel.brinkSpeed, without: 0) : 0)
       + Double(places) * value(.camper, Feel.camperSpeed, without: 0)
@@ -435,8 +438,8 @@ public struct Game: Equatable, Sendable {
     if isOnSlope { all.append(.slope) }
     if speed > topSpeed + 0.5, sideInBend != .inside { all.append(.boost) }
     let working: [(Change, Bool)] = [
-      (.turbo, true), (.unlimited, true), (.sail, abs(wind) > 0.5), (.splash, level(.splash) > 1 && track.weather.contains(.rain)),
-      (.nomad, !track.weather.isEmpty), (.hoarder, nuts >= 5), (.brink, parts == 1), (.paper, speed < topSpeed),
+      (.turbo, true), (.unlimited, true), (.sail, abs(wind) > 0.5), (.splash, level(.splash) > 1 && weather.contains(.rain)),
+      (.nomad, !weather.isEmpty), (.hoarder, nuts >= 5), (.brink, parts == 1), (.paper, speed < topSpeed),
       (.camper, true),
     ]
     return all + working.filter { $0.1 && level($0.0) > 0 }.map { .change($0.0) }
@@ -461,10 +464,12 @@ public struct Game: Equatable, Sendable {
 
   /// How strong the weather is, from 0 to 1.
   public func strength(of weather: Weather, on way: Track? = nil) -> Double {
-    (way ?? track).weather.contains(weather) ? 1 : 0
+    // Of another way it is what is there right after the choice.
+    let there = way.map { $0.weather(at: $0.choices[$0.ways.count - 1].end) } ?? self.weather
+    return there.contains(weather) ? 1 : 0
   }
   /// How much of the road is hidden, from 0 to 1.
-  public var dust: Double { max(dust(on: track), isInFog ? Feel.fogHides * value(.lamps, Feel.lampsDust, without: 1) : 0) }
+  public var dust: Double { max(dust(on: nil), isInFog ? Feel.fogHides * value(.lamps, Feel.lampsDust, without: 1) : 0) }
   public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
   public var isOnSlope: Bool { track.slopes.contains { $0.contains(car.z) } }
   /// The side in the morning shade is icy, on a platform with room to drive beside it.
@@ -472,7 +477,7 @@ public struct Game: Equatable, Sendable {
     let platform = track.platforms[lastPlatform]
     return track.isIcy(platform) && car.x < platform.centre.x - 0.3
   }
-  public func dust(on way: Track) -> Double { strength(of: .dust, on: way) * value(.lamps, Feel.lampsDust, without: 1) }
+  public func dust(on way: Track?) -> Double { strength(of: .dust, on: way) * value(.lamps, Feel.lampsDust, without: 1) }
   /// How well the wheels hold sideways.
   var grip: Double {
     if isOnIce, !changes.contains(.splash) { return Feel.iceGrip }
@@ -492,7 +497,7 @@ public struct Game: Equatable, Sendable {
     guard track.winds.indices.contains(platform) else { return 0 }
     // It is still down in the fog.
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
-    let isWindy = track.weather.contains(.windy)
+    let isWindy = track.weather(at: track.platforms[platform].end).contains(.windy)
     let wind = track.winds[platform] * track.place(at: track.platforms[platform].end).wind * value(.paper, Feel.paperWind, without: 1)
       * (isWindy ? Feel.windyWind : 1) * (burden == .crosswind ? Feel.crosswind : 1)
     // The car can always steer against it, and still cross to the next platform.
@@ -709,8 +714,8 @@ public struct Game: Equatable, Sendable {
       (steer * Feel.sideSpeed * turning + pushed - slide)
       * (isOnPlatform ? grip : Feel.gripInAir) * time
     car.x += slide * time
-    if side != nil {
-      // A bend has no edge to fall off.
+    if side != nil || isOnPlatform && isInTunnel {
+      // A bend has no edge to fall off, and a tunnel has walls.
       let platform = track.platforms[lastPlatform]
       let edge = platform.size.x / 2 - 0.3
       let inside = max(platform.centre.x - edge, min(platform.centre.x + edge, car.x))

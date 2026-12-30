@@ -83,9 +83,11 @@ struct Air: Sendable {
 
   mutating func follow(_ game: Game, step: Double, isStill: Bool) {
     func ease(_ value: inout Double, to goal: Double, over seconds: Double) { value += (goal - value) * min(1, step / seconds) }
-    ease(&rain, to: game.strength(of: .rain), over: 1)
-    ease(&dust, to: game.strength(of: .dust), over: 1)
-    ease(&windy, to: game.strength(of: .windy), over: 1)
+    // It stops at the mouth of a tunnel.
+    let change = game.isInTunnel ? 0.08 : 1.0
+    ease(&rain, to: game.strength(of: .rain), over: change)
+    ease(&dust, to: game.strength(of: .dust), over: change)
+    ease(&windy, to: game.strength(of: .windy), over: change)
     ease(&wind, to: game.wind, over: 0.4)
     if !isStill { blown += wind * step }
     ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)

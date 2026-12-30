@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1] [tunnel=sea]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -47,10 +47,12 @@ struct Scenario {
     var track = Track(
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon,
+      tunnel: options["tunnel"].flatMap(Biome.init),
       difficulty: number("difficulty", 0))
     track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
     var game = Game(track: track, changes: changes, levels: levels)
-    var pilot = Pilot(takingLeft: number("left", 1) == 1)
+    let isLeft = options["tunnel"] != nil ? track.choices.first?.left.roadType == .tunnel : number("left", 1) == 1
+    var pilot = Pilot(takingLeft: isLeft)
     var world = World(track: track)
     world.isEdged = options["edged"] != nil
     let step = 1.0 / 60
@@ -106,7 +108,7 @@ struct Scenario {
   var summary: String {
     let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
     let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles }
-    let below = game.track.below.first.map { "below \(Int($0.start)), " } ?? ""
+    let below = (game.track.below.first.map { "below \(Int($0.start)), " } ?? "") + (game.track.tunnel.map { "tunnel \(Int($0.range.lowerBound)), " } ?? "")
     return below + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
       + "instances \(instances), triangles \(triangles)"
   }

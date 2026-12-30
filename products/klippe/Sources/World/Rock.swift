@@ -17,11 +17,11 @@ struct Rock {
   /// `beside` is where others go, and nothing stands in their way.
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground) {
     let track = stretch.track
-    let (palette, setting) = (Palette(track.biome), track.biome.setting)
+    let (palette, setting) = (Palette(stretch.biome), stretch.biome.setting)
     var site = Site(stretch, beside: others, on: ground, palette)
     let last = stretch.last
 
-    for (index, platform) in (track.platforms + track.below).enumerated() where platform.start >= stretch.from && platform.start < last {
+    for (index, platform) in (track.platforms + track.below).enumerated() where platform.end > stretch.from && platform.start < last && platform.start < stretch.roadEnds {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let turns = track.bends.contains { $0.start < platform.end && $0.end > platform.start }
         || track.slopes.contains { $0.overlaps(platform.start...platform.end) }
@@ -34,7 +34,8 @@ struct Rock {
         let from = platform.start + Double(piece) * length
         // Into the next, or there is a crack between them on the outside of a bend.
         let to = min(platform.end, from + length + 0.35)
-        site.add([left, platform.top - thick, from], [right, platform.top, to], palette.road, casts: false)
+        let isInside = track.tunnel?.range.contains((from + to) / 2) ?? false
+        site.add([left, platform.top - thick, from], [right, platform.top, to], isInside ? Mountain.road : palette.road, casts: false)
         // Thin, on the side in the shade. The edge where to jump lies over it.
         if track.isIcy(platform) {
           site.add([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4), casts: false)
@@ -43,7 +44,7 @@ struct Rock {
       for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) {
         site.add(
           [platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6],
-          palette.strata[0], casts: false)
+          track.tunnel?.range.contains(z) ?? false ? Mountain.line : palette.strata[0], casts: false)
       }
       // Above another road it stands on the half that is not over it.
       var held = platform
@@ -68,7 +69,7 @@ struct Rock {
     // The start and the finish: squares across the road, and a beam on two posts above it.
     var gates = [(z: 6.0, platform: track.platforms[0])]
     if track.nextChoice == nil, let end = track.platforms.last { gates.append((track.length, end)) }
-    for (z, platform) in gates where z >= stretch.from && z < last {
+    for (z, platform) in gates where z >= stretch.from && z < min(last, stretch.roadEnds) {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let top = platform.top
       for x in [left, right - 0.3] {
@@ -88,7 +89,7 @@ struct Rock {
     }
 
     // Between two ways, for the signs to stand on.
-    for choice in track.choices where choice.end > stretch.from && choice.end <= last {
+    for choice in track.choices where choice.end > stretch.from && choice.end <= min(last, stretch.roadEnds) {
       // Three hang from a beam over the road, on a post at each side.
       if choice.isHard {
         let approach = track.platforms[choice.approach]
@@ -105,8 +106,9 @@ struct Rock {
         top: platform.top - Signs.rock.down, under, uneven: 0.1, &random)
     }
 
+    if let tunnel = track.tunnel, stretch.from < tunnel.range.upperBound { Mountain.build(tunnel, on: &site) }
     setting.surround(&site)
-    if track.nextChoice == nil, stretch.to == .infinity { Horizon.build(on: &site) }
+    if track.nextChoice == nil, stretch.to == .infinity, stretch.roadEnds == .infinity { Horizon.build(on: &site) }
     (solids, still) = (site.solids, site.still)
   }
 

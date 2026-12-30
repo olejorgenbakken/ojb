@@ -62,8 +62,22 @@ struct Blocks: Part {
     return mesh
   }()
 
-  let rocks: [Rock]
-  let ground: Ground
+  /// All that is built in one biome. A track with a tunnel has two, and only one of them is there at a time.
+  struct Built {
+    let rocks: [Rock]
+    let ground: Ground
+
+    fileprivate init(_ all: [Stretch], in biome: Biome) {
+      let stretches = all.filter { $0.biome == biome }
+      let setting = biome.setting
+      let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(biome).ground)
+      rocks = stretches.indices.map { index in
+        Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
+      }
+      self.ground = ground
+    }
+  }
+  let sides: [Biome: Built]
   private let path: Path
   /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
   private struct Way {
@@ -79,10 +93,14 @@ struct Blocks: Part {
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
     // all of the next ones.
-    var stretches = [Stretch(track: track, path: path, from: -.infinity, to: .infinity)]
-    func addWay(_ track: Track, from end: Double) {
-      stretches.append(Stretch(track: track, path: Path(track), from: end, to: end + Track.seen))
+    var stretches: [Stretch] = []
+    func add(_ track: Track, _ path: Path, from: Double, to: Double) {
+      let turn = track.tunnel?.turn ?? .infinity
+      if from < turn { stretches.append(Stretch(track: track, path: path, from: from, to: to, biome: track.biome, roadEnds: turn)) }
+      if let tunnel = track.tunnel, to > turn { stretches.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
     }
+    add(track, path, from: -.infinity, to: .infinity)
+    func addWay(_ track: Track, from end: Double) { add(track, Path(track), from: end, to: end + Track.seen) }
     for (index, side) in track.ways.enumerated() {
       let before = Track.before(track, choice: index)
       for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
@@ -90,21 +108,18 @@ struct Blocks: Part {
     if let choice = track.nextChoice {
       for side in choice.sides {
         let way = track.taking(side)
+        let rock = stretches.count { $0.biome == way.place(at: choice.end) }
         addWay(way, from: choice.end)
         // Other weather is seen over the way that has it, long before its sign can be read.
-        if way.weather != track.weather, !way.weather.isEmpty {
+        let weather = way.weather(at: choice.end)
+        if weather != track.weather(at: choice.end), !weather.isEmpty {
           let platform = track.platforms[choice.platform(side)]
           let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
-          ahead.append(Way(track: way, path: Path(way), start: start, rock: stretches.count - 1))
+          ahead.append(Way(track: way, path: Path(way), start: start, rock: rock))
         }
       }
     }
-    let setting = track.biome.setting
-    let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(track.biome).ground)
-    rocks = stretches.indices.map { index in
-      Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
-    }
-    self.ground = ground
+    sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
   }
@@ -148,7 +163,8 @@ struct Blocks: Part {
       return block
     }
     var still: [Int: [Instance]] = [:]
-    for (index, rock) in rocks.enumerated() {
+    let here = sides[game.place]!
+    for (index, rock) in here.rocks.enumerated() {
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
@@ -170,7 +186,7 @@ struct Blocks: Part {
       }
     }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
-    let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
+    let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
@@ -264,7 +280,7 @@ struct Blocks: Part {
       let share = around(drop.y + moment.idle * 0.12)
       let z = ((moment.game.car.z / 160 - drop.z).rounded(.up) + drop.z) * 160
       let x = (drop.x < 0.5 ? -1 : 1) * (8 + 40 * around(drop.x * 2))
-      let water = ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
+      let water = sides[moment.game.place]!.ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
       let wide = Float(0.4 + 3 * share.squareRoot())
       let place = path.transform(at: [x, water + 0.15, z], scale: [wide, 1, wide])
       var ring = Instance(place, grey: 1, colour: sea, castsShadow: false)
@@ -293,7 +309,7 @@ struct Blocks: Part {
   private func splash(_ moment: Moment) -> (rings: [Instance], lost: [Instance]) {
     guard let splash = moment.splash else { return ([], []) }
     let (at, water, palette) = (
-      splash.at, ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.place))
+      splash.at, sides[moment.game.place]!.ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.place))
     let fall = Splash.fall
     guard splash.since > fall else {
       let share = splash.since / fall
@@ -568,7 +584,7 @@ struct Blocks: Part {
         return one
       }
     }
-    let (isSnow, carried) = (track.biome == .peaks, track.biome.setting.carried)
+    let (isSnow, carried) = (way.track.place(at: way.start.z) == .peaks, way.track.place(at: way.start.z).setting.carried)
     let drop: SIMD3<Float> = isSnow ? [0.5, 0.5, 0.5] : [0.2, 5, 0.2]
     let fall: SIMD3<Double> = isSnow ? [wind, -5, -1] : [0, -30, 0]
     return fill(.rain, 240, fall, drop, high: 44, grey: isSnow ? 0.95 : 0.22)

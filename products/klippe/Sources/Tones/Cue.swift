@@ -142,7 +142,7 @@ public struct Cue: Equatable, Sendable {
     parts = game.parts
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
     multiplier = Int(game.tally.times * 2) - 1
-    weather = game.track.weather
+    weather = game.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
     biome = game.place
     intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)

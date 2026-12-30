@@ -8,6 +8,10 @@ struct Stretch {
   let path: Path
   var from: Double
   var to: Double
+  /// Where all of this is.
+  let biome: Biome
+  /// Where the road ends here. What stands beside it goes on, or it would be empty behind the mountain with the tunnel.
+  var roadEnds = Double.infinity
 
   var last: Double { min(track.nextChoice?.end ?? track.length + 320, to) }
 
@@ -32,6 +36,7 @@ struct Site {
   let track: Track
   let path: Path
   let palette: Palette
+  let biome: Biome
   /// Metres along the track that are built here.
   let from: Double
   let last: Double
@@ -46,7 +51,7 @@ struct Site {
   private var loose: [(z: Double, mesh: Int, block: Instance)] = []
 
   init(_ stretch: Stretch, beside others: [Stretch], on ground: Ground, _ palette: Palette) {
-    (track, path, from, last) = (stretch.track, stretch.path, stretch.from, stretch.last)
+    (track, path, from, last, biome) = (stretch.track, stretch.path, stretch.from, stretch.last, stretch.biome)
     (self.ground, self.palette) = (ground, palette)
     taken = others.flatMap(\.middle)
     roads = others.flatMap(\.road)
@@ -98,7 +103,7 @@ struct Site {
 
   /// Along the part that is built here, at the same places also when more is built later.
   func places(from first: Double = -60, every step: Double) -> [Double] {
-    let opens = track.nextChoice == nil && !track.horizon.isEmpty && track.biome.setting.isClose
+    let opens = track.nextChoice == nil && !track.horizon.isEmpty && biome.setting.isClose
     return stride(from: first, to: opens ? min(last, track.length + Horizon.opens) : last, by: step).filter { $0 >= from }
   }
 

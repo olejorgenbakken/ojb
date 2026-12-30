@@ -62,9 +62,16 @@ public struct Camera: Equatable, Sendable {
     let slope = game.track.steepness(at: car.z) * 10
     // As much further back as the view is narrower, so that the car is as large on every screen.
     let away = Double(Self.narrowing(shape) - 1)
-    look(
-      from: path.place([onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away]),
-      at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
+    var eye = SIMD3(onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away)
+    if let tunnel = game.track.tunnel {
+      // Between the walls and under the roof, and on its way there a little before.
+      let platform = game.track.platforms[tunnel.platform]
+      let outside = max(0, tunnel.range.lowerBound - 1 - eye.z, eye.z - tunnel.range.upperBound - 1) * 0.4
+      let room = platform.size.x / 2 - 0.6 + outside
+      eye.x = max(platform.centre.x - room, min(platform.centre.x + room, eye.x))
+      eye.y = min(eye.y, platform.top + Mountain.high - 0.6 + outside)
+    }
+    look(from: path.place(eye), at: path.place([eye.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
   /// In the workshop the eye goes around the car, and is tilted so that the car is in the middle of the room there is for it.
