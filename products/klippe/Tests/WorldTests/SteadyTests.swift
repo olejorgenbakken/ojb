@@ -43,7 +43,7 @@ private struct Seen {
   }
 }
 
-/// Not what falls or blows, a drawn shadow, a nut that is taken, or thin rings.
+/// Not what falls or blows, a drawn shadow, a nut, which can be taken, or thin rings.
 private func isLarge(_ one: Instance, _ mesh: Int) -> Bool {
   let sides = [one.transform.x.xyz.length, one.transform.y.xyz.length, one.transform.z.xyz.length].sorted()
   return ![Blocks.nut, Blocks.ring].contains(mesh) && (mesh != 0 || sides[1] > 0.6 && one.look.w == 1)
@@ -90,7 +90,10 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   var world = World(track: track)
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
-  var last: (frame: Frame, places: Places)?
+  var last: (frame: Frame, places: Places, game: Game)?
+  func isTaken(_ at: SIMD3<Float>, _ before: Game) -> Bool {
+    before.track.pickups.indices.contains { before.isThere($0) && !game.isThere($0) && (world.path.place(before.track.pickups[$0].place) - at).length < 3 }
+  }
   var found: [String: Int] = [:]
   while game.status == .driving {
     let isNear = game.track.nextChoice.map { game.car.z > $0.z - 2 } ?? false
@@ -100,15 +103,15 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
       continue
     }
     let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46)
-    let now = (frame: frame, places: Places(standing(frame)))
+    let now = (frame: frame, places: Places(standing(frame)), game: game)
     if let last {
       func look(_ from: Frame, _ others: Places, _ how: String) {
-        for (mesh, one) in standing(from) where isLarge(one, mesh) {
+        for (mesh, one) in standing(from) where isLarge(one, mesh) || mesh == Blocks.nut && how == "comes" {
           guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, seen.left > 0.02, !others.has(mesh, at: seen.at) else { continue }
           // The post of a part is gone when the car takes it.
           if mesh == Blocks.cylinder, seen.away < 12 { continue }
-          // What can be taken is only shown on the way that is driven.
-          if game.track.pickups.contains(where: { (world.path.place($0.place) - seen.at).length < 2 }) { continue }
+          // What the car has taken is gone.
+          if how == "goes", isTaken(seen.at, last.game) { continue }
           found["\(how) \(mesh), \(Int(seen.size)) px, \(Int(seen.away)) m", default: 0] += 1
         }
       }
@@ -118,6 +121,24 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
     last = now
   }
   #expect(found.isEmpty, "\(found.sorted { $0.key < $1.key }.prefix(12).map { "\($0.key): \($0.value)" })")
+}
+
+/// Whoever chooses a way sees what lies on it.
+@Test(arguments: 1...6 as ClosedRange<UInt64>) func theNutsOfAllWaysAreSeen(seed: UInt64) throws {
+  let track = Track(seed: seed)
+  let choice = try #require(track.nextChoice)
+  var game = Game(track: track)
+  game.put(at: [0, 0, choice.z - 20])
+  var world = World(track: track)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let nuts = world.frame(game, step: 0, sun: sun, shape: 0.46).batches.filter { $0.mesh == Blocks.nut }.flatMap(\.instances)
+  for side in choice.sides {
+    let way = track.taking(side)
+    let path = Path(way)
+    for one in way.pickups where one.kind == .nut && one.toll == 0 && one.place.z > choice.end && one.place.z < choice.end + 300 {
+      #expect(nuts.contains { ($0.transform.w.xyz - path.place(one.place)).length < 0.5 }, "\(side) \(one.place)")
+    }
+  }
 }
 
 /// The sheets of a sign are 6 centimetres apart, and the graphics processor has 24 bits after the point.
