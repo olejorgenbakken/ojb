@@ -61,19 +61,21 @@ import SwiftUI
   }
   private var isFoodDone: Bool { !Shown.food.isOn || !hasFood || isFoodFollowed }
   var isFollowed: Bool { isTrainingFollowed && isFoodDone }
-  /// Something is missing before the food can be followed.
-  var isStuck: Bool { !isFoodDone && food == nil }
+  /// Only the food is left, and something is missing for it. It never holds the training back.
+  var isStuck: Bool { isTrainingFollowed && !isFoodDone && food == nil }
 
   func follow() async {
     let asked = aim
-    let food = isFoodDone ? nil : food
     var plan: Proposal
     if let made, made.choice == asked {
       plan = made
     } else {
       plan = await Store.shared.proposal(for: asked)
     }
-    guard asked == aim, isFoodDone || food != nil else { return }
+    guard asked == aim else { return }
+    // Read now, as the food and the answer to the question may have changed while it waited.
+    let food = isFoodDone ? nil : food
+    let isFoodLeft = !isFoodDone && food == nil
     withAnimation {
       if !isTrainingFollowed { Store.shared.optimize(to: plan.aim) }
       if let food {
@@ -83,8 +85,9 @@ import SwiftUI
         (course, goal) = (nil, nil)
       }
       kitchen.review(log)
-      // A date that was not for this course is gone from the plan too.
-      wishes = kitchen.diary.plan?.wishes ?? FoodPlan.Wishes()
+      // A date that was not for this course is gone from the plan too. What could not be followed
+      // stays on the page.
+      if !isFoodLeft { wishes = kitchen.diary.plan?.wishes ?? FoodPlan.Wishes() }
       (plan.isFitted, plan.now, plan.changes) = (true, plan.new, [])
       made = plan
     }
@@ -423,7 +426,10 @@ private struct PlanVerdict: View {
         Section {
           words(
             "flag",
-            weeks.map { "About \(max(1, Int($0.rounded()))) weeks at the pace of the plan" }
+            weeks.map { weeks in
+              let count = max(1, Int(weeks.rounded()))
+              return "About \(count) \(count == 1 ? "week" : "weeks") at the pace of the plan"
+            }
               ?? "Too early to say when",
             weeks == nil
               ? "It is far away, or the pace is slow."

@@ -16,7 +16,8 @@ struct PlanFood: View {
         Text(kitchen.problem ?? "Food could not be read. Retrying.").foregroundStyle(.secondary)
       } else {
         PersonFacts(person: $draft.person, kg: $draft.kg, isTyping: $isTyping)
-        if draft.isAsking || draft.needsCare { CareQuestion(draft: draft) }
+        // Asked before there is anything to move, so that nothing goes away under a finger.
+        if draft.isAsking || draft.diary.needsCare != false { CareQuestion(draft: draft) }
         if isFirst {
           Section {
             Shown.Switches([.calories, .nutrients])
@@ -48,7 +49,7 @@ struct PlanFood: View {
     // Losing faster is not offered from 65 years.
     let isSlow = plan.course == .lose && draft.person.isOlder(at: .now)
     return Section {
-      if draft.diary.needsCare != true {
+      if draft.diary.needsCare == false {
         Picker(
           "Pace",
           selection: Binding {
@@ -88,7 +89,7 @@ struct PlanFood: View {
         }
       }
       if Shown.nutrients.isOn {
-        if draft.diary.needsCare != true, let kg = draft.diary.kg {
+        if draft.diary.needsCare == false, let kg = draft.diary.kg {
           Sliders(draft: draft, plan: plan, counted: FoodPlan.counted(kg, draft.person))
         } else {
           Group {
