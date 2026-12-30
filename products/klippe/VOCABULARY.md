@@ -204,7 +204,7 @@ The real time where the player is, until a way leads into another: `NIGHT`, `MOR
 ### Phenomena
 
 They arise by themselves when the weather, the biome and the time of day come together, and no sign leads to one. Those
-marked with luck are there on half of such tracks, each by its own chance. The first time the car has driven in one for
+marked with luck are there on some of such tracks, each by its own chance, `Phenomenon.luck`. The first time the car has driven in one for
 five seconds, it is written among the weather that has been seen.
 
 Those that can meet in nature can meet here, and then both count: `FOGSEA` and `AURORA`, `RAINBOW` and `THUNDER`,

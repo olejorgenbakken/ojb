@@ -85,6 +85,7 @@ Decided by the repo owner on 2026-12-29.
 - **Phenomena overlap where they do in nature.** Each says what it needs of the weather, the place and the hour, and has its
   own chance. Mirages, rising dust, ice and the sea of fog need still air. Clouds that give snow hide northern lights, but
   wind does not. Fog in the streets can come with rain, and the sea shines in any weather. No phenomenon got a new place.
+  What fits more kinds of weather has less luck, so that each stays as rare as it was.
 - **Nothing hums.** The engine is only heard as a note while its pitch moves, and is a soft rumble the rest of the time.
 - No haptics for weather, and no bells over the roofs.
 - Phenomena such as `MUDRAIN` and `RAINBOW` are never on a sign. They arise when the weather that has gathered on the

@@ -124,8 +124,18 @@ public enum Phenomenon: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  /// The others are always there when two kinds of weather meet.
-  var needsLuck: Bool { ![.mudrain, .duststorm, .blizzard].contains(self) }
+  /// How often it is there when all it needs is. What fits more kinds of weather has less, so that it is as rare.
+  var luck: Double {
+    switch self {
+    case .mudrain, .duststorm, .blizzard: 1
+    case .thunder, .ice, .mirage, .dustdevil: 0.5
+    case .rainbow: 0.46
+    case .fogsea: 0.36
+    case .seaglow: 0.29
+    case .aurora: 0.28
+    case .streetfog: 0.23
+    }
+  }
 
   public var title: String { rawValue.uppercased() }
 }

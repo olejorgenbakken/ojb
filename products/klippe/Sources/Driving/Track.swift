@@ -137,7 +137,7 @@ public struct Track: Equatable, Sendable {
   /// What can be seen on it when all else fits. Each has a chance of its own.
   static func lucky(_ seed: UInt64) -> Set<Phenomenon> {
     var random = SeededRandom(state: seed ^ 0x10CC)
-    return Set(Phenomenon.allCases.filter { random.happens(0.5) || !$0.needsLuck })
+    return Set(Phenomenon.allCases.filter { random.happens($0.luck) })
   }
   /// The platforms where warm air lifts the car in the jump from them.
   public private(set) var warm: Set<Int> = []
