@@ -232,8 +232,9 @@ They may also answer a task directly, and the task writes the answer in the file
 **A question is always asked with `AskUserQuestion`**, one at a time, with two or three clear options and the recommended
 one first, so that the repo owner answers with a tap. The rest of the work goes on meanwhile.
 
-- **What there is to look at is a message with the link right before the question**, in the same turn. They scroll up to
-  it (the repo owner, 2026-12-30). A link inside the question cannot be opened on a phone.
+- **What there is to look at is the last message of a turn, with the link, and the question comes in the turn after it.** Text
+  before a question in the same turn does not reach them, and a link inside it cannot be opened on a phone (the repo
+  owner, 2026-12-30). A background `sleep 5`, started before the message, wakes the session to ask.
 
 ### How the repo owner works
 
