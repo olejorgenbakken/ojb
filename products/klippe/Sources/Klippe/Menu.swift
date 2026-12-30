@@ -11,7 +11,12 @@ final class Menu {
   private(set) var run: Run
   /// What has been achieved, in all runs.
   private(set) var seen: Set<Achievement>
-  var settings: PlayerSettings { didSet { settings.save(to: .standard) } }
+  var settings: PlayerSettings {
+    didSet {
+      settings.save(to: .standard)
+      if settings.hasHaptics, !oldValue.hasHaptics { felt(.switchedOn) }
+    }
+  }
   /// What was achieved for the first time in this run.
   private(set) var fresh: [Achievement] = []
   /// Until the first track ever is finished or lost.
@@ -66,7 +71,7 @@ final class Menu {
   @ObservationIgnored var isPicture = false
   @ObservationIgnored var chosen: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
-  /// In the hand. Not from a view, since the menus are gone in the moment a track is chosen.
+  /// In the hand, when the player wants it. Not from a view, since the menus are gone in the moment a track is chosen.
   @ObservationIgnored var felt: (Haptic) -> Void = { _ in }
   @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored var restartWith: (Run) -> Void = { _ in }
@@ -76,7 +81,7 @@ final class Menu {
   /// Nothing is written any more, so the keys are for the game again.
   @ObservationIgnored var wrote: () -> Void = {}
   /// The words are there. After the road the picture turns to the page first, and nothing lies over the car.
-  private(set) var isOpen = true
+  private(set) var isOpen = true { didSet { if isOpen, !oldValue { opened() } } }
   /// Where the nuts are counted in the workshop, for what is paid at the finish.
   @ObservationIgnored var purse = CGRect.zero
   /// A touch does not wait for the camera.
@@ -140,13 +145,16 @@ final class Menu {
     takesFrom = .now + .seconds(delay + (isFromRoad ? 0.35 : 0.15))
     isOpen = delay == 0
     openedAt = .now
-    guard !isOpen else { return }
+    guard !isOpen else { return opened() }
     let stage = run.stage
     Task {
       try? await Task.sleep(for: .seconds(delay))
       if run.stage == stage { isOpen = true }
     }
   }
+
+  /// The plates of what was achieved are on the page of a run that is over.
+  private func opened() { if [.over, .won].contains(run.stage), !fresh.isEmpty { felt(.newPlate) } }
 
   /// Where a track is chosen nothing is, so that all are seen as they are.
   private var first: Run.Option? { run.stage == .tracks ? nil : run.options.first }
@@ -177,18 +185,7 @@ final class Menu {
     let hasMoved = run.stage != self.run.stage
     let isFromRoad = self.run.stage == .driving
     if hasMoved { leaving() }
-    if settings.hasHaptics, let haptic = Haptic(from: self.run, to: run) {
-      // When the part is fast, and at once when nothing is screwed on.
-      let isFastened = haptic == .bought && !isStill && (run.changes != self.run.changes || run.levels != self.run.levels)
-      if isFastened {
-        Task {
-          try? await Task.sleep(for: .seconds(World.fastening))
-          felt(haptic)
-        }
-      } else {
-        felt(haptic)
-      }
-    }
+    if let haptic = Haptic(from: self.run, to: run) { felt(haptic) }
     self.run = run
     // What was chosen is done, or is not there any more.
     counter.clear()
@@ -353,7 +350,10 @@ final class Menu {
     isOnward = false
     guard counter != before else { return }
     press.chose(at: Self.now)
-    if counter.thing != before.thing, counter.isShort(in: run) { stuck = .now }
+    if counter.thing != before.thing, counter.isShort(in: run) {
+      stuck = .now
+      felt(.tooFew)
+    }
     moved()
   }
 
@@ -395,11 +395,15 @@ final class Menu {
 
   /// Some of it the run must know, such as a sign that stands at a track.
   private func cross(_ how: (inout Crossing) -> Run.Option?) {
-    let before = crossing
+    let (before, stood) = (crossing, signsUp)
     let option = how(&crossing)
     if crossing != before || option != nil { press.chose(at: Self.now) }
     if let option { choose(option) } else if crossing != before { moved() }
+    if signsUp.contains(where: { !stood.contains($0) }) { felt(.signPutUp) }
   }
+
+  /// The signs that stand at a track, and where.
+  private var signsUp: [Crossing.Held] { crossing.hand(in: run).filter { $0.at != nil } }
 
   /// What only moves among them.
   private func atTracks(_ how: (inout Crossing) -> Void) {

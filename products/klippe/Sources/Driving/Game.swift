@@ -327,6 +327,11 @@ public struct Game: Equatable, Sendable {
   public var platform: Box { track.platforms[lastPlatform] }
   /// Where it was on the road last.
   private var leftAt = 0.0
+  /// How many times it has come down on a platform, and how far in over the edge it did last, in metres.
+  public private(set) var landings = 0
+  public private(set) var landedAfter = Double.infinity
+  /// How far there was to the edge when it jumped last.
+  public private(set) var leftBefore = Double.infinity
   private var unspent = 0.0
   /// How far the thumb went since the last step.
   private var unspentMove = 0.0
@@ -772,6 +777,7 @@ public struct Game: Equatable, Sendable {
     }
     if sinceTouch <= Feel.earlyTouch, skippingTo == nil {
       if sincePlatform <= Feel.lateTouch {
+        leftBefore = max(0, platform.end - car.z)
         jump(at: jumpSpeed)
       } else if airJumpsLeft > 0 {
         jump(at: changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
@@ -1049,6 +1055,7 @@ public struct Game: Equatable, Sendable {
         continue
       }
       if wasInAir {
+        (landings, landedAfter) = (landings + 1, max(0, car.z - platform.start))
         impact = max(impact, -climb)
         slide *= Feel.sideAfterLanding
         if !isHelped {

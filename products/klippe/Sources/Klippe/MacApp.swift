@@ -63,6 +63,7 @@ struct Desk: NSViewRepresentable {
         overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       ])
     }
+    drive.knock = { _ in NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
     menu.wrote = { [unowned view] in view.takeKeys() }
     view.drive = drive
     return view

@@ -18,6 +18,7 @@ final class PhoneController: UIViewController {
   private var drive: Drive?
   private var underDial: NSLayoutConstraint?
   private let silence = Silence()
+  private var knockers: [Knock.Weight: UIImpactFeedbackGenerator] = [:]
 
   init(menu: Menu) {
     self.menu = menu
@@ -68,7 +69,8 @@ final class PhoneController: UIViewController {
       last.isUserInteractionEnabled = false
       UIView.animate(withDuration: 0.12) { last.alpha = 0 } completion: { _ in last.removeFromSuperview() }
     }
-    menu.felt = { [unowned self] in UIImpactFeedbackGenerator(style: $0.weight, view: self.view).impactOccurred() }
+    drive.knock = { [unowned self] in self.knocker($0.weight).impactOccurred(intensity: $0.strength) }
+    drive.prepareKnock = { [unowned self] in self.knocker($0).prepare() }
     menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
     NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
@@ -113,6 +115,14 @@ final class PhoneController: UIViewController {
     return button
   }
 
+  /// One for each weight, made the first time it is needed.
+  private func knocker(_ weight: Knock.Weight) -> UIImpactFeedbackGenerator {
+    if let one = knockers[weight] { return one }
+    let one = UIImpactFeedbackGenerator(style: weight.style, view: view)
+    knockers[weight] = one
+    return one
+  }
+
   // MARK: Keys
 
   override var canBecomeFirstResponder: Bool { true }
@@ -152,13 +162,14 @@ final class PhoneController: UIViewController {
   }
 }
 
-extension Haptic {
-  /// The more it means, the heavier it is.
-  fileprivate var weight: UIImpactFeedbackGenerator.FeedbackStyle {
+extension Knock.Weight {
+  fileprivate var style: UIImpactFeedbackGenerator.FeedbackStyle {
     switch self {
-    case .trackChosen: .light
-    case .bought: .medium
-    case .legendary: .heavy
+    case .soft: .soft
+    case .light: .light
+    case .rigid: .rigid
+    case .medium: .medium
+    case .heavy: .heavy
     }
   }
 }

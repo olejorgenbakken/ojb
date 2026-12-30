@@ -30,6 +30,11 @@ final class Drive: NSObject, MTKViewDelegate {
   private var game: Game
   private var world: World
   private var arePreviewsHigh = false
+  /// Plays one knock in the hand, and gets ready for one that is on its way.
+  var knock: (Knock) -> Void = { _ in }
+  var prepareKnock: (Knock.Weight) -> Void = { _ in }
+  private var prepared: Knock.Weight?
+  private var palm = Palm()
   /// The car stood still for the thumbs in the last frame.
   private var hasWaited = false
   /// The tracks to choose from that there are pictures of. A sign at one changes only that one.
@@ -90,6 +95,14 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.moved = { [weak self] in self?.sound.act(.move) }
     menu.coding = { [weak self] in self?.showRun(of: $0) }
     menu.hurry = { [weak self] in self?.hurry() }
+    menu.felt = { [weak self] haptic in
+      guard let self else { return }
+      #if os(macOS)
+        // The finger is there only when it has pressed something.
+        guard [.fastened, .bought, .welded, .signPutUp, .trackChosen, .switchedOn].contains(haptic) else { return }
+      #endif
+      palm.feel(haptic, isStill: world.isStill)
+    }
     menu.resumed = { [weak self] in self?.hands?.wait() }
   }
 
@@ -162,6 +175,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track, after: last)
     // A flick from before is not a jump on this track.
     if hands != nil { hands = Hands(controls: menu.settings.controls) }
+    palm.begin()
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
   }
@@ -275,6 +289,8 @@ final class Drive: NSObject, MTKViewDelegate {
         UserDefaults.standard.set(menu.seen.map(\.name), forKey: Self.seenKey)
         announce(achievement)
       }
+      // With keys nothing is held that can be felt.
+      if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
       // The car rolls on while the picture turns to the page after it.
       if game.isDone {
         run.end(game)
@@ -284,9 +300,16 @@ final class Drive: NSObject, MTKViewDelegate {
         (menu.shared, isToBeShared) = (nil, true)
       }
     } else if menu.isDriving {
+      if let thumbs = world.thumbs { palm.wait(thumbs: (thumbs.left ? 1 : 0) + (thumbs.right ? 1 : 0)) }
       game.wait(by: time)
     } else if [.workshop, .tracks].contains(run.stage) {
       if world.isStill { game.stop() } else if !game.isStopped { game.advance(by: time, input: Input()) }
+    }
+    let knocks = palm.knocks(after: time)
+    if menu.settings.hasHaptics {
+      knocks.forEach(knock)
+      if let next = palm.next, next != prepared { prepareKnock(next) }
+      prepared = palm.next
     }
     sound.volume = menu.settings.volume
     // It fades out while the car stands still on a track, except where it is made louder.

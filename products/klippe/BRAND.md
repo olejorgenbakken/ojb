@@ -192,6 +192,14 @@ deep water with a line of pale stone.
 - With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
 - **(proposed)** Nothing in the menus moves by itself except the windsock, and the car on the front page and the end page.
+- **Haptics are only for what means something** (chosen by the repo owner on 2026-12-30). On the road: a fall, which is the
+  strongest of all, a softer one when something on the car took it, `×` that is screwed tight, a landing less than 1.5 metres
+  from the edge, and a thumb that the car waits for. In the menus: the nuts of a part that is bought, Weld, too few nuts,
+  something legendary, a track chosen, a sign tapped down, a new plate, and haptics turned on. Two within 0.1 seconds are
+  one, the strongest, and nothing else is felt for 0.4 seconds after a fall. A car with Rumble feels only its strips and falls.
+- Nothing is told by haptics alone, and there is one switch for all of them. A Mac has only a purchase, a sign tapped down and
+  a track chosen.
+- **(proposed)** The three strips of Rumble are felt harder and harder.
 - The sound is `toybox`, a small wooden car, and stays. **(proposed)** A part that falls is heard hitting the water.
 
 ## App Store

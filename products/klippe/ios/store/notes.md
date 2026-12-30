@@ -10,6 +10,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The car sinks on its springs when it lands, its wheels hang in the air, and it points where you steer
 - A part you buy is screwed on, and the one it replaces falls off. Touch a part on the car to see it move
 - The lamps at the back of the car light for each thumb that holds the screen. The words are only there the first three times
+- Feel it in the hand when you fall, when × goes up, when you land at the very edge, and when a part you buy is screwed on
 - New offers turn around, a sign is tapped into the ground at a track, and the nut turns as far as the sum
 - The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
 - The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it

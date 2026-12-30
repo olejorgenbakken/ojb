@@ -727,7 +727,7 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
 @Test func aPurchaseAndAChosenTrackAreFeltAndNothingElse() throws {
   var run = try workshop(with: [.airjump])
   #expect(Haptic(from: run, to: run) == nil)
-  #expect(haptic(&run, .buy(.lamps)) == .bought && haptic(&run, .remove(.airjump)) == nil)
+  #expect(haptic(&run, .buy(.lamps)) == .fastened && haptic(&run, .remove(.airjump)) == nil)
   // It is there already, so nothing is bought.
   #expect(haptic(&run, .buy(.lamps)) == nil)
   #expect(haptic(&run, .tracks) == nil && haptic(&run, .track(0)) == .trackChosen && haptic(&run, .go) == nil)
@@ -750,7 +750,7 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
     // Only when it comes, and not again when something beside it is bought.
     var next = run
     if let other = run.offers.first(where: { run.rarity(of: $0) != .legendary && run.canChoose(.buy($0)) }) {
-      #expect(haptic(&next, .buy(other)) == .bought && next.hasLegendaryOffer)
+      #expect(haptic(&next, .buy(other)) == .fastened && next.hasLegendaryOffer)
     }
   }
   #expect(felt > 0 && felt < renewed / 3, "\(felt) of \(renewed)")
