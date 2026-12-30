@@ -88,7 +88,7 @@ struct Air: Sendable {
     ease(&windy, to: game.strength(of: .windy), over: 1)
     ease(&wind, to: game.wind, over: 0.4)
     if !isStill { blown += wind * step }
-    ease(&snow, to: game.track.biome == .peaks ? rain : 0, over: 8)
+    ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
     ease(&ground, to: game.road.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
     ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
@@ -232,7 +232,7 @@ public struct World: Sendable {
   ) -> Frame {
     let isWorkshop = shot == .workshop
     var game = game
-    var pose = Pose(shot)?.above(game.track.biome.setting.depth)
+    var pose = Pose(shot)?.above(game.place.setting.depth)
     // What is seen is around the platform the car leaves, and the last one is as far as the road is known.
     if pose != nil { game.place(on: shot == .leap ? game.track.platforms.count - 1 : 1) }
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
@@ -301,7 +301,7 @@ public struct World: Sendable {
     let overcast = isWorkshop ? 0 : Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
-    let palette = Palette(game.track.biome)
+    let palette = Palette(game.place)
     let towards = Self.onSlope(sun)
     var water = palette.ground
     if isWorkshop {
@@ -328,7 +328,7 @@ public struct World: Sendable {
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: isWorkshop ? 0 : moment.dark,
       haze: air.x, clouds: [max(overcast, isWorkshop ? 0 : 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02],
       rain: overcast, fog: isWorkshop ? .zero : fog,
-      aurora: [isWorkshop || game.track.biome != .peaks ? 0 : Float(weather.glow) * moment.dark, pose?.aurora ?? 0], edges: shot == .driving ? edges : Edges(), batches: batches)
+      aurora: [isWorkshop || game.place != .peaks ? 0 : Float(weather.glow) * moment.dark, pose?.aurora ?? 0], edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
@@ -387,7 +387,7 @@ public struct World: Sendable {
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
     let isThere = !track.phenomena.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
-    let below: Float = track.biome == .roofs ? 4.5 : 3
+    let below: Float = game.place == .roofs ? 4.5 : 3
     let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]
     let share = Float(min(1, step * 1.5))

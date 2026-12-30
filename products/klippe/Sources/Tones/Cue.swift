@@ -144,7 +144,7 @@ public struct Cue: Equatable, Sendable {
     multiplier = Int(game.tally.times * 2) - 1
     weather = game.track.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
-    biome = game.track.biome
+    biome = game.place
     intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)
 
     z = game.car.z

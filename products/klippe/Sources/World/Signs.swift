@@ -150,7 +150,7 @@ public struct Signs: Sendable {
     let index =
       way.daytime.map { RoadType.allCases.count + weathers.count + Daytime.allCases.firstIndex(of: $0)! }
       ?? way.weather.map { weather in
-        RoadType.allCases.count + weathers.firstIndex { $0 == (game.track.biome, weather) }!
+        RoadType.allCases.count + weathers.firstIndex { $0 == (game.track.place(at: game.track.nextChoice?.z ?? game.car.z), weather) }!
       } ?? RoadType.allCases.firstIndex(of: way.roadType)!
     return (pictures + roads + index, roadNames + index)
   }
@@ -210,7 +210,7 @@ public struct Signs: Sendable {
     to drawn: inout Drawn
   ) {
     let way = game.given(by: way)
-    let look = Look(way, in: game.track.biome)
+    let look = Look(way, in: game.track.place(at: game.track.nextChoice?.z ?? game.car.z))
     let indices = Self.indices(of: way, in: game)
     let bars = way.change?.rarity.rawValue ?? 0
     let plate = Self.plates + plateOf[indices.name - Self.names] + (bars > 0 ? Self.plateWidths.count : 0)

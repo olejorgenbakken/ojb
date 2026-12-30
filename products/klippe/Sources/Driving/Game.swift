@@ -292,6 +292,8 @@ public struct Game: Equatable, Sendable {
   private var checkpoint = 0
   /// The platform it was on last.
   public var platform: Box { piece.map { track.below[$0] } ?? track.platforms[lastPlatform] }
+  /// The biome where the car is now. All that is about the place asks here, and not the track.
+  public var place: Biome { track.place(at: car.z) }
   /// Which piece of the road below it is on or was on last, until it is up again.
   private var piece: Int?
   public var isBelow: Bool { piece != nil }
@@ -474,9 +476,9 @@ public struct Game: Equatable, Sendable {
   /// How well the wheels hold sideways.
   var grip: Double {
     if isOnIce, !changes.contains(.splash) { return Feel.iceGrip }
-    return changes.contains(.splash) || track.biome == .roofs ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
+    return changes.contains(.splash) || place == .roofs ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
   }
-  var lift: Double { track.biome == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
+  var lift: Double { place == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 
   /// How the wind pushes in the next jump, or in this one: metres a second to the right.
   public var wind: Double { wind(from: lastPlatform) }
@@ -491,7 +493,7 @@ public struct Game: Equatable, Sendable {
     // It is still down in the fog.
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
     let isWindy = track.weather.contains(.windy)
-    let wind = track.winds[platform] * track.biome.wind * value(.paper, Feel.paperWind, without: 1)
+    let wind = track.winds[platform] * track.place(at: track.platforms[platform].end).wind * value(.paper, Feel.paperWind, without: 1)
       * (isWindy ? Feel.windyWind : 1) * (burden == .crosswind ? Feel.crosswind : 1)
     // The car can always steer against it, and still cross to the next platform.
     let most = min(isWindy || burden == .crosswind ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
@@ -984,7 +986,7 @@ public struct Game: Equatable, Sendable {
   }
 
   /// At sea a car that left the road as fast as one that skips gets one more chance.
-  private var canBounce: Bool { track.biome == .sea && !isOnPlatform && wasFast && nextPlatform != nil }
+  private var canBounce: Bool { place == .sea && !isOnPlatform && wasFast && nextPlatform != nil }
 
   private mutating func bounce() {
     if isOnPlatform { wasFast = speed >= Feel.skipSpeed }

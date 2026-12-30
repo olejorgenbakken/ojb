@@ -196,6 +196,8 @@ public struct Track: Equatable, Sendable {
 
   /// How far the sea is below the lowest platform near it.
   public static let sea = 7.0
+  /// The biome so far along it.
+  public func place(at z: Double) -> Biome { biome }
   /// The lowest platform near a place. What comes after a choice is not known before it.
   public func lowest(near z: Double) -> Double {
     let end = choices.first { $0.end > z }?.end ?? .infinity

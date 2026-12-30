@@ -130,9 +130,9 @@ struct Blocks: Part {
       ] + Self.batches(of: pieces)
     }
     // What is wet is darker. Snow is not.
-    let rain = game.track.biome == .peaks ? 0 : Float(moment.air.rain)
+    let rain = game.place == .peaks ? 0 : Float(moment.air.rain)
     let wet = 1 - 0.25 * rain
-    let road = Palette(game.track.biome).road
+    let road = Palette(game.place).road
     /// What has no light of its own turns grey at night, so the least there can be is enough to keep what is left here.
     func beside(_ block: Instance) -> Instance {
       var block = block
@@ -181,7 +181,7 @@ struct Blocks: Part {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
     }.map(\.top).filter { $0 <= game.car.y }.max()
     if let below, !game.isOnPlatform {
-      let palette = Palette(game.track.biome)
+      let palette = Palette(game.place)
       // The body and the two axles, so that it is the shadow of the car and not a hole.
       for (along, size) in [(0.0, SIMD3<Float>(1.4, 0.04, 3)), (-1.05, [1.95, 0.04, 0.74]), (1.05, [1.95, 0.04, 0.74])] {
         let place = path.transform(at: [game.car.x, below + 0.04, game.car.z + along], scale: size)
@@ -250,7 +250,7 @@ struct Blocks: Part {
 
   /// At night there can be something in the sea that shines where the water moves.
   private func shine(_ ring: inout Instance, _ share: Double, _ moment: Moment) {
-    guard moment.game.track.biome == .sea, moment.air.glow > 0 else { return }
+    guard moment.game.place == .sea, moment.air.glow > 0 else { return }
     let much = Float(moment.air.glow * share) * moment.dark
     ring.look.y = max(ring.look.y, 0.6 * much)
     ring.colour = SIMD4(ring.colour.xyz + (Palette.seaglow - ring.colour.xyz) * much, ring.colour.w)
@@ -258,7 +258,7 @@ struct Blocks: Part {
 
   /// Rings where fish come up, or drops and waves, seen only when the water shines.
   private func fish(_ moment: Moment) -> [Instance] {
-    guard moment.game.track.biome == .sea, moment.air.glow > 0.01 else { return [] }
+    guard moment.game.place == .sea, moment.air.glow > 0.01 else { return [] }
     let sea = Palette.atNight(Palette(.sea).ground, dark: moment.dark)
     return drops.prefix(Int(24 + 40 * max(moment.air.rain, moment.air.windy))).map { drop in
       let share = around(drop.y + moment.idle * 0.12)
@@ -293,7 +293,7 @@ struct Blocks: Part {
   private func splash(_ moment: Moment) -> (rings: [Instance], lost: [Instance]) {
     guard let splash = moment.splash else { return ([], []) }
     let (at, water, palette) = (
-      splash.at, ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.track.biome))
+      splash.at, ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.place))
     let fall = Splash.fall
     guard splash.since > fall else {
       let share = splash.since / fall
@@ -302,7 +302,7 @@ struct Blocks: Part {
       return ([], splash.isPart ? [Instance(turned, grey: 1, colour: Palette.stone)] : [])
     }
     // What falls into sand, moss or clouds is only gone.
-    guard moment.game.track.biome.setting.isWater else { return ([], []) }
+    guard moment.game.place.setting.isWater else { return ([], []) }
     let share = Float((splash.since - fall) / (Splash.lasts - fall))
     let colour = Palette.stone + (palette.ground - Palette.stone) * share * share
     let wide = 0.8 + 13 * share.squareRoot()
@@ -499,7 +499,7 @@ struct Blocks: Part {
   /// What the weather is made of, blowing or falling through the air around the car.
   private func weather(_ moment: Moment) -> [Instance] {
     let (game, clock) = (moment.game, moment.idle)
-    let (air, biome) = (moment.air, game.track.biome)
+    let (air, biome) = (moment.air, game.place)
     let platform = air.ground
     /// The same place in the world again and again, `width` metres apart.
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
