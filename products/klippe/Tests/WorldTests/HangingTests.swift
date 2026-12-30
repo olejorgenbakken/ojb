@@ -393,7 +393,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   let place = SIMD2((world.purse.x + 1) / 2 * size.x, (1 - world.purse.y) / 2 * size.y)
   #expect(place.x > 0 && place.x < size.x - Stand.nut / 2 && place.y < size.y - Stand.nut / 2)
   // On the edge of the stone.
-  #expect(size.x > size.y || abs(place.y - stand.edge) < 30)
+  #expect(abs(place.y - stand.edge) < 30)
   func next(_ shot: Shot) throws -> (at: SIMD2<Float>, wide: Float) {
     let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y, shot: shot, bench: Bench(stand: stand))
     let nuts = brass(frame.batches, from: frame.camera, on: size)

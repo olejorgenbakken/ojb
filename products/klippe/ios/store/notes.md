@@ -12,6 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
 - The nuts of the workshop stand on the edge of the stone, beside the car
 - The black × nut falls onto the stone beside the car, bounces and stays there
+- On Mac, iPad and an iPhone on its side, the workshop is as on an iPhone held upright: what is for sale is at the bottom left, and the two buttons stand one over the other at the right
 - The pause button is at the left, below the windsock
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers

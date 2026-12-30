@@ -404,9 +404,9 @@ struct Hanging: Sendable {
     let (size, over) = (wide + (small - wide) * share, Nut.over * share)
     var at = SIMD3<Float>(x, spot + (Float(pose.up) * cos(over) + Float(pose.ahead) * sin(over)) * small, 0)
     if tumble == nil, inPlace < 1 {
-      // Down with the page, or to the side where that is beside the car.
+      // Down with the page.
       let out = Float(1 - inPlace * inPlace * (3 - 2 * inPlace))
-      if half.x > half.y { at.x += out * (half.x * Self.away + size - at.x) } else { at.y -= out * (half.y * Self.away + size + at.y) }
+      at.y -= out * (half.y * Self.away + size + at.y)
     }
     let spin = Nut.turned * (tumble.map { Float(min(1, falling / $0.falls)) } ?? 1)
     return Transform(at: at, turn: atan2(at.x, Self.away), pitch: -share * atan2(at.y, hypot(at.x, Self.away)), scale: SIMD3(repeating: size))
