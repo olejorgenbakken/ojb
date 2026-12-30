@@ -19,6 +19,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Fixed
 
 - The game no longer stops when a sign that stands at a track is used, or when you go on to that track
+- The game no longer stops if a track is opened while the car still rolls
 - The windsock in the workshop rises out of the ground, and does not jump up
 - The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
 - Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way
