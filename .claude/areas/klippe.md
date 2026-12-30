@@ -4,12 +4,14 @@ A roguelike with a small car on a road in pieces, for iPhone, Mac and Apple TV. 
 rules, the drawing, the sound and both apps are in `products/klippe`, and what is decided is in
 `docs/superpowers/specs/2026-12-28-klippe-design.md`. `VOCABULARY.md` has every word that is shown.
 
-The first session, `session_01Y4CEwYYKYt4xX9wQeza9QZ`, ended on 2026-12-30. Its drawings, the approved boards and the number
-plates are in `products/klippe/design` on the branch `claude/kart-sketch`, and `README.md` there says what each is.
+The drawings, the approved boards, the number plates and the program that draws the films are in `products/klippe/design` on
+the branch `claude/kart-sketch`, which is an archive. `README.md` there says what each is.
+
+**No session works here all the time.** What is left is the issues with the label `area:klippe`, and `coordination` starts a
+session for one of them.
 
 ## Where it is
 
-- **The next build is https://github.com/olejorgenbakken/ojb/pull/465.** Its text says what is left.
 - **One build for iPhone, iPad and Mac in TestFlight**, chosen by the repo owner on 2026-12-29, since it makes no upload
   longer. `ios/store/testflight.md` says what is turned on for a Mac. From the code it is run as `README.md` says. The identifier is `ojb.klippe`, and cannot be changed after the first upload.
 - **The game is for two thumbs, upright and on its side**, also chosen then: the first steers, and the other jumps with a tap
@@ -53,15 +55,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
 
-**After the build**
-
-1. The number plates with Game Center: all 79 are approved, drawn and written. The daily run has one leaderboard. Nothing is
-   made at Apple before the repo owner has seen the IDs, the points and the hour a new day starts.
-2. The privacy page in Settings, hidden while `ios/store/privacy.md` has square brackets.
-3. Forced tracks: one on track 3, 4 or 5, and always on 8. The half-finished bridge, the power cut, the toll road and the big one
-   are drawn and tried first, and not a torn windsock. The tunnel gives way to one.
-4. The crate, and shorter stretches without a jump.
-5. All eight pictures for the App Store, with the new car.
+**After this build**, in issues: the number plates (#487), the privacy page (#488), forced tracks (#489), the crate (#490) and
+the pictures for the App Store (#491).
 
 ## How it is built
 
