@@ -3,24 +3,14 @@ import SwiftUI
 /// All there is to go for besides the lifting, and why it is what it is. Food follows the goal,
 /// and the rest follows the body and what has been done.
 struct TargetsPage: View {
-  var goal: Goal
+  /// The food on the plan that is being chosen, also before it is followed.
+  var food: FoodPlan?
   private let kitchen = Kitchen.shared
   private var log: Log { Store.shared.log }
-  private var plan: FoodPlan? { Shown.food.isOn ? kitchen.plan : nil }
-  private var next: FoodPlan? { Shown.food.isOn ? kitchen.refitted(for: goal, log) : nil }
-  /// What the goal does to the food, before anything is changed.
-  var summary: String {
-    guard let next, let plan else {
-      return Shown.food.isOn ? "Food, water, movement and sleep" : "Movement and sleep"
-    }
-    return Shown.calories.isOn
-      ? "\(plan.kcal.formatted()) to \(next.kcal.formatted()) kcal a day"
-      : next.kcal > plan.kcal ? "More food" : "Less food"
-  }
   var body: some View {
     let diary = kitchen.diary
     List {
-      if let shown = next ?? plan { food(shown, isNew: next != nil) }
+      if let food { row(for: food, isNew: food != kitchen.diary.plan) }
       Section {
         if Shown.food.isOn, let water = kitchen.water(log) {
           row(
@@ -34,7 +24,8 @@ struct TargetsPage: View {
             steps < diary.mostSteps
               ? "A little more than usual, on the way to \(diary.mostSteps.formatted())"
               : kitchen.plan?.course == .lose
-                ? "Goes with keeping lost weight off" : "Goes with a much lower risk of early death")
+                ? "Goes with keeping lost weight off" : "Goes with a much lower risk of early death"
+          )
         }
         if Shown.recovery.isOn {
           row(.topic(.sleep), "7 hours of sleep", "The least for most adults")
@@ -63,7 +54,7 @@ struct TargetsPage: View {
     .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
     .navigationTitle("Targets").navigationBarTitleDisplayMode(.inline)
   }
-  @ViewBuilder private func food(_ plan: FoodPlan, isNew: Bool) -> some View {
+  @ViewBuilder private func row(for plan: FoodPlan, isNew: Bool) -> some View {
     Section {
       row(
         .topic(.food),
@@ -71,7 +62,7 @@ struct TargetsPage: View {
           ? "\(plan.kcal.formatted()) kcal"
           : Shown.weight.isOn ? plan.course.name : "Food",
         isNew
-          ? "Changes with the goal \(goal.name.lowercased())"
+          ? "When this plan is followed"
           : plan.isLearned
             ? "Learned from the food and the weight"
             : "An estimate until food and weight are logged")
