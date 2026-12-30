@@ -23,8 +23,8 @@ import Media
   private nonisolated static let files: [(name: String, size: Int64, sum: String, place: String)] =
     [
       (
-        "stories.bin", 10_767_336,
-        "c36b3505766ff32ae952e16a5c24843014e665a4ebfbe5e1a1e95af7bd1172b3", "stories.bin"
+        "stories.bin", 10_767_545,
+        "8eac557329d5b4d69903b781d9e230703ba7af65566b8e2aefe52ea803a8a70f", "stories.bin"
       ),
       (
         "weight.bin", 33_440_256,
@@ -33,11 +33,11 @@ import Media
       ),
       (
         "model.mlmodel", 289_083,
-        "83eb3f52011c63a0836a686a4cd27bcac593b75fdcccda54db143a92e07ea43c",
+        "3e8b34fd63c8d2276bbe766fcbd61ee3027a23e5507f3e9b95a314b50efa95aa",
         "Meaning.mlpackage/Data/com.apple.CoreML/model.mlmodel"
       ),
       (
-        "Manifest.json", 617, "2011a9783d3a21d231245a639f522773774701cab8672214d5b2c649d52aba16",
+        "Manifest.json", 617, "7900e4773e1193c185fe55c0f2c2df4ce2f1947613abba1dac90ef1f1d6b8803",
         "Meaning.mlpackage/Manifest.json"
       ),
     ]
