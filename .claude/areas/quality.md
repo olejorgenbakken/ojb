@@ -5,7 +5,7 @@ says what it tried, what failed and what it could not see, and the owner of the 
 has no Xcode and no simulator, so an app that compiles is not seen. The workflows that run the tests
 belong to `ci`, which asks before a test runs less often.
 
-Session: `session_01Y4CEwbjNPPGyiczNVRnj2W`, handed over on 2026-12-30. `coordination` starts the next one.
+Session: none. Each change is tried by a fresh one, which reads this file and the change.
 
 ## How a change is tried
 
