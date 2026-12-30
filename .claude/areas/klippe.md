@@ -83,7 +83,7 @@ the pictures for the App Store (#491).
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
-  Only nuts and × come when their way is chosen. A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
+  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
   by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
 - **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
 - **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.

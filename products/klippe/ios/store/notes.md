@@ -14,6 +14,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The pause button is at the left, below the windsock
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
+- Nuts and × are seen on all the ways before you choose one
 - The view ends in haze, most of all in the forest. Hills and trees come out of it, and near the finish it opens so that you see the next places
 
 ### Fixed
