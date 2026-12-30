@@ -94,7 +94,7 @@ struct Changes: View {
       .sheet(item: $sheet) { sheet in
         switch sheet {
         case .pain: PainSheet()
-        case .plan: FoodPlanPage()
+        case .plan: YourPlan()
         case .place(let spot): SpotList(editing: spot)
         }
       }
