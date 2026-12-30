@@ -3,11 +3,14 @@ import SwiftUI
 /// One field for every exercise, and for food while it is on. What is likely now is there before
 /// anything is typed.
 struct SearchPage: View {
+  /// Changes with each tap on the tab while the page is open.
+  let taps: Int
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   private let library = Library.shared
   @State private var path = NavigationPath()
   @State private var text = UserDefaults.standard.string(forKey: "look") ?? ""
+  @FocusState private var isTyping: Bool
   @State private var showsAll = false
   @State private var adding: AddFood.Start?
   @State private var eating: Edible?
@@ -15,7 +18,6 @@ struct SearchPage: View {
   private var hasFood: Bool { Shown.food.isOn && kitchen.isOpen && !kitchen.isUnread }
   var body: some View {
     let words = text.trimmingCharacters(in: .whitespaces)
-    let prompt = Shown.food.isOn ? "Exercise or food" : "Exercise"
     NavigationStack(path: $path) {
       List {
         if Shown.food.isOn, let problem = kitchen.problem {
@@ -29,21 +31,48 @@ struct SearchPage: View {
         if words.isEmpty { suggestions } else { results(words) }
       }
       .listSectionSpacing(22)
-      .searchable(text: $text, prompt: prompt)
+      .safeAreaBar(edge: .top) { field }
       .onChange(of: text) { showsAll = false }
+      // The system has gone back to this page before it comes here.
+      .onChange(of: taps) { isTyping = true }
       .navigationTitle("Search")
       .opensPlaces()
-      .toolbar {
-        if hasFood, Scanner.isSupported {
-          Button("Scan", systemImage: Scanner.symbol) { adding = .scan }.tint(.primary)
-        }
-      }
+      .toolbarVisibility(isTyping ? .hidden : .automatic, for: .navigationBar)
       .sheet(item: $adding) { AddFood(start: $0) }
       .sheet(item: $eating) { AmountSheet(food: $0, done: tell) }
     }
     .task { await library.load() }
     // The next visit is about something else.
     .onDisappear { logged = nil }
+  }
+  /// The system's own field cannot have Scan beside it, so this does what that one does.
+  private var field: some View {
+    let prompt = Shown.food.isOn ? "Exercise or food" : "Exercise"
+    return HStack(spacing: 12) {
+      HStack(spacing: 8) {
+        Button("Search", systemImage: "magnifyingglass") { isTyping = true }
+          .accessibilityHidden(true)
+        // The style `.secondary` would be laid over the grey it has, and cannot be read.
+        TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.secondary))
+          .focused($isTyping).submitLabel(.search).accessibilityAddTraits(.isSearchField)
+        if isTyping, !text.isEmpty {
+          Button("Clear text", systemImage: "xmark.circle.fill") { text = "" }
+            .foregroundStyle(.secondary)
+        }
+      }
+      .labelStyle(.iconOnly).buttonStyle(.plain).font(.sans(19, .headline))
+      .padding(.horizontal, 16).padding(.vertical, 13)
+      .background(Color(.secondarySystemGroupedBackground), in: .capsule)
+      .contentShape(.capsule).onTapGesture { isTyping = true }
+      if isTyping || !text.isEmpty {
+        SideButton("Close", "xmark") {
+          text = ""
+          isTyping = false
+        }
+      } else if hasFood, Scanner.isSupported {
+        SideButton("Scan", Scanner.symbol) { adding = .scan }
+      }
+    }.padding(.horizontal, 16).padding(.bottom, 8)
   }
   @ViewBuilder private var suggestions: some View {
     if hasFood { EatenNow() }

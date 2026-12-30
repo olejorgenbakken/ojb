@@ -58,7 +58,7 @@ final class Model {
       if !searched.isEmpty { sharedWithoutTitle = nil }
     }
   }
-  /// While the field in Search is open. It is hidden until the page is pulled down, so what is shared opens it.
+  /// While the field in Search is open. What is shared opens it.
   var isSearching = false
   /// While what is searched for came from another app and is not changed.
   var isFromSharing = false

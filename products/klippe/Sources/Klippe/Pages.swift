@@ -16,6 +16,8 @@ struct FrontView: View {
       HStack {
         PlateButton(act: { menu.ask(.code) }) { Worded("Code", symbol: "number") }
         Spacer()
+        PlateButton(act: menu.showWall) { Image(systemName: "licenseplate.fill").padding(.vertical, 4) }
+          .accessibilityLabel("Number plates, \(menu.wall.count) of \(Achievement.allCases.count)")
         SettingsButton(menu: menu)
       }
       // A phone on its side has no room for it over the keyboard.
@@ -74,13 +76,13 @@ struct FrontView: View {
 struct EndView: View {
   let menu: Menu
   @Environment(\.fit) private var fit
+  @Environment(\.page) private var page
   @State private var told: Told?
 
   /// What was touched, to be told in words.
   private enum Told: Equatable {
     case nuts, jump, times
     case change(Change)
-    case achievement(Achievement)
   }
 
   private var run: Run { menu.run }
@@ -108,19 +110,17 @@ struct EndView: View {
       if fit.isWide {
         signs.padding(.trailing, (Self.side + 24) * fit.scale).comes(from: .bottom)
       } else {
-        VStack(alignment: .leading, spacing: 12) {
-          achieved
-          signs
-          words
-          buttons
+        ViewThatFits(in: .vertical) {
+          upright
+          ScrollView { upright }
         }
-        .comes(from: .bottom)
       }
     }
     .overlay(alignment: .bottomTrailing) {
       if fit.isWide {
         VStack(alignment: .leading, spacing: 8) {
-          achieved
+          // Low enough for a phone on its side.
+          NewPlates(menu: menu, width: min(Self.side * fit.scale, page.height / 2))
           words
           buttons
         }
@@ -132,6 +132,18 @@ struct EndView: View {
     .background { Veil(biome: isFalling ? nil : run.plan.biome) }
     .textFont()
     .monospacedDigit()
+  }
+
+  private var upright: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      NewPlates(menu: menu, width: min(300 * fit.scale, page.width - 32))
+      VStack(alignment: .leading, spacing: 12) {
+        signs
+        words
+        buttons
+      }
+      .comes(from: .bottom)
+    }
   }
 
   private var best: some View {
@@ -160,29 +172,6 @@ struct EndView: View {
     }
   }
 
-  /// The brown sign of a place that is worth seeing.
-  private var achieved: some View {
-    ForEach(menu.fresh.suffix(3), id: \.self) { achievement in
-      let look = Signs.Look.attraction
-      Button { tell(.achievement(achievement)) } label: {
-        HStack(spacing: 8) {
-          Image(systemName: "star.fill").accessibilityHidden(true)
-          Text(achievement.title)
-        }
-        .displayFont(15)
-        .foregroundStyle(Color(linear: look.ink))
-        .padding(.horizontal, 12)
-        .frame(minHeight: 44 * fit.scale)
-        .background(Color(linear: look.board), in: corners)
-        .overlay { corners.inset(by: 2).strokeBorder(Color(linear: look.edge), lineWidth: 1.5) }
-        .modifier(Face())
-      }
-      .buttonStyle(Held())
-      .focusable(false)
-      .accessibilityLabel("New achievement: \(achievement.title)")
-    }
-  }
-
   private func tell(_ one: Told) { told = told == one ? nil : one }
 
   @ViewBuilder private var words: some View {
@@ -190,12 +179,13 @@ struct EndView: View {
     case .nuts: card("Nuts", "All that were earned on the run")
     case .jump: card("Longest jump", "From the last touch of one platform to the first of the next")
     case .times: card("Highest ×", "What the nuts from the way were multiplied by")
-    case .achievement(let achievement): card(achievement.title, achievement.effect)
     case .change(let change):
       ChangeCard(change: change, level: run.level(change))
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(Chosen(isSelected: false))
-    case nil: EmptyView()
+    // What the largest of the new plates is for.
+    case nil:
+      if let plate = menu.wall.fresh.first { Text(plate.fact.text).textFont(16, .callout).frame(maxWidth: .infinity, alignment: .leading).modifier(Card()) }
     }
   }
 

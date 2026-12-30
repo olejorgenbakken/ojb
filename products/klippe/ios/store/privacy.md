@@ -11,12 +11,13 @@
 
 - {road.lanes} The run: The car, the nuts, the tracks and the code.
 - {slider.horizontal.3} The settings: Controls, volume, haptics and dark edges.
-- {trophy} What is achieved
+- {trophy} What is achieved: The day, the place, the track and the code of the run for each number plate.
 - {flag.checkered} A count of the first three starts: So that the help at the start goes away.
 - {externaldrive} A backup of the device includes it: With iCloud Backup, that backup is kept by Apple.
 
 ### Read, and not kept {eye}
 
+- {iphone} How the phone is held: The light on a number plate follows it, only while the plate is open.
 - {clock} The clock and the time zone: They decide whether it is morning or night in the game. The time zone gives the position of its main city. The location of the device is not read.
 
 ### Deleting {trash}

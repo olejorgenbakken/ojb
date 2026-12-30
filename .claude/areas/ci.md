@@ -140,6 +140,8 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   in about 15 minutes. One that is taken shows itself at GitHub in less than a minute. Send nothing to `mac/` by hand.
 - **A UI test runs there too,** in a simulator, from `ci_post_clone.sh`. `5c3030dd` on `mac/494-draft` has one for Backrow, with its target
   and scheme, and says what it saw as errors in the check. It takes about ten minutes, and never goes into `main`.
+  `mac/512-draft` tries both apps, and sends small pictures of the screen as base64 in the same errors. Say it all in one error
+  for each test, since the check has room for 65,000 characters and each error uses some 400 more.
 - **A new scheme is not offered at once.** The workflow lists only names it has seen in a build, and none can be typed. `Stabel`
   came into the list after some builds under the old name `Subscriptions`, from a copy of the scheme.
 - **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
