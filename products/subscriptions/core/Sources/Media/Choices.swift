@@ -10,16 +10,25 @@ extension Trakt {
     public var country: String?
     /// As Trakt writes it in an address, such as `studio-ghibli`.
     public var studio: String?
+    /// The name of it, since Trakt has nothing else with a series.
+    public var channel: String?
 
     public init(
       genre: String? = nil, subgenre: String? = nil, decade: Int? = nil, country: String? = nil,
-      studio: String? = nil
+      studio: String? = nil, channel: String? = nil
     ) {
       self.genre = genre
       self.subgenre = subgenre
       self.decade = decade
       self.country = country
       self.studio = studio
+      self.channel = channel
+    }
+
+    /// If a title from the list is in the group. Trakt gives all titles for a channel that it does not
+    /// know, and those where it is one of several.
+    public func holds(_ title: Listed) -> Bool {
+      channel == nil || title.channel == channel
     }
   }
 }

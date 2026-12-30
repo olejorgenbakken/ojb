@@ -28,7 +28,8 @@ nonisolated enum Listing: Hashable {
         )
       }.map(\.element)
     case .group(let group):
-      async let films = Self.watched(.film, in: group)
+      // Only a series has a channel.
+      async let films = group.channel == nil ? Self.watched(.film, in: group) : []
       async let series = Self.watched(.series, in: group)
       let (one, other) = try await (films, series)
       return (0..<max(one.count, other.count)).flatMap { place in
@@ -69,7 +70,7 @@ nonisolated enum Listing: Hashable {
     _ kind: Work.Kind, in group: Trakt.Group
   ) async throws -> [Trakt.Listed] {
     try await Web.ask(Trakt.list(kind, in: group, page: 1), isKept: true) {
-      try Trakt.listed(kind, in: $0).compactMap(\.self)
+      try Trakt.listed(kind, in: $0).compactMap(\.self).filter(group.holds)
     } ?? []
   }
 
@@ -87,7 +88,7 @@ nonisolated extension Trakt.Group {
   var name: String {
     [
       genre.map(Self.name(ofSlug:)), subgenre.map(Self.name(ofSlug:)), decade.map { "\($0)s" },
-      country.map(Self.name(ofCountry:)),
+      country.map(Self.name(ofCountry:)), channel,
     ].compactMap(\.self).joined(separator: ", ")
   }
 
@@ -96,7 +97,7 @@ nonisolated extension Trakt.Group {
     let all = [
       genre.map { Lead(.genre, $0, $0) }, subgenre.map { Lead(.subgenre, $0, $0) },
       decade.map { Lead(decade: $0) },
-      country.map { Lead(.country, $0, $0) },
+      country.map { Lead(.country, $0, $0) }, channel.map { Lead(.channel, $0, $0) },
     ].compactMap(\.self)
     return all.count == 1 ? all[0] : nil
   }

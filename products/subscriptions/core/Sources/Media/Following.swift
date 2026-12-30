@@ -9,12 +9,15 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     /// Somebody who is found by name, with all they worked on.
     case person
     case studio
+    /// What Trakt calls a network: where a series was first shown.
+    case channel
     case genre, subgenre, decade, country
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }
   public let kind: Kind
-  /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`.
+  /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`. For
+  /// a channel it is the name.
   public let number: String
   public let name: String
 

@@ -29,6 +29,23 @@ struct QuestionTests {
         "studios=tall-window") == true)
   }
 
+  @Test func `a channel is asked for by its name, and has only its own series`() throws {
+    let hbo = Lead(.channel, "HBO", "HBO")
+    let address = { (name: String) in
+      Question(.list(Lead(.channel, name, name), .series))?.request.url?.query() ?? ""
+    }
+    #expect(address("HBO").hasSuffix("&networks=HBO"))
+    #expect(address("A&E").hasSuffix("&networks=A%26E"))
+    #expect(address("Prime Video").hasSuffix("&networks=Amazon"))
+    let line = { (number: Int, name: String) in
+      #"{"title": "S", "votes": 900, "network": "\#(name)", "ids": {"trakt": \#(number)}}"#
+    }
+    let answer = try read(.list(hbo, .series), "[\(line(1, "HBO")), \(line(2, "Other"))]")
+    #expect(answer.found.map(\.work.id) == ["trakt series 1"])
+    #expect(answer.found.first?.channel == "HBO")
+    #expect(try read(.groups(show), line(1, "HBO")).leads == [hbo])
+  }
+
   @Test func `the makers are those with the job itself`() throws {
     let crew = """
       {"crew": {

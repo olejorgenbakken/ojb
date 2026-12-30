@@ -46,12 +46,12 @@ WHAT TO SEE NEXT
 PAGES
 
 - What a film or series is about, who made it, and what is like it
-- A person, studio, genre, subgenre, decade or country opens its titles, with filters
+- A person, studio, genre, subgenre, decade, country or channel opens its titles, with filters
 
 HISTORY
 
 - Films and series that are seen, in one long list
-- Search, sorting, and filters for opinion, genre, subgenre, decade and country
+- Search, sorting, and filters for opinion, genre, subgenre, decade, country and channel
 
 SEARCH
 
@@ -62,7 +62,7 @@ PRIVACY
 - No Backrow account, no ads and no tracking
 - The library is kept on the device, and is not sent to the developer
 - Everything can be exported to a file, or deleted
-- Trakt gets the text of a search, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries and lists that suggestions follow
+- Trakt gets the text of a search, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions, the network and the filters in History are fetched for, the people whose pictures are fetched, and the people, studios, genres, subgenres, decades, countries, channels and lists that suggestions follow
 
 There is no sync between devices. The library is deleted with the app, so export it first to keep it.
 

@@ -200,6 +200,7 @@ extension Lead.Kind {
     case .actor: "theatermasks"
     case .person: "person"
     case .studio: "building.2"
+    case .channel: "antenna.radiowaves.left.and.right"
     case .genre: "tag"
     case .subgenre: "swatchpalette"
     case .decade: "calendar"

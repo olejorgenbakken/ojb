@@ -186,6 +186,7 @@ struct TitlePage: View {
     leads += (more.details?.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
     if let year = known.year { leads.append(Lead(decade: year)) }
     if let country = more.details?.country { leads.append(Lead(.country, country, country)) }
+    if let channel = more.details?.channel { leads.append(Lead(.channel, channel, channel)) }
     if let series = more.series { leads.append(series) }
     return leads + more.studios
   }
@@ -368,21 +369,24 @@ struct TitlePage: View {
     }
   }
 
-  /// These lead nowhere. "More like this" has the studios.
+  /// These lead nowhere. "More like this" has the studios and the channel.
   @ViewBuilder private func facts(_ more: More) -> some View {
     let runtime = known.kind == .series ? more.details?.runtime ?? 0 : 0
     let language = more.details?.language.flatMap {
       Locale(identifier: "en").localizedString(forLanguageCode: $0)
     }
+    let channel = more.details?.channel
     let rating = more.details?.rating ?? 0
     let imdb = known.numbers[.imdb].flatMap { URL(string: "https://www.imdb.com/title/\($0)/") }
-    if runtime > 0 || language != nil || !more.studios.isEmpty || rating > 0 || imdb != nil
+    if runtime > 0 || language != nil || channel != nil || !more.studios.isEmpty
+      || rating > 0 || imdb != nil
       || title?.rating != nil
     {
       part("Facts") {
         Card {
           if runtime > 0 { ValueRow("Episode length", "\(runtime.formatted()) min") }
           if let language { ValueRow("Language", language) }
+          if let channel { ValueRow("Channel", channel) }
           if !more.studios.isEmpty {
             ValueRow(
               more.studios.count == 1 ? "Studio" : "Studios",

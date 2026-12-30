@@ -44,6 +44,12 @@ extension Library {
     "warner-bros-pictures", "warner-bros-television",
   ]
 
+  /// The same for channels, with more than 500 series there.
+  private static let largeChannels: Set = [
+    "ABC", "BBC One", "BBC Two", "CBS", "Channel 4", "ITV1", "NBC", "Netflix", "Prime Video",
+    "TOKYO MX", "Tencent Video", "YouTube",
+  ]
+
   // MARK: What to ask
 
   /// What to ask Trakt next: about seven titles that are liked and four that are not, and then for
@@ -137,7 +143,7 @@ extension Library {
     let isBoth = kinds.isEmpty || following[lead] != nil
     let asked: [Work.Kind] =
       switch lead.kind {
-      case .creator: [.series]
+      case .creator, .channel: [.series]
       case .series: [.film]
       case _ where isBoth: [.film, .series]
       default: kinds.count { $0 == .series } * 2 > kinds.count ? [.series] : [.film]
@@ -229,6 +235,7 @@ extension Library {
       case .genre, .decade, .actor, .writer, .cinematographer: followed.from.count > 1
       case .country: followed.from.count > 1 && followed.lead.number != "us"
       case .subgenre: followed.from.count > 1 && !Self.onlyWhenLiked.contains(followed.lead.number)
+      case .channel: followed.from.count > 1 && !Self.largeChannels.contains(followed.lead.number)
       case .studio: followed.from.count > 1 && !Self.largeStudios.contains(followed.lead.number)
       default: true
       }
@@ -241,19 +248,20 @@ extension Library {
     var pools = [
       titles, those(.director, .creator), those(.composer), those(.genre), those(.decade),
       those(.country), those(.actor), those(.subgenre), those(.writer), those(.cinematographer),
-      those(.studio),
+      those(.studio), those(.channel),
     ]
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
-    for pool in [0, 1, 3, 7, 0, 6, 2, 8, 10, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2]
+    for pool in [0, 1, 3, 7, 0, 6, 2, 8, 11, 10, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2]
     where chosen.count < 10 {
-      // One who did two things on the same titles is one name. A studio says nothing more than a
-      // series of films that has all its titles.
+      // One who did two things on the same titles is one name. A studio says nothing more than
+      // the channel with its name, or than a series of films that has all its titles.
       pools[pool].removeAll { one in
         chosen.contains {
           $0.lead.key == one.lead.key
-            || one.lead.kind == .studio && $0.lead.kind == .series
-              && Set(one.from).isSubset(of: $0.from)
+            || one.lead.kind == .studio
+              && ($0.lead.kind == .channel && $0.lead.name == one.lead.name
+                || $0.lead.kind == .series && Set(one.from).isSubset(of: $0.from))
         }
       }
       // The strongest, and of two as strong the one that says something new.
@@ -320,7 +328,7 @@ extension Library {
   // MARK: What to suggest
 
   /// Each title gets one score from all that is known about it: which names it belongs to, what it
-  /// is like, its genres, subgenres, studios, decade and country, and every thumb. So a thumb down on
+  /// is like, its genres, subgenres, studios, channel, decade and country, and every thumb. So a thumb down on
   /// a genre moves its titles down, and one that much else speaks for can still be there. Never one the person has
   /// said something about.
   ///
@@ -420,7 +428,9 @@ extension Library {
         case .down: -1
         case nil: 0
         }
-      return thumb + weights[lead.key, default: 0] / 2
+      // The largest are on so many titles that they would only lift what is most common.
+      let isLarge = lead.kind == .channel && Self.largeChannels.contains(lead.number)
+      return thumb + (isLarge ? 0 : weights[lead.key, default: 0] / 2)
     }
     // The names each title belongs to, once for each name, and what its studios count.
     var names: [Work.ID: [String: Double]] = [:]
@@ -463,8 +473,10 @@ extension Library {
       let studio = max(0, made.max() ?? 0) + min(0, made.min() ?? 0)
       let decade = found.work.year.map { value(Lead(decade: $0)) } ?? 0
       let country = found.country.map { value(Lead(.country, $0, $0)) } ?? 0
+      let channel = found.channel.map { value(Lead(.channel, $0, $0)) } ?? 0
       return (names[found.work.id] ?? [:]).values.reduce(0, +)
         + min(1.5, alike[found.work.id, default: 0]) + thumbs + mean + studio + decade + country
+        + channel
     }
   }
 

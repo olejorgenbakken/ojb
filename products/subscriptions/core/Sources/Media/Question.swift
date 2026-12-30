@@ -51,6 +51,7 @@ public struct Question: Identifiable, Sendable {
       case .decade:
         request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
       case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
+      case .channel: request = Trakt.list(kind, in: Trakt.Group(channel: lead.number), page: page)
       case .studio: request = Trakt.list(kind, in: Trakt.Group(studio: lead.number), page: page)
       }
     }
@@ -78,6 +79,7 @@ public struct Question: Identifiable, Sendable {
       leads = (details.genres ?? []).map { Lead(.genre, $0, $0) }
       leads += (details.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       if let country = details.country { leads.append(Lead(.country, country, country)) }
+      if let channel = details.channel { leads.append(Lead(.channel, channel, channel)) }
     case .list(let lead, let kind):
       if lead.isPerson {
         titles = try Trakt.titles(kind, in: data)
@@ -89,13 +91,16 @@ public struct Question: Identifiable, Sendable {
       } else {
         titles = try Trakt.listed(kind, in: data).compactMap(\.self)
       }
+      if lead.kind == .channel {
+        titles.removeAll { !Trakt.Group(channel: lead.number).holds($0) }
+      }
       // Without this, a person's short films and what is not made yet come too.
       if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
     }
     let found = titles.map {
       Answer.Found(
         work: $0.work, votes: $0.votes, genres: $0.genres, subgenres: $0.subgenres,
-        country: $0.country)
+        country: $0.country, channel: $0.channel)
     }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
@@ -111,6 +116,7 @@ public struct Answer: Codable, Equatable, Sendable {
     /// Nothing in an answer from before they were read.
     var subgenres: [String]?
     var country: String?
+    var channel: String?
   }
 
   public let asked: Date

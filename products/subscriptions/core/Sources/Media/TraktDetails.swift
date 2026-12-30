@@ -16,6 +16,8 @@ extension Trakt {
     /// Finer than genres, such as `time-travel`. Four is usual, and some have more than twenty.
     public var subgenres: [String]? { named?.filter(Trakt.isShown) }
     private let named: [String]?
+    /// Where a series was first shown, such as `HBO`.
+    public let channel: String?
     /// The age limit where it was made, such as `PG-13`.
     public let certification: String?
     /// What everybody at Trakt has given it, of ten. Zero when nobody has.
@@ -28,6 +30,7 @@ extension Trakt {
     enum CodingKeys: String, CodingKey {
       case overview, runtime, country, language, genres, certification, rating, trailer
       case named = "subgenres"
+      case channel = "network"
     }
 
     /// Only a page that opens in the browser.

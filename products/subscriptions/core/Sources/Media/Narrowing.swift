@@ -8,6 +8,7 @@ public struct Narrowing: Hashable, Sendable {
   /// The first year, such as 1990.
   public var decade: Int?
   public var country: String?
+  public var channel: String?
   public var role: String?
   public var state: State?
 
@@ -20,6 +21,7 @@ public struct Narrowing: Hashable, Sendable {
     public let subgenres: Set<String>
     public let decades: Set<Int>
     public let countries: Set<String>
+    public let channels: Set<String>
     public let roles: Set<String>
     public let states: Set<State>
   }
@@ -37,6 +39,7 @@ public struct Narrowing: Hashable, Sendable {
       subgenres: Set(left(without: \.subgenre).flatMap(\.subgenres)),
       decades: Set(left(without: \.decade).compactMap(\.decade)),
       countries: Set(left(without: \.country).compactMap(\.country)),
+      channels: Set(left(without: \.channel).compactMap(\.channel)),
       roles: Set(left(without: \.role).flatMap(\.roles)),
       states: Set(
         State.allCases.filter { state in states.contains { state.holds($0.work, library) } }))
@@ -49,6 +52,7 @@ public struct Narrowing: Hashable, Sendable {
         && (subgenre.map { title.subgenres.contains($0) } ?? true)
         && (decade == nil || title.decade == decade)
         && (country == nil || title.country == country)
+        && (channel == nil || title.channel == channel)
         && (role.map { title.roles.contains($0) } ?? true)
         && (state?.holds(title.work, library) ?? true)
     }
@@ -81,7 +85,8 @@ extension Library {
       return Trakt.Listed(
         work: title.work, genres: leads.filter { $0.kind == .genre }.map(\.number),
         subgenres: leads.filter { $0.kind == .subgenre }.map(\.number),
-        country: leads.first { $0.kind == .country }?.number)
+        country: leads.first { $0.kind == .country }?.number,
+        channel: leads.first { $0.kind == .channel }?.number)
     }
     // What has no year is last both ways.
     return switch order {

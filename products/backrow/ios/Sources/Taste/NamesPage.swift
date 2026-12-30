@@ -9,7 +9,7 @@ nonisolated enum NameGroup: CaseIterable, Hashable {
     switch self {
     case .people: "People"
     case .titles: "Films and series"
-    case .studios: "Studios"
+    case .studios: "Studios and channels"
     case .genres: "Genres"
     case .subgenres: "Subgenres"
     case .decades: "Decades"
@@ -36,7 +36,7 @@ extension NameGroup {
       switch kind {
       case .director, .creator, .writer, .cinematographer, .composer, .actor, .person: .people
       case .series, .title: .titles
-      case .studio: .studios
+      case .studio, .channel: .studios
       case .genre: .genres
       case .subgenre: .subgenres
       case .decade: .decades

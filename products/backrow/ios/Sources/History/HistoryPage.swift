@@ -56,9 +56,10 @@ struct HistoryPage: View {
     .sheet(isPresented: $isFiltering) { HistoryFilter() }
   }
 
-  /// Titles that can be missing, since their genres, subgenres and countries are not known.
+  /// Titles that can be missing, since their genres, countries and the like are not known.
   private var left: Int {
     model.chosen.genre == nil && model.chosen.subgenre == nil && model.chosen.country == nil
+      && model.chosen.channel == nil
       ? 0 : model.library.groupsToAsk(model.allGroups).count
   }
 
@@ -151,6 +152,7 @@ private struct HistoryFilter: View {
           \.subgenres)
         group(
           "Country", Lead.Kind.country.symbol, \.country, Trakt.Group.name(ofCountry:), \.countries)
+        group("Channel", Lead.Kind.channel.symbol, \.channel, { $0 }, \.channels)
         if model.chosen != Narrowing() {
           Button("Clear filters") { model.chosen = Narrowing() }
         }
@@ -194,7 +196,7 @@ private struct HistoryFilter: View {
   }
 }
 
-/// Genres, subgenres or countries. They are not known for all titles, so the rest is asked for while this is
+/// Genres, countries and the like. They are not known for all titles, so the rest is asked for while this is
 /// open, and only then.
 private struct GroupChoice: View {
   @Environment(Model.self) private var model

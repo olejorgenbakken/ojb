@@ -232,7 +232,7 @@ extension Suggestion {
     case .actor, .person: "With \(name)"
     case .title: "Like \(name)"
     case .series: isInSeries ? "More of \(name)" : "Like \(name)"
-    case .studio: "From \(name)"
+    case .studio, .channel: "From \(name)"
     case .genre, .subgenre, .decade, .country: name
     }
   }
@@ -280,6 +280,8 @@ extension Suggestion {
     case .decade where names.count == 1: (which + "This one is from the ", name, " too.")
     case .genre, .subgenre: ("\(count) ", name.localizedLowercase, " \(many). Try this one.")
     case .decade: ("\(count) \(many) from the ", name, ". Try this one.")
+    // Not that it is there to be seen now, which is not known.
+    case .channel: (which + "This one was first shown on ", name, " too.")
     case .country, .studio: (which + "This one is from ", name, " too.")
     }
   }
@@ -312,6 +314,7 @@ nonisolated extension Lead {
     case .actor: "Actor"
     case .person: "Person"
     case .studio: "Studio"
+    case .channel: "Channel"
     case .genre: "Genre"
     case .subgenre: "Subgenre"
     case .decade: "Decade"
@@ -328,6 +331,7 @@ nonisolated extension Lead {
     case .subgenre: .group(Trakt.Group(subgenre: number))
     case .decade: Int(number).map { .group(Trakt.Group(decade: $0)) }
     case .country: .group(Trakt.Group(country: number))
+    case .channel: .group(Trakt.Group(channel: number))
     case .studio: .studio(self)
     case .series: .series(self)
     case .title: library.work(of: self).map { .similar($0) }

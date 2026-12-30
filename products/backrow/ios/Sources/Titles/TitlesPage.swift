@@ -141,6 +141,7 @@ struct TitlesPage: View {
           Trakt.Group.name(ofCountry: $0) < Trakt.Group.name(ofCountry: $1)
         }
       ) { Trakt.Group.name(ofCountry: $0) }
+      choice("Channel", Lead.Kind.channel.symbol, \.channel, options.channels.sorted()) { $0 }
       if isFiltered {
         Button("Clear filters", systemImage: "xmark") { chosen = Narrowing() }
       }

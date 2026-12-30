@@ -274,6 +274,29 @@ struct SuggestionTests {
     #expect(library.follow(answers, Following()).map(\.lead) == [series, ghibli])
   }
 
+  @Test func `a channel is followed from two series, and a large one only with a like`() {
+    let (hbo, large) = (Lead(.channel, "HBO", "HBO"), Lead(.channel, "Netflix", "Netflix"))
+    let studio = leads(Lead(.studio, "hbo", "HBO"))
+    var answers = [
+      "details f1": leads(hbo, large), "details f2": leads(hbo, large), "studios f1": studio,
+      "studios f2": studio,
+    ]
+    let library = library(liked: [1, 2, 3])
+    #expect(library.follow(answers, Following()).map(\.lead) == [hbo])
+    // The first is on the large one, which lifts it only when it is liked.
+    answers["related f3"] = Answer(
+      asked: now,
+      found: [
+        Answer.Found(work: film(9), votes: 1000),
+        Answer.Found(work: film(8), votes: 1000, channel: "Netflix"),
+      ])
+    #expect(suggest(library, answers).map(\.id) == ["f9", "f8"])
+    var following = Following()
+    following[large] = .up
+    #expect(library.follow(answers, following).map(\.lead).contains(large))
+    #expect(suggest(library, answers, following).map(\.id) == ["f8", "f9"])
+  }
+
   @Test func `a title with many studios counts no more than one with few`() {
     let names = (1...3).map { Lead(.studio, "s\($0)", "S\($0)") }
     let all = Answer(asked: now, leads: names)

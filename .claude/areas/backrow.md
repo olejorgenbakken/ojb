@@ -145,6 +145,13 @@ second step. No upload is made without a yes.
   day). Provisional: followed from two titles, and only with a like when it has more than 200 films and series at Trakt,
   or only pays for them, as Warner Bros. (653). Of a title's studios the best and the worst count, since a film has three
   as the median (40 films and 21 series). A studio is left out when a series of films has all its titles.
+- **Channels are the fourth** (the same day), called `network` at Trakt. The word here is "channel", since the app has a
+  page called "The network". It comes with the details as a name without a number, so nothing more is asked than one list
+  for a channel that is followed. The filter is `networks=` with the name. `network_ids=`, which is in Trakt's guide, gives
+  the whole list, and so does a name that Trakt does not know, so the channel is checked on each answer. "Prime Video" and
+  "Apple TV" are "Amazon" and "Apple TV+" in the filter. Of the 250 most watched series Netflix has 55, HBO 23 and
+  Disney+ 18. Provisional: the word, followed from two series, and only with a like when it has more than 500 series at
+  Trakt, as Netflix (2,439). The words are "first shown on", since nothing says where a series can be seen now.
 - **Suggestions are short** (the repo owner, 2026-12-30). The heading is "Suggestions". Under a title stand a small
   picture or the symbol of what it follows, and a few words such as "Written by" and the name. The whole reason is on
   the page of the title. The words are provisional.
