@@ -441,7 +441,7 @@ private struct PlanVerdict: View {
               ?? "Hard to say when",
             weeks == nil
               ? "The goal is far away, or the pace is slow."
-              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until there are three weeks of weighings."
+              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until the plan has been followed for at least three weeks, with weighings."
           )
         }
       }
