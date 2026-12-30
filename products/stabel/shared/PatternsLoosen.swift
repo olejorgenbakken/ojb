@@ -48,7 +48,7 @@ extension Patterns {
     p.fist = 0
     return p
   }
-  private static func flat(_ x: Float, _ z: Float, back: Bool = false) -> Arm {
+  static func flat(_ x: Float, _ z: Float, back: Bool = false) -> Arm {
     .at(
       V3(x, Room.floor + 0.36, z), elbow: V3(0.6, 0.3, -1), grip: V3(0.15, 0, back ? -1 : 1),
       palm: V3(0, -1, 0))
