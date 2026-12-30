@@ -63,7 +63,14 @@ function readText(text: string) {
     if (heading) {
       const [, level, name = "", icon = ""] = heading;
       const group: Group = { icon, name, blocks: [], parts: [] };
-      (level === "##" ? groups : groups.at(-1)?.parts)?.push(group);
+      const siblings = level === "##" ? groups : groups.at(-1)?.parts;
+      // The app would stop on it too.
+      if (!siblings) {
+        throw new Error(
+          `privacy.md has a part before the first group: ${line}`,
+        );
+      }
+      siblings.push(group);
       ({ blocks } = group);
     } else if (line.trim() !== "" && !line.startsWith("# ")) {
       addLine(line, blocks);
