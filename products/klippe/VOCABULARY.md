@@ -216,8 +216,11 @@ written among the weather that has been seen.
 | `RAINBOW`   | rain, with luck           | forest         | morning, evening | a rainbow                                         | `rainbow`   |
 | `MIRAGE`    | clear, with luck          | desert         | midday           | a road that looks wet                             | `mirage`    |
 | `DUSTDEVIL` | clear, with luck          | canyon         | midday           | jumps through rising dust are longer              | `dustdevil` |
-| `FOGSEA`    | clear, with luck          | peaks          | night, morning   | one way is down in the fog, without wind and view | `fogsea`    |
+| `FOGSEA`    | clear, with luck          | peaks          | evening, morning | one way is down in the fog, without wind and view | `fogsea`    |
 | `ICE`       | clear, with luck          | canyon, forest | morning          | the left side of wide platforms is slippery       | `ice`       |
+| `SEAGLOW`   | clear, with luck          | sea            | night            | the water shines where it moves                   | `seaglow`   |
+| `STREETFOG` | clear, with luck          | roofs          | morning          | fog in the streets, below the road                | `streetfog` |
+| `AURORA`    | clear, with luck          | peaks          | night            | northern lights                                   | `aurora`    |
 
 ### How often
 
@@ -402,6 +405,9 @@ What is heard, and when, is the same in every style.
 | ring      | The note of a landing or a boost. It is higher the longer the row and the chain are.     | `ring`, `Cue.rung` |
 | chain     | Boosts right after each other.                                                           | `Cue.chain`        |
 | clean     | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
+
+The engine is a soft rumble, and is a note only while its pitch moves. A note that stands still for a whole track is a hum,
+and `nothingHums` listens for one in all weather.
 
 What weather and places sound like, in every style:
 

@@ -521,11 +521,32 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(frames(choosing, 8).last!.light.sun != .zero)
   #expect(frames(choosing.taking(.left), 8).last!.light.sun == .zero)
 
-  let foggy = (1...40 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .night, biome: .peaks) }
+  let foggy = (1...40 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .evening, biome: .peaks) }
     .first { $0.phenomenon == .fogsea }!
   let fog = frames(foggy, 1).last!.fog
   #expect(fog.y > 0.9 && Double(fog.x) < foggy.platforms[0].top - 2)
   #expect(frames(Track(seed: 1), 1).last!.fog.y == 0)
+}
+
+/// Only on a track with luck, and never in the way of the road.
+@Test func theSkyTheSeaAndTheStreetsHaveSomethingToSee() {
+  func frame(_ weather: Weather, _ daytime: Daytime, _ biome: Biome) -> Frame {
+    let track = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: daytime, biome: biome) }
+      .first { $0.phenomenon != nil || weather != .clear }!
+    var world = World(track: track)
+    var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    (sun.altitude, sun.azimuth) = daytime == .night ? (-16, 330) : (12, 100)
+    return world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48)
+  }
+  func shining(_ frame: Frame) -> Int {
+    frame.batches.filter { $0.mesh == Blocks.ring }.flatMap(\.instances).count { $0.look.y > 0.2 }
+  }
+  #expect(frame(.clear, .night, .peaks).aurora > 0.9)
+  #expect(frame(.rain, .night, .peaks).aurora == 0 && frame(.clear, .night, .sea).aurora == 0)
+  #expect(shining(frame(.clear, .night, .sea)) > 20 && shining(frame(.rain, .night, .sea)) == 0)
+  let streets = frame(.clear, .morning, .roofs).fog
+  #expect(streets.y > 0.9 && streets.x < -4)
+  #expect(frame(.rain, .morning, .roofs).fog.y == 0)
 }
 
 /// Down 10 metres in 100, and not where the way begins, or it would move when it is taken.

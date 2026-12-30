@@ -158,6 +158,7 @@ struct Blocks: Part {
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
         if Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
+        if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far
         still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)
       }
@@ -180,6 +181,7 @@ struct Blocks: Part {
       }
     }
     let (splash, lost) = splash(moment)
+    let rings = splash + fish(moment)
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
@@ -203,7 +205,7 @@ struct Blocks: Part {
       }
     }
     if game.track.phenomenon == .duststorm { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
-    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
+    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates
@@ -216,6 +218,31 @@ struct Blocks: Part {
     let lean = Float(moment.air.wind * (0.4 + 0.6 * moment.air.windy) * gust) * 0.035
     block.transform.y.x += lean * block.transform.y.xyz.length
     block.transform.w.x += lean * 6
+  }
+
+  /// At night there can be something in the sea that shines where the water moves.
+  private func shine(_ ring: inout Instance, _ share: Double, _ moment: Moment) {
+    guard moment.game.track.biome == .sea, moment.air.glow > 0 else { return }
+    let much = Float(moment.air.glow * share) * moment.dark
+    ring.look.y = max(ring.look.y, 0.6 * much)
+    ring.colour = SIMD4(ring.colour.xyz + (Palette.seaglow - ring.colour.xyz) * much, ring.colour.w)
+  }
+
+  /// Rings where fish come up, seen only when the water shines.
+  private func fish(_ moment: Moment) -> [Instance] {
+    guard moment.game.track.biome == .sea, moment.air.glow > 0.01 else { return [] }
+    let sea = Palette.atNight(Palette(.sea).ground, dark: moment.dark)
+    return drops.prefix(24).map { drop in
+      let share = around(drop.y + moment.idle * 0.12)
+      let z = ((moment.game.car.z / 160 - drop.z).rounded(.up) + drop.z) * 160
+      let x = (drop.x < 0.5 ? -1 : 1) * (8 + 40 * around(drop.x * 2))
+      let water = ground.height(at: path.place([x, 0, z])) - Double(path.height(at: z))
+      let wide = Float(0.4 + 3 * share.squareRoot())
+      let place = path.transform(at: [x, water + 0.15, z], scale: [wide, 1, wide])
+      var ring = Instance(place, grey: 1, colour: sea, castsShadow: false)
+      shine(&ring, 1 - share, moment)
+      return ring
+    }
   }
 
   /// What the wheels at the back throw up: water, snow or dust. It is low, so that the road ahead is seen over it.
@@ -252,7 +279,9 @@ struct Blocks: Part {
     let colour = Palette.stone + (palette.ground - Palette.stone) * share * share
     let wide = 0.8 + 13 * share.squareRoot()
     let place = path.transform(at: [at.x, water + 0.15, at.z], scale: [wide, 1, wide])
-    return ([Instance(place, grey: 1, colour: colour, castsShadow: false)], [])
+    var ring = Instance(place, grey: 1, colour: colour, castsShadow: false)
+    shine(&ring, Double(1 - share), moment)
+    return ([ring], [])
   }
 
   /// What can be taken has a colour of its own. For those who do not see it, there is a dark one behind, a little wider.
@@ -482,7 +511,7 @@ struct Blocks: Part {
     case .thunder: all += bolt(moment, on: platform)
     case .rainbow: all += rainbow(moment, on: platform)
     case .mirage: all += mirage(moment)
-    case .duststorm, .mudrain, .blizzard, .fogsea, .ice, nil: break
+    case .duststorm, .mudrain, .blizzard, .fogsea, .ice, .seaglow, .streetfog, .aurora, nil: break
     }
     return all
   }

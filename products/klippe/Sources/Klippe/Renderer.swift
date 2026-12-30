@@ -24,7 +24,7 @@ private let shader = """
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
     float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
-    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1
+    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z: the northern lights
     float4 water;     // What is seen below the edge of the sky
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
   };
@@ -100,6 +100,26 @@ private let shader = """
     return mix(colour, seen, scene.fog.y * (1 - exp(-into * 0.16f)));
   }
 
+  // Two curtains of northern lights, low between the mountains and gone further up, where the numbers are. They
+  // move slowly and never blink.
+  static float3 aurora(float3 ray, float height, constant Scene &scene) {
+    if (scene.fog.z <= 0) return 0;
+    float turn = (ray.x - scene.worldUp.x * height) / length(ray - scene.worldUp.xyz * height);
+    float3 colour = 0;
+    for (int curtain = 0; curtain < 2; curtain++) {
+      float one = float(curtain);
+      float time = scene.weather.z * (0.05f + 0.02f * one) + one * 4;
+      float wide = 0.02f * sin(turn * 4 + time);
+      float low = -0.06f + 0.03f * one + wide + 0.008f * sin(turn * 11 - time * 1.6f);
+      float over = height - low;
+      float folds = 0.4f + 0.6f * lumps(float2(turn * 26 + time, one * 7));
+      float far = smoothstep(0.25f, 0.75f, lumps(float2(turn * 2.5f - time * 0.5f, one * 7 + 3)));
+      float much = smoothstep(-0.005f, 0.01f, over) * exp(-max(0.0f, over) * 38) * folds * far;
+      colour += mix(float3(0.1f, 0.62f, 0.36f), float3(0.36f, 0.2f, 0.6f), saturate(over * 14)) * much * (1 - 0.4f * one);
+    }
+    return colour * scene.fog.z * 0.45f;
+  }
+
   static float3 sky(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
     float cloud = clouds(ray, height, scene);
@@ -119,7 +139,7 @@ private let shader = """
         colour += night * (1 - smoothstep(0.03f, 0.1f, length(away))) * (star.z - 0.86f) * 7;
       }
     }
-    return colour;
+    return colour + aurora(ray, height, scene) * open;
   }
 
   struct SkyCorner { float4 position [[position]]; float3 ray; };
@@ -324,7 +344,7 @@ private struct Scene {
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
-    fog = [frame.fog.x, frame.fog.y, 0, 0]
+    fog = [frame.fog.x, frame.fog.y, frame.aurora, 0]
     water = SIMD4(frame.water, 0)
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
   }

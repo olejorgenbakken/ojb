@@ -98,7 +98,7 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
 /// What arises by itself when the place, the weather and the time of the day come together. No sign leads to
 /// one. Driving through one for the first time is an achievement.
 public enum Phenomenon: String, CaseIterable, Codable, Sendable {
-  case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice
+  case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice, seaglow, streetfog, aurora
 
   /// Thunder, and those that do not need two kinds of weather, are only there on a track that is lucky.
   public init?(_ weather: Weather, in biome: Biome, at daytime: Daytime, isLucky: Bool) {
@@ -111,7 +111,10 @@ public enum Phenomenon: String, CaseIterable, Codable, Sendable {
     case (.rain, .forest, .morning), (.rain, .forest, .evening): self = .rainbow
     case (.clear, .desert, .midday): self = .mirage
     case (.clear, .canyon, .midday): self = .dustdevil
-    case (.clear, .peaks, .night), (.clear, .peaks, .morning): self = .fogsea
+    case (.clear, .peaks, .evening), (.clear, .peaks, .morning): self = .fogsea
+    case (.clear, .peaks, .night): self = .aurora
+    case (.clear, .sea, .night): self = .seaglow
+    case (.clear, .roofs, .morning): self = .streetfog
     case (.clear, .canyon, .morning), (.clear, .forest, .morning): self = .ice
     default: return nil
     }

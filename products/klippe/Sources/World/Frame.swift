@@ -63,6 +63,8 @@ struct Air: Sendable {
   var (wind, blown) = (0.0, 0.0)
   /// How much snow and dust lies on the car, and how far it leans against the wind, in radians.
   var (snow, dirt, lean) = (0.0, 0.0, 0.0)
+  /// How much the sky or the sea shines by itself, from 0 to 1.
+  var glow = 0.0
   /// How high the road is. What falls does not jump with the car from one platform to the next.
   var ground = 0.0
 
@@ -83,6 +85,7 @@ struct Air: Sendable {
     ease(&snow, to: game.track.biome == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
     ease(&ground, to: game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
+    ease(&glow, to: [.aurora, .seaglow].contains(game.track.phenomenon) ? 1 : 0, over: 2)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
   }
@@ -154,6 +157,8 @@ public struct Frame: Sendable {
   public var rain: Float
   /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
   public var fog: SIMD2<Float>
+  /// How bright the northern lights are, from 0 to 1.
+  public var aurora: Float
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -304,7 +309,8 @@ public struct World: Sendable {
       camera: camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: isWorkshop ? 0 : moment.dark,
       haze: air.x, clouds: [max(overcast, isWorkshop ? 0 : 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02],
-      rain: overcast, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
+      rain: overcast, fog: isWorkshop ? .zero : fog,
+      aurora: isWorkshop || game.track.biome != .peaks ? 0 : Float(weather.glow) * moment.dark, edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
   /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
@@ -354,7 +360,7 @@ public struct World: Sendable {
     return shown
   }
 
-  /// It lies a little below the road that can be seen, and is gone where the road goes down into it: there it is
+  /// It lies a little below the road that can be seen, or down in the streets, and is gone where the road goes down into it: there it is
   /// all around, and is haze.
   private mutating func sea(_ game: Game, step: Double) -> SIMD2<Float> {
     let (track, z) = (game.track, game.car.z)
@@ -362,8 +368,9 @@ public struct World: Sendable {
       platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
-    let isThere = track.phenomenon == .fogsea && !isDown
-    let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - 3 }
+    let isThere = [.fogsea, .streetfog].contains(track.phenomenon) && !isDown
+    let below: Float = track.biome == .roofs ? 4.5 : 3
+    let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]
     let share = Float(min(1, step * 1.5))
     let now: SIMD2<Float> = [

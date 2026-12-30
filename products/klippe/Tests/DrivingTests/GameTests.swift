@@ -699,7 +699,7 @@ private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Dayt
 }
 
 /// Each of them can be finished with a new car, and with one that has lost most.
-@Test(arguments: [(Phenomenon.dustdevil, Biome.canyon, Daytime.midday), (.ice, .canyon, .morning), (.ice, .forest, .morning), (.fogsea, .peaks, .night)])
+@Test(arguments: [(Phenomenon.dustdevil, Biome.canyon, Daytime.midday), (.ice, .canyon, .morning), (.ice, .forest, .morning), (.fogsea, .peaks, .evening)])
 func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, daytime: Daytime) {
   for difficulty in [0, 0.5, 1] {
     for track in tracks(with: phenomenon, biome, daytime, difficulty: difficulty).prefix(20) {

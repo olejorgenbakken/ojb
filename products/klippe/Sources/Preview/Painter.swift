@@ -172,6 +172,27 @@ struct Painter {
     return colour + light.sun * pow(saturate(ray.dot(frame.sun)), 60) * 0.4
   }
 
+  /// Two curtains of northern lights, low between the mountains and gone further up, where the numbers are. They
+  /// move slowly and never blink.
+  private func aurora(_ ray: SIMD3<Float>, _ height: Float) -> SIMD3<Float> {
+    guard frame.aurora > 0 else { return .zero }
+    let across = ray - frame.worldUp * height
+    let turn = across.x / across.length
+    var colour = SIMD3<Float>.zero
+    for curtain in 0..<2 {
+      let one = Float(curtain)
+      let time = frame.clock * (0.05 + 0.02 * one) + one * 4
+      let wide: Float = 0.02 * sin(turn * 4 + time)
+      let low: Float = -0.06 + 0.03 * one + wide + 0.008 * sin(turn * 11 - time * 1.6)
+      let over = height - low
+      let folds = 0.4 + 0.6 * lumps([turn * 26 + time, one * 7])
+      let far = smoothstep(0.25, 0.75, lumps([turn * 2.5 - time * 0.5, one * 7 + 3]))
+      let much = smoothstep(-0.005, 0.01, over) * exp(-max(0, over) * 38) * folds * far
+      colour += mix([0.1, 0.62, 0.36], [0.36, 0.2, 0.6], saturate(over * 14)) * much * (1 - 0.4 * one)
+    }
+    return colour * frame.aurora * 0.45
+  }
+
   private func sky(_ ray: SIMD3<Float>) -> SIMD3<Float> {
     let height = ray.dot(frame.worldUp)
     let cloud = clouds(ray, height)
@@ -192,7 +213,7 @@ struct Painter {
         colour += night * smoothstep(0.1, 0.03, (away * away).sum().squareRoot()) * (star.z - 0.86) * 7
       }
     }
-    return colour
+    return colour + aurora(ray, height) * open
   }
 
   // MARK: Surfaces
