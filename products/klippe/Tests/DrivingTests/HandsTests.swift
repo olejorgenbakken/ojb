@@ -188,6 +188,7 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   #expect(PlayerSettings().hasHaptics)
   var changed = PlayerSettings()
   (changed.controls, changed.volume, changed.hasHaptics, changed.isEdged) = (.oneThumb, 0, false, true)
+  changed.starts = 2
   changed.save(to: store)
   #expect(PlayerSettings(from: store) == changed)
   store.set(7.0, forKey: "volume")
@@ -223,4 +224,23 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   hands.lift(2, at: 3)
   hands.touch(3, right, at: 4)
   #expect(!hands.input().glide)
+}
+
+/// The lamps at the back of the car show it, one for each side of the screen.
+@Test func eachThumbIsOnItsSide() {
+  var hands = Hands()
+  hands.wait()
+  #expect(hands.thumbs(in: 400) == (false, false))
+  hands.touch(1, x: 60, y: 300, at: 0)
+  #expect(hands.thumbs(in: 400) == (true, false))
+  hands.touch(2, x: 340, y: 300, at: 1)
+  #expect(hands.thumbs(in: 400) == (true, true))
+  hands.lift(1, at: 2)
+  hands.wait()
+  // The one that is held through a pause is still there.
+  #expect(hands.thumbs(in: 400) == (false, true))
+  var one = Hands(controls: .oneThumb)
+  one.wait()
+  one.touch(1, x: 60, y: 300, at: 0)
+  #expect(one.thumbs(in: 400) == (true, true))
 }
