@@ -282,7 +282,7 @@ public struct Game: Equatable, Sendable {
   /// How hard it landed, in metres a second, and falling to 0 in about half a second after.
   public private(set) var impact = 0.0
   /// Metres a second to the right.
-  private(set) var slide = 0.0
+  public private(set) var slide = 0.0
   /// Where a thumb wants the car, in metres from the middle.
   private(set) var aim = 0.0
   /// Metres a second the wind has got the car to, in this jump.
@@ -297,7 +297,9 @@ public struct Game: Equatable, Sendable {
   private var sinceTouch = Double.infinity
   /// What is left of the stillness after a part was torn off.
   private var pause = 0.0
-  private var airJumpsLeft = 0
+  public private(set) var airJumpsLeft = 0
+  /// The wings carry it now.
+  public private(set) var isGliding = false
   private var jumpWasHeld = false
   /// The one the car is on, or left last.
   public private(set) var lastPlatform = 0
@@ -700,9 +702,8 @@ public struct Game: Equatable, Sendable {
         : min(steadySpeed, speed + acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
-    if input.jump || input.glide, climb < 0, !isOnPlatform, skippingTo == nil, canGlide {
-      gravity = Feel.gravity * glide
-    }
+    isGliding = (input.jump || input.glide) && climb < 0 && !isOnPlatform && skippingTo == nil && canGlide
+    if isGliding { gravity = Feel.gravity * glide }
     if climb < 0 { gravity *= 1 - lift }
     climb -= gravity * time
     let before = car.y

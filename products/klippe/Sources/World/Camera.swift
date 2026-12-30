@@ -17,17 +17,15 @@ public struct Camera: Equatable, Sendable {
   public static let near: Float = 0.1
   public static let far: Float = 900
 
-  /// Off with Reduce Motion: the tilt, the wider view and the jolts. What must be seen is the same.
+  /// Off with Reduce Motion: the tilt and the wider view. What must be seen is the same.
   public var isLively = true
 
   /// Where it is on the track: across and up.
   private var onTrack = SIMD2<Double>(0, 5)
-  /// Metres it is pushed down by a landing or a lost part, and radians it tilts and widens.
-  private var jolt = 0.0
+  /// Radians it tilts and widens. It is not shaken by a landing, since the car is.
   private var tilt = 0.0
   private var widening = 0.0
   private var lastZ = Double.infinity
-  private var lastParts = 0
 
   mutating func follow(_ game: Game, on path: Path, step: Double, shape: Float) {
     let car = game.car
@@ -48,16 +46,13 @@ public struct Camera: Equatable, Sendable {
     // Never so far to the side that the car leaves the view.
     onTrack.x = max(car.x + middle - 0.9, min(car.x + middle + 0.9, onTrack.x))
 
-    let hit = game.parts < lastParts ? 0.3 : game.impact / 14 * 0.12
-    jolt += ((isLively ? hit : 0) - jolt) * share(hit > jolt ? 40 : 14)
     tilt += ((isLively ? 2.4 * curvature : 0) - tilt) * share(4)
     // At once with a boost, and slowly back. It widens 14 degrees at the most.
     let wider = isLively ? 0.08 * min(1, max(0, game.speed - 24) / 5) + 0.17 * game.boosted : 0
     widening += (wider - widening) * share(wider > widening ? 9 : 3)
     lastZ = car.z
-    lastParts = game.parts
 
-    let y = onTrack.y - jolt
+    let y = onTrack.y
     // Higher up in a slope, to see further down the road.
     let slope = game.track.steepness(at: car.z) * 10
     // As much further back as the view is narrower, so that the car is as large on every screen.

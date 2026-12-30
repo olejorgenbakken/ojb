@@ -214,7 +214,7 @@ struct Blocks: Part {
       let far = ([Batch(mesh: 0, instances: boxes)] + plates).map { Batch(mesh: $0.mesh, instances: $0.instances.filter(isFar)) }
       return far + workshop(moment)
     }
-    var pieces = car(game, dark: moment.dark, air: moment.air)
+    var pieces = car(game, moment.stance, dark: moment.dark, air: moment.air)
     if let pose = moment.pose { boxes += hold(&pieces, as: pose, moment) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
   }
@@ -223,8 +223,8 @@ struct Blocks: Part {
   private func workshop(_ moment: Moment) -> [Batch] {
     let (game, dark, base, palette) = (moment.game, moment.dark, path.place(moment.game.car), Palette(moment.game.track.biome))
     let turned = turned(game, by: moment.bench.view.yaw)
-    var pieces = car(game, arriving: moment.arriving, dark: dark) + moment.leaving.flatMap { leaving in
-      car(leaving.game, arriving: [leaving.change: leaving.share], dark: dark).filter { $0.change == leaving.change }
+    var pieces = car(game, moment.stance, dark: dark) + moment.stance.leaving.flatMap { gone in
+      car(gone.game, Stance(parts: [gone.change: gone.part]), dark: dark).filter { $0.change == gone.change }
     }
     for index in pieces.indices { pieces[index].block.transform = turned * pieces[index].block.transform }
     let page = moment.bench.stand
@@ -387,7 +387,8 @@ struct Blocks: Part {
   private func framed(_ moment: Moment) -> [Transform] {
     let game = moment.game
     let new = moment.bench.wanted ?? game
-    return Set(moment.arriving.keys).union([moment.bench.selected].compactMap { $0 }).sorted { $0.rawValue < $1.rawValue }.flatMap { change in
+    let arriving = moment.stance.parts.filter { $0.value.away > 0 }.keys
+    return Set(arriving).union([moment.bench.selected].compactMap { $0 }).sorted { $0.rawValue < $1.rawValue }.flatMap { change in
       let pieces = car(change == moment.bench.selected ? new : game).filter { !$0.isTrim }
       switch change {
       // The first piece is the car itself.
@@ -418,35 +419,32 @@ struct Blocks: Part {
     }
   }
 
-  /// `arriving` is how far each part still is from its place, from 1 to 0. It comes from the side of the car where it belongs.
-  private func car(_ game: Game, arriving: [Change: Float] = [:], dark: Float = 0, air: Air = Air()) -> [Piece] {
+  /// A part comes from the side of the car where it belongs. All is made in the space of the car, and `put` moves it at the end.
+  private func car(_ game: Game, _ stance: Stance = Stance(), dark: Float = 0, air: Air = Air()) -> [Piece] {
     var pieces: [Piece] = []
-    // The nose follows the jump.
-    let nose = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
-    let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12 + Float(air.lean))
-    /// Not further than that, since the eye is on the same side.
-    func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * 6 * (change.flatMap { arriving[$0] } ?? 0) }
+    func left(_ change: Change) -> Float { stance.parts[change]?.left ?? 0 }
+    func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * (change.flatMap { stance.parts[$0]?.away } ?? 0) }
     func box(
       _ at: SIMD3<Float>, _ size: SIMD3<Float>, _ colour: SIMD3<Float>, glow: Float = 0, of change: Change? = nil,
       from side: SIMD3<Float> = .zero, isCloth: Bool = false
     ) {
-      let block = Instance(place * Transform(at: at + off(change, side), scale: size), grey: 1, glow: max(glow, 0.2 * dark), colour: colour)
+      let block = Instance(Transform(at: at + off(change, side), scale: size), grey: 1, glow: max(glow, 0.2 * dark), colour: colour)
       pieces.append(Piece(change: change, isCloth: isCloth, block: block))
     }
     func round(_ change: Change, _ at: Transform, _ colour: SIMD3<Float>, mesh: Int = 1, isTrim: Bool = false) {
-      let block = Instance(place * at, grey: 1, glow: 0.2 * dark, colour: colour)
+      let block = Instance(at, grey: 1, glow: 0.2 * dark, colour: colour)
       pieces.append(Piece(change: change, mesh: mesh, isTrim: isTrim, block: block))
     }
     let (body, green, stone, metal) = (Palette.lichen, Palette.moss, Palette.stone, Palette.metal)
-    func there(_ change: Change) -> Float { 1 - (arriving[change] ?? 0) }
-    let (top, front, back): (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) = ([0, 1, 0], [0, 0.25, 1], [0, 0.25, -1])
+    func there(_ change: Change) -> Float { 1 - left(change) }
+    let (top, back): (SIMD3<Float>, SIMD3<Float>) = ([0, 1, 0], [0, 0.25, -1])
     let high: Float = 0.85
     let up = 0.18 * Float(game.level(.springs)) * there(.springs)
     box([0, 0.5 + up + high / 2, 0], [1.5, high - 0.24, 3], body)
     // Screwed together from what there was: a dark lower side, a board that is not quite level and a bent bumper.
     box([0, 0.53 + up, 0], [1.42, 0.2, 2.9], green)
     func crooked(_ at: SIMD3<Float>, _ size: SIMD3<Float>, _ roll: Float, _ colour: SIMD3<Float>, mesh: Int = Self.soft) {
-      let own = place * Transform(at: at, roll: roll, scale: size)
+      let own = Transform(at: at, roll: roll, scale: size)
       pieces.append(Piece(mesh: mesh, block: Instance(own, grey: 1, glow: 0.2 * dark, colour: colour)))
     }
     crooked([0.03, 0.42 + up + high * 0.6, -1.5], [0.62, 0.34, 0.1], 0.09, stone)
@@ -458,15 +456,15 @@ struct Blocks: Part {
     box([0, 0.38 + up + high, 1.02], [1.3, 0.22, 0.8], body)
     box([0, 0.34 + up, 0], [1, 0.16, 2.8], Palette.tyre)
     for side in [Float(-1), 1] {
-      box([side * 0.52, 0.38 + up + high * 0.6, -1.49], [0.28, 0.15, 0.08], Palette.lamp, glow: 0.4)
+      box([side * 0.52, 0.38 + up + high * 0.6, -1.49], [0.28, 0.15, 0.08], Self.lit(stance.lamps[side < 0 ? 0 : 1]), glow: stance.lamps[side < 0 ? 0 : 1])
       box([side * 0.52, 0.38 + up + high * 0.6, 1.49], [0.26, 0.2, 0.08], stone, glow: 0.3)
     }
     if game.changes.contains(.turbo) {
-      box([0, 0.6 + up + high, 1.1], [0.7, 0.15 + 0.15 * Float(game.level(.turbo)), 0.6], metal, of: .turbo, from: front)
+      box([0, 0.6 + up + high, 1.1], [0.7, 0.15 + 0.15 * Float(game.level(.turbo)), 0.6], metal, of: .turbo, from: top)
     }
     if game.changes.contains(.spoiler) {
-      box([0, 0.75 + up + high, -1.3], [1.7, 0.1, 0.45], green, of: .spoiler, from: back)
-      for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], green, of: .spoiler, from: back) }
+      box([0, 0.75 + up + high, -1.3], [1.7, 0.1, 0.45], green, of: .spoiler, from: top)
+      for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], green, of: .spoiler, from: top) }
     }
     // Mudguards, lamps ahead, and a sail across the wind.
     if game.changes.contains(.splash) {
@@ -474,7 +472,7 @@ struct Blocks: Part {
     }
     for lamp in 0..<(game.level(.lamps) * 2) {
       let across = (Float(lamp) - Float(game.level(.lamps)) + 0.5) * 0.26
-      box([across, 0.6 + up + high, 0.75], [0.2, 0.2, 0.12], stone, glow: 0.7, of: .lamps, from: front)
+      box([across, 0.6 + up + high, 0.75], [0.2, 0.2, 0.12], stone, glow: 0.7 + 2 * (stance.parts[.lamps]?.shine ?? 0), of: .lamps, from: top)
     }
     if game.changes.contains(.sail) {
       let mast = 1.1 + 0.35 * Float(game.level(.sail))
@@ -492,15 +490,15 @@ struct Blocks: Part {
     for (index, machine) in machines.enumerated() {
       let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))
       box(
-        [across, 0.45 + up + high * 0.6, 1.55], [0.2, 0.3, 0.2], index.isMultiple(of: 2) ? stone : metal, of: machine, from: front)
+        [across, 0.45 + up + high * 0.6, 1.55], [0.2, 0.3, 0.2], index.isMultiple(of: 2) ? stone : metal, of: machine, from: top)
     }
     let width = 0.34 + 0.16 * Float(game.level(.steering))
     func isLost(_ side: Float, _ end: Float) -> Bool { Self.lost.prefix(game.level(.tripod)).contains([side, end]) }
     for side in [Float(-1), 1] {
       for end in [Float(-1), 1] {
         // A wheel that is lost leaves the way the others come.
-        let gone = isLost(side, end) ? SIMD3(side * 6 * there(.tripod), 0, 0) : off(.steering, [side, 0, 0])
-        guard !isLost(side, end) || arriving[.tripod] != nil else { continue }
+        let gone = isLost(side, end) ? SIMD3(side * Motion.far * there(.tripod), 0, 0) : off(.steering, [side, 0, 0])
+        guard !isLost(side, end) || left(.tripod) > 0 else { continue }
         let at = Transform(at: [side * 0.75, 0.36, end * 1.05] + gone, roll: .pi / 2, scale: [0.74, width, 0.74])
         round(.steering, at, Palette.tyre)
         // A pale hub with a nut, on the side that is out.
@@ -541,7 +539,62 @@ struct Blocks: Part {
       crooked([0, 0.38 + up + high + deep / 2, -0.4], [1.4, deep, 2], 0, snow)
       crooked([0, 0.49 + up + high + deep / 2, 1.05], [1.2, deep, 0.7], 0.02, snow)
     }
+    put(&pieces, stance, deck: 0.5 + up + high, on: game, air)
     return pieces
+  }
+
+  /// The one place that knows how today's car moves: `stance` says what moves, and here is what that is on this car.
+  private func put(_ pieces: inout [Piece], _ stance: Stance, deck: Float, on game: Game, _ air: Air) {
+    // The nose follows the jump.
+    let tip = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
+    let road = path.transform(at: game.car, turn: stance.yaw, pitch: tip, roll: Float(game.lean) * 0.12 + Float(air.lean))
+    func around(_ at: SIMD3<Float>, _ turned: Transform) -> Transform { Transform(at: at) * turned * Transform(at: -at) }
+    let body = road * Transform(at: [0, stance.heave, 0]) * around([0, 0.4, 0], Transform(pitch: stance.nose, roll: stance.lean))
+    // What has let go falls until the lowest of it is on the stone.
+    let lowest = pieces.reduce(into: [Change: Float]()) { lowest, piece in
+      guard let change = piece.change, stance.parts[change]?.fallen ?? 0 > 0 else { return }
+      let one = piece.block.transform
+      lowest[change] = min(lowest[change] ?? .infinity, one.w.y - (abs(one.x.y) + abs(one.y.y) + abs(one.z.y)) / 2)
+    }
+    var nuts: [Piece] = []
+    for index in pieces.indices {
+      let (change, own) = (pieces[index].change, pieces[index].block.transform)
+      if change == .steering {
+        let (x, z) = (own.w.x < 0 ? Float(-0.75) : 0.75, own.w.z < 0 ? Float(-1.05) : 1.05)
+        let hub = around([x, 0.36, z], Transform(turn: z > 0 ? stance.steer : 0))
+        pieces[index].block.transform = road * Transform(at: [0, -stance.hang, 0]) * hub * own
+        continue
+      }
+      guard let change, let part = stance.parts[change] else {
+        pieces[index].block.transform = body * own
+        continue
+      }
+      let side: Float = own.w.x < -0.3 ? -1 : own.w.x > 0.3 ? 1 : 0
+      let given = switch change {
+      case .wings: around([side * 0.75, 1.1, 0], Transform(pitch: -part.give / 2, roll: side * part.give))
+      case .airjump: around([0, 0.85, -0.6], Transform(pitch: -part.give))
+      default: around([0, deck, 0], Transform(pitch: -part.give))
+      }
+      let out: SIMD3<Float> = side == 0 ? [0, 0, -part.out] : [side * part.out, 0, 0]
+      let loose = Transform(at: out - [0, part.fallen * (lowest[change] ?? 0), 0]) * around(own.w.xyz, Transform(roll: -side * part.tipped))
+      pieces[index].block.transform = body * loose * given * own
+      // Two nuts turn it on, and end up in it.
+      if part.screws > 0, !nuts.contains(where: { $0.change == change }) {
+        let high = (abs(own.x.y) + abs(own.y.y) + abs(own.z.y)) / 2, wide = (abs(own.x.x) + abs(own.y.x) + abs(own.z.x)) / 2
+        for end in [Float(-1), 1] {
+          let at = own.w.xyz + [end * min(0.3, wide / 2), high + 0.14 * part.screws / (4 * .pi) - 0.08, 0]
+          let nut = Transform(at: at, turn: -part.screws, pitch: .pi / 2, scale: SIMD3(repeating: 0.3))
+          nuts.append(Piece(change: change, mesh: Self.nut, isTrim: true, block: Instance(body * nut, grey: 1, colour: Nut.brass)))
+        }
+      }
+    }
+    pieces += nuts
+  }
+
+  /// A lamp at the back, from dark to lit.
+  private static func lit(_ share: Float) -> SIMD3<Float> {
+    let more = (share - Motion.lamp) / (1 - Motion.lamp)
+    return more < 0 ? Palette.lamp * max(0.35, 1 + more) : Palette.lamp + SIMD3(0.5, 0.08, 0.03) * more
   }
 
   /// Which places on the roof still have a part. The first that is lost leaves a gap between the others.
