@@ -373,7 +373,10 @@ struct UpNext: View {
     let ready = Date.now + Double(workout.hours(store.log)) * 3600
     guard ready >= after else { return nil }
     let day = ready.formatted(.dateTime.weekday(.wide))
-    return "\(workout.leastRested(store.log) ?? "Chest"): rested on \(day)"
+    let parts = Set(workout.entries.flatMap(\.lift.main))
+    let last = Muscle.trained.filter { !parts.isDisjoint(with: $0.parts) }
+      .max { $0.hours(store.log) < $1.hours(store.log) }
+    return last.map { "\($0.name): rested on \(day)" }
   }
   /// Less time is chosen by a tap on it, for this session only.
   @ViewBuilder private func minutes(_ time: Store.Time?) -> some View {
@@ -394,7 +397,7 @@ struct UpNext: View {
         }.padding(.vertical, 4)
       }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
         .accessibilityLabel("\(shown) min")
-        .accessibilityHint("Chooses less time today")
+        .accessibilityHint("Chooses the time today")
     } else {
       Text("\(workout.minutes) min".whole).foregroundStyle(.secondary)
     }
@@ -405,7 +408,7 @@ struct UpNext: View {
     return "Today " + [out, sets].compactMap(\.self).joined(separator: ", and ")
   }
   var body: some View {
-    let isEnough = store.log.hasTrainedEnough(at: .now)
+    let isEnough = store.log.daysAway(at: .now) == nil && store.log.hasTrainedEnough(at: .now)
     let isSmall = isEnough && store.active == nil && !isWhole && !workout.entries.isEmpty
     if isSmall { small } else { large }
   }
@@ -529,7 +532,7 @@ struct UpNext: View {
           VStack(alignment: .leading, spacing: 1) {
             Text("\(away) days since the last session").fontWeight(.medium)
             if store.time?.chosen != nil {
-              Text("Start again with a shorter one. The most important exercises stay.")
+              Text("Start again with a shorter one. The plan stays as it is.")
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }

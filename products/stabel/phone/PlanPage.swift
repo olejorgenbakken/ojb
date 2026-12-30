@@ -13,7 +13,9 @@ struct PlanPage: View {
   @State private var isWhole = false
   @State private var path = NavigationPath()
   var body: some View {
-    let isEnough = store.active == nil && store.log.hasTrainedEnough(at: .now)
+    let isEnough =
+      store.active == nil && store.log.daysAway(at: .now) == nil
+      && store.log.hasTrainedEnough(at: .now)
     let signs = kitchen.signs(at: .now)
     NavigationStack(path: $path) {
       List {
@@ -38,7 +40,7 @@ struct PlanPage: View {
         if let first = asks.first {
           AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
         }
-        if store.active == nil, let fewer = store.log.fewer(at: .now) {
+        if store.active == nil, store.log.hurting.isEmpty, let fewer = store.log.fewer(at: .now) {
           FewerSessions(count: fewer)
         }
         WeekSection { path.append(Place.day($0)) }
@@ -112,7 +114,9 @@ private struct GoalCard: View {
   @State private var isOpen = false
   var body: some View {
     let plan = Shown.food.isOn && Shown.weight.isOn ? kitchen.plan : nil
-    let goal = kitchen.diary.needsCare == true ? nil : plan?.goal
+    let diary = kitchen.diary
+    let goal =
+      diary.needsCare != true && diary.person.isAdult(at: .now) ? plan?.goal : nil
     Section {
       Button {
         isOpen = true
@@ -146,7 +150,10 @@ private struct GoalCard: View {
       return "\(store.log.plans.count) sessions a week"
     }
     let now = "\(kg.weight) kg now."
-    guard let arrival = kitchen.arrival(at: .now), arrival.span != nil else { return now }
+    // A date would praise a pace that is too fast.
+    guard !kitchen.signs(at: .now).contains(where: \.isFalling),
+      let arrival = kitchen.arrival(at: .now), arrival.span != nil
+    else { return now }
     return "\(now) \(goal.formatted()) kg \(arrival.text), if it goes on like now."
   }
   private func progress(to goal: Double) -> Double? {
@@ -188,24 +195,25 @@ private struct SignSection: View {
   }
   /// What the app did about it, while that still counts.
   private var more: String? {
-    guard let last = kitchen.diary.shifts.last, !last.isOff, case .fast = last.reason,
+    guard Shown.food.isOn, kitchen.plan != nil, let last = kitchen.diary.shifts.last, !last.isOff,
+      kitchen.diary.canUndo(last), case .fast = last.reason,
       last.date > .now - 14 * Diary.day, last.to.kcal > last.from.kcal
     else { return nil }
     return Shown.calories.isOn
       ? "\(last.to.kcal - last.from.kcal) kcal more a day" : "The plan has more food"
   }
+  private var isPlanned: Bool { Shown.food.isOn && kitchen.plan?.course == .lose }
   private func words(_ sign: Diary.Sign) -> (String, String) {
-    let isPlanned = kitchen.plan?.course == .lose
     // Figures can do harm to somebody with an eating disorder.
     let hidesFigures = kitchen.diary.needsCare == true
     switch sign {
     case .underweight:
-      return ("This is underweight", "There is no plan for losing weight from here.")
+      return ("This is underweight", "Stabel makes no new plan for losing weight from here.")
     case .falling(let pace, _):
       return (
         isPlanned ? "Weight goes down faster than planned" : "Weight goes down fast",
         (hidesFigures ? "For three weeks." : "\(pace.weight) kg a week for three weeks.")
-          + (Store.shared.log.isEasy(at: .now) ? " Most exercises are weaker too." : "")
+          + (Store.shared.log.isEasy(at: .now) ? " Most exercises were weaker too." : "")
       )
     case .unplanned(let kg):
       return (
@@ -223,6 +231,9 @@ private struct SignSection: View {
     switch sign {
     case .underweight: "Talk to a doctor about it."
     case .falling(_, isLong: true): "It has gone on for seven weeks. Talk to a doctor."
+    case .falling where kitchen.diary.needsCare == true || signs.contains(.underweight):
+      "Talk to a doctor about it."
+    case .falling where !isPlanned: "Talk to a doctor if the reason is not known."
     case .falling:
       "If it goes on for four more weeks, or with dizziness or fainting, talk to a doctor."
     case .unplanned: "Talk to a doctor if the reason is not known."
@@ -252,7 +263,9 @@ private struct FoodToday: View {
       && store.log.workouts.contains { Calendar.current.isDateInToday($0.began) }
     let protein =
       hasTrained && Shown.nutrients.isOn
-      ? left.map { Int($0.protein.rounded()) }.flatMap { $0 >= 15 ? $0 : nil } : nil
+      // It has to fit in the energy that is left.
+      ? left.flatMap { $0.protein >= 15 && $0.kcal >= $0.protein * 4 ? $0 : nil }
+        .map { Int($0.protein.rounded()) } : nil
     let next =
       Shown.food.isOn && diary.isBegun ? Array(kitchen.next().prefix(hasTrained ? 2 : 1)) : []
     let hasFacts = left != nil || night != nil || weighs

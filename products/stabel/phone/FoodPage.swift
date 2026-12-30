@@ -608,6 +608,7 @@ extension Shift.Reason {
     case .reached(let kg): "Reached \(kg.formatted()) kg"
     case .weaker: "Weaker in most exercises"
     case .fast(let fall): "Lost \(fall.weight) kg a week, faster than planned"
+    case .underweight: "Losing weight ends at underweight"
     case .corrected: "Weight was corrected"
     case .goal(let goal): "Fits the goal \(goal.name.lowercased())"
     }

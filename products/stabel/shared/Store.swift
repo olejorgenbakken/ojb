@@ -541,7 +541,8 @@ import UserNotifications
   /// Less time for the next session, today only. It is kept, since a widget or a shortcut can start it
   /// after the app was closed.
   private nonisolated struct Short: Codable {
-    var minutes: Int, plan: Int, day: Date, after: UUID?
+    /// Nothing when all of it was chosen.
+    var minutes: Int?, plan: Int, day: Date, after: UUID?
   }
   private var short: Short? = UserDefaults.standard.data(forKey: "short").flatMap {
     try? JSONDecoder().decode(Short.self, from: $0)
@@ -560,11 +561,11 @@ import UserNotifications
         return nil
       #endif
     }
-    return short.minutes < whole.minutes ? short.minutes : nil
+    return short.minutes.flatMap { $0 < whole.minutes ? $0 : nil }
   }
   func shorten(_ whole: Workout, to minutes: Int?) {
     short = Short(
-      minutes: minutes ?? whole.minutes, plan: whole.plan, day: .now, after: log.workouts.last?.id)
+      minutes: minutes, plan: whole.plan, day: .now, after: log.workouts.last?.id)
     #if DEBUG
       if isPretending { return }
     #endif

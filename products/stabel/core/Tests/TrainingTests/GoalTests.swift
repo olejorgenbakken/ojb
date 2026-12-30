@@ -346,6 +346,10 @@ private let areas: [Set<String>] = [
     let last = log.workouts.last!.began
     #expect(log.daysAway(at: last + day) == nil)
     #expect(log.daysAway(at: last + 9 * day) == 9)
+    // Twice the days between two sessions, and five at least.
+    let limit = max(5, (14 + log.plans.count - 1) / log.plans.count)
+    #expect(log.daysAway(at: last + Double(limit - 1) * day) == nil)
+    #expect(log.daysAway(at: last + Double(limit) * day) == limit)
     #expect(Log().daysAway(at: now) == nil)
     log.active = log.workouts.last
     #expect(log.daysAway(at: last + 9 * day) == nil)

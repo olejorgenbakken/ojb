@@ -322,8 +322,8 @@ month, with `-tab training -show sessions -sharing YES`.
 ## The pages
 
 - **Plan**: the goal, and what to do next to get there. The session comes first until it is done, and then the food.
-  After a pause of twice the usual days between sessions, and five or more, the session is a short one until another
-  length is chosen. Four weeks in a row with fewer sessions than planned, and at least one in each, gives a suggestion
+  After a pause of twice the usual days between sessions, and five or more, the session is a short one, unless
+  another length is chosen that day. Four weeks in a row with fewer sessions than planned, and at least one in each, gives a suggestion
   to plan for fewer. Weight that falls too fast or without a plan, underweight and little food stand above
   everything, with what was done and when to see a doctor. Then one thing to answer, and the week with what helps most now. A tap on a day opens all that is known about it: the training, the night, the steps and the food
 - **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
