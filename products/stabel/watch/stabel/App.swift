@@ -356,6 +356,7 @@ struct SessionPage: View {
   @State private var pain = false
   @State private var ending = false
   @State private var count = Count.planned
+  @Environment(\.isLuminanceReduced) private var asleep
   /// The set to count, and nothing while there is a rest or when the wrist is still.
   private var counting: String? {
     guard Shown.counting.isOn, let workout = store.active, !workout.isOver, store.rest == nil
@@ -399,15 +400,16 @@ struct SessionPage: View {
       Group {
         if let workout = store.active {
           if workout.isOver {
-            Finished(workout: workout) {
+            Finished(workout: workout, isBehindMusic: page == 3) {
               store.end()
               end()
             }
           } else {
-            SetPage(workout: workout, count: $count)
+            SetPage(workout: workout, isBehindMusic: page == 3, count: $count)
           }
         }
       }.tag(0)
+      NowPlayingView().tag(3)
       if let workout = store.active, !workout.isOver, workout.current.lift.hasStage {
         FullStage(stage: workout.current.lift.stage(kg: store.kg))
           .id(workout.current.lift.id).tag(1)
@@ -423,6 +425,13 @@ struct SessionPage: View {
       }
     }
     .tabViewStyle(.page).navigationBarBackButtonHidden()
+    // Here and not on the exercise, so they are felt whichever page is open.
+    .background {
+      if let rest = store.rest { Color.clear.restEnds(rest.until) }
+      if let hold = store.hold { Color.clear.holdEnds(hold.until) }
+    }
+    // Nothing moves while the music is looked at. The next look is at the exercise.
+    .onChange(of: asleep) { if asleep, page == 3 { page = 0 } }
     .onChange(of: store.storageProblem, initial: true) { _, problem in
       if problem != nil { page = 2 } else if page == 2 { page = 0 }
     }
@@ -678,7 +687,10 @@ struct PainList: View {
   }
 }
 struct Finished: View {
-  var workout: Workout, end: () -> Void
+  var workout: Workout
+  /// A double tap also presses a button on a page that is not shown.
+  var isBehindMusic = false
+  var end: () -> Void
   var body: some View {
     let gains = workout.gains(after: Store.shared.log).count
     let trained = workout.trained
@@ -694,7 +706,7 @@ struct Finished: View {
         }.fixedSize()
       }.padding(.top, 8).scenePadding(.horizontal)
       Button("Done", systemImage: "checkmark", action: end).mainButton(.borderedProminent)
-        .handGestureShortcut(.primaryAction)
+        .handGestureShortcut(.primaryAction, isEnabled: !isBehindMusic)
     }.navigationTitle(workout.name)
   }
   private func fact(_ value: Int, _ name: String) -> some View {
@@ -706,6 +718,8 @@ struct Finished: View {
 }
 struct SetPage: View {
   var workout: Workout
+  /// A double tap would log a set nobody sees, and the crown is for the volume.
+  var isBehindMusic: Bool
   @Binding var count: Count
   private let store = Store.shared
   @FocusState private var field: String?
@@ -760,10 +774,9 @@ struct SetPage: View {
             Button("Skip", systemImage: "forward.fill") { store.skipRest() }
               .labelStyle(.iconOnly)
               .mainButton(.borderedProminent)
-              .handGestureShortcut(.primaryAction)
+              .handGestureShortcut(.primaryAction, isEnabled: !isBehindMusic)
           }.opacity(asleep ? 0 : 1)
         }
-        .restEnds(rest.until)
       } else if entry.lift.way == .stretch {
         stretch
       } else {
@@ -789,7 +802,7 @@ struct SetPage: View {
             }
             .labelStyle(.iconOnly).font(.title3.weight(.semibold))
             .mainButton(.borderedProminent)
-            .handGestureShortcut(.primaryAction)
+            .handGestureShortcut(.primaryAction, isEnabled: !isBehindMusic)
           }
           if isAsked, store.log.hasNeverAnswered {
             Text("Reps left: how many more were possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
@@ -798,7 +811,7 @@ struct SetPage: View {
         // What does not fit goes below, never up under the title.
         .frame(maxHeight: .infinity, alignment: .top)
         // What is left to say is how hard it was.
-        .onChange(of: count) { if count == .counted, isAsked { field = "left" } }
+        .onChange(of: count) { if count == .counted, isAsked, !isBehindMusic { field = "left" } }
       }
     }
     .navigationTitle(
@@ -806,7 +819,12 @@ struct SetPage: View {
         ? "Warm-up"
         : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
-    .onAppear { field = entry.lift.isPlain ? "reps" : entry.lift.unit.rawValue }
+    .onAppear(perform: focus)
+    .onChange(of: isBehindMusic, focus)
+  }
+  private func focus() {
+    let lift = workout.current.lift
+    field = isBehindMusic ? nil : lift.isPlain ? "reps" : lift.unit.rawValue
   }
   /// The name of an exercise that has not begun.
   private func name(_ lift: Lift) -> some View {
@@ -834,7 +852,7 @@ struct SetPage: View {
       ) {
         if store.hold == nil { store.startHold() } else { log(4) }
       }.mainButton(.borderedProminent)
-        .handGestureShortcut(.primaryAction).opacity(asleep ? 0 : 1)
+        .handGestureShortcut(.primaryAction, isEnabled: !isBehindMusic).opacity(asleep ? 0 : 1)
     }
   }
   private func log(_ left: Int?) {
