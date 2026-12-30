@@ -54,6 +54,9 @@ jobs:
       - name: Try the personal website in a browser
         if: ${{ !cancelled() }}
         run: pnpm --filter @ojb/home-web test:e2e
+      - name: Try the Backrow website in a browser
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @ojb/backrow-web test:e2e
       - name: Try the Stabel website in a browser
         if: ${{ !cancelled() }}
         run: pnpm --filter @ojb/stabel-web test:e2e
