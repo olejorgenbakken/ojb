@@ -35,8 +35,8 @@ Trakt is a service for films and series. Posters, pictures of people, search, su
 - the number of a film or series when its poster is needed and is not on the device
 - the number of a person when their picture is needed and is not on the device, and the address of the picture. This can show which people are in the library, but not whether they are liked or disliked
 - the number of a film or series whose page is opened, to show what it is about, who made it and what is like it. When what is kept is more than a day old, it is asked for again
-- the same about the titles that Taste suggests, before their pages are opened, when Taste is shown and suggestions are on
-- the number of a person or an official list, and the genre, decade or country, whose page is opened
+- the same about up to five titles that Taste suggests, and their wide pictures, before their pages are opened, when Taste is shown and suggestions are on
+- the number of a person or an official list, and the genre, decade or country, whose page is opened. This too is asked for again when it is more than a day old
 - the internet address of the device, as every web page does
 - the version of the app and the system, and the language, which the system sends with a request
 - the number that Trakt has given Backrow, which is the same for everybody

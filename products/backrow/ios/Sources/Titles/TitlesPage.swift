@@ -174,6 +174,7 @@ struct TitlesPage: View {
     guard titles == nil else { return }
     do {
       let titles = try await listing.fetch()
+      if Task.isCancelled { return }
       model.remember(titles)
       model.listings[listing] = titles
       found = titles

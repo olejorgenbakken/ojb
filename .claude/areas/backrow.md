@@ -114,6 +114,9 @@ second step. No upload is made without a yes.
   than a day old is shown, and the new one waits for the next time, so that nothing moves. A list gives the page its
   first part (`Trakt.Listed.details`), and `preparePages` fetches those Taste suggests. Tried on Linux: 0.8 seconds for a
   film the first time, 0.03 from the disk. Provisional: one day, 100 MB.
+  `adviser-legal` said yes on 2026-12-30: Trakt sets no longest time. At most the five titles on Taste are fetched
+  ahead, only with suggestions on, and lists never are, so that the cache does not fill itself. "Delete everything" also
+  stops answers on their way from being kept.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.
