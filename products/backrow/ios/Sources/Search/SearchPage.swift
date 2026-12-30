@@ -58,14 +58,23 @@ struct SearchPage: View {
   }
 
   @ViewBuilder private func groups(_ name: String, _ leads: [Lead]) -> some View {
-    if !leads.isEmpty {
-      Section(name) {
+    if let first = leads.first {
+      // Where all are the same, the symbol stands once.
+      let isSame = !first.isPerson && leads.allSatisfy { $0.kind == first.kind }
+      Section {
         ForEach(leads) { lead in
           if let listing = lead.listing(in: model.library) {
-            NavigationLink(lead.shownName, value: Route.titles(listing))
-              .contextMenu { LeadMenu(lead: lead) }
+            NavigationLink(value: Route.titles(listing)) {
+              HStack {
+                if !isSame { LeadPicture(lead: lead) }
+                Text(lead.shownName)
+              }
+            }
+            .contextMenu { LeadMenu(lead: lead) }
           }
         }
+      } header: {
+        if isSame { Label(name, systemImage: first.kind.symbol) } else { Text(name) }
       }
     }
   }
@@ -147,15 +156,17 @@ struct SearchPage: View {
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
-      async let people = Web.part(Trakt.searchPeople(name), Trakt.leads(in:))
+      async let people = Web.part(Trakt.searchPeople(name)) {
+        (leads: try Trakt.leads(in: $0), portraits: try Trakt.portraits(in: $0))
+      }
       async let series = Web.part(Trakt.searchSeriesOfFilms(name), Trakt.leads(in:))
       let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: name)))
         .compactMap(\.self)
       // The titles are shown also when the others fail.
-      let leads = [await people, await series].flatMap { part in
-        ((try? part.get()) ?? []).prefix(4)
-      }
+      let known = try? await people.get()
+      let leads = [known?.leads, try? await series.get()].flatMap { ($0 ?? []).prefix(4) }
       if Task.isCancelled { return }
+      model.posters.remember(known?.portraits ?? [:])
       model.posters.remember(titles)
       found = .all(leads: leads, works: titles.map(\.work))
       answered = question

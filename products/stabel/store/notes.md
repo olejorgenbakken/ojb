@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612300524
+
 ### New
 
 - Pictures under Settings shows the exercise or the muscle on the widgets and the Lock Screen, and is off to begin with

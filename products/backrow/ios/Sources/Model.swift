@@ -124,14 +124,6 @@ final class Model {
     tab = .taste
   }
 
-  func showHistory(_ state: Narrowing.State) {
-    chosen = Narrowing()
-    historyText = ""
-    chosen.state = state
-    historyPath = []
-    tab = .history
-  }
-
   /// A page on top of where the person is.
   func open(_ route: Route) {
     switch tab {

@@ -21,18 +21,59 @@ extension Trakt {
     return request("\(kind)/\(number)", [URLQueryItem(name: "extended", value: "full")])
   }
 
-  /// Where the poster is, from the answer to ``details(of:)``.
-  public static func poster(in answer: Data) throws -> URL? {
-    try decoder.decode(Pictures.self, from: answer).poster
+  /// Asks about a person. Nothing when it is not a number, since it becomes part of an address.
+  public static func details(ofPerson number: String) -> URLRequest? {
+    Int(number).map { request("people/\($0)", [URLQueryItem(name: "extended", value: "full")]) }
+  }
+
+  /// Where the poster is, or the picture of a person, from the answer to ``details(of:)`` or
+  /// ``details(ofPerson:)``.
+  public static func picture(in answer: Data) throws -> URL? {
+    let pictures = try decoder.decode(Pictures.self, from: answer)
+    return pictures.poster ?? pictures.portrait
+  }
+
+  /// Where the pictures of people are, by their number, from the answer to ``people(of:)`` or
+  /// ``searchPeople(_:)``.
+  public static func portraits(in answer: Data) throws -> [String: URL] {
+    struct Line: Decodable {
+      struct Person: Decodable {
+        struct Numbers: Decodable { let trakt: Int }
+        let ids: Numbers
+        let pictures: Pictures
+        init(from decoder: any Decoder) throws {
+          ids = try decoder.container(keyedBy: Key.self).decode(Numbers.self, forKey: .ids)
+          pictures = try Pictures(from: decoder)
+        }
+        enum Key: CodingKey { case ids }
+      }
+      let person: Person
+    }
+    struct Workers: Decodable {
+      let cast: [Lenient<Line>]?
+      let crew: [String: [Lenient<Line>]]?
+    }
+    let lines: [Lenient<Line>]
+    if let found = try? decoder.decode([Lenient<Line>].self, from: answer) {
+      lines = found
+    } else {
+      let workers = try decoder.decode(Workers.self, from: answer)
+      lines = (workers.cast ?? []) + (workers.crew ?? [:]).values.flatMap(\.self)
+    }
+    return Dictionary(
+      lines.compactMap(\.value?.person).compactMap { person in
+        person.pictures.portrait.map { (String(person.ids.trakt), $0) }
+      }, uniquingKeysWith: { one, _ in one })
   }
 
   struct Pictures: Decodable {
-    struct Addresses: Decodable { let poster: [String]?, fanart: [String]? }
+    struct Addresses: Decodable { let poster: [String]?, fanart: [String]?, headshot: [String]? }
     let images: Addresses?
 
     var poster: URL? { Self.address(images?.poster) }
     /// A wide one, without the title in it.
     var wide: URL? { Self.address(images?.fanart) }
+    var portrait: URL? { Self.address(images?.headshot) }
 
     /// Trakt leaves out `https://`. Another place than Trakt is not asked.
     private static func address(_ found: [String]?) -> URL? {

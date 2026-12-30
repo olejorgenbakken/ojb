@@ -84,6 +84,7 @@ nonisolated enum Route: Hashable {
   case shelf(Shelf)
   case choose
   case likes
+  case names(NameGroup)
   /// What a title is made of, each with a thumb.
   case stoodOut(Work, [Lead])
   case settings
@@ -103,6 +104,7 @@ extension View {
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
       case .likes: LikesPage()
+      case .names(let group): NamesPage(group: group)
       case .stoodOut(let work, let leads): StoodOutPage(work: work, leads: leads)
       case .settings: SettingsPage()
       }
