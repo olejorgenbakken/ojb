@@ -147,7 +147,7 @@ Who receives it, and for how long.
 
 ### The full text {doc.text}
 
-An e-mail to [address] is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account, where Google keeps it under its own privacy policy, policies.google.com/privacy. The answer can come from another address. The text and the address it came from are deleted within three months after the last message.
+An e-mail to help@backrow.download is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account, where Google keeps it under its own privacy policy, policies.google.com/privacy. The answer can come from another address. The text and the address it came from are deleted within three months after the last message.
 
 What Cloudflare handles in the US rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
 
@@ -183,14 +183,14 @@ What goes, and what stays.
 
 ## More information {info.circle}
 
-- {person} Who is responsible: Ole Jørgen Bakken, [address]
-- {envelope} [See, correct, delete or object](mailto:[address]): An e-mail to [address]
+- {person} Who is responsible: Ole Jørgen Bakken, help@backrow.download
+- {envelope} [See, correct, delete or object](mailto:help@backrow.download): An e-mail to help@backrow.download
 - {building.columns} [Complain](https://www.datatilsynet.no): Datatilsynet, the Norwegian Data Protection Authority.
 - {building.2} [Trakt](https://app.trakt.tv/privacy): Its own privacy policy.
 
 Backrow has no account of its own, no ads and no tracking. The app sends nothing to the developer.
 
-Ole Jørgen Bakken makes Backrow, and is responsible for what is received by e-mail and in crash reports. The address is [address]. Ole Jørgen Bakken also decides what the app sends to Trakt, but does not receive it. Trakt is responsible for what it does with it.
+Ole Jørgen Bakken makes Backrow, and is responsible for what is received by e-mail and in crash reports. The address is help@backrow.download. Ole Jørgen Bakken also decides what the app sends to Trakt, but does not receive it. Trakt is responsible for what it does with it.
 
 Backrow uses Trakt but is not endorsed or certified by Trakt.
 
