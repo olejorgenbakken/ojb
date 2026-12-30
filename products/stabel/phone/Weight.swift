@@ -109,7 +109,7 @@ extension Diary.Arrival {
   }
   /// Said as a span, since one day would say more than is known.
   var text: String {
-    guard let span else { return "Too early to say when" }
+    guard let span else { return "Hard to say when" }
     let days = Date.FormatStyle.dateTime.day().month(.wide)
     return "between \(span.lowerBound.formatted(days)) and \(span.upperBound.formatted(days))"
   }

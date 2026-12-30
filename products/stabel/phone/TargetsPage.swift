@@ -45,7 +45,7 @@ struct TargetsPage: View {
           Head("calendar", "Each week")
         } footer: {
           Text(
-            "Protein, water, steps, cardio and sleep are the same for every goal, as research does not tie them to one. Steps and cardio follow what was done the last weeks."
+            "Water, cardio and sleep are the same for every goal. Steps and cardio follow what was done the last weeks."
           ).foregroundStyle(.secondary)
         }
       }

@@ -16,7 +16,7 @@ struct GoalPlan: View {
   var isGrowing: Bool { first <= new.minutes - 5 }
   var summary: String {
     let count = changes.reduce(0) { $0 + $1.parts.count }
-    return count == 0 ? "Your week" : count == 1 ? "1 change" : "\(count) changes"
+    return count == 0 ? "The training week" : count == 1 ? "1 change" : "\(count) changes"
   }
   var body: some View {
     List {
@@ -24,7 +24,7 @@ struct GoalPlan: View {
         facts(new, now).listRowSeparator(.hidden)
         SetsChart(new: new, now: isDone ? nil : now)
       } header: {
-        Head("calendar", "Your week")
+        Head("calendar", "The training week")
       }
       FittingRows(changes: changes)
       lifts(new)

@@ -605,7 +605,7 @@ Two to five sessions a week are chosen with the goal, and five are there to begi
 follows the sets in a week and not how many days they are spread over
 ([Schoenfeld 2019](https://doi.org/10.1080/02640414.2018.1555906)), so with fewer sessions each
 of them trains the whole body or half of it. Every muscle is trained twice a week and gets four
-sets or more. Two sessions give fewer sets in all than five, and "Your week" shows how many.
+sets or more. Two sessions give fewer sets in all than five, and "The training week" shows how many.
 
 A plan has a direct exercise for abs and two direct sets or more for the shoulders. The front of the
 shoulders works in every press, but the side and the back were [much less

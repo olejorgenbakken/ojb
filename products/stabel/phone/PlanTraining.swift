@@ -77,6 +77,14 @@ struct PlanTraining: View {
       }
     }.monospacedDigit()
   }
+  /// On means left out, which the switch alone does not say.
+  private func label(_ one: Without) -> String {
+    let name = "Leave out: \(one.name)"
+    guard draft.aim.without?.contains(one) == true, let count = count(one), count > 0 else {
+      return name
+    }
+    return "\(name), \(count) \(count == 1 ? "exercise" : "exercises")"
+  }
   /// It says what the exercises are, and never what a body can do.
   private var without: some View {
     Section {
@@ -85,11 +93,11 @@ struct PlanTraining: View {
           VStack(alignment: .leading, spacing: 1) {
             Text(one.name)
             if draft.aim.without?.contains(one) == true, let count = count(one), count > 0 {
-              Text(count == 1 ? "1 exercise is replaced" : "\(count) exercises are replaced")
+              Text(count == 1 ? "1 exercise left out" : "\(count) exercises left out")
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }
-        }.tint(.brandText)
+        }.tint(.brandText).accessibilityLabel(label(one))
       }
     } header: {
       Head("minus.circle", "What to leave out")
@@ -166,6 +174,8 @@ private struct NamedExercises: View {
   }
   var body: some View {
     let ids = draft.aim[keyPath: list] ?? []
+    let found =
+      search.isEmpty ? [] : library.find(search, in: library.all.filter { $0.suits(.size) })
     List {
       if search.isEmpty {
         ForEach(ids.compactMap { library.byID[$0] }.sorted { $0.name < $1.name }) { exercise in
@@ -177,7 +187,7 @@ private struct NamedExercises: View {
             }
         }
       } else {
-        ForEach(library.find(search, in: library.all.filter { $0.suits(.size) })) { exercise in
+        ForEach(found) { exercise in
           let isOn = ids.contains(exercise.id)
           Button {
             set(exercise, isOn: !isOn)
@@ -194,6 +204,8 @@ private struct NamedExercises: View {
       if search.isEmpty, ids.isEmpty {
         ContentUnavailableView(
           "No exercises", systemImage: "magnifyingglass", description: Text("Search to add one."))
+      } else if !search.isEmpty, found.isEmpty {
+        ContentUnavailableView.search(text: search)
       }
     }
     .searchable(text: $search, prompt: "Exercises")

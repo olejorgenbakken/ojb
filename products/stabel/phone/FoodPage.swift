@@ -42,7 +42,9 @@ struct Food: View {
             NavigationLink(value: Place.weight) { Label("Weight", systemImage: "scalemass") }
           }
         } header: {
-          if diary.isBegun || Shown.weight.isOn { Head("flag.fill", "Plan") }
+          if diary.isBegun || Shown.weight.isOn {
+            Head("flag.fill", diary.isBegun ? "Food plan" : "Weight")
+          }
         } footer: {
           Link(
             "Matvaretabellen \(String(kitchen.year)), Norwegian Food Safety Authority, CC BY 4.0. Shortened.",

@@ -283,7 +283,9 @@ struct YourPlan: View {
     }
   }
   private var training: String {
-    "\(draft.aim.days ?? Program.usual) sessions of up to \(draft.aim.minutes ?? Fit.usual) min"
+    // Some plans cannot be as short as what was chosen.
+    let minutes = max(draft.aim.minutes ?? Fit.usual, draft.made?.new.minutes ?? 0)
+    return "\(draft.aim.days ?? Program.usual) sessions a week, up to \(minutes) min"
   }
   private var areas: String {
     let first = Area.allCases.filter(draft.aim.areas.contains).map(\.name)
@@ -298,11 +300,12 @@ struct YourPlan: View {
   }
   private var food: String {
     guard draft.hasFood else { return "Set up food" }
-    guard let plan = draft.food else { return "Something is missing" }
+    guard let plan = draft.food else { return "No food plan" }
     return Shown.calories.isOn ? "\(plan.kcal.formatted()) kcal a day" : plan.course.name
   }
   private var nutrients: String {
-    guard draft.hasFood, let plan = draft.food else { return "How much to eat, and why" }
+    guard draft.hasFood else { return "How much to eat, and why" }
+    guard let plan = draft.food else { return "Open to see why" }
     return Shown.nutrients.isOn
       ? "\(plan.protein) g protein, \(plan.carbs) g carbs, \(plan.fat) g fat" : ""
   }
@@ -335,8 +338,7 @@ struct YourPlan: View {
             "Muscle grows less while losing weight. The sets are there to keep it.")
         case .keep:
           row(
-            .topic(.training), nil, "Training and food can both go on",
-            "Strength and muscle can grow at the same weight.")
+            .topic(.training), nil, "Strength and muscle can grow at the same weight", "")
         case .gain:
           row(
             .topic(.food), nil, "A little more food",
@@ -416,7 +418,10 @@ private struct PlanVerdict: View {
             choice("calendar", "Move the date", "To \(day(later))") { draft.wishes.by = later }
           }
           if abs(likely - kg) >= 0.5 {
-            choice("scalemass", "Aim for \(likely.formatted()) kg", "At that pace by \(day(by))") {
+            choice(
+              "scalemass", "Aim for \(likely.formatted()) kg",
+              "At the pace of the plan, by \(day(by))"
+            ) {
               draft.goal = likely
             }
           }
@@ -424,7 +429,7 @@ private struct PlanVerdict: View {
       } else if plan == Kitchen.shared.plan, let known = Kitchen.shared.arrival(at: .now),
         let text = known.span.map(between)
       {
-        Section { words("flag", text, "If it goes on like now.") }
+        Section { words("flag", text, "If it goes on as now.") }
       } else {
         Section {
           words(
@@ -433,10 +438,10 @@ private struct PlanVerdict: View {
               let count = max(1, Int(weeks.rounded()))
               return "About \(count) \(count == 1 ? "week" : "weeks") at the pace of the plan"
             }
-              ?? "Too early to say when",
+              ?? "Hard to say when",
             weeks == nil
-              ? "It is far away, or the pace is slow."
-              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until the weight has been followed for three weeks."
+              ? "The goal is far away, or the pace is slow."
+              : "About \(abs(plan.pace).weight) kg a week. It is an estimate until there are three weeks of weighings."
           )
         }
       }
