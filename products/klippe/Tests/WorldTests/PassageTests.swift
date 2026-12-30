@@ -260,36 +260,3 @@ extension Mesh {
     #expect(!frame.batches.isEmpty && (signs == 4 || stand.size.min() < 320), "\(stand.size)")
   }
 }
-
-/// At the finish the nut falls to where the page of the workshop has its own, whatever the screen, and goes the last of the way when
-/// the page has told where that is.
-@Test func theNutLandsWhereTheWorkshopHasIt() throws {
-  for size in [SIMD2<Float>(402, 874), [874, 402], [1280, 800], [1024, 1366]] {
-    var (game, world, pilot) = (Game(track: Track(seed: 3)), World(track: Track(seed: 3)), Pilot(takingLeft: true))
-    let stand = Stand(size: size)
-    world.purse = stand.purse
-    func next(_ shot: Shot) -> Frame {
-      world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y, shot: shot, bench: Bench(stand: stand))
-    }
-    /// The nearest nut to a place, in points.
-    func away(_ frame: Frame, _ purse: SIMD3<Float>) -> Float {
-      let brass = Nut.block(.brass, frame.batches[0].instances[0]).mesh
-      let nuts = frame.batches.filter { $0.mesh == brass }.flatMap(\.instances)
-      return nuts.map { one -> Float in
-        let at = frame.camera.matrix * one.transform.w
-        return ((SIMD2(at.x, at.y) / at.w - SIMD2(purse.x, purse.y)) * size / 2).length
-      }.min() ?? .infinity
-    }
-    while !game.isStopped {
-      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-      _ = next(.driving)
-    }
-    world.paid = (13, 26)
-    var frame = next(.driving)
-    while !world.isPaid { frame = next(.driving) }
-    #expect(away(frame, world.purse) < 3, "\(size)")
-    world.purse = stand.purse(at: size * 0.6)
-    for _ in 0..<40 { frame = next(.workshop) }
-    #expect(away(frame, world.purse) < 3, "\(size)")
-  }
-}

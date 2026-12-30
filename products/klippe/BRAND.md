@@ -154,18 +154,20 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 One model, the same on the road, at the top, in prices and in the workshop.
 
-- While driving it is on a thread at the left edge of the screen, with the nuts of this track cut into its side (the repo
-  owner, 2026-12-30). It rests on a black and square one that has `×` cut in, pale. More `×` screws that further up, and it
-  lifts the other. In a fall it runs down and off, and the other drops.
+- While driving it is on a thread at the upper edge of the screen, right above its place in the workshop, with the nuts of this track
+  cut into its side. It starts at the bottom, and is as far up as its number is of the most there is to get (the repo owner,
+  2026-12-30). At the lower end is a black and square one that has `×` cut in, pale. In a fall that runs off, and a new one comes on.
 - A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
 - It turns when the number changes, and is quite still when nothing happens.
 - It hangs from a plate of steel that the edge cuts through, as the windsock does. Nothing is fastened to the car.
-- At the finish the nut itself shows what the track paid, and falls to the others. There is no board.
+- At the finish the nut itself shows what the track paid. The black one pushes it up, and then it goes down and off the thread when
+  what is in the workshop comes into view. It hits the stone as a real one does: an edge first, a bounce that is lower than the last,
+  and rest on one of its sides. It is the same nut all the way (the repo owner, 2026-12-30). There is no board.
 
 ## Signs and windsock
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. While driving it is at the right edge of the screen, and it is on the tracks
+- The windsock has bands of rock and pale stone. While driving it is at the left edge of the screen, and it is on the tracks
   to choose from.
 - While driving it is a thing in the world with the light of the hour, and has one band for each part that is left. A fall
   tears one off. It hangs quite still when there is no wind.

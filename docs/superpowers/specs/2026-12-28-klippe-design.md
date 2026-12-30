@@ -53,7 +53,7 @@ This wins over what is said about the storm further down.
 - **Weather can be combined** into real phenomena. Driving through one for the first time is an achievement.
 - **What the player has says what it does.**
 - **As many signs as possible are real road signs**, without belonging to a country.
-- **A windsock in 3D at the top right** shows the strength and direction of the wind, and is always there. It
+- **A windsock in 3D at the top left** (moved from the right on 2026-12-30) shows the strength and direction of the wind, and is always there. It
   reaches out over the edge of a round window, and its pole stays inside. There are none along the road.
 - **A real speedometer**, larger than the number was, with symbols for what works on the speed.
 - **The sound is quieter at the start and more intense towards the end**, and a little different in each biome.
