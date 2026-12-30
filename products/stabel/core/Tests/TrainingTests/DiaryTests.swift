@@ -51,17 +51,27 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(abs(try #require(converted.kcal) - 1000 / 3) < 0.0001)
     #expect(converted.protein == 10)
     #expect(FoodLabel.read([["", "per serving"], ["Protein", "3 g"]]) == nil)
-    #expect(FoodLabel.read([["", "per 100 ml"], ["Protein", "3 g"]]) == nil)
     #expect(FoodLabel.read([["Protein", "100 g"], ["Fat", "3 g"]]) == nil)
+  }
+  @Test func aMillilitreIsCountedAsAGram() throws {
+    let label = try #require(
+      FoodLabel.read([["", "per 100 ml", "per 330 ml"], ["Protein", "3 g", "9.9 g"]]))
+    #expect(label.isVolume && label.protein == 3)
+    let title = try #require(
+      FoodLabel.read([["Næringsinnhold per 100 ml", ""], ["Energi", "42 kcal"]]))
+    #expect(title.isVolume && title.kcal == 42)
+    // What is per weight goes first.
+    let both = try #require(
+      FoodLabel.read([["", "per 100 ml", "per 100 g"], ["Protein", "3 g", "2.9 g"]]))
+    #expect(!both.isVolume && both.protein == 2.9)
+    #expect(FoodLabel.read([["", "per serving (330 ml)"], ["Protein", "3 g"]]) == nil)
   }
   @Test func aLabelIsKnownByItsRows() {
     #expect(
-      FoodLabel.sight(of: ["Næringsinnhold per 100 g", "Energi 1046 kJ", "Fett 3 g", "Salt 1 g"])
-        == .table)
-    #expect(FoodLabel.sight(of: ["per 100 ml", "Energi", "Karbohydrater", "Protein"]) == .volume)
-    #expect(FoodLabel.sight(of: ["100 g", "100 ml", "Energy", "Fat", "Protein"]) == .table)
-    #expect(FoodLabel.sight(of: ["High protein", "Low fat", "Yoghurt 100 g"]) == nil)
-    #expect(FoodLabel.sight(of: []) == nil)
+      FoodLabel.isSeen(in: ["Næringsinnhold per 100 g", "Energi 1046 kJ", "Fett 3 g", "Salt 1 g"]))
+    #expect(FoodLabel.isSeen(in: ["per 100 ml", "Energi", "Karbohydrater", "Protein"]))
+    #expect(!FoodLabel.isSeen(in: ["High protein", "Low fat", "Yoghurt 100 g"]))
+    #expect(!FoodLabel.isSeen(in: []))
   }
   @Test func labelLeavesUncertainValuesEmpty() throws {
     let label = try #require(

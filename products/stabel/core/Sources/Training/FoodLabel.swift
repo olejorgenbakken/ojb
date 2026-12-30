@@ -11,26 +11,26 @@ nonisolated struct FoodLabel: Sendable {
   var protein: Double?
   var salt: Double?
   var servingGrams: Double?
+  /// Whether the column is per 100 ml, where a millilitre is counted as a gram.
+  var isVolume = false
   var converted: Bool { servingGrams != nil }
   var isEmpty: Bool {
     [kcal, fat, saturated, carbs, sugars, fibre, protein, salt].allSatisfy { $0 == nil }
   }
 
-  enum Sight { case table, volume }
   /// Whether the text in view is a nutrition label. A front can brag of protein and little fat, so
-  /// three different rows are needed. One per 100 ml only cannot be used.
-  static func sight(of texts: [String]) -> Sight? {
+  /// three different rows are needed.
+  static func isSeen(in texts: [String]) -> Bool {
     let text = texts.joined(separator: " ").lowercased()
     let words = Set(text.split { !$0.isLetter }.map(String.init))
     let rows: [Set<String>] = [
       ["energi", "energy", "kcal"], ["fett", "fat", "fedt"], ["protein"], ["salt"],
       ["karbohydrat", "karbohydrater", "carbohydrate", "carbohydrates", "kolhydrat", "kulhydrat"],
     ]
-    guard rows.count(where: { !$0.isDisjoint(with: words) }) >= 3 else { return nil }
-    let tight = text.filter { !$0.isWhitespace }
-    return tight.contains("100ml") && !tight.contains("100g") ? .volume : .table
+    return rows.count(where: { !$0.isDisjoint(with: words) }) >= 3
   }
 
+  private enum Column { case weight, serving, volume }
   static func read(_ rows: [[String]], merged: [String] = [], around: [String] = []) -> Self? {
     func plain(_ text: String) -> String {
       text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
@@ -59,19 +59,22 @@ nonisolated struct FoodLabel: Sendable {
       guard let first = cells.first,
         ["", "nutrition facts", "nutrition information", "nutritional information",
           "naeringsinnhold", "naeringsinformasjon", "naeringsdeklarasjon",
-          "naeringsinnhold per 100 g"].contains(first)
-      else { return [(Int, Int, Double, Bool)]() }
-      if first == "naeringsinnhold per 100 g" {
+          "naeringsinnhold per 100 g", "naeringsinnhold per 100 ml"].contains(first)
+      else { return [(Int, Int, Double, Column)]() }
+      if first.hasPrefix("naeringsinnhold per 100 ") {
         guard cells.count == 2, cells[1].isEmpty else { return [] }
-        return [(row, 1, 1, false)]
+        return [(row, 1, 1, first.hasSuffix("ml") ? .volume : .weight)]
       }
-      return cells.enumerated().compactMap { column, cell -> (Int, Int, Double, Bool)? in
+      return cells.enumerated().compactMap { column, cell -> (Int, Int, Double, Column)? in
         let text = cell.replacingOccurrences(of: " ", with: "")
+        if text.wholeMatch(of: #/(?:per|pr\.?)?100ml/#) != nil {
+          return (row, column, 1, .volume)
+        }
         guard !text.contains("ml"), !text.contains("%"),
           !text.contains("prepared"), !text.contains("tilberedt")
         else { return nil }
         if text.wholeMatch(of: #/(?:per|pr\.?)?100g/#) != nil {
-          return (row, column, 1, false)
+          return (row, column, 1, .weight)
         }
         guard
           let match = text.wholeMatch(
@@ -79,13 +82,15 @@ nonisolated struct FoodLabel: Sendable {
           let grams = number(String(match.1)),
           grams > 0, grams.isFinite, (100 / grams).isFinite
         else { return nil }
-        return (row, column, 100 / grams, true)
+        return (row, column, 100 / grams, .serving)
       }
     }
-    let per100 = headers.filter { !$0.3 }
-    let candidates = per100.isEmpty ? headers : per100
-    guard candidates.count == 1, let header = candidates.first else { return nil }
-    let (headerRow, column, factor, converted) = header
+    // What was weighed is exact, and a volume is not.
+    let candidates = [Column.weight, .serving, .volume].lazy
+      .map { kind in headers.filter { $0.3 == kind } }.first { !$0.isEmpty }
+    guard let candidates, candidates.count == 1, let header = candidates.first else { return nil }
+    let (headerRow, column, factor, kind) = header
+    let converted = kind == .serving
     guard column > 0 else { return nil }
 
     func amount(_ text: String, units: Set<String>) -> Double? {
@@ -141,7 +146,7 @@ nonisolated struct FoodLabel: Sendable {
       let result = amount * factor
       return result <= 100 ? result : nil
     }
-    var label = Self(servingGrams: converted ? 100 / factor : nil)
+    var label = Self(servingGrams: converted ? 100 / factor : nil, isVolume: kind == .volume)
     label.fat = grams(["fat", "fett", "total fat"])
     label.saturated = grams([
       "saturated fat", "of which saturates", "hvorav mettede fettsyrer", "hvorav mettet fett",

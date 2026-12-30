@@ -32,13 +32,13 @@ struct Scanner: View {
     }
   }
   private enum Phase: Equatable {
-    case searching, front, label, volume, unread
+    case searching, front, label, unread
     case nothing(title: String)
     var kind: Kind? {
       switch self {
       case .searching: nil
       case .front, .nothing: .front
-      case .label, .volume, .unread: .label
+      case .label, .unread: .label
       }
     }
     var line: String {
@@ -46,7 +46,6 @@ struct Scanner: View {
       case .searching: "Point the camera at one of these."
       case .front: "Reading the front of the package."
       case .label: "Reading the nutrition label. Keep the whole table in view."
-      case .volume: "This label is per 100 mL, and values are kept per 100 g. Try the barcode."
       case .unread: "The table could not be read. Move closer, or try the barcode."
       case .nothing: "No food found yet. Try another side of the package."
       }
@@ -157,29 +156,22 @@ struct Scanner: View {
         return found(.code(code))
       }
       let lines = items.compactMap(\.lines).sorted { $0.top < $1.top }.flatMap(\.lines)
-      let label = FoodLabel.sight(of: lines.map(\.text))
-      labelled = label == .table ? labelled + 1 : 0
-      switch label {
-      case .volume: show(.volume)
-      case .table:
+      let isLabel = FoodLabel.isSeen(in: lines.map(\.text))
+      labelled = isLabel ? labelled + 1 : 0
+      if isLabel {
         show(tries < 3 ? .label : .unread)
         // It has been still for a moment, so the picture is sharp.
         if labelled >= 3, next <= .now {
-          if let label = await sight.label() {
-            guard !Task.isCancelled else { return }
+          let label = await sight.label()
+          guard !Task.isCancelled else { return }
+          if let label {
             Haptic.done.play()
             return found(.label(label))
           }
           tries += 1
           next = .now + .seconds(2)
         }
-      case nil:
-        guard Package.hasText(lines) else {
-          // That nothing was found stands, with the way on beside it.
-          if case .nothing = phase { break }
-          show(.searching)
-          break
-        }
+      } else if Package.hasText(lines) {
         if phase.kind != .front { show(.front) }
         if let match = await match(lines) {
           guard !Task.isCancelled else { return }
@@ -188,6 +180,10 @@ struct Scanner: View {
         }
         reading += 0.25
         if reading >= 8, phase == .front { show(.nothing(title: Package.title(lines))) }
+      } else if case .nothing = phase {
+        // It stands, with the way on beside it.
+      } else {
+        show(.searching)
       }
       try? await Task.sleep(for: .milliseconds(250))
     }

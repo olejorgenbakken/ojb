@@ -49,7 +49,10 @@ struct Draft: Identifiable {
     note =
       label.servingGrams.map {
         "Read from the label, and converted from a \($0.formatted()) g serving. Compare each value with it."
-      } ?? "Read from the label. Compare each value with it."
+      }
+      ?? (label.isVolume
+        ? "Read per 100 mL, and 1 mL is counted as 1 g. Compare each value with the label."
+        : "Read from the label. Compare each value with it.")
   }
   /// What a known food says, where nothing stands yet.
   mutating func fill(_ food: Edible) {

@@ -984,9 +984,9 @@ package and a nutrition label at the same time, says so at the bottom, and marks
 is sure of closes the page. When a food is to be logged, a barcode is looked up, a front gives the foods it can be,
 and a label begins a new food. In New food, all three fill in what is empty, with where it came from.
 
-A barcode in view always goes first. A label is known by three different rows in it, `FoodLabel.sight`. When it has
+A barcode in view always goes first. A label is known by three different rows in it, `FoodLabel.isSeen`. When it has
 been in view for a moment, a picture is taken by itself and its table is read on the device. The picture and the text
-are not kept or sent. A label per 100 ml only is said to be of no use.
+are not kept or sent. From a label per 100 ml only, a millilitre is counted as a gram, and that is said.
 
 A front is searched for among the foods already on the phone. `Package.swift` weighs large text, text that is seen in
 many frames and rare words the most, and answers when one food, or at most five, stand out for about a second. No

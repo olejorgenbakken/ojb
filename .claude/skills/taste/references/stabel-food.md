@@ -58,6 +58,7 @@ He was asked about these and approved them:
 - A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
 - The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
   search in Norwegian finds them too.
+- **A label per 100 ml is read, and a millilitre is counted as a gram.** The page says so. Decided on 2026-12-30.
 - **Wherever the camera is opened, it reads all it can: a barcode, the front of a package and a nutrition label.** It
   has one icon that is not a barcode, and says that it is looking and for what. Decided on 2026-12-30. Provisional: the
   icon `camera.viewfinder`, the three names at the bottom with the one being read in bold, the system's spinner beside
