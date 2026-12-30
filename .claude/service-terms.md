@@ -146,6 +146,8 @@ Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/
   posters. Never in App Store pictures, on a website, in an icon, in an export or in anything shared. Nothing is guessed
   from a face, no face is changed, and nobody seems to endorse the app. A name without a picture works as well. Before
   the App Store there must be a way to hide the picture of one person
+- **Black and white and blurred in the network** is only how a picture is drawn, the same for all that is not chosen, and no
+  file is changed. Fine as it is (a reading by `adviser-legal`, 2026-12-30)
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
   enjoys." The policy says nothing about AI, models or training

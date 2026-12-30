@@ -19,16 +19,19 @@ extension Trakt {
     public let poster: URL?
     /// How many have rated it.
     let votes: Int
+    /// What its own page says of it. A list has it too, so the page can start with it.
+    public let details: Details?
 
     init(
       work: Work, genres: [String] = [], country: String? = nil, poster: URL? = nil,
-      votes: Int = 0
+      votes: Int = 0, details: Details? = nil
     ) {
       self.work = work
       self.genres = genres
       self.country = country
       self.poster = poster
       self.votes = votes
+      self.details = details
     }
   }
 
@@ -122,6 +125,7 @@ extension Trakt {
       let country: String?
       let votes: Int?
       let pictures: Pictures
+      let details: Details?
 
       init(from decoder: any Decoder) throws {
         media = try Media(from: decoder)
@@ -130,6 +134,9 @@ extension Trakt {
         country = try? parts?.decode(String.self, forKey: .country)
         votes = try? parts?.decode(Int.self, forKey: .votes)
         pictures = try Pictures(from: decoder)
+        var details = try? Details(from: decoder)
+        details?.picture = pictures.wide
+        self.details = details
       }
     }
     enum Key: CodingKey { case movie, show, genres, country, votes }
@@ -154,6 +161,6 @@ extension Trakt.Listed {
   init(_ title: Trakt.Entry.Title, _ kind: Work.Kind) {
     self.init(
       work: Work(title.media, kind: kind), genres: title.genres ?? [], country: title.country,
-      poster: title.pictures.poster, votes: title.votes ?? 0)
+      poster: title.pictures.poster, votes: title.votes ?? 0, details: title.details)
   }
 }

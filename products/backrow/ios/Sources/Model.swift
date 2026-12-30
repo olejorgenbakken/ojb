@@ -28,6 +28,7 @@ final class Model {
   var isAnswering = false
   /// Where the network starts, while it lies over the tabs.
   var networkStart: NetworkStart?
+  var networkZoom: NetworkZoom?
 
   /// What can be felt. The repo owner chooses each one.
   nonisolated enum Haptic { case letsGo, like, dislike, done }
@@ -44,6 +45,11 @@ final class Model {
   var historyText = ""
 
   @ObservationIgnored let posters = Posters()
+  /// The pages that have been open since the start, so that they are whole the next time.
+  @ObservationIgnored var pages: [Work.ID: More] = [:]
+  @ObservationIgnored var listings: [Listing: [Trakt.Listed]] = [:]
+  /// What the lists have said of titles, for the pages that have not been open.
+  @ObservationIgnored private(set) var details: [Work.ID: Trakt.Details] = [:]
 
   // Suggestions.swift
   /// If Trakt may be asked about what follows from what is marked and liked.
@@ -208,6 +214,19 @@ final class Model {
     await change { $0.refusing(work, isRefused, now: .now) }
   }
 
+  /// What a list says about its titles, so that nobody has to wait for it again.
+  func remember(_ titles: [Trakt.Listed]) {
+    posters.remember(titles)
+    for title in titles where title.details != nil { details[title.id] = title.details }
+  }
+
+  private func forgetPages() {
+    pages = [:]
+    listings = [:]
+    details = [:]
+    Web.forgetAnswers()
+  }
+
   func feel(_ haptic: Haptic) {
     if hasHaptics { felt = Felt(haptic: haptic, turn: (felt?.turn ?? 0) + 1) }
   }
@@ -275,11 +294,13 @@ final class Model {
       guard let store = self.store, self.isOpen else { throw NotOpen() }
       // First, since they can be fetched again if the rest is not deleted.
       try self.posters.deleteAll()
+      self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
+      self.forgetPages()
       try self.forgetAnswers()
       try self.forgetGroups()
       self.following = Following()

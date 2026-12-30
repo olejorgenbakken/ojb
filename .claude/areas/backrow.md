@@ -109,6 +109,22 @@ second step. No upload is made without a yes.
   `adviser-legal` said yes on 2026-12-30, when Settings, `answers.md` and the listing name its questions too.
 - **More parts of taste** are chosen by the repo owner on 2026-12-30: subgenre, writer, cinematographer, studio, network,
   language, and then Wikidata. They are in issue 427.
+- **A page is never empty when the app knows what goes there** (the repo owner, 2026-12-30). A page that was open is kept
+  for the session in `Model.pages` and `Model.listings`, and the answers on the disk by `Web.keptData`. An answer more
+  than a day old is shown, and the new one waits for the next time, so that nothing moves. A list gives the page its
+  first part (`Trakt.Listed.details`), and `preparePages` fetches those Taste suggests. Tried on Linux: 0.8 seconds for a
+  film the first time, 0.03 from the disk. Provisional: one day, 100 MB.
+  `adviser-legal` said yes on 2026-12-30: Trakt sets no longest time. At most the five titles on Taste are fetched
+  ahead, only with suggestions on, and lists never are, so that the cache does not fill itself. "Delete everything" also
+  stops answers on their way from being kept.
+- **Every page that has a node goes into the network by a pinch** (the repo owner, 2026-12-30, issue 435), and the card
+  does the same movement. `NetworkZooming` shrinks the tabs to the node over the map, then the cover with the same map
+  is put there without an animation, and closing goes back. Provisional: the fingers go together, at 0.7 or a quick one
+  it goes on, a name has a row in the place of a card, and with Reduce Motion it is a fade.
+- **The files for search and for Wikidata are two** (`adviser-legal`, 2026-12-30): what is from Wikidata is CC0, with IMDb
+  and Trakt numbers from Wikidata and never from Trakt's API. What is made from Wikipedia's plots is CC BY-SA 4.0, from
+  the dumps, with the address of each article, open, fetched and not bundled, and credited in Settings. They are joined
+  on the device only. No list or vote from Trakt chooses the films.
 - **Each part of taste has one symbol** (`Lead.Kind.symbol`), which the repo owner asked for on 2026-12-30. Which one is
   provisional. It stands in the round before a genre, a decade, a country or a series of films, beside the role of a
   person, over a list of one kind, and in filters.

@@ -74,8 +74,10 @@ final class Posters {
     }
     // After the file, since one that is kept can be shown also when Trakt has it no longer.
     guard !missing.contains(name), addresses[name] != nil || request != nil else { return nil }
-    // Trakt is not asked about what is only scrolled past. This ends when the row goes.
-    do { try await Task.sleep(for: .milliseconds(300)) } catch { return nil }
+    // Nothing is fetched for what is only scrolled past, since this ends when the row goes. Trakt
+    // is asked less in a hurry than for a picture that it has said where is.
+    let wait = addresses[name] == nil ? 300 : 80
+    do { try await Task.sleep(for: .milliseconds(wait)) } catch { return nil }
     if let known = memory.object(forKey: name as NSString) { return known }
     if let task = fetching[name] { return await task.value }
     let task = Task { await fetch(name, request) }
