@@ -205,8 +205,11 @@ struct SearchPage: View {
     }
     if isWaiting {
       guard model.maySearchShared == nil else { return }
-      // A page that lay over the tabs is on its way out, and nothing can be shown over it.
-      try? await Task.sleep(for: .milliseconds(700))
+      // One that could not be shown would else count as shown.
+      isAsking = false
+      // A page that lay over the tabs is on its way out, and then the field opens. Nothing can be shown until both are
+      // done. After 0.7 seconds the question never came.
+      try? await Task.sleep(for: .milliseconds(1500))
       if !Task.isCancelled, isWaiting, model.maySearchShared == nil { isAsking = true }
       return
     }

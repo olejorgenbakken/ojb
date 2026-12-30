@@ -17,7 +17,7 @@ changed.** What RO decided is changed only by RO.
 - **A long grid of posters to choose from, with filters, and no diary** (RO, 29, issues 328 and 329). Films and series only
   in the first version. No sign-in to Trakt and no import; commit `f57cf7c` is the last that had them. Nobody types in a
   title. Detail pages lead onward, and `Listing` with `Narrowing` only offers filters that leave something.
-- **Tabs:** Taste, History and Search. Search is a tab with `role: .search`, with `searchable` on that tab alone. On the
+- **Tabs:** Taste, History and Search. Search is a tab with `role: .search`, with `searchable` on its list alone. On the
   `TabView` it puts a field on every tab.
 - **Taste is a short front page** (RO, 30): "Suggestions", one line for each group of names, the card of the network, the
   card that opens the swiping, and "Likes and dislikes" under it, never in the list of names. "From history" is gone.
@@ -106,8 +106,11 @@ changed.** What RO decided is changed only by RO.
   state spesifikt for det tilfellet"): "No title found in the link", "text" or "picture" as the header of the ordinary page, without buttons
   (RO, 30), until somebody writes or leaves Search. Provisional: a text over 80 characters without its links is not a
   name, and words that look like an address are left out, also "Mr.Robot" without the space.
-- **The × by the field in Search goes back to the tab before**, which the system does with `.searchTabSelection`, the button by
-  itself. RO wants Search to stay (30). Making it stay opens the field again, and nobody gets out (issue 504).
+- **Search is built as in Stabel** (RO, 30, issue 504: "det jeg vil ha er at tastaturet skal dismisses, ikke noe mer"). The ×
+  closes the keyboard and Search stays, since `searchable` is on the list inside the stack, without `.tabViewSearchActivation`.
+  Search is then an ordinary tab, and the field comes when the page is pulled down, which is the same in Stabel. `isPresented` is
+  there for sharing, since the words would else be in a hidden field. The question waits 1.5 seconds: after 0.7 it never came
+  when another page lay over the tabs. All of it is seen in a simulator, iPhone 18 Pro with iOS 27.
 - **Apple does not support opening the app from the share sheet** (RO knows, 30), and can say no in the review. `Share` finds
   `UIApplication` among its responders and calls the public `open`, which [others report works](https://developer.apple.com/forums/thread/848791)
   on iOS 26 and 27. Not tried on a device. When it does not open, the sheet says so in one line, and what was shared waits as a
