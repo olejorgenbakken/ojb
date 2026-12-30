@@ -56,7 +56,14 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   too, and several of one size are "2 × 20".
 - **The watch says the name of the next exercise** in the rest before it and in its first set. Decided on 2026-12-29.
 - **Why a session is lighter is said before the start**: "Lighter after 5 weeks away". Decided on 2026-12-29.
-- **Said no to on 2026-12-29, so not to be proposed again:** keeping the iPhone awake in a session.
+- **Haptics say that a rest is about to end, that a session starts and that a food is found.** Decided on
+  2026-12-29, with a switch for all of Stabel's haptics on both devices, on from the start. A light one comes
+  with 10 seconds left, and a firm one at the end. Nothing is felt when a food is not found. Provisional: the
+  end of a rest and the start of a session feel the same, since both say "begin", and one feeling has one
+  meaning. A found food feels like a logged set, "done". A rest shorter than 20 seconds has only its end.
+- **Said no to on 2026-12-29, so not to be proposed again:** keeping the iPhone awake in a session, and
+  haptics for holds and stretches, for the planned repetitions reached, for a muscle that is found, for
+  turning the body and for more than last time.
 - **The Lock Screen shows the weight that was chosen**, and not the planned one. A fault, fixed on 2026-12-29.
 - **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"
   stays), carrying the time from one food to the next when an earlier day is filled in, and a choice to

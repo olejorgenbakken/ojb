@@ -6,7 +6,7 @@ import Observation
 /// What the pages show, and the only one that writes to the store.
 @Observable
 final class Model {
-  nonisolated enum Tab { case home, library, search }
+  nonisolated enum Tab { case taste, history, search }
 
   private(set) var library: Library
   /// Nothing is said to be missing before the store has been read.
@@ -15,19 +15,31 @@ final class Model {
   private(set) var couldNotOpen: String?
   /// Lines that are saved and cannot be read.
   private(set) var unreadLines = 0
-  var tab = Tab.home
-  /// The pages that are open on Home.
-  var homePath: [Route] = []
-  var libraryPath: [Route] = []
+  var tab = Tab.taste
+  /// The pages that are open on Taste.
+  var tastePath: [Route] = []
+  var historyPath: [Route] = []
   var searchPath: [Route] = []
   /// When it comes back, what failed is asked for again.
   private(set) var isOnline = true
   /// What went wrong last, for the person to read.
   var problem: String?
-  var hasProblem: Bool {
-    get { problem != nil }
-    set { if !newValue { problem = nil } }
+  /// While one title at a time lies over the tabs.
+  var isAnswering = false
+
+  /// What can be felt. The repo owner chooses each one.
+  nonisolated enum Haptic { case letsGo, like, dislike, done }
+  nonisolated struct Felt: Equatable { let haptic: Haptic, turn: Int }
+  var hasHaptics = UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true {
+    didSet { UserDefaults.standard.set(hasHaptics, forKey: "haptics") }
   }
+  /// The last one, for the page in front to play.
+  private(set) var felt: Felt?
+
+  /// What History is narrowed to.
+  var chosen = Narrowing()
+  /// What is searched for in History.
+  var historyText = ""
 
   @ObservationIgnored let posters = Posters()
 
@@ -56,11 +68,17 @@ final class Model {
   /// Changes when the answers are deleted, so that one on its way is not kept.
   @ObservationIgnored var answersTurn = 0
   var followed: [Followed] = []
-  var suggestions: [Suggestion] = []
+  var taste = Taste()
   /// While Trakt is asked for more.
   var isLooking = false
   /// Why there are no suggestions.
   var suggestionsFailed: String?
+  /// What Trakt has said of genres and countries for the filters in History.
+  var groups: [Question.ID: Answer] = [:]
+  @ObservationIgnored var groupsTurn = 0
+  /// How many titles are left to ask about.
+  var groupsLeft = 0
+  var groupsFailed: String?
 
   @ObservationIgnored private var store: Store?
   @ObservationIgnored private var works: [Work.ID: Work] = [:]
@@ -87,7 +105,7 @@ final class Model {
       try await load()
       readAnswers()
       // A new person begins with the posters.
-      if library.isEmpty, unreadLines == 0 { homePath = [.choose] }
+      if library.isEmpty, unreadLines == 0 { tastePath = [.choose] }
       isOpen = true
       couldNotOpen = nil
     } catch {
@@ -95,23 +113,31 @@ final class Model {
     }
   }
 
-  /// Home itself, and not a page that was left open there.
-  func showHome() {
-    homePath = []
-    tab = .home
+  /// Taste itself, and not a page that was left open there.
+  func showTaste() {
+    tastePath = []
+    tab = .taste
   }
 
   func showChoices() {
-    homePath = [.choose]
-    tab = .home
+    tastePath = [.choose]
+    tab = .taste
   }
 
-  /// The page of a title, on top of where the person is.
-  func open(_ work: Work) {
+  func showHistory(_ state: Narrowing.State) {
+    chosen = Narrowing()
+    historyText = ""
+    chosen.state = state
+    historyPath = []
+    tab = .history
+  }
+
+  /// A page on top of where the person is.
+  func open(_ route: Route) {
     switch tab {
-    case .home: homePath.append(.title(work))
-    case .library: libraryPath.append(.title(work))
-    case .search: searchPath.append(.title(work))
+    case .taste: tastePath.append(route)
+    case .history: historyPath.append(route)
+    case .search: searchPath.append(route)
     }
   }
 
@@ -188,10 +214,25 @@ final class Model {
     await change { $0.refusing(work, isRefused, now: .now) }
   }
 
+  func feel(_ haptic: Haptic) {
+    if hasHaptics { felt = Felt(haptic: haptic, turn: (felt?.turn ?? 0) + 1) }
+  }
+
+  private func feel(_ thumb: Thumb?) {
+    if let thumb { feel(thumb == .up ? .like : .dislike) }
+  }
+
+  /// - Parameter thumb: nothing to take it back.
+  func say(_ thumb: Thumb?, about lead: Lead) {
+    feel(thumb)
+    following[lead] = thumb
+  }
+
   /// - Parameter opinion: nothing to take the answer back.
   @discardableResult
   func answer(_ opinion: Fact.Opinion?, about work: Work) async -> Bool {
-    await change { $0.answering(opinion, about: work, now: .now) }
+    feel(opinion?.thumb)
+    return await change { $0.answering(opinion, about: work, now: .now) }
   }
 
   /// Saves what the person said. The answer is false when it was not saved.
@@ -241,16 +282,20 @@ final class Model {
       // First, since they can be fetched again if the rest is not deleted.
       try self.posters.deleteAll()
       try self.forgetAnswers()
+      try self.forgetGroups()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
       try self.forgetAnswers()
+      try self.forgetGroups()
       self.following = Following()
     }
     if isDone {
-      libraryPath = []
+      chosen = Narrowing()
+      historyText = ""
+      historyPath = []
       searchPath = []
-      showHome()
+      showTaste()
     }
   }
 
@@ -263,6 +308,19 @@ final class Model {
   }
 
   var isExample: Bool { UserDefaults.standard.bool(forKey: "example") }
+}
+
+extension Fact.Opinion {
+  init(_ thumb: Thumb) { self = thumb == .up ? .like : .dislike }
+
+  /// Nothing when there is no opinion.
+  var thumb: Thumb? {
+    switch self {
+    case .like: .up
+    case .dislike: .down
+    case .pass: nil
+    }
+  }
 }
 
 private struct NotOpen: LocalizedError {

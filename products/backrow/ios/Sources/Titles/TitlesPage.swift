@@ -21,6 +21,9 @@ struct TitlesPage: View {
     let seen = left.filter { library.known($0.work)?.isSeen == true }
     let rest = left.filter { library.known($0.work)?.isSeen != true }
     ScrollView {
+      if let lead = listing.lead {
+        Card { LeadRow(lead: lead, name: "Opinion") }.padding([.horizontal, .top])
+      }
       LazyVGrid(columns: .posters(size), alignment: .leading, spacing: 8) {
         if titles == nil, failure == nil { waiting }
         section("Seen", seen)
@@ -57,6 +60,7 @@ struct TitlesPage: View {
           } else {
             NavigationLink(value: Route.title(title.work)) { SeenPoster(work: title.work) }
               .buttonStyle(.plain)
+              .contextMenu { TitleMenu(work: title.work) }
           }
         }
       } header: {
@@ -105,12 +109,8 @@ struct TitlesPage: View {
       choice("Kind", \.kind, options.kinds.sorted { $0.name < $1.name }) {
         $0 == .film ? "Films" : $0.name
       }
-      choice("Seen", \.state, Narrowing.State.allCases.filter(options.states.contains)) { state in
-        switch state {
-        case .seen: "Seen"
-        case .notSeen: "Not seen"
-        case .liked: "Liked"
-        }
+      choice("Seen", \.state, Narrowing.State.allCases.filter(options.states.contains)) {
+        $0.name
       }
       choice("Role", \.role, options.roles.sorted()) { $0.localizedCapitalized }
       choice("Genre", \.genre, options.genres.sorted()) { Trakt.Group.name(ofSlug: $0) }
@@ -187,6 +187,23 @@ struct PersonRow: View {
 
   var body: some View {
     NavigationLink(value: Route.titles(.person(credit.person))) { PersonWords(credit: credit) }
+      .contextMenu { LeadMenu(lead: credit.lead) }
+  }
+}
+
+extension Trakt.Credit {
+  var lead: Lead { Lead(.person, String(person.id), person.name) }
+}
+
+extension Narrowing.State {
+  var name: String {
+    switch self {
+    case .seen: "Seen"
+    case .notSeen: "Not seen"
+    case .liked: "Liked"
+    case .disliked: "Disliked"
+    case .unanswered: "No opinion"
+    }
   }
 }
 

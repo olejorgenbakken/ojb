@@ -285,7 +285,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(floating([deck, ground, pillar, loose]).count == 1)
 }
 
-@Test func theSignsStandStillUntilTheChoiceIsMade() {
+@Test func theSignsStandStillUntilTheCarIsPastThem() {
   let signs = Signs()
   var game = Game(track: Track(seed: 3))
   var pilot = Pilot(takingLeft: true)
@@ -294,8 +294,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
     let choice = game.track.ways.count
     let first = signs.drawn(game, path: Path(game.track)).signs.first?.instances[0].transform
-    #expect((first != nil) == (game.track.nextChoice != nil))
-    guard let first else { continue }
+    guard let first else {
+      if let next = game.track.nextChoice { #expect(next.z - game.car.z < 30) }
+      continue
+    }
+    #expect(game.track.nextChoice != nil)
     if places[choice] == nil, choice > 0 {
       // New ones are first there so far ahead that nobody sees them come.
       #expect(game.track.nextChoice!.z - game.car.z > 150)
@@ -573,6 +576,19 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
+/// The wind changes a little at each landing, and the sock must not be thrown about, however long the game has been open.
+@Test func theWindsockMovesEvenlyWhenTheWindChanges() {
+  func edges(_ wind: Double, _ clock: Double) -> SIMD4<Float> {
+    let points = Windsock.faces(wind: wind, clock: clock).flatMap(\.points)
+    let (x, y) = (points.map(\.x), points.map(\.y))
+    return [x.min()!, x.max()!, y.min()!, y.max()!]
+  }
+  for clock in stride(from: 900.0, to: 903, by: 0.1) {
+    let change = edges(3.05, clock) - edges(3, clock)
+    #expect((change * change).sum().squareRoot() < 0.02, "\(clock)")
+  }
+}
+
 /// What is bought comes from the side of the car, and is in its place soon. What was there before stays.
 @Test func aNewPartComesToTheCar() {
   let track = Track(seed: 3)
@@ -712,6 +728,57 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   #expect(orbit.view.pitch < 1.06 && orbit.view.zoom > 0.54)
 }
 
+/// A wide screen gets more at the sides, up to 85 degrees. The car is as large on all of them, and what is far away is not smaller.
+@Test func theViewIsNeverTooWide() {
+  let track = Track(seed: 3)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let game = Game(track: track)
+  let path = Path(track)
+  func seen(_ shape: Float) -> (across: Float, car: Float, far: Float) {
+    var world = World(track: track)
+    let camera = world.frame(game, step: 0, sun: sun, shape: shape).camera
+    // How much of the height one metre fills there.
+    func metre(_ z: Double) -> Float {
+      let at = path.place([0, 1, z])
+      return 1 / ((at - camera.eye).dot(camera.forward) * 2 * camera.half.y)
+    }
+    return (atan(camera.half.x) * 2 * 180 / .pi, metre(game.car.z), metre(game.car.z + 40))
+  }
+  let phone = seen(0.46)
+  for shape in [Float(0.75), 1, 1.33, 1.6, 1.78, 2.17] {
+    let wide = seen(shape)
+    #expect(wide.across < 85.6, "\(shape)")
+    #expect(abs(wide.car / phone.car - 1) < 0.05 && wide.far > phone.far * 0.99, "\(shape)")
+  }
+  #expect(seen(2.17).far > phone.far * 1.2)
+}
+
+@Test func theLayoutFollowsTheSize() {
+  // An iPhone both ways, a Mac, a small window on it, an iPad and a TV.
+  for (width, height, isWide, scale) in [
+    (402.0, 874.0, false, 1.0), (874, 402, true, 1), (1440, 900, true, 1.41), (400, 480, false, 1), (820, 1180, false, 1.28), (1920, 1080, true, 1.69),
+    (3440, 1440, true, 1.7),
+  ] {
+    let fit = Fit(width: width, height: height)
+    #expect(fit.isWide == isWide && abs(fit.scale - scale) < 0.01, "\(width) \(height)")
+  }
+}
+
+/// What only a colour sets apart is seen without it: the dark edge is as clear on the road as text is on a page.
+@Test func nutsAndTimesCanHaveADarkEdge() {
+  let track = Track(seed: 12)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  func colours(isEdged: Bool) -> [SIMD3<Float>] {
+    var world = World(track: track)
+    world.isEdged = isEdged
+    return world.frame(Game(track: track), step: 0, sun: sun, shape: 0.48).batches.flatMap(\.instances).map(\.colour.xyz)
+  }
+  let (without, with) = (colours(isEdged: false), colours(isEdged: true))
+  #expect(with.count > without.count)
+  #expect(with.count { $0 == SIMD3(hex: Brand.deepWater) } - without.count { $0 == SIMD3(hex: Brand.deepWater) } == with.count - without.count)
+  #expect(contrast(Brand.deepWater, 0xFBF1E2) >= 7)
+}
+
 /// It is in the middle of the room there is, whichever way it is seen and however wide the view is.
 @Test func theCarIsInItsRoom() {
   let track = Track(seed: 3)
@@ -719,13 +786,14 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   let game = Game(track: track, changes: [.wings, .spoiler])
   var world = World(track: track)
   let path = Path(track)
-  for shape in [Float(0.48), 1, 1.8] {
+  for (shape, across) in [(Float(0.48), 0.0...1), (1, 0...1), (1.8, 0...1), (1.6, 0...0.65), (2.17, 0.07...0.5)] {
     for change in Change.allCases {
-      let view = Orbit.view(of: change, level: 1)
-      let bench = Bench(view: view, room: 0.1...0.4)
+      var bench = Bench(view: Orbit.view(of: change, level: 1), room: 0.1...0.4)
+      bench.across = across
       let camera = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: bench).camera
       let seen = camera.matrix * SIMD4(path.place(game.car) + [0, 0.8, 0], 1)
-      #expect(abs(seen.x / seen.w) < 0.01 && abs(seen.y / seen.w - 0.5) < 0.01, "\(change) \(shape)")
+      let middle = Float(across.lowerBound + across.upperBound - 1)
+      #expect(abs(seen.x / seen.w - middle) < 0.01 && abs(seen.y / seen.w - 0.5) < 0.01, "\(change) \(shape)")
     }
   }
 }

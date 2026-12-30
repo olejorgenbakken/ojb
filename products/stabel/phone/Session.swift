@@ -339,7 +339,7 @@ private struct SetPage: View {
       }
     }
     .onScene()
-    .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
+    .haptic(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
   }
   private func typeWeight() {
     typed = ""
@@ -634,7 +634,7 @@ private struct Summary: View {
         ToolbarItem(placement: .primaryAction) { ShareButton(workout: workout) }
       }
     }
-    .sensoryFeedback(.success, trigger: workout.isOver, condition: { $1 })
+    .haptic(.success, trigger: workout.isOver, when: { $1 })
   }
   private func facts(_ trained: Workout) -> some View {
     let gains = workout.gains(after: store.log)

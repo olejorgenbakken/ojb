@@ -50,7 +50,7 @@ second step. No upload is made without a yes.
 - **Suggestions, [issue 360](https://github.com/olejorgenbakken/ojb/issues/360).** The repo owner chose option C on
   2026-12-29: each name (`Lead`) is set to More, Normal, Less or Off, on the page of a suggestion and on "What
   suggestions follow", with two choices of what they lean towards. `Library.questions` says what to ask Trakt,
-  `follow` which names count, and `suggestions` picks from them in turn. It was tried on Trakt's real answers with two
+  `follow` which names count, and `taste` picks from them. It was tried on Trakt's real answers with two
   invented libraries: 20 to 25 questions, and five suggestions from five names.
   - A series of films has an official list at Trakt, called "… Collection". `seriesOfFilms` takes the longest one of
     at most 40 films, since prizes and Criterion have lists too. `seriesName` reads the title when there is none. A name
@@ -64,6 +64,32 @@ second step. No upload is made without a yes.
     newest under "Mixed", genre and decade only from two titles, and the United States never as a country.
   - `adviser-legal` said yes on 2026-12-29, when only changed names are saved, answers are deleted after 30 days, pages
     that are opened do not use that cache, and no list is copied into the library. The privacy text has its words.
+- **Taste, History and Search** (the repo owner, 2026-12-29). They replace Home and Library, and the four levels above.
+  - Taste is all about suggestions: what is next, a row of posters for each name, and titles from the history last. What
+    is seen is in History, and Settings is in the bar of Taste.
+  - A name has a like, a dislike or nothing. **A dislike moves titles down and never removes them alone.** `taste` gives
+    each title one score from its names, what it is like, genres, decade, country and every thumb. Old levels are read
+    as thumbs: More as a like, Less and Off as a dislike.
+  - The words are Like and Dislike, not thumbs. The page of a title has one calm card: Seen, Opinion and What stood out.
+  - Sorting and filters in History are symbols in the bar, without a row of chips. The filter has a filled round when it
+    is on, as in Apple's guidelines.
+  - `.searchable` is on the pages that search, never on the `TabView`, which puts the field on every tab.
+  - `adviser-legal` said yes when genres and countries are asked for only while that filter is open, at most 300, in a
+    file of their own that stays when suggestions are off.
+  - Provisional: a title that is not seen has "More like this" and "Not interested" when it is held, all weights in
+    `scores`, eight titles from the history, and 12 posters in a row.
+- **One title at a time is two piles** (the repo owner, 2026-12-29, from https://claude.ai/artifact/EFmTrxz8P2gBL9Upjshx5a,
+  only the repo owner can open it. `adviser-ui` suggested A, without piles). The poster goes to a pile on its side, and the
+  piles are the buttons. After the ten there is one list where any answer can be changed. It lies over the tabs, so that a
+  swipe to the right does not go back.
+  - The name, small, stands over the poster (the repo owner, 2026-12-29), so that it changes unnoticed while the eye
+    follows the poster down.
+  - An answer is shown at once and taken back if it is not saved. "No opinion" has no swipe.
+  - Provisional: name in `headline` and the rest in `subheadline`, three posters seen in a pile, no posters in the piles
+    at the largest text, and 0.4 seconds before the list.
+- **Haptics** (the repo owner, 2026-12-29): a poster that lets go, like and dislike, and ten that are done. The switch is in
+  Settings, on from the start. `InFront` plays them. Provisional: a light tap, a rigid and a soft one, and the system's
+  success. The switch stays after "Delete everything". A thumb on a name is felt as one on a title is.
 - **The page of a title, [issue 361](https://github.com/olejorgenbakken/ojb/issues/361):** layout 1, in `TitlePage`. The wide
   picture is `images.fanart` at Trakt, kept in the cache as the posters are. Twenty of them were looked at on
   2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order

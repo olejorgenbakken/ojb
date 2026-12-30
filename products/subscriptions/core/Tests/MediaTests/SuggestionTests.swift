@@ -38,66 +38,48 @@ struct SuggestionTests {
   func suggest(
     _ library: Library, _ answers: [Question.ID: Answer], _ following: Following = Following()
   ) -> [Suggestion] {
-    library.suggestions(library.follow(answers, following), answers, following, year: 2026)
+    library.taste(library.follow(answers, following), answers, following, year: 2026).next
   }
 
   let director = Lead(.director, "7", "A Director")
   let series = Lead(.series, "9", "Example")
 
+  /// One in a list, with what tells its groups.
+  func entry(_ number: Int, _ genres: String...) -> Answer.Found {
+    Answer.Found(work: film(number), votes: 1000, genres: genres)
+  }
+
   // MARK: What to ask
 
-  @Test func `seven are asked about first, and the series before what is like it`() {
-    let library = library(liked: Array(1...30))
-    let first = library.questions([:], Following(), tried: [], year: 2026)
-    #expect(first.count == 21)
-    #expect(!first.contains { $0.id.hasPrefix("related") })
-    let answers = Dictionary(uniqueKeysWithValues: first.map { ($0.id, Answer.nothing(now: now)) })
-    let second = library.questions(answers, Following(), tried: [], year: 2026)
-    #expect(second.count == 7)
-    #expect(second.allSatisfy { $0.id.hasPrefix("related") })
+  @Test func `seven that are liked and four that are not are asked about, and then the lists`() {
+    let library = library(liked: Array(1...30), disliked: Array(31...40))
+    let first = library.questions([:], Following(), tried: [])
+    #expect(first.count == 7 * 4 + 4 * 2)
+    var answers = Dictionary(uniqueKeysWithValues: first.map { ($0.id, Answer.nothing(now: now)) })
+    #expect(library.questions(answers, Following(), tried: []).isEmpty)
+    answers["makers f1"] = leads(director)
     #expect(
-      library.questions(answers, Following(), tried: Set(second.map(\.id)), year: 2026).isEmpty)
+      library.questions(answers, Following(), tried: []).map(\.id) == ["list director 7 film 1"])
+    #expect(library.questions(answers, Following(), tried: ["list director 7 film 1"]).isEmpty)
   }
 
-  @Test func `what is off is not asked about`() {
-    let library = library(liked: [1])
-    var answers = [
-      "groups f1": Answer.nothing(now: now), "makers f1": leads(director),
-      "series f1": leads(series),
-    ]
-    #expect(
-      library.questions(answers, Following(), tried: [], year: 2026).map(\.id) == ["related f1"])
-    answers["related f1"] = like(10)
-    #expect(
-      Set(library.questions(answers, Following(), tried: [], year: 2026).map(\.id))
-        == ["list series 9 film 1", "list director 7 film 1"])
+  @Test func `somebody with a thumb down is asked about, and a genre is not`() {
     var following = Following()
-    following[director] = .off
-    following[series] = .off
-    answers["related f1"] = nil
-    #expect(library.questions(answers, following, tried: [], year: 2026).isEmpty)
+    following[director] = .down
+    following[Lead(.genre, "horror", "horror")] = .down
+    #expect(
+      library(liked: []).questions([:], following, tried: []).map(\.id)
+        == ["list director 7 film 1", "list director 7 series 1"])
   }
 
-  @Test func `nothing more is asked when there are five`() {
-    let library = library(liked: Array(1...5))
-    var answers: [Question.ID: Answer] = [:]
-    var asked = 0
-    while asked < 100 {
-      let next = library.questions(answers, Following(), tried: [], year: 2026)
-      if next.isEmpty { break }
-      for question in next {
-        asked += 1
-        let number = Int(question.id.split(separator: " ")[1].dropFirst()) ?? 0
-        answers[question.id] =
-          question.id.hasPrefix("related")
-          ? like(number * 10, number * 10 + 1)
-          : question.id.hasPrefix("makers")
-            ? leads(Lead(.director, "\(number)", "D"), Lead(.composer, "\(number + 50)", "C"))
-            : question.id.hasPrefix("list") ? like(asked * 1000) : .nothing(now: now)
-      }
-    }
-    #expect(asked <= 30)
-    #expect(suggest(library, answers).count == 5)
+  @Test func `a title that is not seen can have a thumb up`() {
+    var following = Following()
+    let lead = Lead(.title, "trakt film 50", "Film50")
+    following[lead] = .up
+    let library = library(liked: [])
+    #expect(library.questions([:], following, tried: []).map(\.id) == ["related trakt film 50"])
+    let found = suggest(library, ["related trakt film 50": like(10)], following)
+    #expect(found.map(\.id) == ["f10"] && found[0].lead == lead && found[0].from.isEmpty)
   }
 
   @Test func `lately is the newest, and the whole library is not`() {
@@ -105,7 +87,7 @@ struct SuggestionTests {
     var following = Following()
     let asked = {
       Set(
-        library.questions([:], following, tried: [], year: 2026).compactMap {
+        library.questions([:], following, tried: []).compactMap {
           Int($0.id.split(separator: " ")[1].dropFirst())
         })
     }
@@ -168,9 +150,9 @@ struct SuggestionTests {
     }
     #expect(library.follow(answers, Following()).count == 10)
     var following = Following()
-    following[director] = .more
-    following[Lead(.director, "99", "Another")] = .less
-    following[Lead(.director, "98", "Off")] = .off
+    following[director] = .up
+    following[Lead(.director, "99", "Another")] = .up
+    following[Lead(.director, "98", "Down")] = .down
     let followed = library.follow(answers, following).map(\.lead.number)
     #expect(followed.contains("7") && followed.contains("99") && !followed.contains("98"))
   }
@@ -183,53 +165,123 @@ struct SuggestionTests {
     #expect(ids(library(liked: [], disliked: [4])).isEmpty)
   }
 
-  // MARK: What to suggest
-
-  @Test(arguments: zip(Following.Level.allCases, [3, 2, 1, 0]))
-  func `each level has its number of the five`(level: Following.Level, count: Int) {
-    let library = library(liked: [1, 2, 3])
-    var answers = ["makers f1": leads(director), "list director 7 film 1": like(10, 11, 12, 13)]
-    for number in 1...3 {
-      answers["related f\(number)"] = like(number * 100, number * 100 + 1, number * 100 + 2)
-    }
-    var following = Following()
-    following[director] = level
-    let found = suggest(library, answers, following)
-    #expect(found.count == 5)
-    let own = found.filter { $0.lead == director }.count
-    // The three others have a part in the five too.
-    #expect(level.most == count && (min(count, 1)...count).contains(own))
+  @Test func `what is disliked as often as it is liked is not followed`() {
+    let library = library(liked: [1, 2], disliked: [3, 4])
+    let crime = Lead(.genre, "crime", "crime")
+    var answers = ["groups f1": leads(crime), "groups f2": leads(crime), "groups f3": leads(crime)]
+    #expect(library.follow(answers, Following()).map(\.lead) == [crime])
+    answers["groups f4"] = leads(crime)
+    #expect(library.follow(answers, Following()).isEmpty)
   }
 
-  @Test func `more gives three when there is room`() {
+  // MARK: What to suggest
+
+  @Test func `a thumb down on a genre moves its titles down, and does not take them away`() {
+    let library = library(liked: [1])
+    let list = Answer(
+      asked: now, found: [entry(10, "horror"), entry(11), entry(12, "horror")])
+    let answers = ["makers f1": leads(director), "list director 7 film 1": list]
+    #expect(suggest(library, answers).map(\.id) == ["f10", "f11"])
     var following = Following()
-    following[director] = .more
+    following[Lead(.genre, "horror", "Horror")] = .down
+    #expect(suggest(library, answers, following).map(\.id) == ["f11", "f10"])
+  }
+
+  @Test func `one that more speaks for goes before one with a thumb down`() {
+    let library = library(liked: [1, 2])
+    let other = Lead(.director, "8", "Another")
+    let answers = [
+      "makers f1": leads(director), "list director 7 film 1": like(10, 11),
+      "makers f2": leads(other), "list director 8 film 1": like(11, 12),
+    ]
+    #expect(suggest(library, answers).map(\.id).first == "f11")
+    var following = Following()
+    following[Lead(.person, "8", "Another")] = .down
+    // The person is the same, whatever they did.
+    #expect(suggest(library, answers, following).map(\.id) == ["f10", "f11"])
+  }
+
+  @Test func `what is disliked counts without a thumb`() {
+    let library = library(liked: [1], disliked: [2, 3])
+    let horror = leads(Lead(.genre, "horror", "horror"))
+    let list = Answer(asked: now, found: [entry(10, "horror"), entry(11)])
+    #expect(
+      suggest(library, ["related f1": list, "groups f2": horror, "groups f3": horror]).map(\.id)
+        == ["f11", "f10"])
+  }
+
+  @Test func `a thumb up gives three of the five`() {
+    var following = Following()
+    following[director] = .up
     let found = suggest(
       library(liked: [1]),
       [
         "makers f1": leads(director), "list director 7 film 1": like(10, 11, 12, 13),
         "related f1": like(20, 21, 22),
       ], following)
-    #expect(found.map(\.id) == ["f10", "f11", "f20", "f12", "f21"])
+    #expect(found.filter { $0.lead == director }.count == 3 && found.count == 5)
   }
 
-  @Test func `a change is kept until it is normal again`() throws {
+  @Test func `each name has a row with the rest`() {
+    let library = library(liked: [1])
+    let answers = [
+      "makers f1": leads(director), "list director 7 film 1": like(1, 10, 11, 12, 13),
+    ]
+    let followed = library.follow(answers, Following())
+    let taste = library.taste(followed, answers, Following(), year: 2026)
+    #expect(taste.next.map(\.id) == ["f10", "f11"])
+    #expect(taste.rows.map { $0.works.map(\.id) } == [["f12", "f13"]])
     var following = Following()
-    following[director] = .less
-    following[Lead(.director, "7", "Another name")] = .more
-    #expect(following.changes.map(\.level) == [.more])
+    following[director] = .down
+    let after = library.taste(followed, answers, following, year: 2026)
+    #expect(after.next.isEmpty && after.rows.count == 1)
+  }
+
+  @Test func `a thumb is kept until it is taken back`() throws {
+    var following = Following()
+    following[director] = .down
+    following[Lead(.composer, "7", "Another name")] = .up
+    #expect(following.changes.map(\.thumb) == [.up])
     following.reach = .lately
     let copy = try JSONDecoder().decode(Following.self, from: JSONEncoder().encode(following))
     #expect(copy == following)
-    following[director] = .normal
+    following[director] = nil
     #expect(following.changes.isEmpty)
+  }
+
+  @Test func `the four levels of before are read as thumbs`() throws {
+    let line = { (level: String, number: Int) in
+      """
+      {"lead": {"kind": "genre", "number": "g\(number)", "name": "G"}, "level": "\(level)"}
+      """
+    }
+    let saved = """
+      {"reach": "whole", "fame": "mixed",
+       "changes": [\(line("more", 1)), \(line("less", 2)), \(line("off", 3))]}
+      """
+    let following = try JSONDecoder().decode(Following.self, from: Data(saved.utf8))
+    #expect(following.reach == .whole && following.changes.map(\.thumb) == [.up, .down, .down])
+
+    let one = { (kind: String, level: String) in
+      """
+      {"lead": {"kind": "\(kind)", "number": "7", "name": "D"}, "level": "\(level)"}
+      """
+    }
+    let twice = """
+      {"reach": "whole", "fame": "mixed",
+       "changes": [\(one("director", "off")), \(one("composer", "more"))]}
+      """
+    let read = try JSONDecoder().decode(Following.self, from: Data(twice.utf8))
+    #expect(read.changes.map(\.thumb) == [.down])
   }
 
   @Test func `how known is compared with the others in the list`() {
     let works = found((1...6).map(film), votes: [900, 10, 500, 20, 800, 700]).found
-    #expect(Following.Fame.mixed.sorted(works).map(\.id) == ["f1", "f2", "f3", "f4", "f5", "f6"])
-    #expect(Following.Fame.wellKnown.sorted(works).prefix(2).map(\.id) == ["f1", "f5"])
-    #expect(Following.Fame.lesserKnown.sorted(works).prefix(3).map(\.id) == ["f2", "f4", "f3"])
+    #expect(
+      Following.Fame.mixed.sorted(works).map(\.work.id) == ["f1", "f2", "f3", "f4", "f5", "f6"])
+    #expect(Following.Fame.wellKnown.sorted(works).prefix(2).map(\.work.id) == ["f1", "f5"])
+    #expect(
+      Following.Fame.lesserKnown.sorted(works).prefix(3).map(\.work.id) == ["f2", "f4", "f3"])
   }
 
   @Test func `a disliked series does not hide a film with the same name`() {
@@ -268,20 +320,7 @@ struct SuggestionTests {
       // Short names are in too many others.
       "related f3": found([named(15, "Example III"), named(16, "As It Was")]),
     ]
-    #expect(suggest(library, answers).map(\.id) == ["f12", "f16", "f14"])
-  }
-
-  @Test func `a series that is off is not suggested by others either`() {
-    var following = Following()
-    following[series] = .off
-    let found = suggest(
-      library(liked: [1]),
-      [
-        "related f1": found([named(10, "Example 3"), film(12), film(11)]),
-        // One without the name of the series in its title.
-        "list series 9 film 1": like(12),
-      ], following)
-    #expect(found.map(\.id) == ["f11"])
+    #expect(suggest(library, answers).map(\.id) == ["f15", "f14", "f16"])
   }
 
   @Test(arguments: [
@@ -317,7 +356,44 @@ struct SuggestionTests {
       let seen = Fact(.seen(times: 1), "f1", source: .person, changed: now)
       let after = Library(facts: [seen] + change.facts, works: [film(1)] + change.works)
       #expect(
-        after.suggestions(followed, answers, Following(), year: 2026).map(\.id) == ["f10", "f12"])
+        after.taste(followed, answers, Following(), year: 2026).next.map(\.id) == ["f10", "f12"])
     }
+  }
+
+  @Test func `the row of a series of films has only its films`() {
+    let library = library(liked: [1])
+    let series = Lead(.series, "3", "Example")
+    let answers = [
+      "series f1": leads(series), "list series 3 film 1": like(1, 10, 11, 12, 13),
+      "related f1": like(20, 21, 22),
+    ]
+    let followed = library.follow(answers, Following())
+    let rows = library.taste(followed, answers, Following(), year: 2026).rows
+    #expect(rows.map(\.lead) == [series])
+    #expect(Set(rows[0].works.map(\.id)).isSubset(of: ["f10", "f11", "f12", "f13"]))
+  }
+
+  @Test func `a thumb on a person counts for films and series`() {
+    let library = library(liked: [1])
+    var following = Following()
+    following[Lead(.actor, "77", "Somebody")] = .down
+    let ids = library.questions(
+      Dictionary(
+        uniqueKeysWithValues: library.questions([:], following, tried: []).map {
+          ($0.id, Answer.nothing(now: now))
+        }), following, tried: []
+    ).map(\.id)
+    #expect(ids == ["list actor 77 film 1", "list actor 77 series 1"])
+    let answers = ["related f1": like(10, 11), "list actor 77 series 1": like(10)]
+    #expect(suggest(library, answers, following).map(\.id) == ["f11", "f10"])
+  }
+
+  @Test func `more like a title ends when it is disliked`() {
+    var following = Following()
+    following[Lead(.title, "f1", "Film1")] = .up
+    let answers = ["related f1": like(10)]
+    #expect(suggest(library(liked: [1]), answers, following).map(\.id) == ["f10"])
+    #expect(suggest(library(liked: [], disliked: [1]), answers, following).isEmpty)
+    #expect(library(liked: [], disliked: [1]).counting(following).changes.isEmpty)
   }
 }

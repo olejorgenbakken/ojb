@@ -113,6 +113,8 @@ public struct Moment: Sendable {
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
+  /// Nuts and `×` have a dark edge.
+  public var isEdged = false
 
   /// The clock for such movement.
   var idle: Double { isStill ? 0 : clock }
@@ -178,7 +180,7 @@ public struct World: Sendable {
   private var lastOnBench: Game?
   private var departures: [(change: Change, game: Game, start: Double)] = []
   /// How long a part takes, in seconds.
-  static let arrival = 0.6
+  public static let arrival = 0.6
   static let departure = 0.35
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
@@ -190,6 +192,8 @@ public struct World: Sendable {
   private var sun: (altitude: Double, azimuth: Double)?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
   public var isStill = false
+  /// For colour blindness: a dark edge around nuts and `×`, which only their colour sets apart from the road and the sky.
+  public var isEdged = false
 
   public init(track: Track) {
     path = Path(track)
@@ -237,7 +241,7 @@ public struct World: Sendable {
     }
     var moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
-      dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill)
+      dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill, isEdged: isEdged)
     moment.arriving = arriving(game, isWorkshop: isWorkshop)
     moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
     moment.bench = bench

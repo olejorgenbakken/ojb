@@ -7,11 +7,18 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- The game is for two thumbs. The first one steers, and a tap with the other jumps. A flick up jumps too
+- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, haptics, and dark edges on nuts and × for colour blindness
+- The iPhone taps your hand when you choose a track, when a part you bought sits on the car, and when something legendary is for sale
+- Turn the phone on its side to play in width, also in the middle of a track. The car waits until the thumbs are on the screen
+- A button for pause, under the windsock
+- The game is made for iPad too, also with a keyboard
 - Share a run with a code of six signs. Whoever enters it gets the same tracks and the same things for sale
 - MAGNET pulls nuts to the car, CAMPER is faster for each new place, WATERSKI skips over platforms, PRIORITY keeps some × after a fall, and JUNCTION always gives three tracks
 
 ### Better
 
+- The numbers over the road are on dark plates, so that they are read on all rock
 - The car lands more safely near the side of a platform, and a jump may come a little later
 - STEERING also makes the wind push less
 - The next track is never in the place you just left
@@ -27,11 +34,17 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Weather comes and goes gently, and does not start all at once
 - A way with HARD only comes when the car can reach its end
 
+### Fixed
+
+- The windsock only follows the wind. It no longer flaps when the car lands
+
 ### Try first
 
+- Drive with two thumbs, upright and on its side. Is it clear which one steers, and does the other jump each time?
+- Turn the phone in the middle of a jump. Does the car wait, and is it easy to go on?
+- Take a call or open another app in the middle of a track. Does the car wait there too?
 - Drive two or three tracks. Is it easier to land than before, or too easy?
 - End a run, share the code and enter it again. Are the tracks the same?
-- Buy MAGNET or WATERSKI. Is it clear what it does while you drive?
 
 ## 202612292120
 

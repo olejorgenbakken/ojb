@@ -123,7 +123,8 @@ struct Painter {
   /// `at` is from 0 to 1 across and down the view.
   private func edged(_ colour: SIMD3<Float>, _ at: SIMD2<Float>) -> SIMD3<Float> {
     let edges = frame.edges
-    let side = min(at.x, 1 - at.x)
+    // In shares of the width, but no more on a wide screen than on a square one.
+    let side = min(at.x, 1 - at.x) * max(1, frame.camera.half.x / frame.camera.half.y)
     let slow: Float = 0.3 * sin(at.y * 18 + edges.phase)
     let quick: Float = 0.15 * sin(at.y * 41 + edges.phase * 1.7)
     let wave: Float = 0.55 + slow + quick

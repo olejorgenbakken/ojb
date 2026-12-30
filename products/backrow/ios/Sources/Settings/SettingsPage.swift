@@ -16,18 +16,25 @@ struct SettingsPage: View {
         Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
         Text(
           """
-          To find suggestions, Trakt is asked up to 40 questions at a time, about films and series \
-          that are liked, or seen without an opinion, and about the people, genres, decades, \
-          countries and lists they lead to. In the posters to choose from, Trakt is sometimes \
+          To find suggestions, Trakt is asked up to 60 questions at a time, about films and series \
+          that are liked, not liked, or seen without an opinion, and about the people, genres, \
+          decades, countries and lists they lead to, also those that are disliked. In the posters to choose from, Trakt is sometimes \
           asked for a genre or a decade that much is marked in. Trakt gets no name, but the \
           internet address of this \(UIDevice.current.model).
           """
         )
         .foregroundStyle(Color.grey)
         Text(
-          "When this is off, Trakt still gets searches, filters, the pages that are opened, and which posters are fetched."
+          """
+          When this is off, Trakt still gets searches, filters, the pages that are opened, and \
+          which posters are fetched. The filters for genre and country in History ask Trakt about \
+          seen titles, up to 300 at a time.
+          """
         )
         .foregroundStyle(Color.grey)
+      }
+      Section {
+        Toggle("Haptics", isOn: $model.hasHaptics).tint(.green)
       }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
