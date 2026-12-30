@@ -219,8 +219,8 @@ Nothing reports to the list. `Journal` compares the log and the food at each sav
 `Deed` in the core says what differs. One save of food is one row. Edits of the same place, food or choice within
 ten minutes are one row too. The first time, the list is filled with the sessions, meals, water, weighings and
 pain that are there with a date. A session from the watch has the time it ended, and food that comes from Health
-is not listed. It is in `NotInBackup/journal.json` on iPhone, without positions and without
-anything read from Health. A goal and a swapped exercise are
+later is not listed. It is in `NotInBackup/journal.json` on iPhone, without positions and without
+a weight read from Health. A goal and a swapped exercise are
 in `Log.changes` already, and are shown among the rest. The switches in Settings, and the choice of a place or a
 next session, are not on the list.
 

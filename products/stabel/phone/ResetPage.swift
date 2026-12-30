@@ -15,8 +15,8 @@ struct ResetPage: View {
     var about: String {
       switch self {
       case .training: "Sessions, goal, pain and places"
-      case .food: "Meals, water, weight, saved foods and the food plan"
-      case .everything: "All of it, and every choice in Settings"
+      case .food: "Meals, water, weight, saved foods, and the food plan with its answers"
+      case .everything: "All of it. Settings go back to how they began, with every feature on"
       }
     }
   }
