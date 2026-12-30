@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612300618
+
 ### Better
 
 - 42 more exercises are shown on the body, such as the Turkish get-up, the muscle-up and the Zercher squat
