@@ -125,6 +125,12 @@ second step. No upload is made without a yes.
   and Trakt numbers from Wikidata and never from Trakt's API. What is made from Wikipedia's plots is CC BY-SA 4.0, from
   the dumps, with the address of each article, open, fetched and not bundled, and credited in Settings. They are joined
   on the device only. No list or vote from Trakt chooses the films.
+- **The file from Wikidata** (issue 427) is made by `products/subscriptions/open-data/titles.py` and read by `OpenFacts` in
+  the core. No screen uses it yet. The key is the number at IMDb, since what Wikidata has for Trakt (P8013) is the end of
+  an address, `movies/inception-2010`, and the app keeps Trakt's number. Provisional: the format, the place of the
+  script, that a value only one title has is left out (a studio with a page stays), and that real people are left out.
+  Tried on 2026-12-30 with articles in 20 languages as the limit: 9,549 films and 1,476 series, 213 kB with gzip.
+  Not decided: the limit, who hosts it, how often it is made and by what.
 - **Subgenres are the first of the four new parts** (the repo owner, 2026-12-30, issue 427). They come with the details of a
   title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a
