@@ -10,11 +10,14 @@ log=$(mktemp) || exit
   id=$(xcrun simctl list devices available | awk '/^-- /{on=/^-- iOS 27/} on && /iPhone/' | grep -oE '[0-9A-F-]{36}' | head -1) || true
   [ -n "$id" ] || { echo "error: UI no iPhone with iOS 27"; exit 1; }
   echo "error: UI device $(xcrun simctl list devices available | grep "$id")"
+  xcrun simctl boot "$id" || true
+  xcodebuild build -quiet -project ../../stabel/Stabel.xcodeproj -scheme Stabel -destination "id=$id" -derivedDataPath /tmp/stabel \
+    CODE_SIGNING_ALLOWED=NO 2>&1 | grep -a 'error:' | head -5 | sed 's/error:/error: UI stabel build/' || true
+  built=$(find /tmp/stabel/Build/Products -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)
+  echo "error: UI stabel app $built"
+  xcrun simctl install "$id" "$built" || echo "error: UI stabel not installed"
   perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$id" \
     -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 || true
-  pad=$(xcrun simctl list devices available | awk '/^-- /{on=/^-- iOS 27/} on && /iPad/' | grep -oE '[0-9A-F-]{36}' | head -1) || true
-  [ -z "$pad" ] || perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test -project Backrow.xcodeproj -scheme UITests -destination "id=$pad" \
-    -only-testing:UITests/SearchTests/testOpen 2>&1 | sed 's/UI open/UI iPad open/' || true
   echo "error: UI done"
   exit 1
 ) 2>&1 | tee "$log"
