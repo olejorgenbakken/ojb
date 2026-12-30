@@ -44,11 +44,11 @@ struct Scanner: View {
     var line: String {
       switch self {
       case .searching: "Point the camera at one of these."
-      case .known: "This barcode was looked up. Try the label."
+      case .known: "Barcode read already. Try the label."
       case .front: "Reading the front."
       case .nothing: "No food found. Try another side."
       case .label: "Reading the label. Keep all of it in view."
-      case .unread: "Could not read the label. Move closer, or try the barcode."
+      case .unread: "Not readable. Move closer."
       }
     }
   }
@@ -128,6 +128,7 @@ struct Scanner: View {
     VStack(spacing: 14) {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 20) { kinds }
+        HStack(alignment: .top, spacing: 16) { kinds }.labelStyle(Under())
         // The camera is what is needed most, so large text leaves only the icons.
         HStack(spacing: 28) { kinds }.labelStyle(.iconOnly)
       }
@@ -169,7 +170,8 @@ struct Scanner: View {
     defer { making.cancel() }
     // Rounds of a quarter of a second: with a label, without one, with a front and without one.
     var (labelled, unlabelled, fronts, blank) = (0, 0, 0, 0)
-    var tries = 0
+    // How large the text was when the label could not be read.
+    var (tries, size) = (0, 0.0)
     var next = ContinuousClock.now
     var (coming, rounds) = (Phase.searching, 0)
     while !Task.isCancelled, !isDone {
@@ -184,12 +186,15 @@ struct Scanner: View {
       // Another package, or the same one once more.
       if unlabelled == 4 { tries = 0 }
       if blank == 4 { fronts = 0 }
+      if fronts == 1 { title = "" }
+      let largest = lines.map(\.height).max() ?? 0
+      if tries == 3, largest > size * 1.25 { tries = 0 }
       var now = Phase.searching
       if isLabel {
         now = tries < 3 ? .label : .unread
         // It has been still for a moment, so the picture is sharp.
         if labelled >= 3, tries < 3, next <= .now {
-          tries += 1
+          (tries, size) = (tries + 1, largest)
           // Some of the figures are enough only when more could not be read.
           if let label = await sight.label(), label.isWhole || tries == 3 {
             guard !Task.isCancelled, !isDone else { return }
@@ -224,6 +229,15 @@ struct Scanner: View {
     }.value
     sight.package = next
     return match
+  }
+}
+
+private struct Under: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    VStack(spacing: 4) {
+      configuration.icon
+      configuration.title
+    }
   }
 }
 

@@ -186,8 +186,10 @@ nonisolated extension [Edible] {
 }
 
 nonisolated extension [Edible] {
-  /// What 100 ml of a kind weighs in grams, as the food table has it. It has 90 g for oil.
+  /// What 100 ml of a kind weighs in grams, as the food table has it. It has 90 g for oil. A decilitre
+  /// of berries or oats is half air, and what is sold by volume with such a name is a drink of it.
   func weight(ofVolume kind: String) -> Double? {
+    guard ["oil", "ice-cream", "honey", "ketchup", "sauce"].contains(kind) else { return nil }
     let all = grams(of: kind, in: ["decilitre"])["decilitre"] ?? []
     return all.count < 2 ? nil : all[all.count / 2]
   }

@@ -77,13 +77,15 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let sauce = [20, 60, 150, 300].map {
       food(Int($0) + 9, "sauce", [.init(name: "portion", grams: $0)])
     }
-    var own = food(8, "milk", [.init(name: "decilitre", grams: 100)])
+    let berries = (20..<24).map { food($0, "berry", [.init(name: "decilitre", grams: 55)]) }
+    var own = food(8, "honey", [.init(name: "decilitre", grams: 140)])
     own.id = "own:1"
-    let all = oil + sauce + [own, own]
+    let all = oil + sauce + berries + [own, own]
     #expect(all.weight(ofVolume: "oil") == 90)
     #expect(all.helping(of: "oil") == .init(name: "tablespoon", grams: 10))
     #expect(all.helping(of: "sauce") == nil)
-    #expect(all.weight(ofVolume: "milk") == nil)
+    // A drink with the name of a berry is not berries, and what is typed in is not the table.
+    #expect(all.weight(ofVolume: "berry") == nil && all.weight(ofVolume: "honey") == nil)
   }
   @Test func aLabelIsKnownByItsRows() {
     #expect(

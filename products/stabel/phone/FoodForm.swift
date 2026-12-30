@@ -13,7 +13,7 @@ struct Draft: Identifiable {
   private var sources: [String] = []
   var note: String? {
     sources.isEmpty
-      ? nil : sources.joined(separator: " ") + " Compare each value with the label."
+      ? nil : sources.joined(separator: " ") + " Check each value."
   }
   /// Whether the figures are in 100 ml, as the label has them. They are kept in 100 g.
   var isVolume = false
@@ -21,6 +21,8 @@ struct Draft: Identifiable {
   private(set) var kind: FoodKind?
   /// What 100 ml of it weighs.
   private var weight: Double?
+  /// What the serving was guessed to be, also after it was changed or cleared.
+  private var guessed: Double?
   /// A serving that was not given, but is usual for what it is.
   private(set) var guess: (grams: Double, text: String)?
   init(id: String, name: String) { (self.id, self.name) = (id, name) }
@@ -54,7 +56,7 @@ struct Draft: Identifiable {
     }
     // Only a product's source says what it is. For one's own food the name says it.
     if food.source != .product { food.kind = old?.name == name ? old?.kind : nil }
-    food.kind = food.kind ?? kind?.id
+    if food.kind == nil || old?.name != name { food.kind = kind?.id ?? food.kind }
     return food
   }
   /// What a millilitre is counted as in grams. The table rounds, and nothing holds more than itself.
@@ -67,7 +69,8 @@ struct Draft: Identifiable {
   mutating func become(_ new: FoodKind?, in foods: [Edible]) {
     kind = new
     weight = new.flatMap { foods.weight(ofVolume: $0.id) }
-    guard portion == nil || portion == guess?.grams else { return }
+    // One that was typed or cleared is a choice.
+    guard portion == guessed else { return }
     guess = new.flatMap { kind in
       foods.helping(of: kind.id).map { one in
         // A can or a small tub is mostly eaten whole.
@@ -82,7 +85,7 @@ struct Draft: Identifiable {
         )
       }
     }
-    portion = guess?.grams
+    (portion, guessed) = (guess?.grams, guess?.grams)
   }
   /// What the label says, where nothing stands yet.
   mutating func fill(_ label: FoodLabel) {
@@ -101,7 +104,11 @@ struct Draft: Identifiable {
     tell(
       label.servingGrams.map {
         "Read from the label, and converted from a \($0.formatted()) g serving."
-      } ?? "Read from the label.", before)
+      }
+        ?? (label.isVolume && !isVolume
+          ? "Read from the label, and converted from 100 mL, counted as \((millilitre * 100).rounded().formatted()) g."
+          : "Read from the label."),
+      before)
   }
   /// What a product says, where nothing stands yet.
   mutating func fill(_ food: Edible) {
@@ -116,8 +123,9 @@ struct Draft: Identifiable {
     (carbs, fat) = (carbs ?? one(per100.carbs), fat ?? one(per100.fat))
     fibre = fibre ?? one(per100.fibre)
     more.merge((food.more ?? [:]).compactMapValues(one)) { mine, _ in mine }
-    if portion == guess?.grams { portion = nil }
-    portion = portion ?? food.portions.first { $0.name == "portion" }?.grams
+    if portion == guessed, let own = food.portions.first(where: { $0.name == "portion" }) {
+      portion = own.grams
+    }
     tell("Filled in from Open Food Facts.", before)
   }
   /// Where figures came from, when some did.
@@ -156,6 +164,8 @@ struct FoodForm: View {
   @State var draft: Draft
   @State private var scanning = false
   @State private var looking = false
+  /// What the name is, is still being found.
+  @State private var isFinding = false
   @State private var problem: String?
   /// Barcodes that were looked up from here.
   @State private var codes: Set<String> = []
@@ -205,7 +215,8 @@ struct FoodForm: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Use") { if let food = draft.food { save(food) } }.disabled(draft.food == nil)
+          Button("Use") { if let food = draft.food { save(food) } }.disabled(
+            draft.food == nil || draft.isVolume && isFinding)
         }
       }
     }
@@ -217,14 +228,16 @@ struct FoodForm: View {
     let name = draft.name
     let known = (name == draft.old?.name ? draft.old?.kind : nil) ?? kitchen.kinds.kind(named: name)
     draft.become(known.flatMap { kitchen.kinds[$0] }, in: kitchen.foods)
-    guard known == nil, name.count > 2 else { return }
+    isFinding = known == nil && name.count > 2
+    guard isFinding else { return }
     // It waits for the last letter.
     try? await Task.sleep(for: .milliseconds(600))
     guard !Task.isCancelled else { return }
     var kind = kitchen.kinds.kind(meaning: name).flatMap { kitchen.kinds[$0] }
     if kind == nil { kind = await kitchen.kinds.guess(name) }
-    guard !Task.isCancelled, let kind else { return }
-    draft.become(kind, in: kitchen.foods)
+    guard !Task.isCancelled else { return }
+    if let kind { draft.become(kind, in: kitchen.foods) }
+    isFinding = false
   }
   /// Only what is empty is filled in.
   private func fill(_ found: Scanner.Found) {
@@ -256,6 +269,10 @@ struct FoodForm: View {
       draft.id = "off:" + code
       if let food = found?.food {
         Haptic.done.play()
+        // What it weighs has to be known before figures are converted.
+        if let kind = food.kind.flatMap({ Kitchen.shared.kinds[$0] }) {
+          draft.become(kind, in: Kitchen.shared.foods)
+        }
         draft.fill(food)
       } else {
         if draft.name.isEmpty { draft.name = found?.name ?? "" }
@@ -367,7 +384,6 @@ private struct FoodFields: View {
   }
 }
 
-/// One figure and its unit. An empty one is not known.
 nonisolated extension FoodKinds {
   /// What Apple's model on the phone takes a name for, when no list knows it, as with a brand. It can
   /// only choose from the kinds here. Nothing leaves the phone.
@@ -384,12 +400,14 @@ nonisolated extension FoodKinds {
     )
     guard
       let answer = try? await session.respond(
-        to: name, schema: schema, options: GenerationOptions(sampling: .greedy)),
+        to: name, schema: schema, options: GenerationOptions(temperature: 0)),
       let id = try? answer.content.value(String.self)
     else { return nil }
     return self[id]
   }
 }
+
+/// One figure and its unit. An empty one is not known.
 private struct Figure: View {
   var name: String, unit: String
   @Binding var value: Double?

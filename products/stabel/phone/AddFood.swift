@@ -113,6 +113,7 @@ struct AddFood: View {
         prompt: "Food or barcode"
       )
       .searchFocused($isTyping)
+      .onChange(of: search) { if search.isEmpty { tried = [] } }
       .onChange(of: added?.bites.first?.id) {
         withAnimation { list.scrollTo("logged", anchor: .top) }
       }
@@ -287,6 +288,7 @@ struct AddFood: View {
     defer { looking = false }
     do {
       let found = try await Products.look(up: code)
+      tried.remove(code)
       if found?.food != nil { Haptic.done.play() }
       // Anyone can write there, so the figures are shown before anything is logged.
       page = .form(
