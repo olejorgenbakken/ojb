@@ -5,18 +5,27 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
-## 202612300938
-
 ### New
 
-- Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
-- Suggestions follow who wrote a film and who filmed it, from two films that are liked
 - Suggestions stay within the limits for films and series in Screen Time. With a limit, titles without an age rating are left out
 - "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, the official page, Instagram or Trakt
 - Paste an address from IMDb, TMDB, Trakt, Letterboxd or Wikipedia in Search to find the title
 - Suggestions follow studios, from two titles that are liked. They can be liked and disliked on the page of a title, have a page with their titles, and can be shown in the network
 - Suggestions follow the channel a series was first shown on, such as HBO or NRK1. It is also in the filters
 - Suggestions follow the language a title was made in, other than English. It is also in search, in the filters and in the network
+
+### Try first
+
+- Like a language and a studio under "What stood out", and go to Taste. Are the suggestions from them right?
+- Open "Links" for a film and tap Letterboxd. Is it the right film? It could not be tried before the upload
+- Set a limit for films in Screen Time and open Taste, then one for series, and then allow none. Are the suggestions within it each time, and do they come back when it is taken away?
+
+## 202612300938
+
+### New
+
+- Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
+- Suggestions follow who wrote a film and who filmed it, from two films that are liked
 
 ### Better
 
@@ -33,9 +42,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Open "What stood out" for a film with many subgenres. Are the groups easy to find your way in?
 - Dislike a subgenre, and go to Taste. Are there fewer of them in the suggestions?
-- Like a language and a studio under "What stood out", and go to Taste. Are the suggestions from them right?
-- Open "Links" for a film and tap Letterboxd. Is it the right film? It could not be tried before the upload
-- Set a limit for films in Screen Time and open Taste. Are the suggestions within it, and do they come back when it is taken away?
+- Read the suggestions on Taste. Do the few words say enough?
+- Choose a subgenre in the filter of History. Does the count of what is left to look up go down?
 
 ## 202612300756
 
