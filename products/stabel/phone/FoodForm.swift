@@ -367,7 +367,7 @@ private struct FoodFields: View {
         }
       } footer: {
         if let kind = draft.kind, draft.sizes.contains(where: { $0.name != "pack" }) {
-          Text("Usual sizes for \(kind.names[0]), from the Norwegian food table.")
+          Text("Sizes for \(kind.names[0]) are from the Norwegian food table.")
             .foregroundStyle(.secondary)
         }
       }
@@ -413,6 +413,8 @@ private struct FoodFields: View {
     let name =
       switch one.name {
       case "pcs": "Piece"
+      case "box": draft.kind?.id == "juice" ? "Carton" : "Can"
+      case "box (small)": "Can (small)"
       case "pack": "Whole package"
       default: one.name.capital
       }
