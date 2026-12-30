@@ -315,7 +315,7 @@ final class Menu {
     let all = Achievement.allCases
     let ways: [Key: Int] = [.left: -1, .right: 1, .up: -columns, .down: columns]
     if let way = ways[key] {
-      let now = focused.flatMap(all.firstIndex) ?? -max(1, way)
+      let now = focused.flatMap { all.firstIndex(of: $0) } ?? -max(1, way)
       focused = all[max(0, min(all.count - 1, now + way))]
     } else if key == .space || key == .enter {
       if let focused, let place = places[focused] { bring(focused, from: place) } else { leaveWall() }

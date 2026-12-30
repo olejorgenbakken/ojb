@@ -211,7 +211,7 @@ private final class Handled {
       isGone = left != nil
       return Moment(pose: pose, out: 1)
     }
-    let (out, bolts) = out(at: now)
+    let (out, bolts) = self.out(at: now)
     isGone = left.map { now.timeIntervalSince($0) > 0.46 } ?? false
     let goal = left == nil ? aim : .zero
     tilt += (goal - tilt) * Float(1 - exp(-9 * step))
@@ -496,8 +496,6 @@ private struct PlateStage {
         isOpaque = false
         backgroundColor = .clear
       #endif
-      // It moves with the words, which are drawn by SwiftUI.
-      (layer as? CAMetalLayer)?.presentsWithTransaction = false
     }
 
     required init(coder: NSCoder) { fatalError("It is never in a file") }
