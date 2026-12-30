@@ -19,6 +19,8 @@ ran() {
   local code=${PIPESTATUS[0]}
   echo "[$code] $((SECONDS - start)) s: $*"
   [ $code = 0 ] && grep -aE 'Test run with|^Ready|Shaders:' /tmp/one.txt || grep -aE 'error:|^- |Not ready|failed' /tmp/one.txt | sort -u | head -40
+  # Where the compiler itself stopped.
+  [ $code = 0 ] || grep -aE 'LLVM ERROR|note:|^[0-9]+\.[[:space:]]' /tmp/one.txt | cut -c1-300 | head -12
   [ $code = 0 ] || [ -n "$(grep -aE 'error:|^- ' /tmp/one.txt)" ] || tail -15 /tmp/one.txt
 }
 {

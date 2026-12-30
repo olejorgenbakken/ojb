@@ -3,28 +3,47 @@
 What decides when something is built, tested and deployed, how fast and how cheaply: `.github/`, the
 `vercel.json` files, and what is used of the free plans at GitHub, Vercel, Cloudflare and Supabase.
 The tests themselves, and whether a change is good enough, belong to `quality`, and merging to
-`coordination`. It also owns the websites, and `websites.md` has what is decided there. It changes no settings at a service without a yes from the repo owner, and starts
-`stabel.yml` only when asked. It cannot read a bill or a budget. It also owns the
+`coordination`. It also owns the websites, and `websites.md` has what is decided there. Whoever works here changes no settings at a service without a yes from the repo owner, and starts
+`stabel.yml` only when asked. No session can read a bill or a budget. The area also has the
 crash job, `stabel-crashes.yml` and `scripts/stabel-crashes.mjs`, which is turned off.
 
-Session: a new one from 2026-12-30. `coordination` writes its ID here.
+## A Mac build, step by step
 
-## What it does most days
+No session has a Mac. Whoever makes a change to an app sends its own build, and reads the answer.
 
-1. The owner of an app, or `quality`, says that a pull request can go to a Mac. **Wait for the yes from `quality` on that
-   commit** and a green `check`. A later commit with only text or files under `store/` needs no new yes, and neither does
-   `main` merged in without a conflict.
-2. **Read the whole diff.** It runs inside the Apple account. Look for network, programs that are started, files outside the
-   app, keys, build scripts and new packages, and for what does not compile, since nobody has compiled `phone/`, `shared/` or
-   Backrow's pages before this.
-3. Stabel and Backrow: `scripts/ready.sh <number>` in a worktree of the branch. It takes some 6 minutes. Klippe:
-   `scripts/try-klippe.sh <commit>`, also for a draft, some 5 to 8 minutes, and nothing is marked ready. The script was put together from what was used by hand, and has not run as one.
-4. **Green:** tell the maker and `coordination`, who merges. Say the commit, which answers from advisers were not seen, and
-   that nobody has seen it on a screen. **Red, or a fault after "ready":** make it a draft again, and send the lines with
-   file and number and the smallest fix.
-5. Five warnings are in each build and mean nothing: `core/Sources/Training/Package.swift:175`, and "not stripping binary".
+1. **Get the whole diff read by somebody who did not write it.** It runs inside the Apple account. They look for network,
+   programs that are started, files outside the app, keys, build scripts and new packages.
+2. **Final build of Stabel or Backrow,** after the yes from `quality` on that commit and a green `check`. In a worktree of the
+   branch, with nothing uncommitted: `scripts/ready.sh <number>`. It merges `main`, sends the files and marks the pull request ready.
+   Push nothing to the branch while it builds.
+3. **A first try, while it is a draft.** Klippe: `scripts/try-klippe.sh <commit>`, which also prints the answer. Stabel and
+   Backrow have no script for it. This sends the files and marks nothing ready:
 
-It never starts an upload, which `coordination` does after a yes from the repo owner.
+   ```sh
+   commit=$(git commit-tree "HEAD^{tree}" -p origin/main -m "test: the files of pull request <number>, for xcode cloud")
+   git push origin "$commit:refs/heads/mac/<number>-draft"
+   ```
+
+   When nothing shows in step 4 after 75 seconds, Xcode Cloud dropped it. Make a new commit in the same way with `-p $commit`, and push again.
+
+4. **Read the answer** after some 5 minutes, on the newest commit of the branch under `mac/`:
+
+   ```sh
+   commit=$(git ls-remote -q origin refs/heads/mac/<number> | cut -f1)
+   gh api "repos/olejorgenbakken/ojb/commits/$commit/check-runs" --jq '.check_runs[] | .status, .conclusion, .output.text'
+   ```
+
+   `success` is green. `action_required` is red, and the text has the lines that do not compile. Klippe is always red, and there
+   `[0]` before a line means that it went well. Five warnings are in each build and mean nothing: `Package.swift:175`, and "not stripping
+   binary".
+
+5. **Green:** wait for `check`, `app` and `test` on the pull request too, and tell `coordination`, who merges. Say the commit, which
+   answers from advisers were not seen, and that nobody has seen it on a screen. **Red, or a fault after "ready":** make it a draft
+   again, fix it, and start at 1 with what is new.
+
+A later commit with only text or files under `store/` needs no new build and no new yes, unless the app shows the text, as
+`privacy.md`. Neither does `main` merged in without a conflict, unless it has something new that the build reads. An upload is started
+by `coordination`, after a yes from the repo owner.
 
 ## What to watch
 
