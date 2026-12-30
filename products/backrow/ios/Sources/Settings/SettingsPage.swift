@@ -75,8 +75,10 @@ struct SettingsPage: View {
           """
           Backrow uses Trakt but is not endorsed or certified by Trakt. Places, subjects, \
           sources, awards, times and the pages of studios are from Wikidata. "Describe a film or series" \
-          is made from Wikipedia articles by their contributors, CC BY-SA 4.0. The text was changed into \
-          numbers and word counts. Its language model is bge-small-en-v1.5 by BAAI, MIT.
+          is made from Wikipedia articles by their contributors, \
+          [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The text was changed into \
+          numbers and word counts. Its language model is bge-small-en-v1.5 by BAAI, MIT. The articles \
+          and licences are [listed at GitHub](https://github.com/olejorgenbakken/ojb/releases/tag/stories-1).
           """
         )
         .foregroundStyle(Color.grey)

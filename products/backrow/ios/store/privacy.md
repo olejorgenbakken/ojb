@@ -54,6 +54,7 @@ When, about what, and what it can see.
 ### Also when suggestions are off {power}
 
 - {magnifyingglass} Searches: The text, while it is typed.
+- {sparkle.magnifyingglass} "Describe a film or series": The ten titles that fit best, and not what is written.
 - {photo} Posters and pictures of people: Which title or person it is.
 - {doc.text.image} Pages that are opened: The title, person or group. For a place, a subject, a source, an award or a time it is the titles, 24 at a time as the page is scrolled.
 - {line.3.horizontal.decrease} Filters: The genre, decade and country for posters. In History, some filters ask about seen titles one by one, up to 300 at a time.
@@ -81,6 +82,7 @@ When it is off, Trakt is asked nothing to find suggestions, and not for a genre 
 Trakt is a service for films and series. Posters, pictures of people, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is kept in the cache of the device. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets, also when suggestions are off:
 
 - the text of a search, while it is typed. It is sent as three questions: for titles, for people, and for official lists of series of films. An address that starts with "https://" or "http://", with nothing before it, is read on the device. Any other text is sent as a search. From such an address, Trakt gets the number or the words in one from IMDb, TMDB, Trakt, Letterboxd or Wikipedia, and nothing from any other
+- the numbers at IMDb of the ten titles that fit best when "Find" is tapped in "Describe a film or series". Trakt does not get what was written, but can guess it from the titles
 - a question for the names of the genres and subgenres, when Search is opened or posters are chosen from
 - the genre, decade and country that posters are chosen from
 - the numbers of seen films and series whose genres or subgenres are not known on the device, when the filter for genre, subgenre, country, language or channel in History is opened, and only then. It is one question for each title, at most 300 at a time, also when suggestions are off
@@ -119,7 +121,7 @@ The limits for films and series in Screen Time are read each time the app comes 
 
 Where a title is set, what it is about, what it is based on, its awards and when it is set come from a file from Wikidata that is in the app and is the same for everybody. So do the official pages of studios. Nothing is sent to Wikidata.
 
-"Describe a film or series" in Search finds titles from what is remembered of them. It uses a language model and a file made from Wikipedia, which are fetched from GitHub when "Download" is tapped, and only then. GitHub is a service in the US, and gets the internet address of the device, the version of the app and the system, and the language. It handles them under its own privacy policy, docs.github.com/site-policy/privacy-policies. Fetching the files rests on a legitimate interest, article 6 (1) f of the GDPR: to give the search that was asked for. The files stay on the device, outside the backup, until "Delete everything" is chosen or the app is deleted.
+"Describe a film or series" in Search finds titles from what is remembered of them. It uses a language model and a file made from Wikipedia, which are fetched from GitHub when "Download" is tapped, and only then. GitHub is a service in the US, and gets the internet address of the device, the version of the app and the system, and the language. It handles them under its own privacy policy, docs.github.com/site-policy/privacy-policies, and can handle them outside the EEA. The developer can see how many times the files were fetched, but not by whom. Fetching the files rests on a legitimate interest, article 6 (1) f of the GDPR: to give the search that was asked for. The files stay on the device, outside the backup, until "Delete everything" is chosen or the app is deleted.
 
 What is written there never leaves the device, and is gone when the page is closed. Trakt gets the numbers at IMDb of the ten titles that fit best, to show their names and posters. It is not told what was written, but can guess it from the titles. The ordinary search is another field, and what is written in that one is sent to Trakt.
 
