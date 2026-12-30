@@ -229,13 +229,11 @@ They may also answer a task directly, and the task writes the answer in the file
 - it changes or deletes real data, or cannot be undone
 - it widens access, or concerns a secret or a password
 
-**A question is always asked with buttons**, one at a time, with two or three options and which one is recommended, so
-that the repo owner answers with a tap. The rest of the work goes on meanwhile.
+**A question is always asked with `AskUserQuestion`**, one at a time, with two or three clear options and the recommended
+one first, so that the repo owner answers with a tap. The rest of the work goes on meanwhile.
 
-- **With something to look at first**, the turn ends with a message that has the link, and the question is in the box under
-  it (`WrapUp`). A link inside `AskUserQuestion` cannot be opened on a phone, and the question hides the message (the
-  repo owner, 2026-12-30).
-- **With nothing to look at**, it is `AskUserQuestion`.
+- **What there is to look at is a message with the link right before the question**, in the same turn. They scroll up to
+  it (the repo owner, 2026-12-30). A link inside the question cannot be opened on a phone.
 
 ### How the repo owner works
 
