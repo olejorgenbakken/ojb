@@ -22,20 +22,23 @@ struct Mixer {
   var duck: Float = 0
   /// How much the engine is pushed by a boost.
   var flare: Float = 0
+  /// How much the engine is heard as a note, from 0 to 1. Only while its pitch moves, since a note that stands still
+  /// for a whole track is a hum.
+  private var strain: Float = 0
 
   /// Which level belongs to which of the things that are always there.
   private enum Level {
     static let engine = 0, wheels = 1, rattle = 2, rush = 3, wind = 4, rain = 5, air = 6
-    static let skid = 8, edge = 9, depth = 11, whistle = 12, heat = 13, music = 14, all = 15
+    static let skid = 8, edge = 9, depth = 11, purr = 12, music = 14, all = 15
   }
   private var wanted = SIMD16<Float>.zero
   private var levels = SIMD16<Float>.zero
   /// Which tone in `hums` is which.
   private enum Hum {
-    static let engine = 0, edge = 1, gate = 2, putt = 4, depth = 5, whistle = 6, heat = 7
+    static let engine = 0, edge = 1, gate = 2, putt = 4, depth = 5
   }
   private var hums = Hums()
-  private var hertz: SIMD8<Float> = [30, 600, 16, 150, 10, 700, 600, 1900]
+  private var hertz: SIMD8<Float> = [30, 600, 16, 150, 10, 700, 0, 0]
   /// Which side the wind comes from, and how much of what is high gets through.
   private var side: Float = 0
   private var openness: Float = 1
@@ -131,10 +134,10 @@ struct Mixer {
       untilDrop = 0.1 + 0.08 * chance()
       hit(.drop, 1050 + 400 * chance(), 0.05 + 0.025 * chance(), side: 0.6 * chance())
     }
-    // Planks at sea and loose tiles on the roofs.
+    // Loose planks at sea and loose tiles on the roofs. Never at an even pace, which would be a hum too.
     untilJoint -= cue.isInAir ? 0 : cue.speed * 24 * seconds
     if untilJoint < 0, cue.stage == .driving {
-      untilJoint = 3.2
+      untilJoint = 7 + 4 * chance()
       let level: Float = 1 - 0.6 * duck
       if cue.biome == .sea { hit(kit.thud.muffled, 175 + 15 * chance(), 0.07 * level) }
       if cue.biome == .roofs { hit(.tile, 760 + 120 * chance(), 0.035 * level, side: 0.3 * chance()) }
@@ -154,17 +157,17 @@ struct Mixer {
   /// A higher tune is heard better, so it is played softer. `rain` is what it falls on, and `air` what the wind takes.
   private static func place(_ biome: Biome) -> (wheels: Float, tone: Float, answer: Float, music: Float, rain: Float, air: Float) {
     switch biome {
-    case .canyon: (1, 1, 1, 1, 1900, 2400)
+    case .canyon: (1, 1, 1, 1, 1400, 2100)
     // Soft sand, and nothing to answer.
     case .desert: (0.8, 0.6, 0.35, 1, 1300, 2800)
     // Needles on the ground, and trees that take the sound.
-    case .forest: (0.6, 0.75, 0.5, 1.25, 1500, 1700)
+    case .forest: (0.6, 0.75, 0.5, 1.25, 1250, 1700)
     // Hard, cold ground, and a long way to the next wall.
     case .peaks: (1.1, 1.5, 1.6, 0.75, 900, 1300)
     // Planks, and nothing to answer but the water.
     case .sea: (0.9, 0.7, 0.6, 1.2, 1100, 420)
     // Tiles, and houses close by.
-    case .roofs: (1.05, 1.25, 1.25, 0.95, 2400, 1900)
+    case .roofs: (1.05, 1.25, 1.25, 0.95, 1350, 1700)
     }
   }
 
@@ -182,18 +185,20 @@ struct Mixer {
 
     wanted[Level.engine] = isMoving ? kit.engine.level * (0.5 + 0.5 * speed) * (0.75 + 0.25 * cue.intensity) * load * (cue.isInAir ? 0.9 : 1) * room : 0
     if cue.stage == .waiting { wanted[Level.engine] = 0.3 * kit.engine.level }
+    // Under the note it runs evenly, as a soft rumble without a pitch.
+    wanted[Level.purr] = 0.3 * wanted[Level.engine]
+    wanted[Level.engine] *= strain
     // It is played in sixteenths, each of them dying away.
     if kit.engine.isInTune { wanted[Level.engine] *= 0.35 + 0.9 * music.untilNote / Float(Music.step) }
     wanted[Level.wheels] = onRoad * 0.3 * kit.wheels * place.wheels * speed * speed.squareRoot() * room
-    wanted[Level.rattle] = isMoving ? 0.009 * lost * speed : 0
+    wanted[Level.rattle] = isMoving ? 0.006 * lost * speed : 0
     // What the air does is the same on the road and in a jump. It is the weather, and not the car.
     wanted[Level.rush] = 0.02 * speed
     let push = min(1.4, abs(cue.wind) / 5)
     // Gusts, but not so much that they are mistaken for a stronger wind.
     let isWindy = cue.weather.contains(.windy)
     let gust: Float = isWindy ? sin(clock * 1.1) * sin(clock * 0.47 + 1) : 0
-    wanted[Level.wind] = (isMoving ? 0.13 : 0.05) * push * (1 + 0.2 * gust)
-    wanted[Level.whistle] = isMoving ? 0.008 * push * push : 0
+    wanted[Level.wind] = (isMoving ? 0.15 : 0.057) * push * (1 + 0.2 * gust)
 
     // Snow falls almost without a sound.
     wanted[Level.rain] = wet * (cue.biome == .peaks ? 0.3 : 1) * (isMoving ? 0.05 + 0.03 * onRoad * speed : 0.035)
@@ -201,7 +206,6 @@ struct Mixer {
     wanted[Level.air] = cue.biome == .sea ? 0.022 + 0.016 * sin(clock * 0.8) : 0
     if isWindy { wanted[Level.air] += 0.03 * (1 + 0.8 * gust) }
     if cue.weather.contains(.dust) { wanted[Level.air] += 0.02 + 0.03 * speed }
-    wanted[Level.heat] = cue.biome == .desert ? 0.006 * (0.6 + 0.4 * sin(clock * 0.9)) : 0
     wanted[Level.skid] = max(0, -cue.bend) * 0.2 * speed
     // Only a hint. The inside of a bend is seen, and not heard.
     wanted[Level.edge] = 0.055 * cue.edge
@@ -226,22 +230,23 @@ struct Mixer {
     towards[Hum.gate] = 11 + 13 * cue.edge
     towards[Hum.putt] = towards[Hum.engine] / 4
     towards[Hum.depth] = 900 * exp2(-0.16 * cue.depth)
-    // Higher from the right, for a phone that plays both sides as one.
-    towards[Hum.whistle] = (cue.wind < 0 ? 960 : 640) * (1 + 0.03 * sin(clock * 5) + 0.04 * sin(clock * 1.7))
-    towards[Hum.heat] = 1880 + 25 * sin(clock * 2.3)
+    // A new gear or a boost. Neither each jump nor the unevenness of a car that has lost parts.
+    strain = max(strain * 0.998, min(1, 10 * abs(towards[Hum.engine] / hertz[Hum.engine] - 1) - 0.6))
     hertz += (towards - hertz) * 0.06
     hums.tune(hertz)
 
     side += (max(-1, min(1, -cue.wind)) - side) * 0.03
     engine.tune((kit.engine.tone * (0.75 + 0.35 * speed + 0.7 * flare)), width: 0.9)
     let ground: Float = 700 + 500 * speed + 400 * abs(cue.lean)
-    wheels.tune((ground * place.tone + 500 * wet), width: 1.1 + 0.5 * wet)
+    wheels.tune((ground * place.tone + 300 * wet), width: 1.1 + 0.5 * wet)
     rain.tune(place.rain, width: 1.3)
     air.tune(cue.weather.contains(.dust) ? 2600 : place.air, width: 0.8)
     grain.tune(28, width: 1.4)
     rush.tune(420 + 500 * speed, width: 1.2)
-    // Too little to be mistaken for a stronger wind.
-    wind.tune(520 + 60 * abs(cue.wind) + 40 * sin(clock * 1.3) + 25 * sin(clock * 3.1), width: 0.5)
+    // It moves too little to be mistaken for a stronger wind, and is higher from the right, for a phone that plays
+    // both sides as one.
+    let blow: Float = 520 + 60 * abs(cue.wind) + 40 * sin(clock * 1.3) + 25 * sin(clock * 3.1)
+    wind.tune(blow * (1.2 + 0.2 * side), width: 0.9)
     skid.tune((1050 + 250 * abs(cue.lean)), width: 0.35)
   }
 
@@ -280,9 +285,9 @@ struct Mixer {
     let spit = max(0, turns.y)
     let push = (turns * kit.engine.orders).sum() * kit.engine.drive
     let drive = push + one.x * kit.engine.rough * spit * spit
-    engine.next(SIMD2(repeating: drive / (1 + abs(drive))))
+    engine.next(SIMD2(repeating: drive / (1 + abs(drive)) * levels[Level.engine] + one.y * levels[Level.purr]))
     let putt = 1 - kit.engine.putt * (0.5 + 0.5 * hums.up[Hum.putt])
-    var bed = (engine.band * 1.4 + engine.low * 0.25) * (levels[Level.engine] * putt)
+    var bed = (engine.band * 1.4 + engine.low * 0.25) * putt
     let loose = max(0, turns.x)
     bed += (one - other) * (levels[Level.rattle] * loose * loose * loose * loose)
 
@@ -299,12 +304,10 @@ struct Mixer {
     air.next(one)
     // In lumps too, as sand and leaves come.
     bed += air.band * (levels[Level.air] * max(0.3, min(2, 1 + 2 * grain.low.y)))
-    let heat = hums.up[Hum.heat]
-    bed += SIMD2(heat, -heat) * levels[Level.heat] * grain.band.x * 12
 
     wind.next(one)
     let from = SIMD2(0.6 - 0.4 * side, 0.6 + 0.4 * side)
-    var help = from * (wind.band.x * levels[Level.wind] + hums.up[Hum.whistle] * levels[Level.whistle])
+    var help = from * (wind.band.x * levels[Level.wind])
     let gate = max(0, hums.up[Hum.gate])
     let edge = hums.overtones(of: Hum.edge)
     let stones = 0.3 * edge.x + 1.2 * wheels.band.x

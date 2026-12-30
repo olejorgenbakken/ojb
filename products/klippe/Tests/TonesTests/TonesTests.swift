@@ -36,6 +36,53 @@ private struct Take {
   var steepest: Float { max(Self.steepest(left), Self.steepest(right)) }
   var middle: [Float] { zip(left, right).map { ($0 + $1) / 2 } }
 
+  /// The note that stands out the most over the whole sound, and how many times stronger it is than all else the ear
+  /// hears together with it. Noise is about a half. What is at 1 or more is heard as a hum.
+  var hum: (hertz: Double, share: Double) {
+    let size = 16_384
+    var power = [Double](repeating: 0, count: size / 2)
+    for side in [left, right] {
+      for start in stride(from: 0, through: side.count - size, by: size / 2) {
+        let part = (0..<size).map { index in
+          SIMD2(Double(side[start + index]) * (1 - cos(2 * .pi * Double(index) / Double(size))), 0)
+        }
+        for (index, wave) in Self.waves(part).prefix(size / 2).enumerated() { power[index] += (wave * wave).sum() }
+      }
+    }
+    let step = Band.rate / Double(size)
+    var best = (hertz: 0.0, share: 0.0)
+    var hertz = 60.0
+    while hertz < 6000 {
+      // As wide as the ear puts together, from Zwicker's measurements.
+      let ear = 25 + 75 * pow(1 + 1.4 * pow(hertz / 1000, 2), 0.69)
+      let near = max(6, 0.03 * hertz)
+      func sum(_ reach: Double) -> Double {
+        power[max(0, Int((hertz - reach) / step))...Int((hertz + reach) / step)].reduce(0, +)
+      }
+      let note = sum(near)
+      let share = note / max(1e-12, sum(near + ear / 2) - note)
+      if share > best.share { best = (hertz, share) }
+      hertz *= 1.01
+    }
+    return best
+  }
+
+  /// How much there is of each pitch. The count is a power of 2.
+  private static func waves(_ sound: [SIMD2<Double>]) -> [SIMD2<Double>] {
+    guard sound.count > 1 else { return sound }
+    let even = waves(stride(from: 0, to: sound.count, by: 2).map { sound[$0] })
+    let odd = waves(stride(from: 1, to: sound.count, by: 2).map { sound[$0] })
+    let half = even.count
+    var all = even + even
+    for index in 0..<half {
+      let (across, up) = (cos(.pi * Double(index) / Double(half)), -sin(.pi * Double(index) / Double(half)))
+      let turned = SIMD2(odd[index].x * across - odd[index].y * up, odd[index].x * up + odd[index].y * across)
+      all[index] += turned
+      all[index + half] -= turned
+    }
+    return all
+  }
+
   /// The strongest pitch, found by moving the sound until it fits on itself, and how well it fits.
   func pitch(from low: Double = 70, to high: Double = 1500) -> (hertz: Double, fit: Float) {
     let sound = middle
@@ -258,6 +305,18 @@ private func driving(
     ] {
       let (before, after) = hear(.toybox, from: cue, change)
       #expect(after.onPhone.level > 1.35 * before.onPhone.level, "\(name) in \(weather)")
+    }
+  }
+}
+
+/// What is always there is heard for a whole track, and a note that stands still in it is a hum that tires.
+@Test(arguments: Biome.allCases) func nothingHums(biome: Biome) {
+  for weather in [.clear] + biome.kinds + [[.rain, .windy], [.dust, .windy]] {
+    for (speed, wind, parts) in [(1, 7, 4), (1, -7, 4), (0.6, 1.5, 4), (1, 1.5, 1)] as [(Float, Float, Int)] {
+      var cue = driving(speed, wind: wind)
+      (cue.biome, cue.weather, cue.strength, cue.hasMusic, cue.parts) = (biome, weather, 1, false, parts)
+      let hum = Band(style: .toybox).play(cue, seconds: 5).part(1, 5).hum
+      #expect(hum.share < 1, "\(weather) at \(speed) in a wind of \(wind) with \(parts) parts: \(hum.share) at \(hum.hertz)")
     }
   }
 }
