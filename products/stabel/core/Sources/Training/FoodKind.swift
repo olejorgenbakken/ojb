@@ -1,16 +1,42 @@
 import Foundation
+
 #if canImport(NaturalLanguage)
   import NaturalLanguage
 #endif
 
-/// A kind of food: its icon, what it is called and what it is one of, as salmon is a fatty fish.
+/// A kind of food: its icon and colour, what it is called and what it is one of, as salmon is a fatty fish.
 nonisolated struct FoodKind: Decodable, Hashable, Identifiable, Sendable {
-  var id: String, icon: String
+  var id: String
+  /// The name of one of Apple's symbols. Kinds that are alike share it.
+  var icon: String
+  /// The colour of the food itself, in degrees of OKLCH, and how strong it is from 0 to 1.
+  var hue: Double, tint: Double
   /// In English and Norwegian.
   var names: [String]
   var `is`: String?
   /// The groups in the food table where a food is this when its name does not say more.
   var groups: [String]?
+
+  /// Linear sRGB of the food's colour at a lightness, so that all foods are as easy to see.
+  func color(lightness: Double, chroma: Double) -> SIMD3<Double> {
+    let angle = hue * .pi / 180
+    let (a, b) = (chroma * tint * cos(angle), chroma * tint * sin(angle))
+    func cube(_ x: Double) -> Double { x * x * x }
+    let l = cube(lightness + 0.3963377774 * a + 0.2158037573 * b)
+    let m = cube(lightness - 0.1055613458 * a - 0.0638541728 * b)
+    let s = cube(lightness - 0.0894841775 * a - 1.2914855480 * b)
+    return [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    ]
+  }
+  /// The disc and the symbol on it.
+  func colors(isDark: Bool) -> (disc: SIMD3<Double>, symbol: SIMD3<Double>) {
+    isDark
+      ? (color(lightness: 0.38, chroma: 0.09), color(lightness: 0.89, chroma: 0.11))
+      : (color(lightness: 0.87, chroma: 0.11), color(lightness: 0.36, chroma: 0.12))
+  }
 }
 
 /// Knows what a food is from its name. Only the names in library/kinds.json are certain, so the

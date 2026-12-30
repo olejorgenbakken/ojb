@@ -227,7 +227,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// When everything was deleted. Nothing from before it counts, whatever the other device has.
   private(set) var cleared: Date?
 
-  private static let day: TimeInterval = 86_400
+  static let day: TimeInterval = 86_400
 
   /// The times an exercise was done hard. What was fast or held says nothing about strength.
   func history(of id: String) -> [Exposure] {

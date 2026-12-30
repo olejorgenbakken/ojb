@@ -1,13 +1,13 @@
 import AppIntents
 import SwiftUI
 
-/// Today, then training with the rest it needs, and food. Search finds exercises and food.
+/// The plan, then training with the rest it needs, and food. Search finds exercises and food.
 enum Page: String {
-  case today, training, food, search
+  case plan, training, food, search
   /// The tab a sketch is started at.
   static var first: Page {
     let name = UserDefaults.standard.string(forKey: "tab")
-    return name == "recovery" ? .training : name.flatMap(Page.init) ?? .today
+    return name == "recovery" ? .training : name.flatMap(Page.init) ?? .plan
   }
 }
 
@@ -66,17 +66,17 @@ enum Page: String {
     }
     model.training = false
     switch link {
-    case .session: tab = .today
+    case .session: tab = .plan
     // The body on Training says what is rested.
     case .training, .recovery:
       model.trainingPath = NavigationPath()
       tab = .training
-    case .food: tab = Shown.food.isOn ? .food : .today
+    case .food: tab = Shown.food.isOn ? .food : .plan
     }
   }
   private var tabs: some View {
     TabView(selection: $tab) {
-      Tab("Today", systemImage: "sun.max", value: .today) { Today() }
+      Tab("Plan", systemImage: "target", value: .plan) { PlanPage() }
       Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
       if Shown.food.isOn {
         Tab("Food", systemImage: "fork.knife", value: .food) {
@@ -92,7 +92,7 @@ enum Page: String {
       tabs
       // What is turned off, here or on the watch, takes its page with it.
       .onChange(of: Shown.off, initial: true) {
-        if tab == .food, !Shown.food.isOn { tab = .today }
+        if tab == .food, !Shown.food.isOn { tab = .plan }
         if !Shown.food.isOn {
           addsFood = false
           waitsForFood = false
@@ -123,7 +123,7 @@ enum Page: String {
       }
       .onChange(of: model.shortcut, initial: true) {
         guard model.shortcut > 0 else { return }
-        tab = .today
+        tab = .plan
         if model.shortcutNeedsWelcome {
           welcoming = true
         } else if welcoming && model.training {

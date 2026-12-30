@@ -48,7 +48,9 @@ off what is hard for someone who is sensitive about their body. He has approved 
 - **Privacy begins with four lines that are the whole answer.** Then come groups with an icon each, where the
   full text is one tap in, rows that open the place where a choice is changed, and links to more information. The
   repo owner asked for this in every app and approved the drawing on 2026-12-30. The app and the website read the
-  same `store/privacy.md`. Provisional: the words of the four lines, and which groups there are.
+  same `store/privacy.md`. **The first page has as few words as it can and still be understood**, asked for on
+  2026-12-30: a short line for each of the four, only names under Details, and no paragraph at the end. What
+  is cut stands in the groups. The pages of the groups are short in the same way, and the full text is one tap further in. Provisional: the words of the four lines, and which groups there are.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app

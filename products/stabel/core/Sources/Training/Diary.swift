@@ -94,11 +94,14 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
   /// The days before today that seem to be written down whole. The others are unknown and are left
   /// out, never counted as little food. Two meals and half the energy that is needed: our judgement.
-  func wholeDays(_ count: Int, before now: Date) -> [(date: Date, eaten: Nutrients)] {
+  /// `from` is the least energy such a day has, when it is not half of what is burned.
+  func wholeDays(_ count: Int, before now: Date, from kcal: Double? = nil) -> [(
+    date: Date, eaten: Nutrients
+  )] {
     let calendar = Calendar.current
     let today = calendar.startOfDay(for: now)
     guard let first = calendar.date(byAdding: .day, value: -count, to: today) else { return [] }
-    let least = (plan?.burned).map { Double($0) / 2 } ?? 1000
+    let least = kcal ?? (plan?.burned).map { Double($0) / 2 } ?? 1000
     let days = Dictionary(
       grouping: bites.filter { !$0.isGone && $0.at >= first && $0.at < today }
     ) { calendar.startOfDay(for: $0.at) }

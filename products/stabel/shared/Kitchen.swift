@@ -32,6 +32,11 @@ import SwiftUI
     guard plan != nil else { return nil }
     return diary.left(at: date)
   }
+  /// What has to be looked at first. Weight is left out when it is not part of the app.
+  func signs(at date: Date) -> [Diary.Sign] {
+    guard !isUnread, !careNeedsAnswer else { return [] }
+    return diary.signs(at: date).filter { $0 == .little ? Shown.food.isOn : Shown.weight.isOn }
+  }
   func arrival(at date: Date) -> Diary.Arrival? {
     guard plan != nil else { return nil }
     return diary.arrival(at: date)
@@ -263,12 +268,12 @@ import SwiftUI
   }
   /// The icon for what it is, or else what stands for food.
   func mark(_ food: Edible) -> Mark {
-    kinds.kind(of: food).map { .food($0.icon) } ?? .topic(.food)
+    kinds.kind(of: food).map { .food($0) } ?? .topic(.food)
   }
   /// A meal is shown as what there is most of in it.
   func mark(_ plate: Serving) -> Mark {
     plate.bites.sorted { $0.nutrients.kcal > $1.nutrients.kcal }.lazy
-      .compactMap { self.kinds.kind(of: $0.food) }.first.map { .food($0.icon) }
+      .compactMap { self.kinds.kind(of: $0.food) }.first.map { .food($0) }
       ?? (plate.bites[0].approximate == nil ? .meal(Meals(at: plate.at)) : .topic(.food))
   }
   /// What a meal is called: what it was saved as, or else what is in it.

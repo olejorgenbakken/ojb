@@ -69,8 +69,10 @@ struct PlanFood: View {
       Head("speedometer", "Pace")
     } footer: {
       if plan.course == .lose, draft.wishes.tempo == .faster {
-        Text("Never more than 500 kcal under what is burned, so the pace can be the same.")
-          .foregroundStyle(.secondary)
+        Text(
+          "Never more than 500 kcal under what is burned, so Faster can give the same pace as Suggested."
+        )
+        .foregroundStyle(.secondary)
       }
     }
   }
@@ -112,7 +114,7 @@ struct PlanFood: View {
           Text(
             plan.isLearned
               ? "Burned is learned from the food and the weight."
-              : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
+              : "Burned is an estimate, and can be several hundred kcal wrong. It is corrected after two to three weeks with food and weight."
           )
         }
       }.foregroundStyle(.secondary)
@@ -126,12 +128,12 @@ struct PlanFood: View {
     let (person, diary) = (draft.person, draft.diary)
     if draft.kg == nil || person.height == nil || person.birth == nil {
       return draft.kg == nil
-        ? "The plan needs weight, height and date of birth."
-        : "The plan needs height and date of birth."
+        ? "The food plan needs weight, height and date of birth."
+        : "The food plan needs height and date of birth."
     }
-    if !person.isAdult(at: .now) { return "The plan is for those who are 18 or older." }
+    if !person.isAdult(at: .now) { return "The food plan is for those who are 18 or older." }
     guard draft.shown == .lose, !diary.canLose(at: .now) else {
-      return "The plan could not be calculated from this."
+      return "The food plan could not be calculated from this."
     }
     if diary.needsCare == true { return "Keep and gain can still be chosen." }
     return person.isOlder(at: .now)

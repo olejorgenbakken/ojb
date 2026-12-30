@@ -18,7 +18,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Food that is eaten again is one list, called Again**, in place of Favourites and Eat next on Food and
   Saved meals and Usual now in Add food. Favourites are pinned at the top, saved meals are in it, and
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
-  after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
+  after the favourites, Food shows five until all are asked for, Plan has one, or two after a session, under Eat next, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
 - **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
   used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
@@ -49,16 +49,19 @@ He was asked about these and approved them:
 
 - The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
   at most 250 kcal.
-- Three tabs and Search: Today, Training and Food, or Today and Training with food off. Training and
+- Three tabs and Search: Plan, Training and Food, or Plan and Training with food off. Training and
   Recovery are one page, since rest and strength belong together. Decided on 2026-12-29.
-- Food is logged from Search, Food and Eat next. Today has no plus. Decided on 2026-12-29.
+- Food is logged from Search, Food and Eat next. Plan has no plus. Decided on 2026-12-29.
 - Correcting a food changes earlier meals too, unless he turns that off.
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.
 - A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
-- The icons are Apple's food emoji, in full colour on a neutral disc, until they are replaced by icons
-  (`icons-and-imagery.md`, 2026-12-30). Names are in English, and a
-  search in Norwegian finds them too.
+- **A food has one of Apple's symbols, in the colour of the food itself.** Kinds that are alike share a symbol, so the
+  colour tells grapes from salad. It is in `library/kinds.json`, so the same food is always the same colour. Decided on
+  2026-12-30 from a drawing. It is an exception to one colour for each area: green stays for the figures and the charts
+  of food. Provisional: the 20 symbols and which kinds share one, the hues, which began as the main colour of the food's
+  emoji, white food in grey, and `fork.knife` where Apple has nothing that fits. Own drawings may come later.
+- Names are in English, and a search in Norwegian finds them too.
 - **A label per 100 ml is read, and weighed by what the food is.** The page says what 100 mL is counted as. A serving is chosen from buttons with the usual sizes, and none is filled in: "så vi ikke gjetter feil, og brukeren manuelt må endre dette". The models on the phone may find what a food is, and the food table gives the figures. Decided on 2026-12-30. Provisional: that the figures stand per 100 mL until they are saved, and the text under One serving.
 - **Wherever the camera is opened, it reads all it can: a barcode, the front of a package and a nutrition label.** It
   has one icon that is not a barcode, and says that it is looking and for what. Decided on 2026-12-30. Provisional: the

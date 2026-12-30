@@ -160,6 +160,35 @@ nonisolated extension Log {
   }
   var plans: [Plan] { aim.plans }
 
+  /// Days since the last session, when they are at least twice as many as the plan has between two,
+  /// and five or more. That limit is our own judgement.
+  func daysAway(at now: Date, _ calendar: Calendar = .current) -> Int? {
+    guard active == nil, let last = workouts.last?.began,
+      let days = calendar.dateComponents(
+        [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
+      ).day
+    else { return nil }
+    return days >= max(5, (14 + plans.count - 1) / max(1, plans.count)) ? days : nil
+  }
+  /// Fewer sessions than the plan has, when that is what was done in each of the last four weeks. A
+  /// week with none is a break, and says nothing about how many there is time for.
+  func fewer(at now: Date) -> Int? {
+    let days = aim.days ?? Program.usual
+    guard chosen != nil, aim.since <= now - 28 * Self.day else { return nil }
+    let done = lastWeeks(at: now).map(\.count)
+    guard let most = done.max(), let least = done.min(), least > 0, most < days else { return nil }
+    let fewer = max(most, Program.counts.lowerBound)
+    return fewer < days ? fewer : nil
+  }
+
+  /// The last four weeks that are over by now, the first one first, with how many sessions each had.
+  func lastWeeks(at now: Date) -> [(from: Date, count: Int)] {
+    (1...4).reversed().map { week in
+      let from = now - Double(week) * 7 * Self.day
+      return (from, workouts.count { $0.began > from && $0.began <= from + 7 * Self.day })
+    }
+  }
+
   /// What a week would be with another goal, with the weights it would start at.
   func outlook(_ aim: Aim, in library: [String: Exercise], now: Date) -> Outlook {
     let log = settled(aim)

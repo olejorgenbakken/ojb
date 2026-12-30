@@ -10,18 +10,28 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - One plan for training and food, with a goal weight and a date. It says when a date is too soon
 - Kinds of exercises can be left out of the training, and exercises can always or never be in it
 - The pace, protein, fat and fibre can be chosen
+- Today on the iPhone is now Plan. The goal is on top, and what comes next follows the day
+- A shorter session is ready after a long pause
+- Plan says when weight falls too fast, and suggests fewer sessions when four weeks had fewer. A tap opens why
 
 ### Better
 
+- Foods have simple symbols in the colour of the food, in place of emoji
 - Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
 - 56 more exercises are shown on the body, such as the towel pull-up, the shrimp squat and the kettlebell hip thrust
 - Runner's stretch lifts the hips and straightens the front leg, as the instructions say
 
+### Fixed
+
+- Reaching the weight in a plan to gain could take away too much food when little was written down
+
 ### Try first
 
-1. Open the goal under Training, change something in Training and in Food, and follow the plan
-2. Open Settings, then Privacy, and try the buttons under Change a choice and More information
-3. Open Push-up rotations and Towel pull-up in the exercises, and see that the hands stay where they should
+1. Open the goal under Training, change something in Training and in Food, and tap Follow this plan
+2. Finish a session, and see that Plan has food first and then tomorrow
+3. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+4. Open Food and Search, and see whether the foods are easy to tell apart
+5. Open Push-up rotations and Towel pull-up in the exercises, and see that the hands stay where they should
 
 ## 202612300932
 
