@@ -18,7 +18,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - The windsock in the workshop rises out of the ground, and does not jump up
 - The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
-
 - Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way
 - Signs far away no longer flicker
 - The road moves evenly, also when the phone is a little late with a picture
