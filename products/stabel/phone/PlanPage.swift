@@ -157,7 +157,7 @@ private struct GoalCard: View {
   private var goal: Double? {
     let diary = kitchen.diary
     guard Shown.food.isOn, Shown.weight.isOn, diary.needsCare != true,
-      diary.person.isAdult(at: .now), !signs.contains(.underweight)
+      diary.person.isAdult(at: .now), !diary.isUnderweight
     else { return nil }
     return kitchen.plan?.goal
   }
@@ -206,7 +206,8 @@ private struct GoalCard: View {
       return last.strength / first.strength - 1
     }.sorted()
     guard !parts.isEmpty else { return "" }
-    return parts[parts.count / 2].formatted(
+    let middle = (parts[(parts.count - 1) / 2] + parts[parts.count / 2]) / 2
+    return middle.formatted(
       .percent.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false)))
   }
   @ViewBuilder private var sessions: some View {

@@ -19,9 +19,11 @@ nonisolated struct Nutrients: Codable, Hashable, Sendable {
   }
 
   /// Whether a day had what the plan asks for: the energy within a tenth of it, over or under, and
-  /// nine tenths of the protein. The limits are ours.
-  func meets(_ target: Nutrients, energy: Bool, protein: Bool) -> Bool {
-    (!energy || abs(kcal - target.kcal) <= target.kcal * 0.1)
+  /// nine tenths of the protein. The limits are ours. More than the target is never too much for
+  /// somebody who is underweight.
+  func meets(_ target: Nutrients, energy: Bool, protein: Bool, mayBeMore: Bool = false) -> Bool {
+    (!energy
+      || (kcal >= target.kcal * 0.9 && (mayBeMore || kcal <= target.kcal * 1.1)))
       && (!protein || self.protein >= target.protein * 0.9)
   }
   /// Where the energy is from. What the three do not explain, such as alcohol, is the rest. A little

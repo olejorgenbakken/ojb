@@ -277,5 +277,7 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     #expect(meets(1800, 90) && meets(2200, 140))
     #expect(!meets(1790, 90) && !meets(2210, 90) && !meets(2000, 89))
     #expect(meets(1000, 95, energy: false))
+    let much = Nutrients(kcal: 3000, protein: 100, carbs: 0, fat: 0)
+    #expect(much.meets(target, energy: true, protein: true, mayBeMore: true))
   }
 }

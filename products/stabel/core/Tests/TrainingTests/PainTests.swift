@@ -360,6 +360,14 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     let few = try #require(log([1]).kept(until: now))
     #expect(few.done == 1 && few.planned == log([1]).plans.count)
     let many = try #require(log([70, 40, 14, 7]).kept(until: now))
+    var changed = log([30, 20, 3])
+    var aim = changed.aim
+    aim.since = now - 7 * day
+    changed.chosen = aim
+    #expect(changed.kept(until: now).map { [$0.done, $0.planned] } == [1, changed.plans.count])
+    aim.since = now
+    changed.chosen = aim
+    #expect(changed.kept(until: now) == nil)
     #expect(many.done == 3 && many.planned == 8 * log([1]).plans.count)
   }
 }

@@ -335,6 +335,7 @@ month, with `-tab training -show sessions -sharing YES`.
 - **Food**: today. What is left, as a ring with a colour for each of protein, carbohydrate and fat, the button to log
   food, water, what was eaten, and what is eaten again. A tap on what is left opens all nutrients and the targets
 
+Only days since the food plan last changed are measured against it. The others are filled when food is written down.
 A day has food as planned when the energy is within a tenth of the target and the protein is nine tenths of it or more,
 a night is enough from 7 hours, and steps are measured against the goal there is now. Energy that protein,
 carbohydrate and fat do not explain, such as alcohol, is grey in the ring when it is over a twentieth of all.

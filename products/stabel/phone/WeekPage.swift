@@ -55,7 +55,9 @@ private struct DayRows: View {
     if Shown.weight.isOn {
       let kg = kitchen.diary.weighings.last { calendar.isDate($0.at, inSameDayAs: day) }?.kg
       // Weight has no tab, so today is always the way to it.
-      if let kg {
+      if kitchen.diary.needsCare == true {
+        if isToday { row(.topic(.weight), "Weight") { open(.weight) } }
+      } else if let kg {
         row(.topic(.weight), "\(kg.weight) kg") { open(.weight) }
       } else if isToday {
         row(.topic(.weight), "Weight", "None today") { open(.weight) }
@@ -81,7 +83,8 @@ private struct DayRows: View {
     let eaten = kitchen.diary.total(on: day)
     guard !kitchen.diary.eaten(on: day).isEmpty else { return "No food written down" }
     // A figure to reach can do harm to somebody with an eating disorder.
-    let targets = kitchen.diary.needsCare == true ? nil : kitchen.targets
+    let hasTargets = kitchen.diary.needsCare != true && kitchen.diary.hadTargets(on: day)
+    let targets = hasTargets ? kitchen.targets : nil
     func of(_ value: Double, _ all: Double?) -> String {
       Int(value.rounded()).formatted()
         + (all.map { " of \(Int($0.rounded()).formatted())" } ?? "")
@@ -114,7 +117,7 @@ private struct DayRows: View {
 
 /// What is shown under each of the seven days.
 private struct WeekMarks {
-  enum Mark { case met, less, planned }
+  enum Mark { case met, less, planned, noted }
   struct Line: Identifiable {
     var symbol: String, color: Color
     /// What is said of a day: when it was reached, and when it was not.
@@ -153,12 +156,13 @@ private struct WeekMarks {
       lines.append(
         Line(
           symbol: "fork.knife", color: .food,
-          met: targets == nil ? "food written down" : "food as planned", less: "some food",
+          met: "food as planned", less: "food written down",
           days: each { day in
             guard !kitchen.diary.eaten(on: day).isEmpty else { return nil }
-            guard let targets else { return .met }
+            guard let targets, kitchen.diary.hadTargets(on: day) else { return .noted }
             return kitchen.diary.total(on: day).meets(
-              targets, energy: Shown.calories.isOn, protein: Shown.nutrients.isOn) ? .met : .less
+              targets, energy: Shown.calories.isOn, protein: Shown.nutrients.isOn,
+              mayBeMore: kitchen.diary.isUnderweight) ? .met : .less
           }))
     }
     if Shown.recovery.isOn, !kitchen.body.sleep.days.isEmpty {
@@ -213,6 +217,7 @@ private struct WeekDays: View {
       case .met: line.met
       case .less: line.less
       case .planned: "session next"
+      case .noted: "food written down"
       case nil: nil
       }
     }
@@ -241,7 +246,7 @@ private struct WeekDays: View {
     let image = Image(systemName: line.symbol).font(.system(size: side * 0.46, weight: .semibold))
       .frame(width: side, height: side)
     switch mark {
-    case .met: image.foregroundStyle(line.color.ink).background(line.color, in: .circle)
+    case .met, .noted: image.foregroundStyle(line.color.ink).background(line.color, in: .circle)
     case .less:
       // Yellow is too bright to be read on white.
       let ink = line.color.isFill ? Color.primary : line.color
