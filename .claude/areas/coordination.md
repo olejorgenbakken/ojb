@@ -16,6 +16,20 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
   goes under `## Next` in the notes of the app.
 - **A new session** gets the task, the pull request, the order of the steps, what the repo owner has said, and when to
   write back. The branch is set with `source_revision` and `outcome_branch`. The old one is archived when all is pushed.
+- **Where a thing is written** (the repo owner asked for a better system on 2026-12-31):
+  - What is decided is in the file of its area, and how it looks or sounds is in `taste`.
+  - What is to be done is an issue: one thing in each, a title that says it without the name of the app, and the repo
+    owner's own words when they asked for it.
+  - What runs at this moment, and what each session waits for, is in the issue "Handover between coordinators" alone.
+- **The place of an issue is its label, and its time is its milestone.** Labels: `area:stabel`, `area:klippe`,
+  `area:backrow`, `area:websites`, `area:3d`, `area:ci`, `area:app-store`, `area:quality` or `area:coordination`, and `bug`
+  for a fault. Milestones: **Now** (few, chosen by the repo owner), **Next** (chosen after that), **Before others get it**
+  and **Later**. `waits for the repo owner` and `on hold` say why nothing happens.
+- **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
+  repo owner chooses something else.
+- **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When
+  something is left, the title and the text are cut to that. Before the repo owner is asked to choose among issues, each
+  of them is held against the code: on 2026-12-30 three were offered that were already done.
 - **Archiving:** each time a task says it is finished, and when a turn ends, the finished ones are archived: the change is
   in `main` or the answer is given, `unpushed_work` in `get_session` is false, and the links to its artifacts are here.
   One that the repo owner has yet to answer or see is written in the issue. An artifact is kept when its session is archived.
