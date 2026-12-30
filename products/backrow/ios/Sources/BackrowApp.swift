@@ -27,6 +27,7 @@ struct BackrowApp: App {
 private struct Pages: View {
   @Environment(Model.self) private var model
   @Environment(\.accessibilityReduceMotion) private var isStill
+  @FocusState private var isWriting: Bool
 
   var body: some View {
     @Bindable var model = model
@@ -38,10 +39,15 @@ private struct Pages: View {
         HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage().inStack($model.searchPath)
+        SearchPage { isWriting = true }.inStack($model.searchPath)
           // On this tab alone. On the tabs together the field comes along to the others.
           .searchable(text: $model.searched, prompt: "Titles, people, genres")
+          .searchFocused($isWriting)
           .onSubmit(of: .search) { model.searchShared() }
+          // What is said there is read first, and one of its buttons brings the keyboard.
+          .onChange(of: model.sharedWithoutTitle) {
+            if model.sharedWithoutTitle != nil { isWriting = false }
+          }
       }
     }
     // The button by itself at the end grows into the field.

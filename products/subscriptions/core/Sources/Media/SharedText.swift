@@ -23,6 +23,12 @@ extension Shared {
       ?? addresses.lazy.compactMap(readableName).first
   }
 
+  /// "example.com" from the first address in the texts, to say where no title was found.
+  public static func site(in texts: [String]) -> String? {
+    texts.lazy.flatMap(addresses).compactMap { $0.host() }.first
+      .map { String($0.trimmingPrefix("www.")) }
+  }
+
   /// Without the end of the sentence they stand in. Only the beginning of a very long text is read.
   private static func addresses(in text: String) -> [URL] {
     let beginning = text.prefix(longest)

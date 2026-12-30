@@ -29,9 +29,13 @@ final class ShareController: UIViewController {
 
   private func handOver() async throws {
     guard let folder = Handover.folder else { throw CocoaError(.fileNoSuchFile) }
-    var field = Shared.field(for: await texts())
+    let texts = await texts()
+    var field = Shared.field(for: texts)
     if field == nil, let picture = await picture() { field = try? await Self.name(in: picture) }
-    try Handover.put(field ?? "", in: folder)
+    let hasText = texts.contains { $0.contains { !$0.isWhitespace } }
+    let origin =
+      Shared.site(in: texts).map { "the link from \($0)" } ?? (hasText ? "the text" : "the picture")
+    try (field.map(Handover.field) ?? .noTitle(in: origin)).put(in: folder)
   }
 
   /// Apple has no supported way to open the app from here. This is public, and has worked for others on iOS 26 and 27.

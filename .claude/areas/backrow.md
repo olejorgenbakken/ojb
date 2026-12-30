@@ -96,7 +96,10 @@ changed.** What RO decided is changed only by RO.
   link to a title at IMDb, TMDB or Trakt opens its page. Anything else opens Search with the words filled in, and nothing
   is sent before a tap, so nobody is asked for a permission: the name in a link to Letterboxd or Wikipedia, the title of the page
   or the text, a name that can be read in the address, or the largest words in a picture (`Shared.field`). A page is never fetched.
-  Provisional: a text over 80 characters without its links is not a name, and words that look like an address are left out, also
+  When there is none, Search has an empty state for that case (RO, 30: "Det bør nok ikke ende i en tom side, men heller en empty
+  state spesifikt for det tilfellet, med handlinger knyttet til det"): "No title in the link from netflix.com", "Write the title" and
+  "Describe it", until somebody writes or leaves Search. Provisional: its words, and the address of the site, since its name cannot
+  be known from the address without a list. Also provisional: a text over 80 characters without its links is not a name, and words that look like an address are left out, also
   "Mr.Robot" without the space.
 - **Apple does not support opening the app from the share sheet** (RO knows, 30), and can say no in the review. `Share` finds
   `UIApplication` among its responders and calls the public `open`, which [others report works](https://developer.apple.com/forums/thread/848791)

@@ -48,10 +48,14 @@ final class Model {
   /// What is searched for in History.
   var historyText = ""
   /// What is searched for in Search.
-  var searched = "" { didSet { if searched.isEmpty { isFromSharing = false } } }
+  var searched = "" {
+    didSet { if searched.isEmpty { isFromSharing = false } else { sharedWithoutTitle = nil } }
+  }
   /// While what is searched for was shared from another app and nobody has tapped search. It can be private, so words
   /// are not sent, also not when some of them are changed.
   var isFromSharing = false
+  /// What was shared when no title was found in it, until somebody writes or leaves Search.
+  var sharedWithoutTitle: String?
   /// Changes when the same is to be searched for again.
   var searchTurn = 0
 
@@ -146,8 +150,14 @@ final class Model {
     (isAnswering, networkStart, networkZoom) = (false, nil, nil)
     searchPath = []
     tab = .search
-    searched = shared
-    isFromSharing = !shared.isEmpty
+    switch shared {
+    case .field(let text):
+      searched = text
+      isFromSharing = true
+    case .noTitle(let origin):
+      searched = ""
+      sharedWithoutTitle = origin
+    }
     searchTurn += 1
   }
 

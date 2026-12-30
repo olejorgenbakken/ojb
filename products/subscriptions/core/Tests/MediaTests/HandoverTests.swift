@@ -9,12 +9,12 @@ struct HandoverTests {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     #expect(Handover.take(from: folder) == nil)
-    try Handover.put("The Film", in: folder)
-    try Handover.put("", in: folder)
-    #expect(Handover.take(from: folder) == "")
+    try Handover.field("The Film").put(in: folder)
+    try Handover.noTitle(in: "the picture").put(in: folder)
+    #expect(Handover.take(from: folder) == .noTitle(in: "the picture"))
     #expect(Handover.take(from: folder) == nil)
     // One that cannot be read does not stay.
-    try Handover.put("The Film", in: folder)
+    try Handover.field("The Film").put(in: folder)
     let file = try #require(try FileManager.default.contentsOfDirectory(atPath: folder.path).first)
     try Data([0xff]).write(to: folder.appending(path: file))
     #expect(Handover.take(from: folder) == nil)
@@ -90,6 +90,15 @@ struct HandoverTests {
   ])
   func `a name with a dot, a slash or a number is not an address`(name: String) {
     #expect(Shared.name(in: name) == name.trimmingCharacters(in: ["."]))
+  }
+
+  @Test(arguments: [
+    (["https://www.example.com/title/80192098?a=b"], "example.com"),
+    (["", "See https://play.example.com/x, and https://example.org"], "play.example.com"),
+    (["The Film"], nil), ([], nil),
+  ])
+  func `a link without a title is told by its site alone`(texts: [String], site: String?) {
+    #expect(Shared.site(in: texts) == site)
   }
 
   @Test func `only the beginning of a very long text is read, and an address that is cut is left`() {

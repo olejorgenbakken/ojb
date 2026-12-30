@@ -1,17 +1,23 @@
 public import Foundation
 
-/// What was shared to the app, on its way from the share sheet to the field in Search. The two are programs of
+/// What was shared to the app, on its way from the share sheet to Search. The two are programs of
 /// their own, with one folder in common.
-public enum Handover {
+public enum Handover: Codable, Equatable, Sendable {
+  /// The address of one title, or words to read before they are searched for.
+  case field(String)
+  /// "the link from example.com", "the picture" or "the text".
+  case noTitle(in: String)
+
   /// Takes the place of what waits there, since there is one field.
-  public static func put(_ text: String, in folder: URL) throws {
-    try Data(text.utf8).write(to: file(in: folder), options: .atomic)
+  public func put(in folder: URL) throws {
+    try JSONEncoder().encode(self).write(to: Self.file(in: folder), options: .atomic)
   }
 
-  /// Gives it once. Nothing when nothing was shared, and an empty text when no title was found in it.
-  public static func take(from folder: URL) -> String? {
+  /// Gives it once. Nothing when nothing was shared, or when it cannot be read.
+  public static func take(from folder: URL) -> Handover? {
     defer { try? FileManager.default.removeItem(at: file(in: folder)) }
-    return try? String(contentsOf: file(in: folder), encoding: .utf8)
+    return (try? Data(contentsOf: file(in: folder)))
+      .flatMap { try? JSONDecoder().decode(Handover.self, from: $0) }
   }
 
   private static func file(in folder: URL) -> URL { folder.appending(path: "shared") }

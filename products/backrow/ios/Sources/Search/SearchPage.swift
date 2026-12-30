@@ -2,6 +2,8 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
+  /// Puts the cursor in the field, which belongs to the tab.
+  let write: () -> Void
   @Environment(Model.self) private var model
   @State private var genres: [Trakt.Genre] = []
   /// More than two hundred, so they are only searched in.
@@ -28,7 +30,9 @@ struct SearchPage: View {
 
   var body: some View {
     List {
-      if name.isEmpty {
+      if let origin = model.sharedWithoutTitle {
+        noTitle(in: origin)
+      } else if name.isEmpty {
         describe
         groups("Genres", genres.map { Lead(.genre, $0.slug, $0.name) })
         groups("Decades", decades)
@@ -58,11 +62,25 @@ struct SearchPage: View {
       }
     }
     .navigationTitle("Search")
+    .onDisappear { model.sharedWithoutTitle = nil }
     .task(id: question) { await search() }
     .task(id: model.isOnline) { await fetchGenres() }
     .onChange(of: model.isOnline) {
       if model.isOnline, case .failed = found { model.searchTurn += 1 }
     }
+  }
+
+  /// In the list, so that the largest text can be scrolled.
+  private func noTitle(in origin: String) -> some View {
+    ContentUnavailableView {
+      Text("No title in \(origin)").font(.body)
+    } actions: {
+      MainButton("Write the title", action: write)
+      Button("Describe it") { model.searchPath = [.describe] }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+    }
+    .listRowBackground(Color.clear)
   }
 
   private var describe: some View {
