@@ -73,17 +73,23 @@ struct QuestionTests {
     #expect(try read(.series(film), "[\(lists[0])]").leads.isEmpty)
   }
 
-  @Test func `the films of a person are those with that role, the most seen first`() throws {
-    let entry = { (number: Int, votes: Int) in
-      #"{"movie": {"title": "F\#(number)", "ids": {"trakt": \#(number)}, "votes": \#(votes)}}"#
+  @Test func `the films of a person are those with that job itself, the most seen first`() throws {
+    let entry = { (number: Int, votes: Int, job: String) in
+      #"{"jobs": ["\#(job)"], "movie": {"title": "F\#(number)", "ids": {"trakt": \#(number)}, "votes": \#(votes)}}"#
     }
     let career = """
-      {"cast": [\(entry(9, 9000))],
-        "crew": {"directing": [\(entry(1, 200)), \(entry(2, 5000)), \(entry(3, 99))]}}
+      {"cast": [\(entry(9, 9000, ""))],
+        "crew": {
+          "directing": [
+            \(entry(1, 200, "Director")), \(entry(2, 5000, "Director")),
+            \(entry(3, 99, "Director")), \(entry(4, 9000, "Assistant"))],
+          "writing": [\(entry(5, 9000, "Characters")), \(entry(1, 200, "Screenplay"))]}}
       """
     let found = try read(.list(Lead(.director, "7", "D"), .film), career).found
     #expect(found.map(\.work.title) == ["F2", "F1"])
     #expect(found.map(\.votes) == [5000, 200])
+    let written = try read(.list(Lead(.writer, "7", "D"), .film), career).found
+    #expect(written.map(\.work.title) == ["F1"])
   }
 
   @Test func `what a person did in any role`() throws {

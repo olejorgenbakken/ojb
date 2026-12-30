@@ -17,6 +17,8 @@ extension Trakt {
     public let country: String?
     /// What a person did on it, such as `acting` or `directing`. Only in the list of a person.
     public internal(set) var roles: [String] = []
+    /// The same in more detail, such as `Director of Photography`.
+    var jobs: Set<String> = []
     public let poster: URL?
     /// How many have rated it.
     let votes: Int
@@ -155,13 +157,16 @@ extension Trakt {
         self.details = details
       }
     }
-    enum Key: CodingKey { case movie, show, genres, subgenres, country, votes }
+    enum Key: CodingKey { case movie, show, jobs, genres, subgenres, country, votes }
     let kind: Work.Kind?
     let title: Title?
+    /// Only in the list of a person.
+    let jobs: [String]
 
     /// The title itself in some lists, and with a count or its kind beside it in others.
     init(from decoder: any Decoder) {
       let parts = try? decoder.container(keyedBy: Key.self)
+      jobs = (try? parts?.decode([String].self, forKey: .jobs)) ?? []
       if let movie = try? parts?.decode(Title.self, forKey: .movie) {
         (kind, title) = (.film, movie)
       } else if let show = try? parts?.decode(Title.self, forKey: .show) {

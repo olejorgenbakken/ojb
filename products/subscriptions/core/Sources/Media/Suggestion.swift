@@ -220,6 +220,8 @@ extension Library {
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
     for pool in [0, 1, 3, 7, 0, 6, 2, 8, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
+      // One who did two things on the same titles is one name.
+      pools[pool].removeAll { one in chosen.contains { $0.lead.key == one.lead.key } }
       // The strongest, and of two as strong the one that says something new.
       let news = { (one: Followed) in one.from.contains { !used.contains($0) } ? 1 : 0 }
       let best = pools[pool].indices.max { one, other in
@@ -229,8 +231,6 @@ extension Library {
       }
       guard let best else { continue }
       let followed = pools[pool].remove(at: best)
-      // One who did two things on the same titles is one name.
-      if chosen.contains(where: { $0.lead.key == followed.lead.key }) { continue }
       used.formUnion(followed.from)
       chosen.append(followed)
     }

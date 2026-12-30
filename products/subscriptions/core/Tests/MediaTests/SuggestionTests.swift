@@ -222,6 +222,16 @@ struct SuggestionTests {
     #expect(library(liked: [1, 2]).follow(answers, Following()).map(\.lead) == [director, camera])
   }
 
+  @Test func `one who only wrote is followed beside one who also directed`() {
+    let (both, only) = (Lead(.writer, "7", "A Director"), Lead(.writer, "9", "W"))
+    let answers = [
+      "people f1": leads(director, both, only), "people f2": leads(director, both, only),
+      "people f3": leads(director, both),
+    ]
+    #expect(
+      library(liked: [1, 2, 3]).follow(answers, Following()).map(\.lead) == [director, only])
+  }
+
   @Test func `a list from before there were subgenres is used, and asked for again`() {
     var answers = [
       "people f1": leads(director), "list director 7 film 1": Answer(asked: now, found: [entry(8)]),

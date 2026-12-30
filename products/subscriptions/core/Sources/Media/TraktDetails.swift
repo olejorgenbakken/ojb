@@ -117,21 +117,15 @@ extension Trakt {
     let cast = (workers.cast ?? []).compactMap(\.value).prefix(count).map {
       Lead(.actor, String($0.person.ids.trakt), $0.person.name)
     }
-    let jobs: [(String, String, Lead.Kind)] =
-      kind == .film
-      ? [
-        ("directing", "Director", .director), ("writing", "Screenplay", .writer),
-        ("writing", "Writer", .writer), ("camera", "Director of Photography", .cinematographer),
-        ("sound", "Original Music Composer", .composer),
-      ] : [("created by", "Creator", .creator)]
-    let makers = jobs.flatMap { group, job, kind in
-      (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
-        Lead(kind, String($0.person.ids.trakt), $0.person.name)
-      }
+    let kinds: [Lead.Kind] =
+      kind == .film ? [.director, .writer, .cinematographer, .composer] : [.creator]
+    let makers = kinds.flatMap { kind in
+      guard let (group, jobs) = kind.jobs else { return [Lead]() }
+      return (crew[group] ?? []).compactMap(\.value)
+        .filter { !jobs.isDisjoint(with: $0.jobs ?? []) }
+        .map { Lead(kind, String($0.person.ids.trakt), $0.person.name) }
     }
-    // One can have written it in two ways.
-    var known = Set<Lead.ID>()
-    return makers.filter { known.insert($0.id).inserted } + cast
+    return makers + cast
   }
 
   /// Each title once, with all that the person did on it.
@@ -142,13 +136,16 @@ extension Trakt {
     var found: [Listed] = []
     var places: [Work.ID: Int] = [:]
     for (role, entries) in groups {
-      for title in entries.compactMap(\.title) {
+      for entry in entries {
+        guard let title = entry.title else { continue }
         var listed = Listed(title, kind)
         if let place = places[listed.id] {
           if !found[place].roles.contains(role) { found[place].roles.append(role) }
+          found[place].jobs.formUnion(entry.jobs)
         } else {
           places[listed.id] = found.count
           listed.roles = [role]
+          listed.jobs = Set(entry.jobs)
           found.append(listed)
         }
       }
@@ -197,5 +194,20 @@ extension Trakt {
   private struct Career: Decodable {
     let cast: [Entry]?
     let crew: [String: [Entry]]?
+  }
+}
+
+extension Lead.Kind {
+  /// The jobs themselves and where Trakt has them. An assistant, or who made up the characters, is
+  /// in the same group.
+  var jobs: (group: String, names: Set<String>)? {
+    switch self {
+    case .director: ("directing", ["Director"])
+    case .creator: ("created by", ["Creator"])
+    case .writer: ("writing", ["Screenplay", "Writer"])
+    case .cinematographer: ("camera", ["Director of Photography"])
+    case .composer: ("sound", ["Original Music Composer"])
+    default: nil
+    }
   }
 }

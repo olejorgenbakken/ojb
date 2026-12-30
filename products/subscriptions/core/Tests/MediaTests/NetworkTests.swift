@@ -101,7 +101,7 @@ struct NetworkTests {
     let films = (1...60).map { film($0) }
     let answers = films.enumerated().map { place, film in
       (
-        "makers \(film.id)",
+        "people \(film.id)",
         leads(
           Lead(.director, "\(place % 20)", "D"), Lead(.actor, "\((place * 7 + 3) % 20)", "A"))
       )
@@ -113,6 +113,7 @@ struct NetworkTests {
   @Test func `none lies on another, and the places are the same each time`() {
     let network = large
     let places = network.layout()
+    #expect(network.nodes.count == 80)
     #expect(places == network.layout())
     #expect(places.count == network.nodes.count)
     #expect(closest(in: network, places) > 0)
@@ -143,13 +144,14 @@ struct NetworkTests {
         return Lead(.actor, "\(person)", "A")
       }
       let answer = Answer(asked: now, leads: people)
-      answers["makers \(film.id)"] = answer
-      if place < known { early["makers \(film.id)"] = answer }
+      answers["people \(film.id)"] = answer
+      if place < known { early["people \(film.id)"] = answer }
     }
     let first = library(films).network(early, Following(), of: [.actor])
     let all = library(films).network(answers, Following(), of: [.actor])
     let old = first.layout()
     let new = all.layout(keeping: old)
+    #expect(!first.nodes.isEmpty && all.nodes.count > 100)
     #expect(new.count == all.nodes.count)
     #expect(closest(in: all, new) > 0)
     for node in first.nodes where all[node.id] != nil { #expect(new[node.id] == old[node.id]) }

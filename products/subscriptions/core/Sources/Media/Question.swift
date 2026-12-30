@@ -75,19 +75,12 @@ public struct Question: Identifiable, Sendable {
       leads += (details.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       if let country = details.country { leads.append(Lead(.country, country, country)) }
     case .list(let lead, let kind):
-      let role: String? =
-        switch lead.kind {
-        case .director: "directing"
-        case .creator: "created by"
-        case .writer: "writing"
-        case .cinematographer: "camera"
-        case .composer: "sound"
-        case .actor: "acting"
-        default: nil
-        }
       if lead.isPerson {
         titles = try Trakt.titles(kind, in: data)
-          .filter { title in role.map(title.roles.contains) ?? true }
+          .filter { title in
+            if lead.kind == .actor { return title.roles.contains("acting") }
+            return lead.kind.jobs.map { !$0.names.isDisjoint(with: title.jobs) } ?? true
+          }
           .sorted { $0.votes > $1.votes }
       } else {
         titles = try Trakt.listed(kind, in: data).compactMap(\.self)
