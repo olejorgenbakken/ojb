@@ -803,3 +803,9 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
     }
   }
 }
+
+/// The picture is dark while the sign stands there, and not first when the track begins.
+@Test func aNightfallSignMakesItNight() {
+  let track = Track(seed: 4, daytime: .night, notices: [.nightfall])
+  #expect(track.hasOwnDaytime && !Track(seed: 4).hasOwnDaytime)
+}

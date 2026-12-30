@@ -173,7 +173,7 @@ public struct Track: Equatable, Sendable {
   public private(set) var weather = Weather.clear
   public private(set) var biome = Biome.canyon
   public private(set) var daytime = Daytime.midday
-  /// It has had a way into another time than the real one.
+  /// It has had a way into another time than the real one, or a sign for it.
   public private(set) var hasOwnDaytime = false
   /// What the weather has become, the place and the hour make together. There can be more than one.
   public private(set) var phenomena: Set<Phenomenon> = []
@@ -390,7 +390,7 @@ public struct Track: Equatable, Sendable {
     allChoices = count
     (self.daytime, self.firstDaytime) = (daytime, firstDaytime)
     phenomena = lucky.filter { $0.fits(weather, in: biome, at: daytime) }
-    hasOwnDaytime = zip(maker.choices, ways).contains { $0[$1].daytime != nil }
+    hasOwnDaytime = notices.contains(.nightfall) || zip(maker.choices, ways).contains { $0[$1].daytime != nil }
     (warm, fog, slopes, hazards) = (maker.warm, maker.fog, maker.slopes, maker.hazards)
     (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
     (self.biome, self.room, self.difficulty, self.notices) = (biome, room, difficulty, notices)
