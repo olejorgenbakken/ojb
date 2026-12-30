@@ -12,7 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-- Share a film from Letterboxd or IMDb to Backrow, and then a picture of a poster. Is the right one found?
+- Share a film from IMDb to Backrow, and then a picture of a poster. Is the right one found?
 - Open Search, choose "Describe a film or series", download the files and describe a film from memory, in English. Is the right one among the first?
 
 ## 202612301752

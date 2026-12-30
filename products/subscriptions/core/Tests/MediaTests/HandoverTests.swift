@@ -45,6 +45,13 @@ struct HandoverTests {
   @Test(arguments: [
     ("The Film https://www.imdb.com/title/tt0000007/", Shared.imdb("tt0000007")),
     ("https://example.com/a https://trakt.tv/shows/the-series", .trakt("the-series", .series)),
+    ("See https://www.imdb.com/title/tt0000007.", .imdb("tt0000007")),
+    ("The Film (https://www.imdb.com/title/tt0000007)", .imdb("tt0000007")),
+    ("https://en.wikipedia.org/wiki/The_Film_(1994_film).", .article("The Film 1994")),
+    (
+      "https://en.wikipedia.org/wiki/Oslo https://www.imdb.com/title/tt0000007/",
+      .imdb("tt0000007")
+    ),
     ("The Film https://example.com/watch", nil),
     ("The Film", nil),
   ])
@@ -57,6 +64,7 @@ struct HandoverTests {
     ("The Film (1994) | A Shop", "The Film (1994)"),
     ("Spider-Woman - A Site", "Spider-Woman"),
     ("", nil), (" \n", nil), ("https://example.com/secret", nil),
+    ("(https://example.com/secret)", nil),
     (
       "Ida is ill - this is a long letter that somebody wrote, and it is not the name of any film.",
       nil

@@ -31,8 +31,8 @@ final class ShareController: UIViewController {
       }
       if let address, !address.isFileURL { texts.append(address.absoluteString) }
     }
-    // Such as the title of the page.
-    texts += items.compactMap { $0.attributedContentText?.string }
+    // With an address it is the title of the page, which can be private and which nobody chose to share.
+    if texts.isEmpty { texts = items.compactMap { $0.attributedContentText?.string } }
     for provider in providers where provider.canLoadObject(ofClass: String.self) {
       let text = await withCheckedContinuation { done in
         _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in

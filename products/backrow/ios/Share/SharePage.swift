@@ -119,7 +119,7 @@ struct SharePage: View {
 
   private func look() async {
     let given = await read()
-    switch given.texts.lazy.compactMap({ Shared(text: $0) }).first {
+    switch Shared(text: given.texts.joined(separator: "\n")) {
     case .article(let name)?: words = name
     case let address?:
       step = .searching
