@@ -51,7 +51,7 @@ struct SearchPage: View {
     return HStack(spacing: 12) {
       HStack(spacing: 8) {
         Button("Search", systemImage: "magnifyingglass") { isTyping = true }
-          .keyboardShortcut("f").accessibilityHidden(true)
+          .accessibilityHidden(true)
         // The style `.secondary` would be laid over the grey it has, and cannot be read.
         TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.secondary))
           .focused($isTyping).submitLabel(.search).accessibilityAddTraits(.isSearchField)
@@ -68,7 +68,7 @@ struct SearchPage: View {
         SideButton("Close", "xmark") {
           text = ""
           isTyping = false
-        }.keyboardShortcut(.cancelAction)
+        }
       } else if hasFood, Scanner.isSupported {
         SideButton("Scan", Scanner.symbol) { adding = .scan }
       }
