@@ -136,12 +136,16 @@ Who receives it, and for how long.
 
 ### In short {envelope}
 
-- {envelope} E-mail is used to answer it: It is deleted within three months after the last message.
+- {envelope} E-mail is used to answer it: Cloudflare receives it and Google keeps it, also in the US. It is deleted within three months after the last message.
 - {exclamationmark.triangle} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight. For testers, the device model, any feedback, and the name and e-mail address of those invited by e-mail come too.
 
 ### The full text {doc.text}
 
-An e-mail to the address under More information is used to answer it, and is deleted within three months after the last message. Crash reports and feedback from testing are kept [time]. Apple and the e-mail provider, [provider], handle these for the developer, and can do so outside the EEA.
+An e-mail to [address] is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account, where Google keeps it under its own privacy policy, policies.google.com/privacy. The answer can come from another address. The text and the address it came from are deleted within three months after the last message.
+
+What Cloudflare handles in the US rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
+
+The copies of crash reports and of feedback from testing that the developer keeps are deleted within three months after they were received. Apple keeps its own, for as long as Apple decides, and can handle them outside the EEA.
 
 Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and e-mail address if they were invited by e-mail.
 
@@ -174,7 +178,7 @@ What goes, and what stays.
 ## More information {info.circle}
 
 - {person} Who is responsible: Ole Jørgen Bakken, [address]
-- {envelope} See, correct, delete or object: [address]
+- {envelope} [See, correct, delete or object](mailto:[address]): An e-mail to [address]
 - {building.columns} [Complain](https://www.datatilsynet.no): Datatilsynet, the Norwegian Data Protection Authority.
 - {building.2} [Trakt](https://app.trakt.tv/privacy): Its own privacy policy.
 
