@@ -15,12 +15,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
+- The game no longer stops when a sign that stands at a track is used, or when you go on to that track
 - The windsock in the workshop rises out of the ground, and does not jump up
 
 ### Try first
 
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+- Use Forecast or Detour at a track. Then put up another sign there, and drive to that track. Does the game go on?
 
 ## 202612302056
 

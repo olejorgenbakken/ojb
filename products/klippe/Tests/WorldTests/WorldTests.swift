@@ -483,6 +483,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
+/// The page can draw it once more between the moment it comes off the car and the next picture of the world.
+@Test func whatHasComeOffTheCarCanStillBeDrawn() {
+  for change in Change.allCases { #expect(Pictures.shapes(of: change, level: 0) == Pictures.shapes(of: change, level: 1), "\(change)") }
+}
+
 @Test func aLevelIsHowManyThereAre() {
   for change in Change.allCases {
     var before: Float = 0
