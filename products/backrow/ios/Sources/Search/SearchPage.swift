@@ -201,7 +201,7 @@ struct SearchPage: View {
       guard model.maySearchShared == nil else { return }
       // A page that lay over the tabs is on its way out, and nothing can be shown over it.
       try? await Task.sleep(for: .milliseconds(700))
-      if !Task.isCancelled { isAsking = true }
+      if !Task.isCancelled, isWaiting, model.maySearchShared == nil { isAsking = true }
       return
     }
     // What was asked, since something else can be shared or written before the answer.
