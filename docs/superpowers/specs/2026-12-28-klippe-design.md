@@ -67,8 +67,7 @@ This wins over what is said about the storm further down.
 
 Proposed, not confirmed: 40 % of the tracks have a hard way. It begins high up, far away or very narrow, gives
 8 nuts, and the better offer is never a common one. Also proposed: the four biomes and their rules (canyon, desert with longer jumps, forest with half
-of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, that a repair costs
-2 nuts more for each track in endless, and what the changes that worked on the storm do now. `CATAPULT` and
+of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, and what the changes that worked on the storm do now. `CATAPULT` and
 `CRANE` put the car ahead after a fall, `SHIELD` takes a fall, `DYNAMO` mends the car with boosts, and `BRINK`
 is faster with one part left. `ESCAPE`, `ANCHOR` and the trait `RUSH` are removed.
 
@@ -246,15 +245,15 @@ three next tracks that each have something of their own, and upgrades between tr
 
 Proposed, not confirmed, and in the sketch:
 
-- **A run is 8 tracks.** Parts that are lost stay lost until they are repaired, and the storm is a little
+- **A run is 8 tracks.** Parts that are lost stay lost until something puts them back, and the storm is a little
   faster on each track.
 - **About every third time there are three tracks.**
 - **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
   some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
 - **A track has a trait, weather and pay.** What is harder pays more.
 - **Nuts are earned** for finishing, and picked up on the road, where `×` multiplies them all.
-- **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
-  upgrade costs 8 nuts, an uncommon 14, a rare 22 and a legendary 32. A repair costs 8. A loss is free.
+- **The workshop** has three offers, and new offers that cost more each time. A common
+  upgrade costs 8 nuts, an uncommon 14, a rare 22 and a legendary 32. A loss is free.
 - **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
   count in the row, so playing precisely stays worth it. They are `HOPPER` and `HOMING`.
 - **A loss takes a slot too**, and an item does not.
@@ -278,18 +277,31 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
   at once by a button of their own.
 - **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
+- **A repair cannot be bought.** What mends must be something the car has or finds.
+- **A third notice stays on the road**, and none that is held is lost.
+- **There are never more than three things for sale.** A tool or a car takes the place of an upgrade.
+- **Taking an upgrade off is one press** on "Remove" and its name.
 - **`RUMBLE` tells that an edge is near**, in the hand and in strips on the road that shine at the same moment.
 
 Proposed, with numbers that come from simulated drivers and not from people:
 
+- **A car that has lost more than one part gets one back in the workshop.** `GARAGE` puts back more after a track, and
+  `DYNAMO` does it on the way. With nothing that mends, new drivers came 0.2 tracks shorter. With one part back after each
+  track, cars were nearly always whole and lost parts meant little.
+- **Upgrades that go together make what another uses.** `PISTON` and `ECHO` make boosts for `DYNAMO` and `RADAR`, and `TURBO`
+  makes them fast enough. `MONSOON` brings the rain and wind that `SPLASH` and `SAIL` use. `BRINK` and `SCRAP` use lost parts.
+  `TOLL` and `MAGNET` find the nuts that `CAMPER`, `HOARDER` and `STREAK` multiply.
+
 - **How the least of 0.5 is kept.** `STEERING` and `HOMING` start `×` 0.25 lower each, and together they are exactly at 0.5.
-  `HOPPER` and `TOWING` take from it each time they work, and do nothing when there is nothing left to take. `GARAGE` takes
-  nuts instead: it is only room, and each part is bought as a repair. So no safe upgrade is free beside another.
+  `HOPPER` and `TOWING` take from it each time they work, and do nothing when there is nothing left to take. `HOPPER` also
+  ends the row, and `STEERING` stops `×` at 2. `GARAGE` takes nothing, but mends away the lost parts that `BRINK` and
+  `SCRAP` use.
 - **`×` is rounded once**, on the sum of what the track pays, to the nearest nut.
-- **`CAMPER`, `BRINK` and `SOAPBOX` start `×` higher**, and `PRIORITY` keeps up to 1.25, 1.5 or 2 of it after a fall.
+- **`CAMPER`, `HOARDER`, `BRINK` and `SOAPBOX` start `×` higher**, `STREAK` raises it for landings in a row, and
+  `PRIORITY` keeps a part of what is above the start after a fall.
 - **A boost is as large as the sum of what makes it**, and nothing is multiplied. `ECHO` makes each boost count more than once
   for `DYNAMO` and `RADAR`, and not larger. A boost from a bend counts as the others.
-- **The oldest notice is lost** when there are more than two. One that is up at a track that is not chosen is kept. The names
+- **A notice that is up at a track that is not chosen is kept.** The names
   "notice", "tool" and "item" are proposed too.
 - **Half of the workshops have one tool.** `WELD` and `SWAP` cost 14 nuts. `COPY` raises any upgrade on the car a level, for
   4 nuts more than one of that rarity costs. New offers bring another tool, or none.
@@ -344,7 +356,7 @@ After driving with it, the repo owner decided on 2026-12-29:
 - **There are never more than three things in the shop**, and it keeps its height when something is sold.
 - `DYNAMO` puts back two parts on a track at most, and `STREAK` gives no nuts.
 - **`STREAK`, `SPOILER`, `SCRAP` and `TOLL` have a fourth level too**: a fall does not end the row, all of a bend counts as
-  the inside, boosts are as big as with one part left. Proposed for `TOLL`: each `×` counts twice.
+  the inside, the wind pushes as little as with one part left. Proposed for `TOLL`: each `×` counts twice.
 - **Upgrades are only bought, and never given on the way.** Some ways give one more level of one the car has. Proposed:
   the sign shows which one, and a third of the choices have such a way.
 - The nuts the player has, and those collected on this track, are shown while driving.

@@ -14,7 +14,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - RADAR gives nuts for boosts at high speed
 - RUMBLE paints three strips before each edge, and they shine when the car reaches them
 - There is one place on the wheels and one on the roof, and the card says what comes off for a new one
-- The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
+- The ways give signs to put up at the next track, which change what it is. There is room for two, and one is only used up by the track you choose
 - The workshop now and then has a tool that is used at once: WELD, SWAP or COPY
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
 
@@ -23,8 +23,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Most buttons have an icon
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
-- There are fewer upgrades, and none that do the same. CAMPER and BRINK now give ×, and TOWING takes × in place of a part
-- Bends count as boosts for all that makes boosts bigger
+- There are fewer upgrades, and none that do the same. CAMPER, BRINK, HOARDER and STREAK now give ×, and TOWING takes × in place of a part
+- Bends count as boosts for DYNAMO and RADAR
+- The workshop puts one part back when more than one is lost, and repairs are no longer sold
+- GARAGE puts parts back after a track
+- STEERING stops × at 2, and HOPPER ends the row of landings
+- MONSOON brings wind too, which SAIL turns into speed, and SPLASH gives nuts for bad weather
 - Things in the workshop cost more
 
 ### Try first
