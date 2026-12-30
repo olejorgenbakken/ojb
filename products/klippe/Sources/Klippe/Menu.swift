@@ -45,6 +45,8 @@ final class Menu {
   @ObservationIgnored var isPicture = false
   @ObservationIgnored var chosen: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
+  /// In the hand. Not from a view, since the menus are gone in the moment a track is chosen.
+  @ObservationIgnored var felt: (Haptic) -> Void = { _ in }
   @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored var restartWith: (Run) -> Void = { _ in }
   @ObservationIgnored var resumed: () -> Void = {}
@@ -106,6 +108,7 @@ final class Menu {
 
   func show(_ run: Run) {
     let hasMoved = run.stage != self.run.stage
+    if settings.hasHaptics, let haptic = Haptic(from: self.run, to: run) { felt(haptic) }
     self.run = run
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1 { fresh = [] }
@@ -251,22 +254,8 @@ final class Menu {
   }
 }
 
-extension Haptic {
-  /// The more it means, the heavier it is.
-  fileprivate var feedback: SensoryFeedback {
-    switch self {
-    case .trackChosen: .impact(weight: .light)
-    case .bought: .impact(weight: .medium)
-    case .legendary: .impact(weight: .heavy)
-    }
-  }
-}
-
 struct MenuView: View {
   @Bindable var menu: Menu
-  @Environment(\.accessibilityReduceMotion) private var isStill
-  @State private var haptic: Haptic?
-  @State private var hapticsPlayed = 0
 
   var body: some View {
     GeometryReader { space in
@@ -292,16 +281,6 @@ struct MenuView: View {
     } message: {
       Text("The nuts and all that is on the car are lost.")
     }
-    .onChange(of: menu.run) { old, new in
-      guard menu.settings.hasHaptics, let next = Haptic(from: old, to: new) else { return }
-      Task {
-        // The part is on its way to the car.
-        if next == .bought, !isStill { try? await Task.sleep(for: .seconds(World.arrival)) }
-        haptic = next
-        hapticsPlayed += 1
-      }
-    }
-    .sensoryFeedback(trigger: hapticsPlayed) { _, _ in haptic?.feedback }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
   }

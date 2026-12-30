@@ -367,7 +367,8 @@ A sign shows the rarity as bars, not as a word. In the workshop the word stands 
 | pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                      | `Menu.isPaused`    |
 | settings       | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                         | `PlayerSettings`   |
 | dark edges     | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                             | `isEdged`          |
-| haptic         | A tap in the hand for a chosen track, a part that is bought and something legendary for sale, the last one heaviest.           | `Haptic`           |
+| haptic         | A tap in the hand at once for a chosen track, a bought part and something legendary for sale, the last one heaviest.           | `Haptic`           |
+| silence        | The game is silent when the phone is, until the volume is changed while it is open. It lasts until the game is left.           | `Silence`          |
 | fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.           | `Fit`              |
 | plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`            |
 | top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`              |
