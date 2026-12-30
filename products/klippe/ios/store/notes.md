@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- The nuts hang at the top right now, and the windsock at the top left
+- The nuts now hang at the top right, and the windsock at the top left
 - The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
 - At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
 - The nuts of the workshop stand on the edge of the stone, beside the car
@@ -16,7 +16,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- The game no longer stops when you go from the workshop to the choice of track
 - The windsock in the workshop rises out of the ground, and does not jump up
 - The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
 
@@ -29,6 +28,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Drive in the forest. Does anything still jump or flicker, and where?
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
+
+## 202612302056
+
+### Fixed
+
+- The game no longer stops when you go from the workshop to the choice of track
 
 ## 202612301942
 

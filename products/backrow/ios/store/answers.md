@@ -33,7 +33,7 @@ added to your app".
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
 - Suggestions send Trakt the numbers of titles that were liked, not liked or seen, and the people, studios, genres, subgenres, decades, countries, languages, channels and lists that come out of them. The network sends the numbers of up to 100 titles with a like or a dislike. The filters for genre, subgenre, country, language and channel in History send the numbers of seen titles, up to 300 at a time. An opened page sends its number or group, or the IMDb numbers of its titles when it is of a place, a subject, a source, an award or a time. Suggestions send up to 12 such numbers, and Trakt can guess an interest from them. So do up to five suggested titles, before they are opened. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
-- What is shared to Backrow from another app sends Trakt the number or name in a link to a title at IMDb, TMDB, Trakt or Letterboxd, or, at once, the name of a Wikipedia article or the words found in a short text or a picture. The first time, this is explained, and none of it is sent before "Allow" is tapped or the switch in Settings is turned on (rule 5.1.2). A switch in Settings takes it back. A picture stays on the device. Trakt is not a partner as Apple defines it.
+- What is shared to Backrow from another app sends Trakt the number or the name in a link to a title or a person at IMDb, TMDB or Trakt, or a number at IMDb alone, when Backrow opens. Words found in other links, a text or a picture, also the title of a page, are put in the field in Search. The first time, Search asks if they may be sent to Trakt at once, and names it (rule 5.1.2). A switch in Settings takes it back. After "Don't Allow" they are sent only when they are changed or search is tapped. A picture stays on the device. Trakt is not a partner as Apple defines it.
 - The files for "Describe a film or series" are fetched from GitHub after a tap. GitHub gets the internet address, and is not a partner as Apple defines it. The description stays on the device.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
@@ -101,8 +101,9 @@ displayed in free and paid apps and must be cached".
 > Search has "Describe a film or series". It downloads about 45 MB from GitHub once, after a tap, and then
 > searches on the device.
 >
-> Backrow is in the share sheet for links, texts and pictures. It asks Trakt for the title and saves it for later
-> or marks it as seen, and the app shows it the next time it is opened.
+> Backrow is in the share sheet for links, texts and pictures. It finds the title or the words on the device and opens
+> the app on the title or on Search. If the app does not open by itself, it shows them the next time it is
+> opened. When there is no title, Search says so.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.

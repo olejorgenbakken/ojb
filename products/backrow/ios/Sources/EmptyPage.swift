@@ -14,7 +14,12 @@ struct EmptyPage: View {
         } description: {
           Text(reason).foregroundStyle(Color.grey)
         } actions: {
-          MainButton("Retry") { Task { await model.open() } }
+          MainButton("Retry") {
+            Task {
+              await model.open()
+              model.takeOver()
+            }
+          }
         }
       } else if model.isOpen {
         nothing

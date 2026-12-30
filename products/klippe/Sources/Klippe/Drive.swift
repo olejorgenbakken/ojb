@@ -370,7 +370,8 @@ final class Drive: NSObject, MTKViewDelegate {
     return Stand(size: page, across: Float(room.minX)...Float(room.maxX), down: Float(room.minY)...Float(room.maxY), edge: edge)
   }
 
-  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { menu.purse = nil }
+  // The page measures itself again when the screen turns, and can have done that before this.
+  func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
   @objc private func drawNext(_ link: CADisplayLink) {
     shownAt = (link.targetTimestamp, link.targetTimestamp - link.timestamp)

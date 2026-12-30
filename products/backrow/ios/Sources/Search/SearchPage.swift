@@ -2,14 +2,13 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
-  let text: String
   @Environment(Model.self) private var model
   @State private var genres: [Trakt.Genre] = []
   /// More than two hundred, so they are only searched in.
   @State private var subgenres: [Trakt.Genre] = []
   @State private var found = Found.nothing
   @State private var answered: Question?
-  @State private var tries = 0
+  @State private var isAsking = false
 
   private enum Found {
     case nothing
@@ -18,19 +17,36 @@ struct SearchPage: View {
   }
 
   private nonisolated struct Question: Equatable {
-    let name: String, tries: Int
+    let name: String, turn: Int, isWaiting: Bool
   }
 
-  private var name: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var name: String { model.searched.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  private var question: Question { Question(name: name, tries: tries) }
+  private var question: Question {
+    Question(name: name, turn: model.searchTurn, isWaiting: isWaiting)
+  }
+
+  /// Words from another app can be private, and are not sent before it is allowed. The address of a title is looked up.
+  private var isWaiting: Bool {
+    model.isFromSharing && model.maySearchShared != true && !Shared.isAddress(name)
+  }
 
   var body: some View {
+    @Bindable var model = model
     List {
       if name.isEmpty {
-        describe
+        Section {
+          describe
+        } header: {
+          if let origin = model.sharedWithoutTitle {
+            Text("No title found in the \(origin)")
+              .font(.body).foregroundStyle(Color.primary).textCase(nil)
+          }
+        }
         groups("Genres", genres.map { Lead(.genre, $0.slug, $0.name) })
         groups("Decades", decades)
+      } else if isWaiting {
+        describe
       } else {
         let known = matching
         groups("Genres, places and more", known)
@@ -49,16 +65,28 @@ struct SearchPage: View {
           Text("Search failed. \(reason)")
           // Without a connection it is searched for again when it is back.
           if model.isOnline {
-            Button("Retry", systemImage: "arrow.clockwise") { tries += 1 }
+            Button("Retry", systemImage: "arrow.clockwise") { model.searchTurn += 1 }
           }
         }
       }
     }
+    // Inside the stack, and without activation on the tabs. Then the × closes the keyboard, and Search stays.
+    .searchable(
+      text: $model.searched, isPresented: $model.isSearching, prompt: "Titles, people, genres"
+    )
+    .onSubmit(of: .search) { model.isFromSharing = false }
     .navigationTitle("Search")
+    .alert("Search Trakt for what you share?", isPresented: $isAsking) {
+      Button("Allow") { model.maySearchShared = true }
+      Button("Don't Allow", role: .cancel) { model.maySearchShared = false }
+    } message: {
+      Text("Backrow sends the words to Trakt to find the film or series, each time you share.")
+    }
+    .onDisappear { model.sharedWithoutTitle = nil }
     .task(id: question) { await search() }
     .task(id: model.isOnline) { await fetchGenres() }
     .onChange(of: model.isOnline) {
-      if model.isOnline, case .failed = found { tries += 1 }
+      if model.isOnline, case .failed = found { model.searchTurn += 1 }
     }
   }
 
@@ -175,38 +203,68 @@ struct SearchPage: View {
       answered = nil
       return
     }
+    if isWaiting {
+      guard model.maySearchShared == nil else { return }
+      // One that could not be shown would else count as shown.
+      isAsking = false
+      // A page that lay over the tabs is on its way out, and then the field opens. Nothing can be shown until both are
+      // done. After 0.7 seconds the question never came.
+      try? await Task.sleep(for: .milliseconds(1500))
+      if !Task.isCancelled, isWaiting, model.maySearchShared == nil { isAsking = true }
+      return
+    }
+    // What was asked, since something else can be shared or written before the answer.
     let question = question
+    let isAddress = Shared.isAddress(question.name)
+    let shared = isAddress ? Shared(typed: question.name) : nil
+    // A link can have only a name in it.
+    let words: String? =
+      switch shared {
+      case .words(let name), .article(let name): name
+      default: isAddress ? nil : question.name
+      }
+    // What was found for the one that was shared before is not true of this one.
+    if answered?.turn != question.turn { found = .nothing }
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
-      if Shared.isAddress(name) {
-        // One from another service is not sent anywhere.
+      guard let words else {
+        // An address that says nothing of a title or a person is not sent anywhere.
         var titles: [Trakt.Listed] = []
-        if let shared = URL(string: name).flatMap(Shared.init) {
-          titles = try await Web.ask(shared.request) { try shared.titles(in: $0) } ?? []
+        var people: (leads: [Lead], portraits: [String: URL?]) = ([], [:])
+        if let shared {
+          (titles, people) =
+            try await Web.ask(shared.request) {
+              (try shared.titles(in: $0), try shared.people(in: $0))
+            } ?? (titles, people)
         }
-        if Task.isCancelled { return }
+        guard !Task.isCancelled, question == self.question else { return }
+        model.posters.remember(people.portraits)
         model.remember(titles)
-        found = .all(leads: [], works: titles.map(\.work))
+        found = .all(leads: people.leads, works: titles.map(\.work))
         answered = question
+        if model.isFromSharing {
+          model.isFromSharing = false
+          if titles.count == 1 { model.searchPath = [.title(titles[0].work)] }
+        }
         return
       }
-      async let people = Web.part(Trakt.searchPeople(name)) {
+      async let people = Web.part(Trakt.searchPeople(words)) {
         (leads: try Trakt.leads(in: $0), portraits: try Trakt.portraits(in: $0))
       }
-      async let series = Web.part(Trakt.searchSeriesOfFilms(name), Trakt.leads(in:))
-      let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: name)))
+      async let series = Web.part(Trakt.searchSeriesOfFilms(words), Trakt.leads(in:))
+      let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: words)))
         .compactMap(\.self)
       // The titles are shown also when the others fail.
       let known = try? await people.get()
       let leads = [known?.leads, try? await series.get()].flatMap { ($0 ?? []).prefix(4) }
-      if Task.isCancelled { return }
+      guard !Task.isCancelled, question == self.question else { return }
       model.posters.remember(known?.portraits ?? [:])
       model.remember(titles)
       found = .all(leads: leads, works: titles.map(\.work))
       answered = question
     } catch {
-      if Task.isCancelled { return }
+      guard !Task.isCancelled, question == self.question else { return }
       found = .failed(Model.reason(error))
       answered = question
     }
