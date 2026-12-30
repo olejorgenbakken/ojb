@@ -4,8 +4,7 @@ import SwiftUI
 /// What to see next, and everything that decides it.
 struct TastePage: View {
   @Environment(Model.self) private var model
-  /// Those that were chosen when the page was shown, so that no row goes when it is answered.
-  @State private var titles: [Work] = []
+  @Environment(\.dynamicTypeSize) private var size
 
   var body: some View {
     Group {
@@ -22,10 +21,7 @@ struct TastePage: View {
             }
           }
           names
-          history
-          NavigationLink(value: Route.likes) {
-            Label("Likes and dislikes", systemImage: "hand.thumbsup")
-          }
+          answering
         }
       }
     }
@@ -41,7 +37,6 @@ struct TastePage: View {
     // Taste lies under the grid and the opinions, where each tap can change what to ask about.
     .task(id: moment) {
       guard moment.isShown else { return }
-      choose()
       await model.fetchSuggestions()
     }
   }
@@ -149,11 +144,20 @@ struct TastePage: View {
 
   @ViewBuilder private var names: some View {
     let groups = NameGroup.allCases.filter { !model.taste.rows(in: $0).isEmpty }
-    if !groups.isEmpty {
+    // All that is on the page it opens.
+    let answers =
+      model.library.counting(model.following).changes.count
+      + Shelf.notInterested.works(in: model.library).count
+    if !groups.isEmpty || answers > 0 {
       Section {
         ForEach(groups, id: \.self) { group in
           NavigationLink(value: Route.names(group)) {
             NameGroupLine(group: group, rows: model.taste.rows(in: group))
+          }
+        }
+        if answers > 0 {
+          NavigationLink(value: Route.likes) {
+            ValueRow("Likes and dislikes", answers.formatted(), symbol: "hand.thumbsup")
           }
         }
       } header: {
@@ -162,47 +166,48 @@ struct TastePage: View {
     }
   }
 
-  // MARK: From history
+  // MARK: Like or dislike
 
-  @ViewBuilder private var history: some View {
-    let unanswered = model.library.unanswered.count
-    let titles = titles.filter { model.library.known($0)?.isSeen == true }
+  /// The way to answer many: one title at a time.
+  @ViewBuilder private var answering: some View {
+    let titles = model.library.unanswered
     if !titles.isEmpty {
       Section {
-        ForEach(titles) { work in
-          HStack {
-            Button {
-              model.open(.title(work))
-            } label: {
-              TitleRow(work: work, detail: work.detail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
+        Button {
+          model.isAnswering = true
+        } label: {
+          HStack(spacing: 16) {
+            if !size.isAccessibilitySize { pile(titles.prefix(3).map(\.work)) }
+            VStack(alignment: .leading) {
+              Text("Like or dislike titles")
+              Text("\(titles.count.formatted()) seen without an opinion")
+                .font(.subheadline).foregroundStyle(Color.grey)
             }
-            .buttonStyle(.plain)
-            TitleThumbs(work: work)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Color.grey)
+              .accessibilityHidden(true)
           }
-          .contextMenu { TitleMenu(work: work) }
+          .contentShape(.rect)
         }
-        if unanswered > 0 {
-          Button("Answer one at a time", systemImage: "rectangle.stack") {
-            model.isAnswering = true
-          }
-          Button {
-            model.showHistory(.unanswered)
-          } label: {
-            ValueRow("All without an opinion", unanswered.formatted())
-          }
-        }
-      } header: {
-        Heading(name: "From history", symbol: "clock.arrow.circlepath")
+        .buttonStyle(.plain)
       }
     }
   }
 
-  /// Those without an opinion first, and then the last that were answered.
-  private func choose() {
-    let answered = model.library.titles.filter { $0.isSeen && $0.opinion != nil }
-    titles = (model.library.unanswered + answered).prefix(8).map(\.work)
+  /// The first one lies on top, since it is the first to be answered.
+  private func pile(_ works: [Work]) -> some View {
+    HStack(spacing: -22) {
+      ForEach(Array(works.enumerated().reversed()), id: \.element.id) { place, work in
+        Poster(work: work, width: 44)
+          // So that one is told from the next.
+          .background {
+            RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemGroupedBackground))
+              .padding(-2)
+          }
+          .rotationEffect(.degrees(works.count == 1 ? 0 : place == 0 ? 7 : place == 2 ? -7 : 0))
+      }
+    }
+    .padding(.vertical, 8)
   }
 }
 

@@ -13,6 +13,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Taste is shorter: what to see next, then one line each for people, films and series, genres, decades and countries, which open the posters
+- "From history" is gone from Taste. One card opens the swiping, which is the way to like and dislike many titles
 - The choices of what suggestions lean towards are behind one button at the top of Taste
 - Names on Taste have no buttons beside them: hold one to like or dislike it, or open it
 
