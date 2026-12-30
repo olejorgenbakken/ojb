@@ -136,7 +136,7 @@ private let shader = """
   vertex SkyCorner skyCorner(uint vertexID [[vertex_id]], constant Scene &scene [[buffer(0)]]) {
     float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
     SkyCorner out;
-    out.position = float4(at, 1, 1);
+    out.position = float4(at, 0, 1);
     out.ray = scene.forward.xyz + scene.right.xyz * at.x * scene.right.w
       + scene.up.xyz * at.y * scene.up.w;
     return out;
@@ -368,7 +368,7 @@ private let shader = """
   vertex BoardCorner veilCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]], const device Board *boards [[buffer(2)]]) {
     float2 at = float2(vertexID == 1 ? 2 : 0, vertexID == 2 ? 2 : 0);
     BoardCorner out;
-    out.position = float4(at.x * 2 - 1, 1 - at.y * 2, 0, 1);
+    out.position = float4(at.x * 2 - 1, 1 - at.y * 2, 1, 1);
     out.at = at;
     out.shade = boards[instanceID].shade.x;
     return out;
@@ -447,8 +447,8 @@ final class Renderer {
   static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
   private static let samples = 4
   private static let framesAtOnce = 3
-  /// Twice what the tests of `World` allow for one place. More than this is left out.
-  private static let mostInstances = 16000
+  /// What the tests of `World` allow for one place, for three tracks to choose from and the place the car is in. More is left out.
+  private static let mostInstances = 34000
   /// The scene of each layer is first in the buffer of a frame, then the boards, and the instances after them.
   private static let (sceneSize, mostLayers, mostBoards) = (512, 4, 8)
   private static let boardsStart = sceneSize * mostLayers
@@ -494,7 +494,9 @@ final class Renderer {
   private let shadowPipeline: any MTLRenderPipelineState
   private let boardPipeline: any MTLRenderPipelineState
   private let veilPipeline: any MTLRenderPipelineState
+  /// The largest is nearest in the picture, and the smallest in a shadow map.
   private let depth: any MTLDepthStencilState
+  private let shadowDepth: any MTLDepthStencilState
   private let shadowMaps: [any MTLTexture]
   private let done: any MTLSharedEvent
   private var frame: UInt64 = 0
@@ -546,8 +548,11 @@ final class Renderer {
     veilPipeline = try pipeline("veilCorner", "veilFill", isVeil: true)
 
     let nearest = MTLDepthStencilDescriptor()
-    nearest.depthCompareFunction = .lessEqual
+    nearest.depthCompareFunction = .greaterEqual
     nearest.isDepthWriteEnabled = true
+    let toTheSun = MTLDepthStencilDescriptor()
+    toTheSun.depthCompareFunction = .lessEqual
+    toTheSun.isDepthWriteEnabled = true
     let bindings = MTL4ArgumentTableDescriptor()
     bindings.maxBufferBindCount = 3
     bindings.maxTextureBindCount = 2
@@ -562,7 +567,7 @@ final class Renderer {
     let frames = (0..<Self.framesAtOnce).compactMap { _ in device.makeBuffer(length: size) }
     let allocators = (0..<Self.framesAtOnce).compactMap { _ in device.makeCommandAllocator() }
     let shadowMaps = (0..<Self.shadowMaps).compactMap { _ in device.makeTexture(descriptor: map) }
-    guard let depth = device.makeDepthStencilState(descriptor: nearest), shadowMaps.count == Self.shadowMaps,
+    guard let depth = device.makeDepthStencilState(descriptor: nearest), let shadowDepth = device.makeDepthStencilState(descriptor: toTheSun), shadowMaps.count == Self.shadowMaps,
       frames.count == Self.framesAtOnce, allocators.count == Self.framesAtOnce
     else { throw DrawingError.outOfMemory }
 
@@ -570,7 +575,7 @@ final class Renderer {
     self.queue = queue
     self.commands = commands
     self.done = done
-    self.depth = depth
+    (self.depth, self.shadowDepth) = (depth, shadowDepth)
     self.shadowMaps = shadowMaps
     self.frames = frames
     self.allocators = allocators
@@ -625,6 +630,7 @@ final class Renderer {
       bind(one, in: buffer)
       // What is closer to the sun than the map reaches still casts its shadow.
       encoder.setDepthClipMode(.clamp)
+      encoder.setDepthStencilState(shadowDepth)
       encoder.setRenderPipelineState(shadowPipeline)
       for mesh in one.draws where mesh.casting > 0 { draw(mesh, mesh.casting, in: encoder, from: indices) }
       encoder.endEncoding()
@@ -635,8 +641,8 @@ final class Renderer {
       let (wide, high) = (Double(target.width), Double(target.height))
       for (index, one) in drawings.enumerated() {
         // Each has its own part of the depth, so that nothing of one is in front of the next.
-        let (near, far) = (1 - Double(index + 1) / Double(drawings.count), 1 - Double(index) / Double(drawings.count))
-        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: wide, height: high, znear: near, zfar: far))
+        let (far, near) = (Double(index) / Double(drawings.count), Double(index + 1) / Double(drawings.count))
+        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: wide, height: high, znear: far, zfar: near))
         let window = one.layer.window
         func edge(_ share: Float, of all: Int) -> Int { max(0, min(all, Int((share * Float(all)).rounded()))) }
         let (left, top) = (edge(window.low.x, of: target.width), edge(window.low.y, of: target.height))
@@ -811,7 +817,7 @@ final class Renderer {
     pass.colorAttachments[0].storeAction = .multisampleResolve
     pass.depthAttachment.texture = depths
     pass.depthAttachment.loadAction = .clear
-    pass.depthAttachment.clearDepth = 1
+    pass.depthAttachment.clearDepth = 0
     pass.depthAttachment.storeAction = .dontCare
     return pass
   }

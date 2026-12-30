@@ -75,6 +75,12 @@ the pictures for the App Store (#491).
 - `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
   commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
+- **All that is built is drawn, and in one shape**, so nothing changes while it is seen (#513). `nothingChangesWhileItIsSeen` drives and
+  fails when something as large as a letter comes, goes or becomes another shape. It took the forest from 96,000 to 343,000 triangles at the most, and a frame is worked out in a third of a millisecond on Linux. What
+  is behind the next choice still comes when a way is chosen, over 420 metres away in the haze, since the world is built again then.
+- **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
+- **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
+- **A sign that hangs swings up over the car**, since the eye would go through its plate. This is provisional.
 - **A stored property of a class is never passed as `inout` to what can read it again.** A release build can read it even where the source
   would not, and Swift stops the app, while a debug build goes on. It stopped the choice of track in 202612301942, and was seen on Linux
   with `Renderer.swift` in release and a stand-in for Metal that draws nothing. Nothing else runs `Renderer.hang` before a phone.

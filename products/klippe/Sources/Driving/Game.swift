@@ -280,7 +280,7 @@ public enum Status: Sendable {
 public struct Game: Equatable, Sendable {
   /// How long after the edge a jump still counts as one from the road.
   public static let lateTouch = Feel.lateTouch
-  private static let step = 1.0 / 120
+  static let step = 1.0 / 120
 
   public internal(set) var track: Track
   /// The middle of the car's underside.
@@ -433,6 +433,13 @@ public struct Game: Equatable, Sendable {
 
   /// As if so many were picked up, for the tests.
   mutating func give(_ nuts: Int) { tally.nuts += nuts }
+
+  /// The same car on another track, for what is seen far ahead on a way that is not chosen yet.
+  public func on(_ track: Track) -> Game {
+    var game = self
+    game.track = track
+    return game
+  }
 
   /// Moves it there, for a picture. Nothing else about it changes.
   public mutating func put(at place: SIMD3<Double>) { car = place }

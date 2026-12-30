@@ -1,0 +1,128 @@
+import Driving
+import Foundation
+import Shapes
+import Sky
+import Testing
+
+@testable import World
+
+/// What stands in the world, large enough to be noticed, as it is seen on the tallest phone.
+private struct Seen {
+  let mesh: Int
+  let at: SIMD3<Float>
+  /// How many pixels it is across.
+  let size: Float
+  let away: Float
+
+  fileprivate static let high: Float = 2868
+  /// Half of each mesh, on every side.
+  static let halves = World.meshes.map { mesh in
+    mesh.vertices.reduce(SIMD3<Float>.zero) { SIMD3(max($0.x, abs($1.position.x)), max($0.y, abs($1.position.y)), max($0.z, abs($1.position.z))) }
+  }
+
+  /// Nothing when it is behind the eye, outside the view or too small.
+  init?(_ one: Instance, mesh: Int, in frame: Frame) {
+    let camera = frame.camera
+    let half = Self.halves[mesh]
+    let from = one.transform.w.xyz - camera.eye
+    let ahead = from.dot(camera.forward)
+    guard ahead > 6 else { return nil }
+    guard abs(from.dot(camera.right)) < ahead * camera.half.x, abs(from.dot(camera.up)) < ahead * camera.half.y else { return nil }
+    // As wide and as high as it is on the screen.
+    func across(_ way: SIMD3<Float>) -> Float {
+      2 * (abs(one.transform.x.xyz.dot(way)) * half.x + abs(one.transform.y.xyz.dot(way)) * half.y + abs(one.transform.z.xyz.dot(way)) * half.z)
+    }
+    size = (across(camera.right) * across(camera.up)).squareRoot() / ahead / camera.half.y * Self.high / 2
+    away = from.length
+    (self.mesh, at) = (mesh, one.transform.w.xyz)
+  }
+}
+
+/// Not what falls or blows, a drawn shadow, a nut that is taken, or thin rings.
+private func isLarge(_ one: Instance, _ mesh: Int) -> Bool {
+  let sides = [one.transform.x.xyz.length, one.transform.y.xyz.length, one.transform.z.xyz.length].sorted()
+  return ![Blocks.nut, Blocks.ring].contains(mesh) && (mesh != 0 || sides[1] > 0.6 && one.look.w == 1)
+}
+
+/// All that has a place of its own: not the car, what falls, or what hangs over the road.
+private func standing(_ frame: Frame) -> [(Int, Instance)] {
+  frame.batches.filter { $0.of != .car && !Blocks.ofCar.contains($0.mesh) }.flatMap { batch in batch.instances.map { (batch.mesh, $0) } }
+}
+
+private struct Spot: Hashable { let x, y, z: Int32 }
+
+/// Where everything stands in a frame, to find what is at the same place in the next one.
+private struct Places {
+  private var all: [Spot: [(mesh: Int, at: SIMD3<Float>)]] = [:]
+  private static let wide: Float = 3
+
+  init(_ standing: [(Int, Instance)]) {
+    for (mesh, one) in standing { all[Self.spot(one.transform.w.xyz), default: []].append((mesh, one.transform.w.xyz)) }
+  }
+  private static func spot(_ at: SIMD3<Float>) -> Spot {
+    let cell = (at / wide).rounded(.down)
+    return Spot(x: Int32(cell.x), y: Int32(cell.y), z: Int32(cell.z))
+  }
+
+  /// The same shape, no further away than something moves in a frame.
+  func has(_ mesh: Int, at place: SIMD3<Float>) -> Bool {
+    let middle = Self.spot(place)
+    for x in middle.x - 1...middle.x + 1 { for y in middle.y - 1...middle.y + 1 { for z in middle.z - 1...middle.z + 1 {
+      if all[Spot(x: x, y: y, z: z)]?.contains(where: { $0.mesh == mesh && ($0.at - place).length < 1.2 }) == true { return true }
+    } } }
+    return false
+  }
+}
+
+/// Trees became other trees 65 metres ahead, and signs and hills came from nowhere. Nothing that is as large as a letter on the phone may
+/// come, go or become another shape in the middle of the picture, on the way or when a way is chosen. What is behind the next choice is first
+/// built when this one is made, and comes more than 420 metres away, where the haze hides over half of it.
+@Test(arguments: Biome.allCases, [1, 2] as [UInt64])
+func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
+  let track = Track(seed: seed, biome: biome)
+  var game = Game(track: track)
+  var pilot = Pilot(takingLeft: seed % 2 == 0)
+  var world = World(track: track)
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = 20
+  var last: (frame: Frame, places: Places, ways: Int)?
+  var found: [String: Int] = [:]
+  // A tree or two find another place when the ways beside them are others. Issue 513 has it.
+  var moved = 0
+  while game.status == .driving {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46)
+    let now = (frame: frame, places: Places(standing(frame)), ways: game.track.ways.count)
+    if let last {
+      func look(_ from: Frame, _ others: Places, _ how: String) {
+        for (mesh, one) in standing(from) where isLarge(one, mesh) {
+          guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, !others.has(mesh, at: seen.at) else { continue }
+          // The post of a part is gone when the car takes it.
+          if mesh == Blocks.cylinder, seen.away < 12 { continue }
+          let isAtChoice = now.ways != last.ways
+          if isAtChoice, seen.away > 420 { continue }
+          if isAtChoice { moved += 1 } else { found["\(how) \(mesh), \(Int(seen.size)) px, \(Int(seen.away)) m", default: 0] += 1 }
+        }
+      }
+      look(now.frame, last.places, "comes")
+      look(last.frame, now.places, "goes")
+    }
+    last = now
+  }
+  #expect(moved <= 4)
+  #expect(found.isEmpty, "\(found.sorted { $0.key < $1.key }.prefix(12).map { "\($0.key): \($0.value)" })")
+}
+
+/// The sheets of a sign are 6 centimetres apart, and the graphics processor has 24 bits after the point.
+@Test func theSheetsOfASignKeepTheirOrderFarAway() {
+  let track = Track(seed: 1, biome: .forest)
+  var world = World(track: track)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let camera = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46).camera
+  func depth(_ away: Float) -> Float {
+    let at = camera.matrix * SIMD4(camera.eye + camera.forward * away, 1)
+    return at.z / at.w
+  }
+  #expect(abs(depth(Camera.near) - 1) < 0.01 && abs(depth(Camera.far)) < 0.0001)
+  for away in stride(from: Float(10), to: 450, by: 0.37) { #expect(depth(away) > depth(away + 0.06), "\(away) m") }
+}

@@ -21,6 +21,7 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
+  private weak var view: MTKView?
   private let renderer: Renderer
   private let sound = Sound()
   let menu: Menu
@@ -50,7 +51,9 @@ final class Drive: NSObject, MTKViewDelegate {
   /// What was drawn last, and with Reduce Motion how much of it is still seen over what takes its place.
   private var layers: [Layer] = []
   private var veil = 0.0
-  private var lastTime = CACurrentMediaTime()
+  private var beat = Beat()
+  /// When the frame that is drawn now is shown, and for how long.
+  private var shownAt: (time: Double, each: Double)?
   /// The run is over, and the picture of it is not made yet.
   private var isToBeShared = false
   /// What the signs around the car were placed for.
@@ -103,6 +106,16 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track)
     super.init()
     view.delegate = self
+    // The view draws when it is told to, since it does not say when a frame is shown.
+    (view.isPaused, view.enableSetNeedsDisplay) = (true, false)
+    self.view = view
+    #if os(macOS)
+      let link = view.displayLink(target: self, selector: #selector(drawNext))
+    #else
+      let link = CADisplayLink(target: self, selector: #selector(drawNext))
+    #endif
+    link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+    link.add(to: .main, forMode: .common)
     isToBeShared = true
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
@@ -240,7 +253,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track, after: last)
     passing = nil
     // The time it took to make the track is not driven.
-    lastTime = CACurrentMediaTime()
+    beat.skip()
   }
 
   // MARK: The choice of track
@@ -279,7 +292,7 @@ final class Drive: NSObject, MTKViewDelegate {
     if isNew || !changed.isEmpty {
       (made, pictured, menu.games) = (run.plans, nil, now.places.map(\.game))
       // The time it took is not a part of any movement.
-      lastTime = CACurrentMediaTime()
+      beat.skip()
     }
     let open = now.open
     if now.advance(by: step, to: menu.crossing.track, isGoing: going != nil) {
@@ -321,7 +334,7 @@ final class Drive: NSObject, MTKViewDelegate {
       content: SharedPicture(run: run, scene: scene, ink: ink).environment(\.colorScheme, still.isNight ? .dark : .light))
     picture.scale = 3
     menu.shared = picture.cgImage
-    lastTime = CACurrentMediaTime()
+    beat.skip()
   }
 
   private func save(_ saved: Run? = nil) {
@@ -359,12 +372,13 @@ final class Drive: NSObject, MTKViewDelegate {
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { menu.purse = nil }
 
+  @objc private func drawNext(_ link: CADisplayLink) {
+    shownAt = (link.targetTimestamp, link.targetTimestamp - link.timestamp)
+    view?.draw()
+  }
+
   func draw(in view: MTKView) {
-    let now = CACurrentMediaTime()
-    if now - lastTime > 0.25 { lastTime = now - 0.25 }
-    // Whole steps, so that a small difference between frames is not seen as a stutter.
-    let time = ((now - lastTime) * 120).rounded() / 120
-    lastTime += time
+    let time = beat.step(to: shownAt?.time ?? CACurrentMediaTime(), each: shownAt?.each ?? 1 / 60)
     hands?.controls = menu.settings.controls
     let isWaiting = menu.isDriving && hands?.isWaiting == true
     let isMoving = menu.isDriving && !isWaiting && passing == nil
