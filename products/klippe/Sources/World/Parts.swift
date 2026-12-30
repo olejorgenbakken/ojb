@@ -334,7 +334,7 @@ extension Car {
       // A spanner, then a hammer, then a saw.
       let up = 0.22 * sin(fresh * .pi)
       for tool in 0..<level {
-        group(Transform(at: at + [(Float(tool) - (count - 1) / 2) * 0.09, 0.12 + up, (Float(tool) - (count - 1) / 2) * -0.06], roll: (Float(tool) - (count - 1) / 2) * -0.13)) { car in
+        group(Transform(at: at + [(Float(tool) - (count - 1) / 2) * 0.07, 0.12 + up, (Float(tool) - (count - 1) / 2) * -0.06], roll: (Float(tool) - (count - 1) / 2) * -0.13)) { car in
           car.put(.box, [0, 0.19, 0], [0.05, 0.36, 0.045], stone)
           switch tool {
           case 0:
@@ -358,7 +358,7 @@ extension Car {
       }
     case .scrap:
       // Weights of iron, that hold the car down. They glow as long as a part is lost, which is when they work.
-      let at = mounts.slot(3)
+      let at = mounts.slot(3) + [0.03, 0, 0]
       for one in 0..<level {
         let spot: SIMD2<Float> = level == 1 ? .zero : [0, (Float(one) - (count - 1) / 2) * -0.24]
         let size: Float = level == 1 ? 1.35 : 1

@@ -8,6 +8,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### New
 
 - The car sinks on its springs when it lands, its wheels hang in the air, and it points where you steer
+- The car is modelled anew, as a small pickup, and so are the other six kinds of car
+- Each upgrade is a thing you can see on the car, at the place where it works, with one more for each level. It moves or lights up when it works
+- Eight upgrades have new names and things: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav. What they do is the same
 - A part you buy is screwed on, and the one it replaces falls off. Touch a part on the car to see it move
 - The lamps at the back of the car light for each thumb that holds the screen. The words are only there the first three times
 - Feel it in the hand when you fall, when × goes up, when you land at the very edge, and when a part you buy is screwed on
@@ -26,7 +29,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - In the workshop the car stands in the place you came to, with the signs of what is on it around it
 - Uncommon, rare and legendary upgrades are of bronze, silver and gold, on the sign and on the car
 - The picture on a sign shows the level as how many there are, also on the road, so the plate below has only the name
-- The luggage has a gap for each part that is lost
+- A large windsock at the top shows the wind in the next jump, with a band for each part that is left. A fall tears one off
+- The first three times, two thumbs show where to hold
 - The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
 - The workshop now and then has a tool that is used at once: Weld, Swap or Copy
 - The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
@@ -43,15 +47,20 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Put a sign up at a track by touching both in any order, or by dragging it there
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
-- There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
+- There are fewer upgrades, and none that do the same. Camper, Beacon, Hoarder and Streak now give ×, and Towing takes × in place of a part
 - Bends count as boosts for Dynamo and Radar
 - Repairs are no longer sold. A part lies on the road now and then when more than one is lost
 - Garage puts parts back after a track
-- Steering stops × at 2, and Hopper ends the row of landings
-- Monsoon brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
+- Steering stops × at 2, and Autopilot ends the row of landings
+- Chaser brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
 - Things in the workshop cost more
 - Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
 - Names have a capital only first
+- No symbols, levels or new achievements come up while you drive. The end page shows what you achieved
+- There is less on the screen while you drive: no speed, no light at the edges and no row of parts
+- The pause button is there when no finger is on the screen
+- The × on the road is pale on a dark plate, so that only nuts look like nuts
+- Lamps only make dust hide less
 - With the phone in silent mode, change the volume to hear the game until you leave it
 - Rain, dust and wind are softer to listen to, and thunder is far away
 - A track with wind pays 2 nuts more, since it is the hardest weather
