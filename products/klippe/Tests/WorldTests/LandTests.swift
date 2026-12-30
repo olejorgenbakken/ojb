@@ -93,7 +93,7 @@ extension Land {
 @Test func theClockShowsTheHour() throws {
   let track = Track(seed: 5, biome: .roofs)
   let blocks = Blocks(track: track, path: Path(track))
-  let hand = try #require(blocks.rocks[0].still.first { if case .hand(12) = $0.life { true } else { false } })
+  let hand = try #require(blocks.sides[.roofs]!.rocks[0].still.first { if case .hand(12) = $0.life { true } else { false } })
   func shown(_ hour: Double) -> SIMD3<Float> {
     var game = Game(track: track)
     game.put(at: [0, 0, hand.z - 50])

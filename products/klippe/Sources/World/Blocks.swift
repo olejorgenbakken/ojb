@@ -92,7 +92,7 @@ struct Blocks: Part {
   }
   private var ahead: [Way] = []
   /// The painted stones of the way that is driven, and those of the others.
-  private let kerbs: (own: [(z: Double, block: Instance)], other: [(z: Double, block: Instance)])
+  let kerbs: (own: [Kerb], other: [Kerb])
   private let drops: [SIMD3<Double>]
 
   init(track: Track, path: Path) {
@@ -106,6 +106,7 @@ struct Blocks: Part {
       if let tunnel = track.tunnel, to > turn { stretches.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
     }
     add(track, path, from: -.infinity, to: .infinity)
+    let own = stretches.count
     func addWay(_ track: Track, from end: Double) { add(track, Path(track), from: end, to: end + Track.seen) }
     for (index, side) in track.ways.enumerated() {
       let before = Track.before(track, choice: index)
@@ -126,7 +127,7 @@ struct Blocks: Part {
       }
     }
     sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
-    kerbs = (Self.kerbs(stretches[0]), stretches.dropFirst().flatMap(Self.kerbs))
+    kerbs = (stretches.prefix(own).flatMap(Self.kerbs), stretches.dropFirst(own).flatMap(Self.kerbs))
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
   }
@@ -196,8 +197,9 @@ struct Blocks: Part {
       still[Scenery.bush.mesh, default: []] += laid.patches.map(beside)
     }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
-    boxes += kerbs.other.filter { moment.isNear($0.z) }.map { beside($0.block) }
-    boxes += kerbs.own.filter { moment.isNear($0.z) }.map { lit($0, moment) }
+    func isHere(_ kerb: Kerb) -> Bool { kerb.biome == game.place && moment.isNear(kerb.z) }
+    boxes += kerbs.other.filter(isHere).map { beside($0.block) }
+    boxes += kerbs.own.filter(isHere).map { lit($0, moment) }
     boxes += stones(moment)
     // Straight below, to see where the car will land.
     let below = (game.track.platforms + game.track.below).filter {

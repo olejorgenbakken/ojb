@@ -59,21 +59,25 @@ struct Trail: Sendable {
 }
 
 extension Blocks {
+  /// One painted stone, and where it is.
+  typealias Kerb = (z: Double, biome: Biome, block: Instance)
+
   /// Painted stones along the inside of each bend, pale and dark by turns. They lie where the car goes faster.
-  static func kerbs(_ stretch: Stretch) -> [(z: Double, block: Instance)] {
+  static func kerbs(_ stretch: Stretch) -> [Kerb] {
     let track = stretch.track
-    return track.bends.filter { $0.start >= stretch.from && $0.start < stretch.to }.flatMap { bend in
+    return track.bends.flatMap { bend in
       stride(from: bend.start + 1.5, to: bend.end - 1, by: 3).enumerated().compactMap { index, z in
+        guard z >= stretch.from, z < min(stretch.to, stretch.roadEnds) else { return nil }
         guard let road = track.platforms.first(where: { $0.start < z - 1.4 && $0.end > z + 1.4 }) else { return nil }
         let x = road.centre.x + (bend.sharpest > 0 ? 1 : -1) * (road.size.x / 2 - 0.24)
         let place = stretch.path.transform(at: [x, road.top + 0.07, z], scale: [0.42, 0.16, 2.9])
-        return (z, Instance(place, grey: 1, colour: index.isMultiple(of: 2) ? Palette.stone : Palette(track.place(at: z)).edge, castsShadow: false))
+        return (z, stretch.biome, Instance(place, grey: 1, colour: index.isMultiple(of: 2) ? Palette.stone : Palette(stretch.biome).edge, castsShadow: false))
       }
     }
   }
 
   /// Those right ahead shine as long as the car is where they lie.
-  func lit(_ kerb: (z: Double, block: Instance), _ moment: Moment) -> Instance {
+  func lit(_ kerb: Kerb, _ moment: Moment) -> Instance {
     let away = kerb.z - moment.game.car.z
     let near = moment.trail.light * Float(max(0, min(1, (away + 4) / 3)) * max(0, min(1, (24 - away) / 14)))
     var block = kerb.block

@@ -28,7 +28,7 @@ import Testing
 @Test(arguments: Biome.allCases) func theStonesLieAtTheEdgeOfTheRoad(biome: Biome) {
   for seed in UInt64(0)..<12 {
     let track = Track(seed: seed, biome: biome)
-    let all = Blocks.kerbs(Stretch(track: track, path: Path(track), from: -.infinity, to: .infinity))
+    let all = Blocks.kerbs(Stretch(track: track, path: Path(track), from: -.infinity, to: .infinity, biome: biome))
     #expect(track.bends.isEmpty || !all.isEmpty)
     for z in stride(from: 0, to: track.length, by: 20) { #expect(all.count { $0.z > z && $0.z < z + 160 } < 45) }
     for one in all {
@@ -59,4 +59,22 @@ import Testing
     }
     #expect(landed + left > 0)
   }
+}
+
+/// Past a tunnel it is still the road of the car, in another place.
+@Test func theStonesShineOnBothSidesOfATunnel() {
+  var seen = 0
+  for seed in UInt64(0)..<12 {
+    let before = Track(seed: seed, biome: .canyon, tunnel: .forest)
+    let sides: [Side] = [.left, .right]
+    guard let track = sides.map({ before.taking($0) }).first(where: { $0.tunnel != nil }), let turn = track.tunnel?.turn else { continue }
+    let own: [Blocks.Kerb] = Blocks(track: track, path: Path(track)).kerbs.own
+    for kerb in own { #expect(kerb.biome == track.place(at: kerb.z)) }
+    for bend in track.bends where bend.start > turn && bend.end - bend.start > 8 {
+      let there = own.filter { $0.z > bend.start && $0.z < bend.end }
+      #expect(!there.isEmpty)
+      seen += 1
+    }
+  }
+  #expect(seen > 0)
 }

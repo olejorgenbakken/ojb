@@ -95,7 +95,7 @@ func theNextPlacesStandBehindTheFinish(biome: Biome) throws {
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
   let frame = world.frame(game, step: 0, sun: sun, shape: 0.48)
-  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles } <= 100_000)
+  #expect(frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } <= 100_000)
   let drawn = frame.batches.flatMap(\.instances).map(\.transform)
   // The hills do not lean in the wind either.
   let isDrawn = afar.allSatisfy { drawn.contains($0.block.transform) }
