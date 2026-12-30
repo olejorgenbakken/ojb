@@ -9,6 +9,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Log food is a large button on Food, with Scan beside it
 - The week on Today opens each of the last seven days, with training, sleep, steps and food
+- The week on Food is the same one, with the calories, the average and all nutrients on one page
 - Another session is in the card for the session on Today
 - The buttons at the top of Today, a finished session and Exercises are out in the open, without a menu
 

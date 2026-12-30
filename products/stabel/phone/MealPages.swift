@@ -321,42 +321,35 @@ struct Plates: View {
   }
 }
 
-/// Every day with food, to look back at or to fill in.
+/// Every day that something is known about, the newest first.
 struct DaysPage: View {
   private let kitchen = Kitchen.shared
   var body: some View {
     let calendar = Calendar.current
-    let days = Dictionary(grouping: kitchen.diary.bites.filter { !$0.isGone }) {
+    let hasFood = Shown.food.isOn && !kitchen.isUnread
+    let eaten = Dictionary(grouping: hasFood ? kitchen.diary.bites.filter { !$0.isGone } : []) {
       calendar.startOfDay(for: $0.at)
     }
+    let trained = Dictionary(grouping: Store.shared.log.workouts) {
+      calendar.startOfDay(for: $0.began)
+    }
     // Yesterday can be filled in even if nothing was logged.
-    let some = Set(days.keys).union(
+    let some = Set(eaten.keys).union(trained.keys).union(
       (0..<7).map { calendar.startOfDay(for: .now - Double($0) * Diary.day) })
     List(some.sorted(by: >), id: \.self) { day in
-      let all = (days[day] ?? []).reduce(Nutrients()) { $0 + $1.nutrients }
+      let all = (eaten[day] ?? []).reduce(Nutrients()) { $0 + $1.nutrients }
+      let facts = (trained[day] ?? []).map(\.name) + (all.kcal > 0 ? [all.figures ?? "Food"] : [])
       NavigationLink {
         DayPage(day: day)
       } label: {
-        LabeledContent {
-          if all.kcal > 0 {
-            Text(all.figures ?? "Logged")
-          } else {
-            Text("Nothing logged")
-          }
-        } label: {
+        VStack(alignment: .leading, spacing: 1) {
           Text(day.day)
-        }.monospacedDigit().labeledContentStyle(GreyValue())
+          Text(facts.isEmpty ? "Nothing logged" : facts.joined(separator: ", "))
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary).monospacedDigit()
+        }
       }
     }
-    .navigationTitle("All days").navigationBarTitleDisplayMode(.inline)
-  }
-}
-struct DayPage: View {
-  var day: Date
-  var body: some View {
-    List { DayFood(day: day) }
-      .labelStyle(.row).listSectionSpacing(22)
-      .navigationTitle(day.day).navigationBarTitleDisplayMode(.inline)
+    .navigationTitle("Earlier days").navigationBarTitleDisplayMode(.inline)
   }
 }
 /// What was eaten and drunk on one day, and a way to fill in more.

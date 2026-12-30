@@ -301,7 +301,7 @@ month, with `-tab training -show sessions -sharing YES`.
   helps most now, always in that order. A tap on a day opens all that is known about it: the training, the night, the steps and the food
 - **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
   A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
-- **Food**: what is left, the button to log food, water, what was eaten today, what is eaten again, the week, the food plan and weight
+- **Food**: what is left, the button to log food, water, what was eaten today, what is eaten again, a row to the week, the food plan and weight
 - **Search**: every exercise, and food while it is on
 
 Training comes first, and food and recovery support it. They are never added up to one score.

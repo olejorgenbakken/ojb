@@ -27,7 +27,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   2026-12-29. Provisional: the search is empty then, Undo is for the last one, and it is the same for a saved meal and
   for a day that has been.
 - **Food is grouped by what explains what**: the numbers of today with water in the same card, then what was
-  eaten today in the order it came, Again, the week and the plan. What the app changed is the first row of the
+  eaten today in the order it came, Again, a row to the week, and the plan. What the app changed is the first row of the
   plan. Before the first food, "Set up food" is on top and there are no zeros. Decided on 2026-12-30 from a
   drawing he said yes to. Again has a plus on each row there, and the swipe is kept. Provisional: the plus is
   on Again in Add food and Search too when nothing is reviewed first, Undo stands under the row that was

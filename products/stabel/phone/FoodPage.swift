@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 struct Food: View {
@@ -32,7 +31,7 @@ struct Food: View {
         }
         Plates(day: .now, title: "Eaten today", isHiddenEmpty: true)
         AgainSection(limit: 5)
-        FoodWeek()
+        week(diary)
         Section {
           if let shift = kitchen.recentShift { ShiftRow(shift: shift, isAlone: true) }
           if diary.isBegun {
@@ -68,7 +67,7 @@ struct Food: View {
         NutrientPage(nutrient: .iron, bites: week.bites, days: week.days)
       }
       .shows("days") { DaysPage() }
-      .shows("day") { DayPage(day: .now - Diary.day) }
+      .shows("day") { DayPage(day: Calendar.current.startOfDay(for: .now - Diary.day)) }
       .shows("plate") {
         if let plate = Serving.all(kitchen.diary.eaten(on: .now - Diary.day)).first {
           PlatePage(plate)
@@ -93,6 +92,25 @@ struct Food: View {
         }.buttonStyle(.bordered).tint(.primary).accessibilityLabel("Scan")
       }
     }.listRowSeparator(.hidden)
+  }
+  /// The way to the week, which is the same one as on Today.
+  @ViewBuilder private func week(_ diary: Diary) -> some View {
+    if diary.isBegun {
+      let average = diary.average(at: .now)
+      NavigationLink(value: Place.week) {
+        LabeledContent {
+          if let average {
+            if Shown.calories.isOn {
+              Text("\(Int(average.kcal.rounded()).formatted()) kcal a day")
+            } else if Shown.nutrients.isOn {
+              Text("\(Int(average.protein.rounded())) g protein a day")
+            }
+          }
+        } label: {
+          Label("The week", systemImage: "calendar")
+        }.monospacedDigit().labeledContentStyle(GreyValue())
+      }
+    }
   }
   /// The food plan, or the way to the first one.
   private var plan: some View {
@@ -475,136 +493,6 @@ private struct AgainRow: View {
         }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
       }.monospacedDigit()
     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-  }
-}
-
-/// The last seven days. A day that is not written down whole has no bar, as it is not known.
-private struct FoodWeek: View {
-  @Environment(\.dynamicTypeSize) private var size
-  private let kitchen = Kitchen.shared
-  var body: some View {
-    let diary = kitchen.diary
-    let days = diary.wholeDays(7, before: .now)
-    let calendar = Calendar.current
-    let today = calendar.startOfDay(for: .now)
-    let first = calendar.date(byAdding: .day, value: -7, to: today)!
-    let known = Set(days.map(\.date))
-    let missing = (0..<7).map { calendar.date(byAdding: .day, value: $0, to: first)! }
-      .filter { !known.contains($0) }
-    if !diary.bites.isEmpty {
-      Section {
-        if Shown.calories.isOn, !days.isEmpty { chart(days, first) }
-        if Shown.calories.isOn || Shown.nutrients.isOn, let average = diary.average(at: .now) {
-          Facts {
-            if Shown.calories.isOn {
-              Fact(.topic(.food), Int(average.kcal.rounded()).formatted(), "kcal a day")
-            }
-            if Shown.nutrients.isOn {
-              Fact(.symbol("fish.fill", .food), "\(Int(average.protein.rounded())) g", "Protein")
-              if let fibre = average.fibre {
-                let isLeast = Intake.fibre(in: diary.week(at: .now).bites).isLeast
-                Fact(
-                  .symbol("leaf.fill", .food),
-                  "\(isLeast ? "At least " : "")\(Int(fibre.rounded())) g", "Fibre")
-              }
-            }
-          }
-          if Shown.nutrients.isOn {
-            let lowest = diary.lowest(at: .now).map {
-              $0.name.prefix(1).lowercased() + $0.name.dropFirst()
-            }
-            let week = diary.week(at: .now)
-            NavigationLink {
-              NutrientsPage(name: "A day this week", bites: week.bites, days: week.days)
-            } label: {
-              Label {
-                VStack(alignment: .leading, spacing: 1) {
-                  Text("All nutrients")
-                  if !lowest.isEmpty {
-                    Text("Lowest: \(lowest.formatted(.list(type: .and)))")
-                      .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-                  }
-                }
-              } icon: {
-                Image(systemName: "list.bullet")
-              }
-            }
-          }
-        }
-        NavigationLink {
-          DaysPage()
-        } label: {
-          Label("All days", systemImage: "calendar")
-        }
-      } header: {
-        let note = missing.isEmpty ? nil : "\(known.count) of 7 days known"
-        let label =
-          if let note, missing.count == 1 {
-            "Week, \(note), no complete data for \(missing[0].formatted(.dateTime.weekday(.wide)))"
-          } else if let note { "Week, \(note)" } else { "Week" }
-        Head("calendar", "Week", note)
-          .accessibilityElement(children: .ignore).accessibilityLabel(label)
-      }.listRowSeparator(.hidden)
-    }
-  }
-  private func chart(_ days: [(date: Date, eaten: Nutrients)], _ first: Date) -> some View {
-    let diary = kitchen.diary
-    let calendar = Calendar.current
-    let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now))!
-    let hasToday = !diary.eaten(on: .now).isEmpty
-    let today = diary.total(on: .now).kcal
-    return VStack(alignment: .leading) {
-      if let kcal = kitchen.targets?.kcal {
-        Text("Target today: \(kcal.formatted()) kcal")
-          .font(.sans(13, .caption)).foregroundStyle(.secondary)
-      }
-      if !hasToday {
-        Text("Nothing logged today").font(.sans(13, .caption)).foregroundStyle(.secondary)
-      } else if today.rounded() < 1 {
-        Text("No calories logged today").font(.sans(13, .caption)).foregroundStyle(.secondary)
-      }
-      Chart {
-        ForEach(days, id: \.date) { day in
-          BarMark(
-            x: .value("Day", day.date, unit: .day), y: .value("Eaten", day.eaten.kcal), width: 22
-          ).foregroundStyle(Color.secondary.opacity(0.6)).cornerRadius(5)
-        }
-        if hasToday, today.rounded() >= 1 {
-          BarMark(
-            x: .value("Day", Date.now, unit: .day),
-            y: .value("Eaten", today), width: 22
-          ).foregroundStyle(Color.food).cornerRadius(5)
-            .accessibilityLabel("Today so far")
-            .accessibilityValue("\(Int(today.rounded())) kcal")
-        }
-        if let kcal = kitchen.targets?.kcal {
-          RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
-            .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
-        }
-      }
-      .accessibilityLabel("Energy, kcal a day")
-      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-      .chartXScale(domain: first...tomorrow)
-      .chartYAxis {
-        if !size.isAccessibilitySize {
-          AxisMarks(values: .automatic(desiredCount: 3)) {
-            AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
-          }
-        }
-      }
-      .chartXAxis {
-        AxisMarks(values: .stride(by: .day)) { tick in
-          if let date = tick.as(Date.self) {
-            AxisValueLabel(centered: true) {
-              Text(date, format: .dateTime.weekday(.narrow))
-                .font(.sans(12, .caption))
-                .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
-                .foregroundStyle(Color.grey)
-            }
-          }
-        }
-      }.frame(height: 150)
-    }
   }
 }
 

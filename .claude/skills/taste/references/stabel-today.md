@@ -19,6 +19,10 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
     what it told. Decided on 2026-12-30. Provisional: the name "The week", a dumbbell under a day with a
     session, the days on top of the page to go between them, and what stands there (sleep, steps, cardio,
     weight, sessions, food).
+  - **There is one week, and Food opens the same one.** Today and Food said much the same, so the chart, the average
+    and the nutrients moved to a page for the week, and Food has a row to it. He chose it on 2026-12-30 over keeping
+    both, and over having it on Food only. Provisional: "The whole week" and "Earlier days", which also has the days
+    with a session.
   - "Another session" is a row in the card, and Pain, Changes and Settings stand in the bar. No page has a
     menu under "…" in its bar. Decided on 2026-12-30. The session page still has More, as five things have
     no room there: not decided.
