@@ -107,7 +107,7 @@ private let touched: Thumb = {
 /// The wind pushes a still thumb as far as it pushes a car that nobody steers, and the car stays where it was pushed to.
 @Test func theWindPushesInTheAir() {
   func landing(_ moved: Double?) -> Double {
-    var track = Track(seed: 1)
+    var track = Track(seed: 1, weather: .clear)
     track.winds = track.winds.map { _ in 3 }
     var game = Game(track: track)
     while track.platforms[0].end - game.car.z > 1 { game.advance(by: 1.0 / 120, input: Input(moved: moved)) }

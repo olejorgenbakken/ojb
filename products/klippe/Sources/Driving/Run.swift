@@ -112,7 +112,7 @@ public struct Run: Codable, Equatable, Sendable {
     // The first one is plain, so that nothing has to be read before driving.
     // What needs luck comes later.
     var first = random.next()
-    while Track.hasLuck(first) { first = random.next() }
+    while Track.lucky(first).contains(where: { $0.luck < 1 }) { first = random.next() }
     plan = Plan(seed: first, trait: nil, biome: .canyon, weather: .clear, burden: nil)
   }
 

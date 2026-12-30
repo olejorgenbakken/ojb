@@ -445,7 +445,7 @@ struct CarSign: View {
 }
 
 /// Makes the sky behind the words lighter by day and darker by night. Without it the largest words have less than 4.5 to 1
-/// against rocks and trees. Nothing is the view down from the edge.
+/// against rocks, trees and a sky with rain. Nothing is the view down from the edge.
 private struct Veil: View {
   let biome: Biome?
   var isFront = false
@@ -458,8 +458,8 @@ private struct Veil: View {
     // The wall is behind the words when the car is in the air.
     case .canyon where !isFront && fit.isWide: 0.48
     // And the ribs when it is on the edge.
-    case .desert where isFront: 0.34
-    case .canyon, .desert, .peaks, .sea, .roofs: 0.18
+    case .desert where isFront: 0.38
+    case .canyon, .desert, .peaks, .sea, .roofs: 0.24
     case nil: 0.4
     }
   }

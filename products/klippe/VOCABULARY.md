@@ -188,6 +188,15 @@ begins with one kind or none.
 | `DUST`, only in the canyon and the desert | Only the nearest road is seen                        | `Weather.dust`  |
 | `WINDY`                                   | The wind pushes much harder. As a way it is a hazard | `Weather.windy` |
 
+What it looks like comes and goes over a second or two. The rules change at once.
+
+| Kind  | What is seen                                                                                                                   | On the car                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| rain  | Grey clouds, drops that come towards a fast car, and a wet road with the sky and small rings in it                             | Water from the wheels                 |
+| snow  | Grey clouds and flakes                                                                                                         | Snow on the roof, and from the wheels |
+| dust  | Haze and flat grains. Neither the sun nor a star is seen through it                                                            | It turns dusty, and rain washes it    |
+| windy | Clouds that drift, trees that lean, and what the place has that is light, `Setting.carried`: dust, sand, leaves, snow or spray | It leans against the wind in the air  |
+
 ### Time of day
 
 The real time where the player is, until a way leads into another: `NIGHT`, `MORNING`, `MIDDAY` or `EVENING`, `Daytime`.
@@ -195,20 +204,41 @@ The real time where the player is, until a way leads into another: `NIGHT`, `MOR
 ### Phenomena
 
 They arise by themselves when the weather, the biome and the time of day come together, and no sign leads to one. Those
-marked with luck are there on half of such tracks. The first time the car has driven in one for five seconds, it is
-written among the weather that has been seen.
+marked with luck are there on some of such tracks, each by its own chance, `Phenomenon.luck`. The first time the car has driven in one for
+five seconds, it is written among the weather that has been seen.
 
-| Name        | Weather          | Biome          | Time             | What it does                                      | Swift name  |
-| ----------- | ---------------- | -------------- | ---------------- | ------------------------------------------------- | ----------- |
-| `MUDRAIN`   | rain and dust    | any            | any              | both                                              | `mudrain`   |
-| `DUSTSTORM` | dust and windy   | any            | any              | both                                              | `duststorm` |
-| `THUNDER`   | rain and windy   | not peaks      | any              | both                                              | `thunder`   |
-| `BLIZZARD`  | snow and windy   | peaks          | any              | both                                              | `blizzard`  |
-| `RAINBOW`   | rain, with luck  | forest         | morning, evening | a rainbow                                         | `rainbow`   |
-| `MIRAGE`    | clear, with luck | desert         | midday           | a road that looks wet                             | `mirage`    |
-| `DUSTDEVIL` | clear, with luck | canyon         | midday           | jumps through rising dust are longer              | `dustdevil` |
-| `FOGSEA`    | clear, with luck | peaks          | night, morning   | one way is down in the fog, without wind and view | `fogsea`    |
-| `ICE`       | clear, with luck | canyon, forest | morning          | the left side of wide platforms is slippery       | `ice`       |
+Those that can meet in nature can meet here, and then both count: `FOGSEA` and `AURORA`, `RAINBOW` and `THUNDER`,
+`SEAGLOW` and `THUNDER`. There is no list of pairs, only what each needs, `Phenomenon.fits`.
+
+| Name        | Weather                       | Biome          | Time                    | What it does                                      | Swift name  |
+| ----------- | ----------------------------- | -------------- | ----------------------- | ------------------------------------------------- | ----------- |
+| `MUDRAIN`   | rain and dust                 | any            | any                     | both                                              | `mudrain`   |
+| `DUSTSTORM` | dust and windy                | any            | any                     | both                                              | `duststorm` |
+| `THUNDER`   | rain and windy, with luck     | not peaks      | any                     | both                                              | `thunder`   |
+| `BLIZZARD`  | snow and windy                | peaks          | any                     | both                                              | `blizzard`  |
+| `RAINBOW`   | rain, windy or not, with luck | forest         | morning, evening        | a rainbow                                         | `rainbow`   |
+| `MIRAGE`    | clear, with luck              | desert         | midday                  | a road that looks wet                             | `mirage`    |
+| `DUSTDEVIL` | clear, with luck              | canyon         | midday                  | jumps through rising dust are longer              | `dustdevil` |
+| `FOGSEA`    | clear, with luck              | peaks          | evening, night, morning | one way is down in the fog, without wind and view | `fogsea`    |
+| `ICE`       | clear, with luck              | canyon, forest | morning                 | the left side of wide platforms is slippery       | `ice`       |
+| `SEAGLOW`   | any, with luck                | sea            | night                   | the water shines where it moves                   | `seaglow`   |
+| `STREETFOG` | not windy, with luck          | roofs          | morning                 | fog in the streets, below the road                | `streetfog` |
+| `AURORA`    | not snow, with luck           | peaks          | night                   | northern lights                                   | `aurora`    |
+
+### How often
+
+How many tickets each kind has when a track begins in a place. The first track of a run is always clear.
+A way brings what the place has by the same tickets, `Biome.weathers`. A track with wind
+pays 2 nuts more at the finish, and one with rain, snow or dust 1.
+
+| Place    | Clear | Rain or snow | Dust | Windy |
+| -------- | ----- | ------------ | ---- | ----- |
+| `CANYON` | 3     | 1            | 1    | 2     |
+| `DESERT` | 3     | 1            | 3    | 1     |
+| `FOREST` | 3     | 3            |      | 1     |
+| `PEAKS`  | 2     | 2            |      | 2     |
+| `SEA`    | 3     | 1            |      | 2     |
+| `ROOFS`  | 2     | 3            |      | 1     |
 
 ### Achievements
 
@@ -337,7 +367,8 @@ A sign shows the rarity as bars, not as a word. In the workshop the word stands 
 | pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                      | `Menu.isPaused`    |
 | settings       | Two thumbs or one, the volume, haptics, and dark edges. They are the same in all runs.                                         | `PlayerSettings`   |
 | dark edges     | Around nuts and `×`, which only their colour sets apart from the road and the sky.                                             | `isEdged`          |
-| haptic         | A tap in the hand for a chosen track, a part that is bought and something legendary for sale, the last one heaviest.           | `Haptic`           |
+| haptic         | A tap in the hand at once for a chosen track, a bought part and something legendary for sale, the last one heaviest.           | `Haptic`           |
+| silence        | The game is silent when the phone is, until the volume is changed while it is open. It lasts until the game is left.           | `Silence`          |
 | fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.           | `Fit`              |
 | plate          | Deep water behind words over the road, since the world is both dark and light.                                                 | `Plate`            |
 | top            | What is shown while driving: nuts, the speed, and what is new.                                                                 | `Top`              |
@@ -384,6 +415,21 @@ What is heard, and when, is the same in every style.
 | ring      | The note of a landing or a boost. It is higher the longer the row and the chain are.     | `ring`, `Cue.rung` |
 | chain     | Boosts right after each other.                                                           | `Cue.chain`        |
 | clean     | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
+
+The engine is a soft rumble, and is a note only while its pitch moves. A note that stands still for a whole track is a hum,
+and `nothingHums` listens for one in all weather.
+
+What weather and places sound like, in every style:
+
+| What    | What is heard                                                                              |
+| ------- | ------------------------------------------------------------------------------------------ |
+| rain    | A soft patter that is duller on leaves and sand than on tiles, and single drops on the car |
+| snow    | Nearly nothing, and it takes some of what is high from all the rest                        |
+| dust    | Grains against the car, and all that does not help the player is muffled                   |
+| windy   | Gusts, and what the wind takes with it. How loud the wind is still says how hard it pushes |
+| thunder | A low roll from far away, long after the flash                                             |
+| `SEA`   | Water against the piles, and a knock from each joint in the planks                         |
+| `ROOFS` | Loose tiles that tip under the wheels                                                      |
 
 ## Keys
 

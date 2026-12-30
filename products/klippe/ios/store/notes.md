@@ -11,15 +11,30 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
 - Share a run as a picture
 - Write a code on the front page. A wrong letter is told at once
+- Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
+- Three new things to discover, in three of the places
+- Each place has its own weather and its own sound
 
 ### Better
 
 - Most buttons have an icon
+- With the phone in silent mode, change the volume to hear the game until you leave it
+- Rain, dust and wind are softer to listen to, and thunder is far away
+- A track with wind pays 2 nuts more, since it is the hardest weather
+- Some things in nature can be seen at the same time
+
+### Fixed
+
+- The iPhone taps your hand at once when you buy a part and when you choose a track
+- The engine no longer hums all the time
+- The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first
 
 - Finish a run or lose one, and share the picture. Is it right in light and dark, and can it be saved?
 - Write a code with the phone on its side. Is there room beside the keyboard?
+- Listen with and without headphones. Is the hum gone, and is any sound tiring?
+- Drive in rain and snow for a while. Is it smooth, and does the phone get warm?
 
 ## 202612300100
 

@@ -42,6 +42,9 @@ struct Pose: Sendable {
     }
   }
 
+  /// Over the car and under the logo. On the road they are lower, between the mountains.
+  var aurora: Float { 0.64 }
+
   var looksBack: Bool { eye.z > look.z }
 
   /// All of it further up where the ground is near, so that the car is still in the air. What is given is how far down the

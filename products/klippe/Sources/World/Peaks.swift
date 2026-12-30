@@ -5,6 +5,8 @@ struct Peaks: Setting {
   let depth = 34.0
   let reach = 240.0
   let isWater = false
+  /// Snow from the ground.
+  let carried = Carried(size: [0.6, 0.06, 0.12], colour: SIMD3(hex: 0xDCE8F2), high: 5, tumbles: false)
 
   func carry(_ platform: Platform, on site: inout Site) {
     let (box, left, right, under, rock) = (platform.box, platform.left, platform.right, platform.under, site.palette.strata)
