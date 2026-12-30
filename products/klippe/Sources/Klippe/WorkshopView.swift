@@ -52,7 +52,7 @@ struct WorkshopView: View {
         // Beside each other on a wide screen, and the words too when there is no height for them.
         let row = fit.isWide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 20)) : AnyLayout(VStackLayout(spacing: 20))
         row {
-          if isLow { heading.frame(height: Self.shelfHigh, alignment: .topLeading) }
+          if isLow { heading.frame(maxWidth: .infinity, alignment: .leading).frame(height: Self.shelfHigh, alignment: .topLeading) }
           shelf.frame(width: fit.isWide ? Self.shelfWide * fit.scale : nil)
           if fit.isWide, !isLow { Spacer(minLength: 0) }
           bar.frame(maxWidth: fit.isWide ? 240 * fit.scale : .infinity)
@@ -179,7 +179,17 @@ struct WorkshopView: View {
     // One line each at the usual size. Larger letters get two.
     let isLarge = letters > .large
     return VStack(alignment: .leading, spacing: 6) {
-      if !letters.isAccessibilitySize {
+      if isLow, !letters.isAccessibilitySize {
+        // Larger letters have no more room here, so what does not fit scrolls.
+        if let words {
+          ViewThatFits(in: .vertical) {
+            said(words)
+            ScrollView { said(words) }.scrollIndicatorsFlash(onAppear: true)
+          }
+          .id(words.title)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+      } else if !letters.isAccessibilitySize {
         ZStack(alignment: .topLeading) {
           VStack(alignment: .leading, spacing: 3) {
             Text(" ").displayFont(20, .title3)

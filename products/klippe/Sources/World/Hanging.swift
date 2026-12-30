@@ -294,7 +294,7 @@ struct Hanging: Sendable {
       left = Loose(words: lostText, size: Double(0.47 * k * share), place: game.car + place, speed: speed)
       lostText = ""
     }
-    left?.fall(on: game.track.platforms, step: step)
+    left?.fall(on: game.track.platforms + game.track.below, step: step)
     // Behind the eye, or far down.
     if let one = left, one.place.z < game.car.z - 14 || one.place.y < game.car.y - 30 || isStill { left = nil }
   }

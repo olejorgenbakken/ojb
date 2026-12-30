@@ -5,12 +5,15 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
-## 202612302314
-
 ### Better
 
 - The × nut that you lose in a fall drops onto the road, bounces and is left behind. It no longer flies away ahead of you
 - On Mac, iPad and an iPhone on its side, the workshop is as on an iPhone held upright: what is for sale is at the bottom left, and the two buttons stand one over the other at the right
+
+## 202612302314
+
+### Better
+
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
 - Nuts and × are seen on all the ways before you choose one
