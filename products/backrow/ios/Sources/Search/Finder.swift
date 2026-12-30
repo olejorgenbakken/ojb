@@ -22,10 +22,24 @@ import Media
   private nonisolated static let release = "stories-1"
   private nonisolated static let files: [(name: String, size: Int64, sum: String, place: String)] =
     [
-      ("stories.bin", 0, "", "stories.bin"),
-      ("weight.bin", 0, "", "Meaning.mlpackage/Data/com.apple.CoreML/weights/weight.bin"),
-      ("model.mlmodel", 0, "", "Meaning.mlpackage/Data/com.apple.CoreML/model.mlmodel"),
-      ("Manifest.json", 0, "", "Meaning.mlpackage/Manifest.json"),
+      (
+        "stories.bin", 10_767_336,
+        "c36b3505766ff32ae952e16a5c24843014e665a4ebfbe5e1a1e95af7bd1172b3", "stories.bin"
+      ),
+      (
+        "weight.bin", 33_440_256,
+        "a669744b88da9760c05ac62aeb3b6747253f7797aac0382275c928ef22b4f721",
+        "Meaning.mlpackage/Data/com.apple.CoreML/weights/weight.bin"
+      ),
+      (
+        "model.mlmodel", 289_083,
+        "83eb3f52011c63a0836a686a4cd27bcac593b75fdcccda54db143a92e07ea43c",
+        "Meaning.mlpackage/Data/com.apple.CoreML/model.mlmodel"
+      ),
+      (
+        "Manifest.json", 617, "2011a9783d3a21d231245a639f522773774701cab8672214d5b2c649d52aba16",
+        "Meaning.mlpackage/Manifest.json"
+      ),
     ]
   static let size = files.reduce(0) { $0 + $1.size }
 

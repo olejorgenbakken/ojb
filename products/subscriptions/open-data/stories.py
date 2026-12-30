@@ -14,14 +14,21 @@ def terms(text):
 
 
 def pieces(row, most, longest=450):
-    """The first lines, and the plot in parts of some sentences."""
+    """The first lines, and the plot in parts of some sentences. The first lines often say what a series is about
+    after who made it, so more of them count when there is no plot."""
+    if not row["plot"]:
+        return cut(row["first"], longest)[:most]
+    return [row["first"][:longest], *cut(row["plot"], longest)[: most - 1]]
+
+
+def cut(text, longest):
     found, piece = [], ""
-    for sentence in re.split(r"(?<=[.!?])\s+", row["plot"]):
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
         if piece and len(piece) + len(sentence) > longest:
             found.append(piece)
             piece = ""
         piece = (piece + " " + sentence).strip()
-    return [row["first"][:longest]] + ([*found, piece] if piece else found)[: most - 1]
+    return [*found, piece]
 
 
 def meanings(texts, model, vocabulary):
@@ -94,7 +101,7 @@ def main():
     a.add_argument("--meanings", type=pathlib.Path, required=True, help="where the numbers are kept, since they take long to make")
     a.add_argument("--out", type=pathlib.Path, required=True, help="the file to write")
     a.add_argument("--titles", type=int, required=True, help="how many titles, the most widespread first")
-    a.add_argument("--most", type=int, default=9, help="the most parts of one story")
+    a.add_argument("--most", type=int, default=4, help="the most parts of one story")
     options = a.parse_args()
     rows = [json.loads(line) for line in options.plots.read_text().splitlines()][: options.titles]
     texts = [pieces(row, options.most) for row in rows]

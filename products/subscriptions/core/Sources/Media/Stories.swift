@@ -94,9 +94,10 @@ public struct Stories: Sendable {
     }
   }
 
-  // How much the words and how known it is count beside the meaning. Tried on 100 descriptions.
-  private static let words: Float = 0.2
-  private static let fame: Float = 0.02
+  // How much the words and how known it is count beside the meaning. Chosen among 25 pairs with 136
+  // descriptions, of known and less known titles. More for fame hides the less known ones.
+  private static let words: Float = 0.4
+  private static let fame: Float = 0.05
 
   /// The rarer a word is among all stories, the more it counts (BM25).
   private func byWords(_ text: String) -> [Float] {
