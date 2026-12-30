@@ -1,10 +1,11 @@
 # Tests the rules of Klippe on Linux for a pull request, and compiles the game on a Mac. There are few Macs, so
-# that only runs on the game's own branch, for a push whose newest commit has the line `Mac-build: yes`.
+# that only runs for a push whose newest commit has the line `Mac-build: yes`.
 name: Klippe
 
 on:
   push:
-    branches: [claude/kart-sketch]
+    branches: [claude/**]
+    paths: [products/klippe/**, .github/workflows/klippe.yml]
   pull_request:
     paths: [products/klippe/**, .github/workflows/klippe.yml]
 

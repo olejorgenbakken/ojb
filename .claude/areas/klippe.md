@@ -67,9 +67,9 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 - `Driving` has the rules and `World` what is drawn. Both are plain Swift, and are tested on Linux.
 - `Sources/Klippe` is the app. It is a program in the package on a Mac, and `ios/Klippe.xcodeproj` on an iPhone.
-- **Swift on Linux** is 6.2, unpacked from `download.swift.org` for Ubuntu 24.04. `swift test` in `products/klippe`, with a
-  `--scratch-path` outside the repo. SwiftUI and Metal are not compiled there, so `ci` builds each new commit on a Mac.
+- **Swift on Linux** is the Docker image `swift:6.4`. `swift test -c release -Xswiftc -enable-testing` in `products/klippe`, with a
+  `--scratch-path` outside the repo. SwiftUI and Metal are not compiled there, so a new commit is built on a Mac too.
 - `Preview` draws the game without a phone, as pictures and frames of a film.
-- `klippe.yml` builds and tests both on a Mac, for a push to `claude/kart-sketch` whose newest commit has the
-  line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
+- `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
+  commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
