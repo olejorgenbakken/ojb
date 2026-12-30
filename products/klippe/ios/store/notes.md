@@ -13,6 +13,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The nuts of the workshop stand on the edge of the stone, beside the car
 - The pause button is at the left, below the windsock
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
+- The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
 
 ### Fixed
 

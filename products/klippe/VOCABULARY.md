@@ -134,7 +134,7 @@ sign is dragged there. It stands ready beside the road with a dashed edge, can b
 | lean         | How far the car tips to the side.                                                                   | `lean`                                       |
 | wind         | The push to one side while the car is in the air. It is there in all weather.                       | `wind`, `winds`                              |
 
-| wait | The car stands still until the thumbs it is driven with are on the screen: after a pause, a call, another app or a turn of the phone. | `Hands.wait`, `isWaiting` |
+| wait | The car stands still until the thumbs it is driven with are on the screen: at the first start of a run, after a pause, a call, another app or a turn of the phone. | `Hands.wait`, `isWaiting` |
 
 ## The parts
 

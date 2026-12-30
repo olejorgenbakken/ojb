@@ -17,6 +17,8 @@ session for one of them.
 - **The game is for two thumbs, upright and on its side**, also chosen then: the first steers, and the other jumps with a tap
   and glides while held. Which is which goes by who came first and not by the side (2026-12-30). A flick jumps too. One thumb is a setting, with the volume and colour blindness.
 - **When the phone is turned on a track the picture turns**, and the car waits until the thumbs are on the screen.
+- **A track that is chosen in a run under way starts by itself** (the repo owner, 2026-12-30). It is straight and safe for 2.6 seconds
+  at the least, and 1.7 for the fastest paper car. The first start of a run, after a pause and when the phone is turned wait (provisional).
 
 ## What it is called and looks like
 

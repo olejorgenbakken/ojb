@@ -212,7 +212,7 @@ One model, the same on the road, at the top, in prices and in the workshop.
 - Something that is not there yet is pale with a dashed edge, and what is lost hangs from one nut. Nothing fades.
 - The picture is never shaken. The car is.
 - In the menus a sign may turn when it is new or gets a level, and be tapped into the ground at a track. Its place stands still.
-- **The lamps at the back wait for the thumbs**, one for each side, and glow up and down until it is there. The words are only
+- **The lamps at the back wait for the thumbs**, one for each side, and glow up and down until it is there. A track that is chosen in a run under way does not wait. The words are only
   shown the first three times, and VoiceOver says them each time.
 - A new touch ends all that moves, and nothing waits for a movement.
 - With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.

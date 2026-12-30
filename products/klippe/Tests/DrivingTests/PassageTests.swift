@@ -117,3 +117,39 @@ private let tick = 1.0 / 120
   }
   #expect(early > 20, "\(early)")
 }
+
+/// A track that is chosen in a run under way starts from the button, and there is time to put the thumbs on the screen.
+@Test(arguments: Model.allCases) func nobodyFallsBeforeTheThumbsAreThere(model: Model) {
+  for seed in 1...400 as ClosedRange<UInt64> {
+    let track = Track(seed: seed, difficulty: Double(seed % 5) / 4)
+    // The fastest and the slowest car, with the leap from the ledge and with Reduce Motion.
+    for (changes, leaps) in [(Set<Change>(), true), ([], false), ([.turbo, .piston], true), ([.turbo, .piston], false)] {
+      var game = Game(track: track, changes: changes, levels: [.turbo: 4, .piston: 4], model: model)
+      if leaps { game.arrive(rolling: true) }
+      var time = 0.0
+      while game.car.z < track.platforms[0].end, time < 9 {
+        // A finger that has not come yet, which is what a screen without one says.
+        game.advance(by: tick, input: Input(moved: 0))
+        time += tick
+        #expect(game.car.x == track.platforms[0].centre.x && track.curvature(at: game.car.z) == 0)
+      }
+      // The paper car gains speed faster than the others.
+      #expect(time > (model == .paper ? 1.7 : 2.5) && game.tally.falls == 0 && game.parts == 4, "\(seed): \(time)")
+    }
+  }
+}
+
+/// The thumb that touched the button is not known, and the first one that comes steers.
+@Test func theFirstThumbSteersOnANewTrack() {
+  for controls in [PlayerSettings.Controls.twoThumbs, .oneThumb] {
+    var hands = Hands(controls: controls)
+    #expect(!hands.isWaiting && hands.input() == Input(moved: 0))
+    hands.move(1, x: 300, y: 700, at: 0)
+    hands.lift(1, at: 0.1)
+    #expect(hands.input() == Input(moved: 0))
+    hands.touch(2, x: 80, y: 600, at: 0.5)
+    hands.move(2, x: 100, y: 600, at: 0.6)
+    let input = hands.input()
+    #expect(input.moved == 1 && !input.jump)
+  }
+}

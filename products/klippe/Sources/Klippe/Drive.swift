@@ -169,10 +169,11 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Before the count it can be a jump that came too late.
   func skipCount() { if paying != nil { isHurried = true } }
 
-  /// Down from the ledge to the road, where the car waits for the player. With Reduce Motion it stands there already.
+  /// Down from the ledge to the road. With Reduce Motion it stands there already. Only the first start waits for the thumbs, since
+  /// a track that is chosen in a run under way is straight for longer than it takes to put them on the screen.
   private func arrive(from stage: Run.Stage) {
     if !world.isStill { game.arrive(rolling: stage != .ready) }
-    hands?.wait()
+    if stage == .ready { hands?.wait() }
   }
 
   /// A touch does not wait for the camera or for the car.
