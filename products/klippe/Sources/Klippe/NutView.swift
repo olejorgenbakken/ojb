@@ -20,7 +20,7 @@ struct NutView: View {
       .accessibilityLabel("Nuts")
   }
 
-  private func drawing(_ faces: [Windsock.Face]) -> some View {
+  private func drawing(_ faces: [Facet]) -> some View {
     Canvas { context, area in
       let shapes = faces.map { face in
         var path = SwiftUI.Path()

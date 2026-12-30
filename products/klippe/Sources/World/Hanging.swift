@@ -353,7 +353,7 @@ struct Hanging: Sendable {
   }
 
   /// Down along y. It is darker right under what is on it, where no light comes in.
-  private static func thread(_ place: Transform, long: Float, wide: Float, under covered: [ClosedRange<Float>], size k: Float, dark: Float) -> [Batch] {
+  static func thread(_ place: Transform, long: Float, wide: Float, under covered: [ClosedRange<Float>], size k: Float, dark: Float) -> [Batch] {
     let pitch = wide * 0.2
     let turns = Int((long / pitch).rounded())
     return (0..<turns).compactMap { index in

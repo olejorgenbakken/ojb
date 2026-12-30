@@ -343,6 +343,41 @@ private let shader = """
     float4 place = instances[instanceID].transform * float4(vertices[vertexID].position, 1);
     return scene.shadow * place;
   }
+
+  // The part of the page of pictures that is on it, from the top left, and how much light there is on it.
+  struct Board { float4x4 transform; float4 picture; float4 shade; };
+  struct BoardCorner { float4 position [[position]]; float2 at; float shade [[flat]]; };
+
+  vertex BoardCorner boardCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
+                                 constant Scene &scene [[buffer(0)]], const device Board *boards [[buffer(2)]]) {
+    Board board = boards[instanceID];
+    float2 at = float2(vertexID & 1, vertexID >> 1);
+    BoardCorner out;
+    out.position = scene.camera * (board.transform * float4(at.x - 0.5f, 0.5f - at.y, 0, 1));
+    out.at = board.picture.xy + board.picture.zw * at;
+    out.shade = board.shade.x;
+    return out;
+  }
+
+  fragment float4 boardFill(BoardCorner in [[stage_in]], texture2d<float> page [[texture(1)]]) {
+    constexpr sampler smooth(filter::linear, address::clamp_to_edge);
+    return float4(page.sample(smooth, in.at).rgb * in.shade, 1);
+  }
+
+  // The page that was seen, over all of the one that takes its place.
+  vertex BoardCorner veilCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]], const device Board *boards [[buffer(2)]]) {
+    float2 at = float2(vertexID == 1 ? 2 : 0, vertexID == 2 ? 2 : 0);
+    BoardCorner out;
+    out.position = float4(at.x * 2 - 1, 1 - at.y * 2, 0, 1);
+    out.at = at;
+    out.shade = boards[instanceID].shade.x;
+    return out;
+  }
+
+  fragment float4 veilFill(BoardCorner in [[stage_in]], texture2d<float> page [[texture(1)]]) {
+    constexpr sampler nearest;
+    return float4(page.sample(nearest, in.at).rgb, in.shade);
+  }
   """
 
 /// The same layout as `Scene` in the shader.
@@ -373,7 +408,8 @@ private struct Scene {
     eye = SIMD4(camera.eye, camera.half.y * 2 / Float(height))
     right = SIMD4(camera.right, camera.half.x)
     up = SIMD4(camera.up, camera.half.y)
-    forward = SIMD4(camera.forward, 0)
+    // Only the sky needs it, and there it is what is in the middle of the screen.
+    forward = SIMD4(camera.forward - camera.right * camera.shift.x * camera.half.x - camera.up * camera.shift.y * camera.half.y, 0)
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
     light = SIMD4(frame.light.sun, 0)
     ambient = SIMD4(frame.light.ambient, frame.dark)
@@ -385,6 +421,17 @@ private struct Scene {
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
     earth = SIMD4(frame.earth, 0)
     (beam, beamWay) = (frame.beam, frame.beamWay)
+  }
+}
+
+/// The same as `Board` in the shader.
+private struct Hanging {
+  var transform: Transform
+  var picture: SIMD4<Float>
+  var shade: SIMD4<Float>
+
+  init(transform: Transform = Transform(), picture: SIMD4<Float> = .zero, shade: Float) {
+    (self.transform, self.picture, self.shade) = (transform, picture, [shade, 0, 0, 0])
   }
 }
 
@@ -400,10 +447,14 @@ final class Renderer {
   static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
   private static let samples = 4
   private static let framesAtOnce = 3
-  /// Twice what the tests of `World` allow. More than this is left out.
-  private static let mostInstances = 8000
-  /// The scene is first in the buffer of a frame, and the instances after it.
-  private static let instancesStart = 512
+  /// Twice what the tests of `World` allow for one place. More than this is left out.
+  private static let mostInstances = 16000
+  /// The scene of each layer is first in the buffer of a frame, then the boards, and the instances after them.
+  private static let (sceneSize, mostLayers, mostBoards) = (512, 4, 8)
+  private static let boardsStart = sceneSize * mostLayers
+  private static let instancesStart = boardsStart + mostBoards * MemoryLayout<Hanging>.stride
+  /// All layers but one have a sun.
+  private static let shadowMaps = 3
 
   /// Where a mesh is in the two buffers that all of them share.
   private struct Place {
@@ -421,6 +472,16 @@ final class Renderer {
     var casting: Int
   }
 
+  /// What is drawn of a layer, and where.
+  private struct Drawing {
+    var layer: Layer
+    var scene: Int
+    /// Its shadow map, when it has a sun.
+    var shadow: Int?
+    var draws: [Draw]
+    var boards: Range<Int>
+  }
+
   let device: any MTLDevice
   let queue: any MTL4CommandQueue
   private let commands: any MTL4CommandBuffer
@@ -431,8 +492,10 @@ final class Renderer {
   private let meshPipeline: any MTLRenderPipelineState
   private let skyPipeline: any MTLRenderPipelineState
   private let shadowPipeline: any MTLRenderPipelineState
+  private let boardPipeline: any MTLRenderPipelineState
+  private let veilPipeline: any MTLRenderPipelineState
   private let depth: any MTLDepthStencilState
-  private let shadowMap: any MTLTexture
+  private let shadowMaps: [any MTLTexture]
   private let done: any MTLSharedEvent
   private var frame: UInt64 = 0
 
@@ -442,6 +505,9 @@ final class Renderer {
   /// The picture and its depth before the samples of each pixel become one.
   private var colours: (any MTLTexture)?
   private var depths: (any MTLTexture)?
+  /// The page of the pictures that hang on boards, and the page that goes away.
+  private var pictures: (any MTLTexture)?
+  private var kept: (any MTLTexture)?
 
   init(device: (any MTLDevice)?) throws {
     guard let device, device.supportsFamily(.metal4), let queue = device.makeMTL4CommandQueue(),
@@ -450,7 +516,7 @@ final class Renderer {
 
     let library = try device.makeLibrary(source: shader, options: nil)
     let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
-    func pipeline(_ vertexName: String, _ fragmentName: String?) throws
+    func pipeline(_ vertexName: String, _ fragmentName: String?, isVeil: Bool = false) throws
       -> any MTLRenderPipelineState
     {
       func function(_ name: String) -> MTL4LibraryFunctionDescriptor {
@@ -465,19 +531,26 @@ final class Renderer {
         drawing.fragmentFunctionDescriptor = function(fragmentName)
         drawing.colorAttachments[0].pixelFormat = Self.pixelFormat
         drawing.rasterSampleCount = Self.samples
+        if isVeil {
+          drawing.colorAttachments[0].blendingState = .enabled
+          drawing.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+          drawing.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+        }
       }
       return try compiler.makeRenderPipelineState(descriptor: drawing)
     }
     meshPipeline = try pipeline("corner", "fill")
     skyPipeline = try pipeline("skyCorner", "skyFill")
     shadowPipeline = try pipeline("shadowCorner", nil)
+    boardPipeline = try pipeline("boardCorner", "boardFill")
+    veilPipeline = try pipeline("veilCorner", "veilFill", isVeil: true)
 
     let nearest = MTLDepthStencilDescriptor()
     nearest.depthCompareFunction = .lessEqual
     nearest.isDepthWriteEnabled = true
     let bindings = MTL4ArgumentTableDescriptor()
     bindings.maxBufferBindCount = 3
-    bindings.maxTextureBindCount = 1
+    bindings.maxTextureBindCount = 2
     table = try device.makeArgumentTable(descriptor: bindings)
     residency = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
 
@@ -488,8 +561,8 @@ final class Renderer {
     let size = Self.instancesStart + Self.mostInstances * MemoryLayout<Instance>.stride
     let frames = (0..<Self.framesAtOnce).compactMap { _ in device.makeBuffer(length: size) }
     let allocators = (0..<Self.framesAtOnce).compactMap { _ in device.makeCommandAllocator() }
-    guard let depth = device.makeDepthStencilState(descriptor: nearest),
-      let shadowMap = device.makeTexture(descriptor: map),
+    let shadowMaps = (0..<Self.shadowMaps).compactMap { _ in device.makeTexture(descriptor: map) }
+    guard let depth = device.makeDepthStencilState(descriptor: nearest), shadowMaps.count == Self.shadowMaps,
       frames.count == Self.framesAtOnce, allocators.count == Self.framesAtOnce
     else { throw DrawingError.outOfMemory }
 
@@ -498,11 +571,11 @@ final class Renderer {
     self.commands = commands
     self.done = done
     self.depth = depth
-    self.shadowMap = shadowMap
+    self.shadowMaps = shadowMaps
     self.frames = frames
     self.allocators = allocators
     for buffer in frames { residency.addAllocation(buffer) }
-    residency.addAllocation(shadowMap)
+    for map in shadowMaps { residency.addAllocation(map) }
     residency.commit()
     queue.addResidencySet(residency)
     try load(World.meshes)
@@ -532,46 +605,85 @@ final class Renderer {
     self.places = places
   }
 
-  /// Writes the commands that draw a frame in `target`, which has to be resident. The caller commits them,
-  /// unless there was no memory for them.
-  private func encode(_ frame: Frame, into target: any MTLTexture) -> Bool {
+  /// Writes the commands that draw a page in `target`, which has to be resident. The caller commits them,
+  /// unless there was no memory for them. `veil` is how much of the page that was kept is still over it.
+  private func encode(_ layers: [Layer], veil: Double = 0, into target: any MTLTexture) -> Bool {
     guard let vertices, let indices, let samples = samples(for: target) else { return false }
 
     self.frame += 1
     waitUntilDone(self.frame - min(self.frame, UInt64(Self.framesAtOnce)))
     let slot = Int(self.frame % UInt64(Self.framesAtOnce))
-    let draws = fill(frames[slot], with: frame, height: target.height)
-    table.setAddress(frames[slot].gpuAddress, index: 0)
+    let buffer = frames[slot]
+    let drawings = fill(buffer, with: layers.suffix(Self.mostLayers), veil: veil, height: target.height)
     table.setAddress(vertices.gpuAddress, index: 1)
-    table.setAddress(frames[slot].gpuAddress + UInt64(Self.instancesStart), index: 2)
-    table.setTexture(shadowMap.gpuResourceID, index: 0)
 
     allocators[slot].reset()
     commands.beginCommandBuffer(allocator: allocators[slot])
-    if frame.hasSun, let encoder = commands.makeRenderCommandEncoder(descriptor: shadowPass()) {
+    for one in drawings {
+      guard let map = one.shadow, let encoder = commands.makeRenderCommandEncoder(descriptor: shadowPass(into: shadowMaps[map])) else { continue }
       start(encoder)
+      bind(one, in: buffer)
       // What is closer to the sun than the map reaches still casts its shadow.
       encoder.setDepthClipMode(.clamp)
       encoder.setRenderPipelineState(shadowPipeline)
-      for one in draws where one.casting > 0 { draw(one, one.casting, in: encoder, from: indices) }
+      for mesh in one.draws where mesh.casting > 0 { draw(mesh, mesh.casting, in: encoder, from: indices) }
       encoder.endEncoding()
     }
     let pass = pass(into: target, colours: samples.colours, depths: samples.depths)
     if let encoder = commands.makeRenderCommandEncoder(descriptor: pass) {
       start(encoder)
-      encoder.setRenderPipelineState(meshPipeline)
-      for one in draws { draw(one, one.instances, in: encoder, from: indices) }
-      // Last, so that only the sky that is seen costs time.
-      encoder.setRenderPipelineState(skyPipeline)
-      encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
+      let (wide, high) = (Double(target.width), Double(target.height))
+      for (index, one) in drawings.enumerated() {
+        // Each has its own part of the depth, so that nothing of one is in front of the next.
+        let (near, far) = (1 - Double(index + 1) / Double(drawings.count), 1 - Double(index) / Double(drawings.count))
+        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: wide, height: high, znear: near, zfar: far))
+        let window = one.layer.window
+        func edge(_ share: Float, of all: Int) -> Int { max(0, min(all, Int((share * Float(all)).rounded()))) }
+        let (left, top) = (edge(window.low.x, of: target.width), edge(window.low.y, of: target.height))
+        let (right, bottom) = (edge(window.high.x, of: target.width), edge(window.high.y, of: target.height))
+        guard right > left, bottom > top else { continue }
+        encoder.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
+        bind(one, in: buffer)
+        encoder.setRenderPipelineState(meshPipeline)
+        for mesh in one.draws { draw(mesh, mesh.instances, in: encoder, from: indices) }
+        if !one.boards.isEmpty, let pictures {
+          bindPage(pictures, in: buffer)
+          encoder.setRenderPipelineState(boardPipeline)
+          encoder.drawPrimitives(primitiveType: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: one.boards.count, baseInstance: one.boards.lowerBound)
+        }
+        // Last, so that only the sky that is seen costs time.
+        if !one.layer.isClear {
+          encoder.setRenderPipelineState(skyPipeline)
+          encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+      }
+      if veil > 0, let kept {
+        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: wide, height: high, znear: 0, zfar: 1))
+        encoder.setScissorRect(MTLScissorRect(x: 0, y: 0, width: target.width, height: target.height))
+        bindPage(kept, in: buffer)
+        encoder.setRenderPipelineState(veilPipeline)
+        encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3, instanceCount: 1, baseInstance: Self.mostBoards - 1)
+      }
       encoder.endEncoding()
     }
     commands.endCommandBuffer()
     return true
   }
 
-  func draw(_ frame: Frame, into drawable: any CAMetalDrawable) {
-    guard encode(frame, into: drawable.texture) else { return }
+  /// What the next that is drawn reads.
+  private func bind(_ one: Drawing, in buffer: any MTLBuffer) {
+    table.setAddress(buffer.gpuAddress + UInt64(one.scene), index: 0)
+    table.setAddress(buffer.gpuAddress + UInt64(Self.instancesStart), index: 2)
+    table.setTexture(shadowMaps[one.shadow ?? 0].gpuResourceID, index: 0)
+  }
+
+  private func bindPage(_ page: any MTLTexture, in buffer: any MTLBuffer) {
+    table.setAddress(buffer.gpuAddress + UInt64(Self.boardsStart), index: 2)
+    table.setTexture(page.gpuResourceID, index: 1)
+  }
+
+  func draw(_ layers: [Layer], veil: Double = 0, into drawable: any CAMetalDrawable) {
+    guard encode(layers, veil: veil, into: drawable.texture) else { return }
     queue.waitForDrawable(drawable)
     queue.commit([commands])
     queue.signalDrawable(drawable)
@@ -582,10 +694,30 @@ final class Renderer {
   /// Draws a frame and waits for it. `target` can be read when this returns.
   func draw(_ frame: Frame, into target: any MTLTexture) {
     replace([], with: [target])
-    guard encode(frame, into: target) else { return }
+    guard encode([Layer(frame)], into: target) else { return }
     queue.commit([commands])
     queue.signalEvent(done, value: self.frame)
     replace([target], with: [])
+  }
+
+  /// The pictures that hang on boards, on a page as large as what is drawn next.
+  func hang(_ layers: [Layer], width: Int, height: Int) { page(layers, in: &pictures, width: width, height: height) }
+
+  /// What a veil shows.
+  func keep(_ layers: [Layer], width: Int, height: Int) { page(layers, in: &kept, width: width, height: height) }
+
+  private func page(_ layers: [Layer], in page: inout (any MTLTexture)?, width: Int, height: Int) {
+    if page?.width != width || page?.height != height {
+      let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.pixelFormat, width: width, height: height, mipmapped: false)
+      descriptor.storageMode = .private
+      descriptor.usage = [.renderTarget, .shaderRead]
+      guard let new = device.makeTexture(descriptor: descriptor) else { return }
+      replace([page], with: [new])
+      page = new
+    }
+    guard let page, encode(layers, into: page) else { return }
+    queue.commit([commands])
+    queue.signalEvent(done, value: self.frame)
   }
 
   private func start(_ encoder: any MTL4RenderCommandEncoder) {
@@ -606,41 +738,52 @@ final class Renderer {
       instanceCount: instances, baseVertex: one.mesh.firstVertex, baseInstance: one.firstInstance)
   }
 
-  /// Writes the scene and the instances, and returns what to draw.
-  private func fill(_ buffer: any MTLBuffer, with frame: Frame, height: Int) -> [Draw] {
-    let shadow = ShadowView(frame)
-    var scene = Scene(frame, shadow: shadow, height: height)
-    buffer.contents().copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
+  /// Writes the scenes, the boards and the instances, and returns what to draw.
+  private func fill(_ buffer: any MTLBuffer, with layers: ArraySlice<Layer>, veil: Double, height: Int) -> [Drawing] {
     let instances = (buffer.contents() + Self.instancesStart)
       .bindMemory(to: Instance.self, capacity: Self.mostInstances)
-    var count = 0
-    var draws: [Draw] = []
-    for batch in frame.batches {
-      let shown = batch.instances.prefix(Self.mostInstances - count)
-      let mesh = places[batch.mesh]
-      guard !shown.isEmpty, mesh.indices > 0 else { continue }
-      // The ones with a shadow first and the others from the back, so that the shadow map leaves them out.
-      var (casting, last) = (0, shown.count)
-      for instance in shown {
-        if instance.look.w > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
-          instances[count + casting] = instance
-          casting += 1
-        } else {
-          last -= 1
-          instances[count + last] = instance
+    let boards = (buffer.contents() + Self.boardsStart).bindMemory(to: Hanging.self, capacity: Self.mostBoards)
+    boards[Self.mostBoards - 1] = Hanging(shade: Float(veil))
+    var (count, hung, maps) = (0, 0, 0)
+    return layers.enumerated().map { index, layer in
+      let (frame, shadow) = (layer.frame, ShadowView(layer.frame))
+      var scene = Scene(frame, shadow: shadow, height: height)
+      (buffer.contents() + index * Self.sceneSize).copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
+      var draws: [Draw] = []
+      for batch in frame.batches {
+        let shown = batch.instances.prefix(Self.mostInstances - count)
+        let mesh = places[batch.mesh]
+        guard !shown.isEmpty, mesh.indices > 0 else { continue }
+        // The ones with a shadow first and the others from the back, so that the shadow map leaves them out.
+        var (casting, last) = (0, shown.count)
+        for instance in shown {
+          if instance.look.w > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
+            instances[count + casting] = instance
+            casting += 1
+          } else {
+            last -= 1
+            instances[count + last] = instance
+          }
         }
+        draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: casting))
+        count += shown.count
       }
-      draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: casting))
-      count += shown.count
+      let first = hung
+      for board in layer.boards where hung < Self.mostBoards - 1 {
+        boards[hung] = Hanging(transform: board.transform, picture: SIMD4(lowHalf: board.picture.low, highHalf: board.picture.size), shade: board.shade)
+        hung += 1
+      }
+      let map = frame.hasSun && maps < Self.shadowMaps ? maps : nil
+      if map != nil { maps += 1 }
+      return Drawing(layer: layer, scene: index * Self.sceneSize, shadow: map, draws: draws, boards: first..<hung)
     }
-    return draws
   }
 
   // MARK: Passes
 
-  private func shadowPass() -> MTL4RenderPassDescriptor {
+  private func shadowPass(into map: any MTLTexture) -> MTL4RenderPassDescriptor {
     let pass = MTL4RenderPassDescriptor()
-    pass.depthAttachment.texture = shadowMap
+    pass.depthAttachment.texture = map
     pass.depthAttachment.loadAction = .clear
     pass.depthAttachment.clearDepth = 1
     pass.depthAttachment.storeAction = .store

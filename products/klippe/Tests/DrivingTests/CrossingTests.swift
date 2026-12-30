@@ -124,6 +124,34 @@ extension Crossing {
   #expect(run.plans[0].notices == [.market] && crossing.focus == nil)
   for _ in 0..<3 { crossing.moveFocus(in: run) }
   #expect(crossing.focus == nil)
-  crossing.stepBack()
+  crossing.stepBack(in: run)
   #expect(crossing.track == nil && run.plans[0].notices == [.market])
+}
+
+@Test func theSceneIsTouchedToGoBack() throws {
+  var (run, crossing) = (try tracks([.nightfall]), Crossing())
+  crossing.play(&run) { $0.touch(track: 1, in: $1) }
+  crossing.play(&run) { $0.touch(track: 1, in: $1) }
+  #expect(crossing == Crossing() && crossing.act(in: run) == nil)
+  // A sign that waits is put up by the touch, and the track is still chosen.
+  crossing.play(&run) { $0.touch(track: 1, in: $1) }
+  crossing.play(&run) { $0.touch(sign: 0, in: $1) }
+  #expect(crossing.track == 1 && run.plans[1].notices == [.nightfall])
+  crossing.play(&run) { $0.touch(track: 1, in: $1) }
+  #expect(crossing.track == nil && run.plans[1].notices == [.nightfall])
+}
+
+/// There is nothing to go back to.
+@Test func theOnlyTrackIsAlwaysChosen() throws {
+  let start = try tracks([])
+  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as! [String: Any]
+  saved["plans"] = Array((saved["plans"] as! [Any]).prefix(1))
+  let run = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+  var crossing = Crossing()
+  crossing.settle(in: run)
+  #expect(run.plans.count == 1 && crossing.track == 0)
+  _ = crossing.touch(track: 0, in: run)
+  #expect(crossing.track == 0)
+  crossing.stepBack(in: run)
+  #expect(crossing.track == 0)
 }

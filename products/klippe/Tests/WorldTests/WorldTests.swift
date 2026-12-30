@@ -100,10 +100,6 @@ func theNextPlacesStandBehindTheFinish(biome: Biome) throws {
   // The hills do not lean in the wind either.
   let isDrawn = afar.allSatisfy { drawn.contains($0.block.transform) }
   #expect(isDrawn)
-  // Not where a track is chosen, which is only about the track.
-  let above = world.frame(game, step: 0, sun: sun, shape: 0.48, shot: .preview).batches.flatMap(\.instances).map(\.transform)
-  let isAbove = above.contains(try #require(afar.first).block.transform)
-  #expect(!isAbove)
 }
 
 /// Also when the car is held against the side of a bend, where the view turns away from it.
@@ -684,33 +680,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
-/// The sock hangs without wind, is lifted by it and points the way it blows. The window holds the pole and not the sock.
-@Test func theWindsockPointsTheWayTheWindBlows() {
-  func points(_ wind: Double, _ clock: Double = 0) -> [SIMD2<Float>] { Windsock.faces(wind: wind, clock: clock).flatMap(\.points) }
-  func lowest(_ wind: Double) -> Float { points(wind).map(\.y).min()! }
-  #expect(lowest(0) < -1.4 && lowest(2) > lowest(0) && lowest(7) > lowest(2))
-  #expect(points(6).map(\.x).max()! > 1 && points(-6).map(\.x).min()! < -1)
-  for wind in [-7.0, -3, -1, 0, 0.5, 2, 5, 7] {
-    #expect(Windsock.pole(wind: wind).allSatisfy { ($0 * $0).sum() < 0.251 }, "\(wind)")
-    for clock in stride(from: 0.0, to: 6, by: 0.3) {
-      #expect(points(wind, clock).allSatisfy { abs($0.x) < Float(Windsock.reach) }, "\(wind) at \(clock)")
-    }
-  }
-}
-
-/// The wind changes a little at each landing, and the sock must not be thrown about, however long the game has been open.
-@Test func theWindsockMovesEvenlyWhenTheWindChanges() {
-  func edges(_ wind: Double, _ clock: Double) -> SIMD4<Float> {
-    let points = Windsock.faces(wind: wind, clock: clock).flatMap(\.points)
-    let (x, y) = (points.map(\.x), points.map(\.y))
-    return [x.min()!, x.max()!, y.min()!, y.max()!]
-  }
-  for clock in stride(from: 900.0, to: 903, by: 0.1) {
-    let change = edges(3.05, clock) - edges(3, clock)
-    #expect((change * change).sum().squareRoot() < 0.02, "\(clock)")
-  }
-}
-
 /// What is bought comes from the side of the car, and is in its place soon. What was there before stays.
 @Test func aNewPartComesToTheCar() {
   let track = Track(seed: 3)
@@ -1172,7 +1141,8 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
-    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "clouds", "rain", "fog", "aurora", "earth", "beam", "beamWay", "batches",
+    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
+    "beamWay", "batches",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)
 }

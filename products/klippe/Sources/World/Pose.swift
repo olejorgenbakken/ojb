@@ -17,7 +17,7 @@ struct Pose: Sendable {
   /// Nothing for the shots that are told by the car itself.
   init?(_ shot: Shot) {
     switch shot {
-    case .driving, .workshop, .ledge, .fall, .preview: return nil
+    case .driving, .workshop, .ledge, .fall: return nil
     case .edge:
       (at, twist) = ([0, -0.08, 0.5], Twist(tip: 13))
       (eye, look) = ([4.4, -1.7, 7.4], [0, 0.4, 0.2])

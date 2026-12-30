@@ -167,8 +167,6 @@ struct Blocks: Part {
       // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
       for one in rock.still {
         let isAfar = one.z > game.track.length + Horizon.from
-        // From above, the choice of track is only about the track.
-        if isAfar, moment.shot == .preview { continue }
         guard moment.isNear(one.z, behind: 40, ahead: isAfar ? 900 : Self.small.contains(one.mesh) ? 180 : 400) else { continue }
         var living = one.block
         if let life = one.life { live(&living, life, one.z, moment) }
@@ -193,10 +191,11 @@ struct Blocks: Part {
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
+    var ledges: (boxes: [Instance], patches: [Instance]) = ([], [])
     for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: 400) {
       let laid = laid(on: ledge, to: out)
-      boxes += (self.ledge(ledge, out: out) + laid.boxes).map(beside)
-      still[Scenery.bush.mesh, default: []] += laid.patches.map(beside)
+      ledges.boxes += (self.ledge(ledge, out: out) + laid.boxes).map(beside)
+      ledges.patches += laid.patches.map(beside)
     }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     func isHere(_ kerb: Kerb) -> Bool { kerb.biome == game.place && moment.isNear(kerb.z) }
@@ -295,10 +294,12 @@ struct Blocks: Part {
       }
     }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
-    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings)]
+    plates += [Batch(mesh: Self.floor, instances: floor, of: .floor), Batch(mesh: Self.ring, instances: rings)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
-    pieces += old
+    // It is a part of the place.
+    plates += Self.batches(of: old, as: .land)
+    plates += [Batch(mesh: 0, instances: ledges.boxes, of: .ledge), Batch(mesh: Scenery.bush.mesh, instances: ledges.patches, of: .ledge)]
     if moment.shot == .workshop {
       boxes += framed(moment, twist).flatMap(Self.frame)
       let pole = Pole.drawn(at: path.transform(at: game.car, turn: .pi), moment)
@@ -526,10 +527,10 @@ struct Blocks: Part {
     return tops.max { $0.y < $1.y }
   }
 
-  private static func batches(of pieces: [Piece]) -> [Batch] {
+  private static func batches(of pieces: [Piece], as what: Batch.Of = .car) -> [Batch] {
     Form.allCases.compactMap { form in
       let own = pieces.filter { $0.form == form }.map(\.block)
-      return own.isEmpty ? nil : Batch(mesh: forms + form.rawValue, instances: own)
+      return own.isEmpty ? nil : Batch(mesh: forms + form.rawValue, instances: own, of: what)
     }
   }
 

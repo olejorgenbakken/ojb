@@ -8,11 +8,12 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1] [tunnel=sea] [find=oldCar] [off=300]
+///   [workshop=1] [adding=spoiler] [selecting=wings] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1] [tunnel=sea] [find=oldCar] [off=300]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
-/// only selected there. `page` is `edge`, `leap` or `fall`, as on the front page and the end page.
+/// only selected there. `page` is `edge`, `leap` or `fall`, as on the front page and the end page, or `ledge`, where a
+/// track is chosen.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -96,11 +97,10 @@ struct Scenario {
       _ = world.frame(bought, step: 0, sun: sun, shape: shape, shot: .workshop)
       frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: home, stand: stand))
     }
-    if let shot = ["edge": Shot.edge, "leap": .leap, "fall": .fall][options["page"] ?? ""] {
+    if let shot = ["edge": Shot.edge, "ledge": .ledge, "leap": .leap, "fall": .fall][options["page"] ?? ""] {
       let car = Game(track: game.track, changes: changes, levels: levels, parts: Int(number("parts", shot == .fall ? 0 : 4)))
       frame = world.frame(car, step: 0, sun: sun, shape: shape, shot: shot)
     }
-    if options["preview"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .preview) }
     (self.options, self.track, self.game, self.world, self.frame) = (options, track, game, world, frame)
   }
 

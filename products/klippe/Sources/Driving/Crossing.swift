@@ -7,7 +7,7 @@ public struct Crossing: Equatable, Sendable {
     public let at: Int?
   }
 
-  /// The large one, with its name and its conditions.
+  /// The one whose place is all there is, with its name and its conditions.
   public private(set) var track: Int?
   /// The place in the hand of the sign that waits for a track.
   public private(set) var sign: Int?
@@ -58,17 +58,23 @@ public struct Crossing: Equatable, Sendable {
     }
     if let track, canPut(index, at: track, in: run) { return put(index, at: track, in: run) }
     let isAgain = sign == index
-    (track, sign, told) = (nil, isAgain ? nil : index, isAgain ? nil : held.item)
+    (sign, told) = isAgain ? (nil, nil) : (index, held.item)
+    leave(in: run)
     return nil
   }
 
+  /// The same one once more is not chosen any longer.
   public mutating func touch(track index: Int, in run: Run) -> Run.Option? {
     focus = nil
     if let sign, canPut(sign, at: index, in: run) { return put(sign, at: index, in: run) }
-    if track != index { told = nil }
-    (track, sign) = (index, nil)
+    let isAgain = track == index
+    (track, sign, told) = (index, nil, nil)
+    if isAgain { leave(in: run) }
     return nil
   }
+
+  /// Back to all of them. When there is only one, it is always chosen.
+  private mutating func leave(in run: Run) { track = run.plans.count == 1 ? 0 : nil }
 
   /// A sign that is let go over a track.
   public mutating func put(_ index: Int, at track: Int, in run: Run) -> Run.Option? {
@@ -83,7 +89,7 @@ public struct Crossing: Equatable, Sendable {
   /// A sign that was used or is not held any more does not stand ready.
   public mutating func settle(in run: Run) {
     if let ready, !run.items.contains(ready.item) { (self.ready, told) = (nil, nil) }
-    if let track, !run.plans.indices.contains(track) { self.track = nil }
+    if run.plans.count == 1 || track.map(run.plans.indices.contains) == false { leave(in: run) }
   }
 
   // MARK: By keys
@@ -100,8 +106,10 @@ public struct Crossing: Equatable, Sendable {
     focus = run.items.indices.contains(next) ? next : nil
   }
 
-  public mutating func stepBack() {
-    if focus != nil { focus = nil } else if sign != nil { (sign, told) = (nil, nil) } else { (track, told) = (nil, nil) }
+  public mutating func stepBack(in run: Run) {
+    if focus != nil { return focus = nil }
+    if sign == nil { leave(in: run) }
+    (sign, told) = (nil, nil)
   }
 
   // MARK: The large button

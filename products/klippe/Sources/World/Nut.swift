@@ -223,7 +223,7 @@ public enum Nut {
 
   /// What is seen of it from a little above, with the furthest first. `turn` is more to the side, in radians. The colours
   /// are without the curve of a screen, and it is 1 across with its middle in 0 and up as up. `roll` is around its hole.
-  public static func faces(turn: Float = 0, roll: Float = 0) -> [Windsock.Face] {
+  public static func faces(turn: Float = 0, roll: Float = 0) -> [Facet] {
     let (side, over) = (turned + turn, Float(28) * .pi / 180)
     func seen(_ at: SIMD3<Float>) -> SIMD3<Float> {
       let at = SIMD3(at.x * cos(roll) + at.y * sin(roll), at.y * cos(roll) - at.x * sin(roll), at.z)
@@ -231,12 +231,12 @@ public enum Nut {
       return [level.x, level.y * cos(over) + level.z * sin(over), level.z * cos(over) - level.y * sin(over)]
     }
     let light = SIMD3<Float>(-0.35, 0.8, -0.6).normalized
-    return coarse.compactMap { one -> (depth: Float, face: Windsock.Face)? in
+    return coarse.compactMap { one -> (depth: Float, face: Facet)? in
       let normal = seen(one.normals.reduce(.zero, +).normalized)
       guard normal.z < 0 else { return nil }
       let corners = one.corners.map(seen)
       let shade = one.isInHole ? 0.22 : 0.3 + 0.95 * max(0, normal.dot(light))
-      return (corners.reduce(0) { $0 + $1.z }, Windsock.Face(points: corners.map { [$0.x, $0.y] }, colour: brass * shade))
+      return (corners.reduce(0) { $0 + $1.z }, Facet(points: corners.map { [$0.x, $0.y] }, colour: brass * shade))
     }.sorted { $0.depth > $1.depth }.map(\.face)
   }
 }
