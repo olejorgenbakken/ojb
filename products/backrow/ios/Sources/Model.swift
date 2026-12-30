@@ -22,6 +22,8 @@ final class Model {
   var tastePath: [Route] = []
   var historyPath: [Route] = []
   var searchPath: [Route] = []
+  /// The row in Settings that the privacy page goes back to.
+  @ObservationIgnored var rowInSettings: String?
   /// When it comes back, what failed is asked for again.
   private(set) var isOnline = true
   /// What went wrong last, for the person to read.

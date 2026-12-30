@@ -21,6 +21,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- "What Trakt is asked" in Settings begins with short lines in groups, and the full text is one tap in
 - Faces are in the middle of their pictures
 
 ### Try first

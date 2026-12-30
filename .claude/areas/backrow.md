@@ -205,6 +205,11 @@ second step. No upload is made without a yes.
   the page of the title. The words are provisional.
 - **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
   and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
+- **Privacy has the form that Stabel made** (the repo owner, 2026-12-30): four short lines, groups with a symbol, the full
+  text one tap in, and rows that open the place of a choice. The symbols are grey. The app reads `store/privacy.md`
+  itself, with SF Symbols in braces. "What Trakt is asked" in Settings opens that group of the text, so it is said in one place.
+  Provisional: the row "Privacy" is hidden while something in the text stands in square brackets, the words of the four
+  lines, the groups and the symbols. No row deletes anything: the three about Settings go back to it.
 - **Links out are one line, "Links", that opens a menu** (the repo owner, 2026-12-30, from sketches): Letterboxd for films,
   Wikipedia, IMDb, the official page under its own host, Instagram and Trakt, from what Trakt says. Provisional: the order,
   and no Facebook, X or TikTok. Studios have no page at Trakt, so theirs come with the file from Wikidata.
