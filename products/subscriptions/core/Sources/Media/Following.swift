@@ -14,12 +14,21 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     case genre, subgenre, decade, country
     /// The one it was made in, and not all that are spoken.
     case language
+    /// Where it is set.
+    case place
+    /// What it is about.
+    case subject
+    /// What it is based on.
+    case source
+    case award
+    /// When it is set.
+    case period
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }
   public let kind: Kind
   /// The number at Trakt, or what Trakt writes in an address, such as `science-fiction`. For
-  /// a channel it is the name.
+  /// a channel, and for what comes from Wikidata, it is the name.
   public let number: String
   public let name: String
 

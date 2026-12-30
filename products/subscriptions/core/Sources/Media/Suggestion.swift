@@ -32,6 +32,16 @@ extension Library {
     "political-drama", "political-humor", "political-satire", "political-thriller",
   ]
 
+  /// The same for what comes from Wikidata, where a name is what it is known by. `adviser-legal` read
+  /// the names on 2026-12-30.
+  static let openOnlyWhenLiked: Set = [
+    "period 1st century", "place Jerusalem", "subject the October Revolution",
+    "subject resistance movements", "subject rebellion", "subject corruption",
+    "subject environmental issues", "source Ramayana", "source Ben-Hur: A Tale of the Christ",
+    "source Quo Vadis", "source RuPaul's Drag Race", "source Carmilla",
+    "source Lady Chatterley's Lover",
+  ]
+
   /// Studios that are followed only with a like. They have more than 200 films and series at Trakt, or
   /// have only paid for them, so they say little. Counted on 2026-12-30.
   private static let largeStudios: Set = [
@@ -86,11 +96,52 @@ extension Library {
     let others = followed.filter { following[$0.lead] != .up }
     // Without the list of somebody with a thumb down, nothing tells which titles are theirs.
     let downs = downs(following).map { Followed(lead: $0, from: []) }
-    return (ups + others + downs).flatMap { one in
+    let next = (ups + others + downs).flatMap { one in
       one.lead.kind == .title
         ? [work(of: one.lead).flatMap { Question(.related($0)) }].compactMap(\.self)
         : lists(of: one, following)
     }.filter(isNew)
+    // After the lists, since they can have some of the titles.
+    return next.isEmpty ? titlesToAsk(ups + others, answers, following).filter(isNew) : next
+  }
+
+  /// The most widespread titles of each place, subject and so on that are not in the library. Each is a
+  /// question of its own, so it is four from each and twelve in all, the strongest first.
+  private func titlesToAsk(
+    _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following
+  ) -> [Question] {
+    let all = followed.filter { Lead.openKinds.contains($0.lead.kind) }.map { one in
+      let numbers = kinds(of: one, following).map { kind in
+        let titles = openFacts.titles(of: one.lead, kind)
+        // What few have seen is further back.
+        return titles.dropFirst(following.fame == .lesserKnown ? titles.count / 2 : 0)
+          .filter { known(imdb: $0, kind) == nil }
+      }
+      return Array(Self.byTurns(numbers).prefix(4))
+    }
+    if all.isEmpty { return [] }
+    let told = told(answers)
+    var asked = Set<String>()
+    return Self.byTurns(all).filter { asked.insert($0).inserted }.prefix(12)
+      .filter { told[$0] == nil }.compactMap { Question(.title($0)) }
+  }
+
+  /// What Trakt has said of titles in any answer, by their numbers at IMDb.
+  private func told(_ answers: [Question.ID: Answer]) -> [String: Answer.Found] {
+    var told: [String: Answer.Found] = [:]
+    for found in answers.values.lazy.flatMap(\.found) {
+      guard let number = found.work.numbers[.imdb] else { continue }
+      // An old answer can be without the age rating.
+      if told[number]?.certification == nil { told[number] = found }
+    }
+    return told
+  }
+
+  /// The first of each, then the second of each, so that none comes last.
+  static func byTurns<One>(_ lists: [[One]]) -> [One] {
+    (0..<(lists.map(\.count).max() ?? 0)).flatMap { place in
+      lists.compactMap { place < $0.count ? $0[place] : nil }
+    }
   }
 
   /// Without the titles that more like them was asked for, and that then were disliked or refused.
@@ -137,20 +188,24 @@ extension Library {
     return works
   }
 
-  /// The titles of a name. One with a thumb counts for both kinds, and the others for the kind that
-  /// they were found in.
+  /// The titles of a name.
   private func lists(of followed: Followed, _ following: Following) -> [Question] {
+    kinds(of: followed, following).compactMap {
+      Question(.list(followed.lead, $0), following.fame)
+    }
+  }
+
+  /// One with a thumb counts for both kinds, and the others for the kind that they were found in.
+  private func kinds(of followed: Followed, _ following: Following) -> [Work.Kind] {
     let lead = followed.lead
     let kinds = followed.from.compactMap { self[$0]?.work.kind }
     let isBoth = kinds.isEmpty || following[lead] != nil
-    let asked: [Work.Kind] =
-      switch lead.kind {
-      case .creator, .channel: [.series]
-      case .series: [.film]
-      case _ where isBoth: [.film, .series]
-      default: kinds.count { $0 == .series } * 2 > kinds.count ? [.series] : [.film]
-      }
-    return asked.compactMap { Question(.list(lead, $0), following.fame) }
+    return switch lead.kind {
+    case .creator, .channel: [.series]
+    case .series: [.film]
+    case _ where isBoth: [.film, .series]
+    default: kinds.count { $0 == .series } * 2 > kinds.count ? [.series] : [.film]
+    }
   }
 
   /// What is liked, and what is seen without an opinion, in the order they count.
@@ -181,13 +236,23 @@ extension Library {
 
   // MARK: What to follow
 
-  /// What Trakt has said that a title is made of.
+  /// What Trakt and Wikidata have said that a title is made of.
   func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
     var parts = ["people", "about", "studios"].flatMap {
       answers["\($0) \(title.id)"]?.leads ?? []
     }
     if let year = title.work.year { parts.append(Lead(decade: year)) }
-    return parts
+    return parts + openFacts.leads(of: title.work)
+  }
+
+  /// How much it says that some of these titles have a name from Wikidata: nothing when it is as usual
+  /// there as in the whole file, and all of it, 1, from three times as usual. Two films set in New York
+  /// City say nothing among twenty, and two about chess do.
+  private func meaning(of lead: Lead, on count: Int, of titles: Int) -> Double {
+    let all = openFacts.titles(of: lead, .film).count + openFacts.titles(of: lead, .series).count
+    guard titles > 0, all > 0 else { return 0 }
+    let share = Double(count) / Double(titles)
+    return min(1, max(0, (share * Double(openFacts.count) / Double(all) - 1) / 2))
   }
 
   /// From -1 to 1 for each name: how much more of it is liked than not. A thumb is not in it.
@@ -195,16 +260,26 @@ extension Library {
     _ answers: [Question.ID: Answer], _ following: Following
   ) -> [String: Double] {
     var counts: [String: (liked: Double, all: Double)] = [:]
+    var open: [String: Lead] = [:]
+    var known = 0
     for (titles, isLiked) in [(walk(following).liked, true), (disliked(following), false)] {
       for title in titles {
-        for key in Set(parts(of: title, answers).map(\.key)) {
+        let parts = parts(of: title, answers)
+        let ofFile = parts.filter { Lead.openKinds.contains($0.kind) }
+        if !ofFile.isEmpty { known += 1 }
+        for lead in ofFile { open[lead.key] = lead }
+        for key in Set(parts.map(\.key)) {
           counts[key, default: (0, 0)].liked += isLiked ? 1 : -1
           counts[key, default: (0, 0)].all += 1
         }
       }
     }
     // One title alone says little.
-    return counts.mapValues { $0.liked / ($0.all + 2) }
+    var weights = counts.mapValues { $0.liked / ($0.all + 2) }
+    for (key, lead) in open {
+      weights[key]? *= meaning(of: lead, on: Int(counts[key]?.all ?? 0), of: known)
+    }
+    return weights
   }
 
   /// The ten strongest, and all with a thumb up. Those with a thumb down are left out, and so is
@@ -228,6 +303,7 @@ extension Library {
     let titles = titlesToFollow(liked, answers, following)
     for followed in titles { counted[followed.id] = followed }
     let weights = weights(answers, following)
+    let known = liked.count { !openFacts.leads(of: $0.work).isEmpty }
     let all = order.compactMap { counted[$0] }.filter { followed in
       if following[followed.lead] == .down || weights[followed.lead.key, default: 1] <= 0 {
         return false
@@ -240,6 +316,9 @@ extension Library {
       case .language: followed.from.count > 1 && followed.lead.number != "en"
       case .channel: followed.from.count > 1 && !Self.largeChannels.contains(followed.lead.number)
       case .studio: followed.from.count > 1 && !Self.largeStudios.contains(followed.lead.number)
+      case .place, .subject, .source, .award, .period:
+        followed.from.count > 1 && !Self.openOnlyWhenLiked.contains(followed.lead.id)
+          && meaning(of: followed.lead, on: followed.from.count, of: known) == 1
       default: true
       }
     }
@@ -251,20 +330,25 @@ extension Library {
     var pools = [
       titles, those(.director, .creator), those(.composer), those(.genre), those(.decade),
       those(.country), those(.actor), those(.subgenre), those(.writer), those(.cinematographer),
-      those(.studio), those(.channel), those(.language),
+      those(.studio), those(.channel), those(.language), those(.subject), those(.place),
+      those(.period), those(.source), those(.award),
     ]
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
-    for pool in [0, 1, 3, 7, 0, 6, 2, 8, 11, 10, 12, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2]
+    for pool in [
+      0, 1, 3, 13, 7, 0, 14, 6, 2, 8, 16, 11, 10, 15, 12, 17, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2,
+    ]
     where chosen.count < 10 {
       // One who did two things on the same titles is one name. A studio says nothing more than
-      // the channel with its name, or than a series of films that has all its titles.
+      // the channel with its name. Neither it nor what a title is based on says more than a series of
+      // films that has all its titles.
       pools[pool].removeAll { one in
         chosen.contains {
           $0.lead.key == one.lead.key
-            || one.lead.kind == .studio
-              && ($0.lead.kind == .channel && $0.lead.name == one.lead.name
-                || $0.lead.kind == .series && Set(one.from).isSubset(of: $0.from))
+            || one.lead.kind == .studio && $0.lead.kind == .channel
+              && $0.lead.name == one.lead.name
+            || [.studio, .source].contains(one.lead.kind) && $0.lead.kind == .series
+              && Set(one.from).isSubset(of: $0.from)
         }
       }
       // The strongest, and of two as strong the one that says something new.
@@ -331,7 +415,8 @@ extension Library {
   // MARK: What to suggest
 
   /// Each title gets one score from all that is known about it: which names it belongs to, what it
-  /// is like, its genres, subgenres, studios, channel, decade, country and language, and every thumb. So a thumb down on
+  /// is like, its genres, subgenres, studios, channel, decade, country and language, what Wikidata says, and every
+  /// thumb. So a thumb down on
   /// a genre moves its titles down, and one that much else speaks for can still be there. Never one the person has
   /// said something about.
   ///
@@ -354,16 +439,17 @@ extension Library {
     }
     let score = scores(followed, answers, following)
     let isFree = freedom(year: year)
+    let told = followed.contains { Lead.openKinds.contains($0.lead.kind) } ? told(answers) : [:]
     let pools = followed.compactMap { one -> Pool? in
       let from = one.from.compactMap { self[$0] }.filter { $0.isSeen && $0.opinion != .dislike }
       if from.isEmpty && !one.from.isEmpty { return nil }
       // By turns, so that neither the films nor the series come last.
-      let lists = lists(of: one, following).map {
-        following.fame.sorted(answers[$0.id]?.found ?? [])
-      }
-      let list = (0..<(lists.map(\.count).max() ?? 0)).flatMap { place in
-        lists.compactMap { place < $0.count ? $0[place] : nil }
-      }
+      let lists =
+        Lead.openKinds.contains(one.lead.kind)
+        ? kinds(of: one, following).map { kind in
+          openFacts.titles(of: one.lead, kind).compactMap { told[$0] }
+        } : lists(of: one, following).map { answers[$0.id]?.found ?? [] }
+      let list = Self.byTurns(lists.map(following.fame.sorted))
       let isTitle = [.title, .series].contains(one.lead.kind)
       let related =
         (from.map(\.id) + [one.lead.number]).lazy
@@ -431,6 +517,7 @@ extension Library {
     var weights = weights(answers, following)
     // They lift nothing by themselves either, so that nothing private is guessed.
     for slug in Self.onlyWhenLiked { weights[Lead(.subgenre, slug, slug).key] = nil }
+    for id in Self.openOnlyWhenLiked { weights[id] = nil }
     let value = { [weights] (lead: Lead) -> Double in
       let thumb: Double =
         switch following[lead] {
@@ -471,15 +558,18 @@ extension Library {
       }
     }
     return { found in
-      let groups = [
-        found.genres.map { Lead(.genre, $0, $0) },
-        (found.subgenres ?? []).map { Lead(.subgenre, $0, $0) },
-      ]
-      let thumbs = groups.joined().filter { following[$0] != nil }.map(value).reduce(0, +)
+      let genres = found.genres.map { Lead(.genre, $0, $0) }
+      let subgenres = (found.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
+      let open = openFacts.leads(of: found.work)
+      let thumbs = (genres + subgenres + open).filter { following[$0] != nil }.map(value)
+        .reduce(0, +)
       // The mean, so that one with twenty subgenres counts no more than one with two.
-      let mean = groups.map { leads in
+      let mean = { (leads: [Lead]) in
         leads.map { weights[$0.key, default: 0] }.reduce(0, +) / Double(max(1, leads.count))
-      }.reduce(0, +)
+      }
+      // Half, as for the decade, since a war is often the subject, the time and the place at once.
+      let told = Lead.openKinds.map { kind in mean(open.filter { $0.kind == kind }) / 2 }
+        .reduce(0, +)
       // The best and the worst, so that one with six studios counts no more than one with two.
       let made = studios[found.work.id] ?? []
       let studio = max(0, made.max() ?? 0) + min(0, made.min() ?? 0)
@@ -488,7 +578,8 @@ extension Library {
       let channel = found.channel.map { value(Lead(.channel, $0, $0)) } ?? 0
       let language = found.language.map { value(Lead(.language, $0, $0)) } ?? 0
       return (names[found.work.id] ?? [:]).values.reduce(0, +)
-        + min(1.5, alike[found.work.id, default: 0]) + thumbs + mean + studio + decade + country
+        + min(1.5, alike[found.work.id, default: 0]) + thumbs + mean(genres) + mean(subgenres)
+        + told + studio + decade + country
         + channel + language
     }
   }

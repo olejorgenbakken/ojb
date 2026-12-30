@@ -48,6 +48,8 @@ struct PartsPage: View {
       part("Series of films", Lead.Kind.series.symbol, [.series]),
       part("Genres", Lead.Kind.genre.symbol, [.genre]),
       part("Subgenres", Lead.Kind.subgenre.symbol, [.subgenre]),
+      part("Story", Lead.Kind.subject.symbol, Lead.storyKinds),
+      part("Awards", Lead.Kind.award.symbol, [.award]),
       part("Studios", Lead.Kind.studio.symbol, [.studio]),
       part("When and where", Lead.Kind.decade.symbol, [.decade, .country, .language, .channel]),
     ].filter { !$0.leads.isEmpty }
@@ -57,13 +59,22 @@ struct PartsPage: View {
     if isAnswering {
       LeadRow(lead: lead, place: .group(roles: roles(of: lead)))
     } else if let listing = lead.listing(in: model.library) {
-      NavigationLink(lead.shownName, value: Route.titles(listing))
-        .contextMenu { LeadMenu(lead: lead) }
+      NavigationLink(value: Route.titles(listing)) {
+        if let role = roles(of: lead) {
+          ValueRow(lead.shownName, role)
+        } else if lead.isGenre {
+          Label(lead.shownName, systemImage: lead.symbol)
+        } else {
+          Text(lead.shownName)
+        }
+      }
+      .contextMenu { LeadMenu(lead: lead) }
     }
   }
 
-  /// "Director, Writer". The heading says it for the rest.
+  /// "Director, Writer", or "Place". The heading says it for the rest.
   private func roles(of lead: Lead) -> String? {
+    if Lead.storyKinds.contains(lead.kind) { return lead.role }
     guard lead.isPerson, lead.kind != .actor else { return nil }
     return leads.filter { $0.key == lead.key }.map(\.role).joined(separator: ", ")
   }

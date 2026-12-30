@@ -15,8 +15,19 @@
 		0B0000000000000000000021 /* Backrow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Backrow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		0B0000000000000000000033 /* store in Backrow */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				privacy.md,
+			);
+			target = 0B0000000000000000000061 /* Backrow */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0B0000000000000000000031 /* Sources */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources; sourceTree = "<group>"; };
+		0B0000000000000000000032 /* store */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0B0000000000000000000033 /* store in Backrow */, ); path = store; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -36,6 +47,7 @@
 			isa = PBXGroup;
 			children = (
 				0B0000000000000000000031 /* Sources */,
+				0B0000000000000000000032 /* store */,
 				0B0000000000000000000052 /* Products */,
 			);
 			sourceTree = "<group>";

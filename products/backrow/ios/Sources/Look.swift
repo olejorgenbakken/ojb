@@ -144,7 +144,7 @@ struct LeadPicture: View {
           Poster(work: work, width: 32)
         } else {
           Circle().fill(Color(.secondarySystemFill))
-            .overlay { Image(systemName: lead.kind.symbol).foregroundStyle(Color.grey) }
+            .overlay { Image(systemName: lead.symbol).foregroundStyle(Color.grey) }
             .frame(width: 44, height: 44)
             .accessibilityHidden(true)
         }
@@ -210,6 +210,11 @@ extension Lead.Kind {
     case .decade: "calendar"
     case .country: "globe"
     case .language: "character.bubble"
+    case .place: "mappin.and.ellipse"
+    case .subject: "text.book.closed"
+    case .source: "books.vertical"
+    case .award: "trophy"
+    case .period: "hourglass"
     }
   }
 }
@@ -309,7 +314,7 @@ private struct SmallPicture: View {
     } else if lead.kind == .title, let work = model.library.work(of: lead) {
       Poster(work: work, width: 20)
     } else {
-      Image(systemName: lead.kind.symbol).accessibilityHidden(true)
+      Image(systemName: lead.symbol).accessibilityHidden(true)
     }
   }
 }

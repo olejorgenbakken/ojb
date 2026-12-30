@@ -125,7 +125,7 @@ if [ -n "$(value "$app" NSCameraUsageDescription)" ] &&
   ! grep -qE '/(AVFoundation|VisionKit)\.framework/' <<<"$(otool -L "$app/$product")"; then
   later "$product has NSCameraUsageDescription, but does not use the camera yet."
 fi
-[ "$product" != Stabel ] || [ -f "$app/privacy.md" ] || say "The privacy text is not in the app."
+[ "$product" = Klippe ] || [ -f "$app/privacy.md" ] || say "The privacy text is not in the app."
 
 if [ "$product" = Stabel ]; then
   for one in "$app/Stabel" "$watch/StabelWatch"; do
