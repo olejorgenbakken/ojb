@@ -152,7 +152,7 @@ extension Library {
   // MARK: What to follow
 
   /// What Trakt has said that a title is made of.
-  private func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
+  func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
     (answers["makers \(title.id)"]?.leads ?? []) + (answers["groups \(title.id)"]?.leads ?? [])
       + (title.work.year.map { [Lead(decade: $0)] } ?? [])
   }

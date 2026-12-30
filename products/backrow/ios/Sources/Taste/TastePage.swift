@@ -21,6 +21,12 @@ struct TastePage: View {
             }
           }
           names
+          // Two are the fewest that a name can tie together. An empty row would take room.
+          if model.isSuggesting,
+            model.library.titles.count(where: { $0.isSeen && $0.opinion == .like }) > 1
+          {
+            NetworkCard().listRowInsets(EdgeInsets())
+          }
           answering
         }
       }

@@ -24,9 +24,10 @@ extension Model {
       var isRefused = false
       for (id, answer) in found {
         do {
-          let (answer, titles) = try answer.get()
-          posters.remember(titles)
-          answers[id] = answer
+          let found = try answer.get()
+          posters.remember(found.titles)
+          posters.remember(found.portraits)
+          answers[id] = found.answer
         } catch {
           suggestionsFailed = Self.reason(error)
           if Self.isRefused(error) { isRefused = true }
@@ -35,6 +36,10 @@ extension Model {
       if isRefused { break }
     }
     follow()
+    saveAnswers()
+  }
+
+  func saveAnswers() {
     if isExample { return }
     // Without the file they are fetched again the next time.
     try? JSONEncoder().encode(answers).write(to: Self.answersFile, options: .atomic)
@@ -57,7 +62,7 @@ extension Model {
       var isRefused = Task.isCancelled
       for (id, answer) in found {
         do {
-          groups[id] = try answer.get().0
+          groups[id] = try answer.get().answer
         } catch  where !Task.isCancelled {
           groupsFailed = Self.reason(error)
           if Self.isRefused(error) { isRefused = true }
@@ -74,19 +79,26 @@ extension Model {
   /// With what is known from the suggestions.
   var allGroups: [Question.ID: Answer] { groups.merging(answers) { one, _ in one } }
 
-  private nonisolated static func ask(
+  /// What Trakt said, and where the pictures are.
+  nonisolated struct Told {
+    var answer: Answer
+    var titles: [Trakt.Listed] = []
+    var portraits: [String: URL?] = [:]
+  }
+
+  nonisolated static func ask(
     _ questions: ArraySlice<Question>
-  ) async -> [(Question.ID, Result<(Answer, [Trakt.Listed]), any Error>)] {
+  ) async -> [(Question.ID, Result<Told, any Error>)] {
     await withTaskGroup { group in
       for question in questions { group.addTask { (question.id, await ask(question)) } }
-      var found: [(Question.ID, Result<(Answer, [Trakt.Listed]), any Error>)] = []
+      var found: [(Question.ID, Result<Told, any Error>)] = []
       for await one in group { found.append(one) }
       return found
     }
   }
 
   /// Without a connection, or when Trakt has had enough, the others fail too.
-  private static func isRefused(_ error: any Error) -> Bool {
+  static func isRefused(_ error: any Error) -> Bool {
     error is URLError || (error as? Web.Refused)?.status == 429
   }
 
@@ -100,10 +112,13 @@ extension Model {
 
   private nonisolated static func ask(
     _ question: Question
-  ) async -> Result<(Answer, [Trakt.Listed]), any Error> {
-    await Web.part(question.request) { try question.read($0, now: .now) }
-      // One that Trakt does not know has nothing.
-      .map { $0 ?? (.nothing(now: .now), []) }
+  ) async -> Result<Told, any Error> {
+    await Web.part(question.request) {
+      let (answer, titles) = try question.read($0, now: .now)
+      return Told(answer: answer, titles: titles, portraits: question.portraits(in: $0))
+    }
+    // One that Trakt does not know has nothing.
+    .map { $0 ?? Told(answer: .nothing(now: .now)) }
   }
 
   /// The names change when Taste is shown, and not under a finger.

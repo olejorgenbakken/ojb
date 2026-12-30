@@ -26,6 +26,8 @@ final class Model {
   var problem: String?
   /// While one title at a time lies over the tabs.
   var isAnswering = false
+  /// Where the network starts, while it lies over the tabs.
+  var networkStart: NetworkStart?
 
   /// What can be felt. The repo owner chooses each one.
   nonisolated enum Haptic { case letsGo, like, dislike, done }
