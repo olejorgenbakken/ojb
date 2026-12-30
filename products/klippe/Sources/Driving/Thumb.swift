@@ -60,6 +60,8 @@ public struct Hands: Equatable, Sendable {
 
   /// A thumb that has not moved this many points has not steered.
   static let still = 6.0
+  /// The other thumb takes over the steering when it has moved this many points alone.
+  static let takeOver = 12.0
   /// A tap is lifted within this many seconds.
   static let tapTime = 0.3
 
@@ -122,7 +124,8 @@ public struct Hands: Equatable, Sendable {
       if let place = tapped, max(abs(x - place.x), abs(y - place.y)) >= Self.still { tapped = nil }
     } else if let place = jumping[finger] {
       // The one that steered is lifted, so this one does when it moves. What it held it still holds.
-      guard steering == nil, !isWaiting, abs(x - place.x) >= Self.still else { return }
+      if steering != nil { jumping[finger]?.x = x }
+      guard steering == nil, !isWaiting, abs(x - place.x) >= Self.takeOver else { return }
       steer(finger, from: Place(x: x, y: y, time: time))
       (tapped, isFlicked) = (nil, true)
     } else if isWaiting {
@@ -135,6 +138,7 @@ public struct Hands: Equatable, Sendable {
     jumping[finger] = nil
     if finger == steeredBefore { steeredBefore = nil }
     guard finger == steering else { return }
+    isFlicked = false
     // Alone on the screen, and gone again before it moved: a jump, and nothing steered.
     if controls == .twoThumbs, !isWaiting, jumping.isEmpty, let tapped, time - tapped.time <= Self.tapTime {
       (isJump, isFlicked) = (true, false)

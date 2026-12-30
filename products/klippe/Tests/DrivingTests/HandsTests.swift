@@ -53,8 +53,8 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   hands.touch(2, left, at: 1)
   hands.lift(1, at: 2)
   _ = hands.input()
-  hands.move(2, left, by: 10, at: 2.1)
-  hands.move(2, left, by: 30, at: 2.2)
+  hands.move(2, left, by: 12, at: 2.1)
+  hands.move(2, left, by: 32, at: 2.2)
   #expect(hands.input() == Input(glide: true, moved: 20 * Thumb.metres))
 }
 
@@ -151,8 +151,8 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   hands.touch(2, left, at: 0.05)
   hands.lift(1, at: 0.1)
   #expect(hands.input() == Input(jump: true, glide: true, moved: 0))
-  hands.move(2, left, by: 10, at: 0.5)
-  hands.move(2, left, by: 50, at: 0.7)
+  hands.move(2, left, by: 12, at: 0.5)
+  hands.move(2, left, by: 52, at: 0.7)
   #expect(hands.input().moved == 40 * Thumb.metres)
 }
 
@@ -195,4 +195,32 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   // From a version that had others.
   store.set("feet", forKey: "controls")
   #expect(PlayerSettings(from: store).controls == .twoThumbs)
+}
+
+/// What the other one slid before does not count, so it does not take over by itself while the first is put down again.
+@Test func aThumbThatSlidWhileItHeldDoesNotTakeOver() {
+  var hands = Hands()
+  hands.touch(1, right)
+  hands.touch(2, left, at: 1)
+  hands.move(2, left, by: 40, at: 1.5)
+  _ = hands.input()
+  hands.lift(1, at: 2)
+  hands.move(2, left, by: 40.5, at: 2.1)
+  hands.touch(3, right, at: 2.15)
+  hands.move(3, right, by: 100, at: 2.3)
+  let input = hands.input()
+  #expect(!input.jump && input.glide && abs(input.moved! - 100 * Thumb.metres) < 0.001)
+}
+
+/// It glides while the one that made the jump is held, and not for the next one.
+@Test func theNextThumbDoesNotGlideByItself() {
+  var hands = Hands()
+  hands.touch(1, right)
+  hands.touch(2, left, at: 1)
+  hands.lift(1, at: 2)
+  hands.move(2, left, by: 20, at: 2.1)
+  #expect(hands.input().glide)
+  hands.lift(2, at: 3)
+  hands.touch(3, right, at: 4)
+  #expect(!hands.input().glide)
 }

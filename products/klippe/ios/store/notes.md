@@ -11,12 +11,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- The canyon can come again later in a run, so that all that can happen there does
+- The canyon can come again later in a run, so that all that can happen there does. A code from an earlier build now gives other tracks
 
 ### Try first
 
 - Steer with one thumb and jump with the other, both on the same side and crossed. Does it always do what you meant?
-- Lift the thumb that steers and put it down somewhere else, also in the air. Does the car go on as you expect?
+- Lift the thumb that steers and put it down somewhere else, also in the air. Does the car go on as you expect, also when you tap to jump in the same moment?
 
 ## 202612292354
 
