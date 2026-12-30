@@ -280,6 +280,45 @@ private func read(_ batches: [Batch]) -> String {
   #expect(changes > 2)
 }
 
+/// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it, and is left behind. Beside the
+/// road it falls past. With Reduce Motion it is only gone.
+@Test(arguments: sizes) func whatAFallTakesIsLeftBehind(size: SIMD2<Float>) throws {
+  let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
+    track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
+  })
+  for isStill in [false, true] {
+    var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
+    pilot.isGreedy = true
+    world.isStill = isStill
+    world.purse = Stand(size: size).purse()
+    func next(_ input: Input) -> (loose: Hanging.Loose?, at: SIMD2<Float>?) {
+      game.advance(by: 1.0 / 60, input: input)
+      let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y)
+      let loose = world.loose
+      return (loose, loose.map { Around.View(frame.camera, size: size).point(Path(track).place($0.place)) })
+    }
+    while game.tally.times <= 1 { _ = next(pilot.input(for: game)) }
+    for _ in 0..<40 { _ = next(pilot.input(for: game)) }
+    while game.tally.falls == 0 { _ = next(Input(steer: 1)) }
+    var way: [(loose: Hanging.Loose, at: SIMD2<Float>, under: Double?)] = []
+    for _ in 0..<300 {
+      let (loose, at) = next(pilot.input(for: game))
+      guard let loose, let at else { continue }
+      let under = track.platforms.first { abs(loose.place.x - $0.centre.x) < $0.size.x / 2 && loose.place.z > $0.start && loose.place.z < $0.end }
+      way.append((loose, at, under?.top))
+    }
+    guard !isStill else { #expect(way.isEmpty); continue }
+    let first = try #require(way.first)
+    // Right below the thread, which is at the right, away from the road ahead.
+    #expect(abs(first.at.x - (world.purse.x + 1) / 2 * size.x) < 30 && first.at.y > 0 && first.at.y < size.y / 2, "\(size) \(first.at)")
+    #expect(way.allSatisfy { $0.at.x > size.x * 0.6 || $0.loose.place.z < game.car.z }, "\(size)")
+    #expect(way.allSatisfy { one in one.under.map { one.loose.place.y - one.loose.low > $0 - 0.001 } ?? true })
+    if first.under != nil { #expect(way.contains { $0.loose.speed.y > 1 }) } else { #expect(way.last!.loose.place.y < first.loose.place.y - 5) }
+    // It is gone in the end, and not while it is seen.
+    #expect(world.loose == nil && way.count > 30 && way.count < 299, "\(way.count)")
+  }
+}
+
 /// Losing `×` takes the black one off its end, and one without anything in it comes on. All of it then rests.
 @Test func aFallTakesTheTimesOff() throws {
   let camera = camera()
@@ -498,62 +537,6 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
     }
     let place = Stand.phone.purse()
     #expect(abs(last.x - (place.x + 1) / 2 * 402) < 1.5 && abs(last.y - (1 - place.y) / 2 * 874) < 1.5)
-  }
-}
-
-/// The black one falls off the thread to the ground, bounces, and lies beside the car for as long as the
-/// workshop is seen. It is never below the ground or out of the picture, and never where the brass one is. With Reduce Motion it is gone.
-@Test(arguments: sizes) func theBlackNutFallsToTheGroundBesideTheCar(size: SIMD2<Float>) throws {
-  let track = Track(seed: 3)
-  var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
-  let stand = Stand(size: size)
-  world.purse = stand.purse()
-  while !game.isStopped {
-    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-    _ = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y)
-  }
-  world.paid = (13, 26)
-  world.isPageOpen = false
-  let ground = Path(game.track).transform(at: try #require(game.track.after).edge)
-  var way: [(at: SIMD2<Float>, over: Float, place: SIMD3<Float>)] = []
-  for _ in 0..<280 {
-    let isPaid = world.isPaid
-    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y, shot: isPaid ? .workshop : .driving, bench: Bench(stand: stand))
-    let nuts = frame.batches.filter { $0.mesh == Blocks.engraved + Nut.Piece.times.rawValue }.flatMap(\.instances)
-    #expect(nuts.count == 1)
-    let nut = try #require(nuts.first).transform
-    let place = nut.w.xyz
-    way.append((Around.View(frame.camera, size: size).point(place), (place - ground.w.xyz).dot(ground.y.xyz) / nut.x.xyz.length, place))
-  }
-  let outside = way.indices.filter { way[$0].at.x < 0 || way[$0].at.x > size.x || way[$0].at.y > size.y }
-  // The narrowest window of an iPad loses the edge of it for a moment.
-  #expect(outside.count < 4 && !outside.contains(way.count - 1), "\(size): \(outside.count), at last \(way.last!)")
-  let first = way.indices.first { way[$0].over < 0.75 }!
-  // It leaves the thread without a jump, and is on the ground while the car is still seen from behind.
-  for (one, two) in zip(way, way.dropFirst()) { #expect((two.place - one.place).length < 0.4) }
-  #expect(way.allSatisfy { $0.over > 0.42 })
-  #expect(way[first...].contains { $0.over > 0.6 } && abs(way.last!.over - 0.5) < 0.02)
-  #expect(way.suffix(60).allSatisfy { ($0.place - way.last!.place).length < 0.001 })
-  let car = Path(game.track).place(game.car)
-  #expect((way.last!.place - car).length > 1.3, "\((way.last!.place - car).length)")
-  let purse = SIMD2((world.purse.x + 1) / 2 * size.x, (1 - world.purse.y) / 2 * size.y)
-  #expect((way.last!.at - purse).length > 60)
-}
-
-/// With Reduce Motion the black one is only gone when the workshop is there.
-@Test func theBlackNutDoesNotFallWithReduceMotion() {
-  let track = Track(seed: 3)
-  var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
-  world.isStill = true
-  while !game.isStopped {
-    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-    _ = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46)
-  }
-  world.paid = (13, 26)
-  for _ in 0..<200 {
-    let isPaid = world.isPaid
-    let batches = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46, shot: isPaid ? .workshop : .driving).batches
-    if isPaid { #expect(batches.count(Blocks.engraved + Nut.Piece.times.rawValue) == 0) }
   }
 }
 
