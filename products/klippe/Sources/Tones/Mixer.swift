@@ -145,8 +145,8 @@ struct Mixer {
       untilThunder += 14
       guard isWet, cue.weather.contains(.windy) else { return }
       let side = 0.7 * chance()
-      hit(.thunder, 0, 0.55, side: side)
-      hit(.thunder, 0, 0.35, side: -side, wait: 0.7)
+      hit(.thunder, 0, 1.3, side: side)
+      hit(.thunder, 0, 0.8, side: -side, wait: 0.7)
     }
   }
 
