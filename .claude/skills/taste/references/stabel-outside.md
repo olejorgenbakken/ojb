@@ -63,5 +63,14 @@ The owner chose these for Siri, widgets and the Lock Screen:
 - In a widget only the icon has the colour of its area. In the Dynamic Island the logo is yellow, and
   the smallest view shows the rest, or else the number of the set. Settled by the advisers, not by
   the owner.
+- **Pictures on widgets and the Lock Screen can be chosen, and are off to begin with.** Never cut off. Decided on
+  2026-12-30. Provisional: one switch for all of them, Pictures under Settings; an exercise is on the same grey
+  square as in the app and a muscle is round; a small widget with a picture has only the icon and not the heading;
+  the button on the Lock Screen has only its icon then; and the Dynamic Island has no picture.
+- **The Recovery widget says what is resting**, the muscle that is ready first with when, and how many more. He
+  chose it on 2026-12-30 over a list of what is ready too. Provisional: the hour is said today, and otherwise the day.
+- Provisional: on the Lock Screen the rest is the largest while it lasts, with a line that gets shorter, and else the
+  weight and repetitions. The Dynamic Island says "2/4" when there is no rest. The next session names its first
+  exercise on the Training widget.
 - On Apple Watch Ultra, a subsequent Action-button press finishes the set with its current
   values, or skips the rest when resting.

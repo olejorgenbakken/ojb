@@ -208,6 +208,8 @@ enum Page: String {
       .task {
         await Store.shared.whenRead()
         await Store.shared.open()
+        // What the next session starts with is known when the library is read.
+        Surfaces.shared.update(.current)
         // The body no longer knows where the office is, so neither does the phone.
         for old in ["office", "dressesForWeather"] {
           UserDefaults.standard.removeObject(forKey: old)

@@ -93,18 +93,29 @@ private struct TrainingWidget: Widget {
   }
 
   private func training(_ entry: TrainingEntry) -> some View {
-    VStack(alignment: .leading) {
-      AreaLabel(entry.data?.active == true ? "Training" : "Next session", "dumbbell", .brandText)
-      if let data = entry.data, let training = data.training {
-        Text(training.name)
-        if let exercise = training.exercise { Text(exercise) }
-        if let set = training.set { Text(set).privacySensitive() }
+    let isOn = entry.data?.active == true
+    return Pictured(
+      title: isOn ? "Training" : "Next session", symbol: "dumbbell", colour: .brandText,
+      picture: entry.data?.training?.picture
+    ) {
+      if let training = entry.data?.training {
+        if isOn, let exercise = training.exercise {
+          Main(exercise)
+          if let set = training.set { Text(set).privacySensitive() }
+          Text(training.name).foregroundStyle(.secondary).lineLimit(1)
+        } else {
+          Main(training.name)
+          if let exercise = training.exercise { Text("First: \(exercise)").lineLimit(2) }
+        }
+      } else {
+        Text(entry.missing("Open Stabel to update training."))
+      }
+    } note: {
+      if let data = entry.data, data.training != nil {
         HStack(spacing: 4) {
           Text("Updated")
           Text(data.updated, format: .dateTime.day().month().hour().minute())
         }.font(.caption).foregroundStyle(.secondary)
-      } else {
-        Text(entry.missing("Open Stabel to update training."))
       }
     }
   }
@@ -133,23 +144,45 @@ private struct RecoveryWidget: Widget {
   }
 
   private func recovery(_ entry: TrainingEntry) -> some View {
-    VStack(alignment: .leading) {
-      if entry.data?.recoveryHidden != true { AreaLabel("Recovery", "bed.double", .recovery) }
-      if entry.data == nil {
-        Text(entry.missing("Recovery unavailable. Open Stabel to update."))
-      } else if entry.data?.recoveryHidden == true {
+    let resting = entry.data?.resting(at: entry.date) ?? []
+    return Group {
+      if entry.data?.recoveryHidden == true {
         Named()
-      } else if let restedAt = entry.data?.restedAt {
-        let recovering = restedAt.count { $0 > entry.date }
-        Text(
-          recovering == 0 ? "All muscles rested" :
-            "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
-        )
-        Text("An estimate from logged sets.").font(.caption).foregroundStyle(.secondary)
       } else {
-        Text("No training recorded. Open Stabel to start.")
+        Pictured(
+          title: "Recovery", symbol: "bed.double", colour: .recovery,
+          picture: resting.first.map { WidgetPicture.muscle($0.muscle) }
+        ) {
+          if let first = resting.first {
+            Main(first.line)
+            Text(first.ready(at: entry.date))
+            if resting.count > 1 {
+              Text("\(resting.count - 1) more resting").foregroundStyle(.secondary)
+            }
+          } else if entry.data?.muscles != nil {
+            Main("All muscles are rested")
+          } else if entry.data == nil || entry.data?.restedAt != nil {
+            Text(entry.missing("Recovery unavailable. Open Stabel to update."))
+          } else {
+            Text("No training recorded. Open Stabel to start.")
+          }
+        } note: {
+          if entry.data?.muscles != nil {
+            Text("An estimate from logged sets.").font(.caption).foregroundStyle(.secondary)
+          }
+        }
+        .privacySensitive(!resting.isEmpty)
       }
     }
+  }
+}
+
+/// The one line a widget is there to say.
+private struct Main: View {
+  var text: String
+  init(_ text: String) { self.text = text }
+  var body: some View {
+    Text(text).font(.title3).fontWeight(.semibold).lineLimit(2).minimumScaleFactor(0.7)
   }
 }
 
