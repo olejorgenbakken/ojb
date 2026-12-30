@@ -6,8 +6,6 @@ widgets, `core/` and `store/testflight.md`. That includes the pages the body is 
 belong to that session, and `web/` to `websites`. This one has no Xcode or simulator, so apps are built in GitHub
 Actions and nothing is seen on a screen here.
 
-Session: `session_01Y4CEwZF2kfnsSkvWN4Ry4R`
-
 ## What the next session must know
 
 - **The core tests run here** in the Docker image `swift:6.2-noble`: `swift test` in `core/`, about five minutes
