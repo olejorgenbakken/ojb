@@ -122,7 +122,8 @@ nonisolated enum Route: Hashable {
   /// The same parts, each with its titles.
   case alike(Work, [Lead])
   case settings
-  case asked
+  /// The whole text, or a part of it.
+  case privacy(PrivacyText)
 }
 
 extension View {
@@ -143,7 +144,7 @@ extension View {
       case .stoodOut(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: true)
       case .alike(let work, let leads): PartsPage(work: work, leads: leads, isAnswering: false)
       case .settings: SettingsPage()
-      case .asked: AskedPage()
+      case .privacy(let text): PrivacyPage(text: text)
       }
     }
   }

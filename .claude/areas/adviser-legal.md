@@ -71,7 +71,7 @@ Settled on 2026-12-30:
   with a like, so that the app does not guess at sensitive data (GDPR article 9).
 - **A language, a studio and a channel can be followed without a like.** Before the App Store, those with a religious,
   sexual or erotic profile are followed only with one, as the subgenres are. Their names at Trakt are not looked through.
-- **An occasional run by hand through Wikidata's query service** is acceptable: one query at a time, narrow, and stopped on 429. Wikimedia wants a name and a contact address in the User-Agent. Regular runs use the dumps.
+- **An occasional run by hand through Wikidata's query service** is acceptable: one query at a time, narrow, and waiting as long as a 429 says. Wikimedia wants a name and a contact address in the User-Agent. Regular runs use the dumps.
 - **Files from Wikidata and from Wikipedia are two.** The first is CC0, with IMDb and Trakt numbers from Wikidata itself. The
   second is made from the dumps, CC BY-SA 4.0, with the address of each article, open, fetched and not bundled. Settings
   credits it: "Plot search is made from Wikipedia articles by their contributors, CC BY-SA 4.0. The text was changed into

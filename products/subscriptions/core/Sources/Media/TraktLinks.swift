@@ -54,6 +54,17 @@ extension Trakt {
     return address.url.map { Link(name: name, address: $0) }
   }
 
+  /// Its own address is the name, so that nobody is told it is something else.
+  static func official(_ homepage: String, _ schemes: Set<String>) -> Link? {
+    guard let address = URLComponents(string: homepage),
+      let scheme = address.scheme?.lowercased(), schemes.contains(scheme),
+      address.user == nil, address.password == nil, address.port == nil, let url = address.url,
+      let host = address.encodedHost?.lowercased(),
+      host.wholeMatch(of: /([a-z0-9\-]+\.)+[a-z][a-z0-9\-]+/) != nil
+    else { return nil }
+    return Link(name: host.hasPrefix("www.") ? String(host.dropFirst(4)) : host, address: url)
+  }
+
   /// What leads to other pages. Anybody can have written it, so only what has the right form is used.
   private struct Known: Decodable {
     struct Numbers: Decodable { let imdb: String?, slug: String? }
@@ -67,7 +78,7 @@ extension Trakt {
     func links(letterboxd: Link?, imdb: String?, language: String?, at kind: String) -> [Link] {
       [
         letterboxd, wikipedia(language), imdb.flatMap { link("IMDb", "www.imdb.com", $0) },
-        official, instagram,
+        homepage?.value.flatMap { official($0, ["https"]) }, instagram,
         ids?.value?.slug.flatMap { isSlug($0) ? link("Trakt", "trakt.tv", "\(kind)/\($0)") : nil },
       ].compactMap(\.self)
     }
@@ -90,15 +101,5 @@ extension Trakt {
       return link("Instagram", "www.instagram.com", "\(name)/")
     }
 
-    /// Its own address is the name, so that nobody is told it is something else.
-    private var official: Link? {
-      guard let homepage = homepage?.value, let address = URLComponents(string: homepage),
-        address.scheme?.lowercased() == "https", address.user == nil, address.password == nil,
-        address.port == nil, let url = address.url,
-        let host = address.encodedHost?.lowercased(),
-        host.wholeMatch(of: /([a-z0-9\-]+\.)+[a-z][a-z0-9\-]+/) != nil
-      else { return nil }
-      return Link(name: host.hasPrefix("www.") ? String(host.dropFirst(4)) : host, address: url)
-    }
   }
 }

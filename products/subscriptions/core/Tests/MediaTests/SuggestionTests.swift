@@ -559,4 +559,135 @@ struct SuggestionTests {
     #expect(suggest(library(liked: [], disliked: [1]), answers, following).isEmpty)
     #expect(library(liked: [], disliked: [1]).counting(following).changes.isEmpty)
   }
+
+  // MARK: What comes from Wikidata
+
+  /// Each with its number at IMDb.
+  func open(_ number: Int) -> Work {
+    Work(
+      id: "f\(number)", kind: .film, title: "Film\(number)",
+      numbers: [.trakt: "\(number)", .imdb: "tt\(number)"])
+  }
+
+  /// A file with a hundred films set in the town, ten about chess, and some that are both.
+  func openLibrary(liked: [Int], disliked: [Int] = []) throws -> Library {
+    let films = (1...100).map { number in
+      "[\"tt\(number)\",[0],[\(number % 10 == 0 ? "1" : "")]]"
+    }
+    // Those that have something else, so that the town is on a tenth of all.
+    let others = (101...1000).map { "[\"tt\($0)\",[2]]" }
+    let file = """
+      {"facts":["place","subject"],"values":["Town","chess","Elsewhere"],"sites":{},
+      "films":[\((films + others).joined(separator: ","))],"series":[]}
+      """
+    let facts =
+      (liked + disliked).map {
+        Fact(.seen(times: 1), "f\($0)", source: .person, changed: now - Double($0))
+      } + liked.map { Fact(.answered(.like), "f\($0)", source: .person, changed: now) }
+      + disliked.map { Fact(.answered(.dislike), "f\($0)", source: .person, changed: now) }
+    return Library(
+      facts: facts, works: (liked + disliked).map { open($0) },
+      openFacts: try OpenFacts(Data(file.utf8)))
+  }
+
+  /// Everything asked and answered, with nothing in it but the titles.
+  func ask(
+    _ library: Library, _ following: Following = Following(), known: [Question.ID: Answer] = [:]
+  ) -> (ids: [Question.ID], answers: [Question.ID: Answer]) {
+    var (answers, ids) = (known, [Question.ID]())
+    while case let next = library.questions(answers, following, tried: []), !next.isEmpty {
+      for question in next {
+        ids.append(question.id)
+        let number = question.id.hasPrefix("imdb ") ? Int(question.id.dropFirst(7)) : nil
+        answers[question.id] =
+          number.map { found([open($0)]) } ?? .nothing(now: now)
+      }
+    }
+    return (ids.filter { $0.hasPrefix("imdb ") }, answers)
+  }
+
+  let town = Lead(.place, "Town", "Town"), chess = Lead(.subject, "chess", "chess")
+
+  @Test func `two about the same are followed, and the most widespread are asked for`() throws {
+    let library = try openLibrary(liked: [10, 30, 200])
+    let (ids, answers) = ask(library)
+    // The town is on two of three as well.
+    #expect(Set(library.follow(answers, Following()).map(\.lead)) == [chess, town])
+    #expect(
+      Set(ids) == Set([20, 40, 50, 60, 1, 2, 3, 4].map { "imdb tt\($0)" }))
+    let found = suggest(library, answers)
+    #expect(found.first?.lead == chess && found.first?.id == "f20")
+  }
+
+  @Test func `a place that most titles have is followed only when it is on many of the liked`()
+    throws
+  {
+    // Two of twenty is as usual as in the file.
+    let few = try openLibrary(liked: [1, 2] + Array(101...118))
+    #expect(!few.follow([:], Following()).map(\.lead).contains(town))
+    var following = Following()
+    following[town] = .up
+    #expect(few.follow([:], following).map(\.lead).contains(town))
+    let many = try openLibrary(liked: Array(1...6) + Array(101...114))
+    #expect(many.follow([:], Following()).map(\.lead).contains(town))
+  }
+
+  @Test func `a title that is in another answer is not asked for`() throws {
+    let library = try openLibrary(liked: [10, 30, 200])
+    var known = ["related f200": found([open(20), open(90)])]
+    // One from before there were subgenres would be asked for again.
+    for place in 0...1 { known["related f200"]?.found[place].subgenres = [] }
+    let (ids, answers) = ask(library, known: known)
+    #expect(!ids.contains("imdb tt20") && ids.contains("imdb tt40"))
+    // The other is there too, though it was never asked for because of chess.
+    let followed = library.follow(answers, Following())
+    let taste = library.taste(followed, answers, Following(), year: 2026)
+    let all = taste.next.map(\.id) + taste.rows.flatMap { $0.works.map(\.id) }
+    #expect(all.contains("f90"))
+  }
+
+  @Test func `no more than twelve are asked for, whatever is liked`() throws {
+    let library = try openLibrary(liked: [10, 30, 200])
+    var following = Following()
+    for lead in library.openFacts.leads { following[lead] = .up }
+    #expect(ask(library, following).ids.count == 12)
+    following.fame = .lesserKnown
+    #expect(ask(library, following).ids.contains("imdb tt51"))
+  }
+
+  @Test func `a dislike moves what has it down, and does not take it away`() throws {
+    let library = try openLibrary(liked: [200])
+    let answers = ["related f200": found([open(20), open(300)])]
+    #expect(suggest(library, answers).map(\.id) == ["f20", "f300"])
+    var following = Following()
+    following[chess] = .down
+    #expect(suggest(library, answers, following).map(\.id) == ["f300", "f20"])
+  }
+
+  @Test func `what is disliked counts, and more for what is rare`() throws {
+    let library = try openLibrary(liked: [200], disliked: [10, 30])
+    let answers = ["related f200": found([open(20), open(300)])]
+    #expect(suggest(library, answers).map(\.id) == ["f300", "f20"])
+  }
+
+  @Test func `the page of a place has what is in the library at once`() throws {
+    let (known, rest) = try openLibrary(liked: [10, 30, 200]).titles(of: chess)
+    #expect(known.map(\.id) == ["f10", "f30"])
+    #expect(rest == ["tt20", "tt40", "tt50", "tt60", "tt70", "tt80", "tt90", "tt100"])
+  }
+
+  @Test func `the answer about a number is that title and not the series of an episode`() throws {
+    let question = try #require(Question(.title("tt0000001")))
+    #expect(question.request.url?.path() == "/search/imdb/tt0000001")
+    let answer = { (number: String) in
+      Data(
+        """
+        [{"type":"movie","movie":{"title":"A","year":1994,"votes":900,
+        "ids":{"trakt":1,"imdb":"\(number)"}}}]
+        """.utf8)
+    }
+    #expect(try question.read(answer("tt0000001"), now: now).0.found.map(\.work.title) == ["A"])
+    #expect(try question.read(answer("tt0000002"), now: now).0.found.isEmpty)
+    #expect(try question.read(Data("[]".utf8), now: now).0.found.isEmpty)
+  }
 }

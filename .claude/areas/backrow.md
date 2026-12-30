@@ -136,6 +136,30 @@ second step. No upload is made without a yes.
   and Trakt numbers from Wikidata and never from Trakt's API. What is made from Wikipedia's plots is CC BY-SA 4.0, from
   the dumps, with the address of each article, open, fetched and not bundled, and credited in Settings. They are joined
   on the device only. No list or vote from Trakt chooses the films.
+- **The file from Wikidata is in the app** (the repo owner, 2026-12-30, issue 427), so nothing hosts it, and it is new with
+  each update. It is made by hand with `products/subscriptions/open-data/titles.py`, about 8 minutes, with
+  `--least 10`: titles with an article in 10 languages. The key is the number at IMDb. It has places, subjects, what a
+  title is based on, awards and periods for 17,751 titles, in 168 kB with gzip (the same day). **Subjects, awards and
+  periods are chosen one by one in `titles-kept.txt`**, since the rest has faith, illness, sexuality and abuse. A new one
+  is added there and looked at first. Real people and countries are left out. It also has the pages of the 756 studios
+  with four titles or more, by name. Those addresses are looked through by hand after each run, since among the smaller ones
+  were some that make pornography, and an old address can get a new owner.
+  Provisional: the limits of 5 titles for a place and 3 for what a title is based on, that a year counts as its decade, and
+  that a war said to be the time is a subject. The name in `titles-kept.txt` is the one in the app, so that it can stand after "About"
+  and "Set in", and a like is saved under it: a name that is changed there loses its likes. Wikimedia gets `backrow.download` as the contact (the repo owner, the same day).
+- **Suggestions follow what is in that file** (issue 427): five more kinds of `Lead`, whose number is the name. `Library`
+  has the file, so nothing is asked to know what a title has. Tried on 2026-12-30 with Trakt's real answers and 20 invented likes:
+  48 questions where there were 44, 7 of them by the number at IMDb, and three of the five first suggestions were new. All of
+  this is provisional:
+  - A name counts from two liked titles, when it is three times as usual among them as in the file (`meaning`). New York City
+    is on 1,848 of 17,751 titles, so 2 of 20 say nothing there, and 2 about chess do. No list by hand.
+  - It counts half in the score, as a decade does, since a war is often the subject, the place and the time at once.
+  - Four titles of each are asked about and twelve in all, after the lists, since those can have some of them.
+  - The page of one shows what is in the library at once and asks about 24 more as it is scrolled. It has filters only when
+    all are there.
+  - "Story" and "Awards" on the page of a title, "Stories and awards" as one line on Taste, "Stories" and "Awards" in the
+    network, off at first. The words and the symbols.
+  - A studio has its official page when the name is the same: 30 of 71 studios at Trakt had one, before the smaller ones were left out.
 - **Subgenres are the first of the four new parts** (the repo owner, 2026-12-30, issue 427). They come with the details of a
   title, which were read already, so nothing more is asked. A title has four as the median and up to 25 (600 most
   watched, the same day), so the mean of them counts, as it does for genres. Provisional: `epic` is followed only with a
@@ -181,6 +205,16 @@ second step. No upload is made without a yes.
   the page of the title. The words are provisional.
 - **What holds for all suggestions is chosen in Settings**, and nowhere else (the same day): on or off, which titles count,
   and how known the suggestions are. What Trakt is asked has a page of its own there, with one line beside the switch.
+- **Genres and subgenres have symbols by Apple** (the repo owner, 2026-12-30, issue 456). Nothing from SF Giant and nothing drawn
+  by us. `Symbols.swift` has all 36 genres and 246 of 288 subgenres. A subgenre that is in many genres, or that says
+  something private, has that of its genre or the general one. Provisional: each choice, and eyes for horror, a police light
+  for crime, that of animation for anime and donghua, and a TV for soap and special interest. None is seen on a screen.
+- **Privacy has the form that Stabel made** (the repo owner, 2026-12-30): four short lines, groups with a symbol, the full
+  text one tap in, and rows that open the place of a choice. The symbols are grey. The app reads `store/privacy.md`
+  itself, with SF Symbols in braces. "What Trakt is asked" in Settings opens that group of the text, so it is said in one place.
+  Provisional: the row "Privacy" is hidden while something in the text stands in square brackets, the words of the four
+  lines, the groups and the symbols. No row deletes anything: the three about Settings go back to it.
+  `adviser-legal` and `adviser-writing` read the short lines the same day.
 - **Links out are one line, "Links", that opens a menu** (the repo owner, 2026-12-30, from sketches): Letterboxd for films,
   Wikipedia, IMDb, the official page under its own host, Instagram and Trakt, from what Trakt says. Provisional: the order,
   and no Facebook, X or TikTok. Studios have no page at Trakt, so theirs come with the file from Wikidata.

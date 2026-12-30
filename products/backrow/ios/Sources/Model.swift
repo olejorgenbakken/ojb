@@ -9,6 +9,8 @@ final class Model {
   nonisolated enum Tab { case taste, history, search }
 
   private(set) var library: Library
+  /// What Wikidata says, from the file in the app.
+  private(set) var openFacts = OpenFacts.none
   /// Nothing is said to be missing before the store has been read.
   private(set) var isOpen = false
   /// Why what is saved could not be opened.
@@ -20,6 +22,8 @@ final class Model {
   var tastePath: [Route] = []
   var historyPath: [Route] = []
   var searchPath: [Route] = []
+  /// The row in Settings that the privacy page goes back to.
+  @ObservationIgnored var rowInSettings: String?
   /// When it comes back, what failed is asked for again.
   private(set) var isOnline = true
   /// What went wrong last, for the person to read.
@@ -105,6 +109,8 @@ final class Model {
     guard !isOpen, !isOpening else { return }
     isOpening = true
     defer { isOpening = false }
+    // Beside the store, since it takes a moment to read.
+    async let openFacts = Self.openFacts()
     do {
       if isExample {
         let store = try await Store.open(nil)
@@ -113,6 +119,7 @@ final class Model {
       } else if store == nil {
         try await openFile()
       }
+      self.openFacts = await openFacts
       try await load()
       readAnswers()
       // A new person begins with the posters.
@@ -194,12 +201,20 @@ final class Model {
   }
 
   private func count() async {
-    library = await Self.library(Array(facts.values), Array(works.values))
+    library = await Self.library(Array(facts.values), Array(works.values), openFacts)
     suggest()
   }
 
-  @concurrent private static func library(_ facts: [Fact], _ works: [Work]) async -> Library {
-    Library(facts: facts, works: works)
+  @concurrent private static func library(
+    _ facts: [Fact], _ works: [Work], _ openFacts: OpenFacts
+  ) async -> Library {
+    Library(facts: facts, works: works, openFacts: openFacts)
+  }
+
+  /// The tests read the same file, and without it the rest of the app is as it was.
+  @concurrent private static func openFacts() async -> OpenFacts {
+    let file = Bundle.main.url(forResource: "wikidata", withExtension: "json")
+    return file.flatMap { try? OpenFacts(Data(contentsOf: $0)) } ?? OpenFacts.none
   }
 
   @discardableResult

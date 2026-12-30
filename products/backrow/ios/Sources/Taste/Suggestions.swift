@@ -235,7 +235,7 @@ extension Model {
 extension Suggestion {
   /// Beside a picture or a symbol. The whole reason is on the page of the title.
   var brief: String {
-    let name = lead.shownName
+    let name = lead.nameInText
     return switch lead.kind {
     case .director, .creator: "By \(name)"
     case .writer: "Written by \(name)"
@@ -246,6 +246,11 @@ extension Suggestion {
     case .series: isInSeries ? "More of \(name)" : "Like \(name)"
     case .studio, .channel: "From \(name)"
     case .language: "In \(name)"
+    case .place: "Set in \(name)"
+    case .period: "Set in the \(name)"
+    case .subject: "About \(name)"
+    case .source: "Based on \(name)"
+    case .award: "Won the \(name)"
     case .genre, .subgenre, .decade, .country: name
     }
   }
@@ -256,7 +261,7 @@ extension Suggestion {
     let known = liked.isEmpty ? from : liked
     let start = liked.isEmpty ? "You have seen" : "You liked"
     let names = known.map(\.work.name)
-    let name = lead.shownName
+    let name = lead.nameInText
     let kinds = Set(known.map(\.work.kind))
     let many = kinds == [.film] ? "films" : kinds == [.series] ? "series" : "titles"
     let count = "\(start) \(spelled(names.count))"
@@ -296,6 +301,11 @@ extension Suggestion {
     // Not that it is there to be seen now, which is not known.
     case .channel: (which + "This one was first shown on ", name, " too.")
     case .language: (which + "This one is in ", name, " too.")
+    case .place: (which + "This one is set in ", name, " too.")
+    case .period: (which + "This one is set in the ", name, " too.")
+    case .subject: (which + "This one is about ", name, " too.")
+    case .source: (which + "This one is based on ", name, " too.")
+    case .award: (which + "This one won the ", name, " too.")
     case .country, .studio: (which + "This one is from ", name, " too.")
     }
   }
@@ -307,12 +317,18 @@ extension Suggestion {
 }
 
 nonisolated extension Lead {
+  /// In a sentence, such as "the Alps". What comes from Wikidata has a small letter there.
+  var nameInText: String { Self.openKinds.contains(kind) ? name : shownName }
+
   /// What a page calls it. Trakt has only its own short names for some.
   var shownName: String {
     switch kind {
     case .genre, .subgenre: Trakt.Group.name(ofSlug: number)
     case .country: Trakt.Group.name(ofCountry: number)
     case .language: Trakt.Group.name(ofLanguage: number)
+    // "1940s" is also the name of the films from then.
+    case .period: "Set in the \(name)"
+    case .place, .subject: name.prefix(1).localizedUppercase + name.dropFirst()
     default: name
     }
   }
@@ -335,6 +351,11 @@ nonisolated extension Lead {
     case .decade: "Decade"
     case .country: "Country"
     case .language: "Language"
+    case .place: "Place"
+    case .subject: "Subject"
+    case .source: "Based on"
+    case .award: "Award"
+    case .period: "Time"
     }
   }
 
@@ -346,6 +367,7 @@ nonisolated extension Lead {
     case .genre, .subgenre, .decade, .country, .language, .channel: group.map { .group($0) }
     case .studio: .studio(self)
     case .series: .series(self)
+    case .place, .subject, .source, .award, .period: .open(self)
     case .title: library.work(of: self).map { .similar($0) }
     }
   }

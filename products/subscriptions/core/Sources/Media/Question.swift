@@ -12,6 +12,8 @@ public struct Question: Identifiable, Sendable {
     case series(Work)
     case groups(Work)
     case studios(Work)
+    /// One that is only known by its number at IMDb.
+    case title(String)
     /// What is in the list of a lead.
     case list(Lead, Work.Kind)
   }
@@ -37,6 +39,7 @@ public struct Question: Identifiable, Sendable {
     // what was kept before is asked for again.
     case .groups(let work): (id, request) = ("about \(work.id)", Trakt.details(of: work))
     case .studios(let work): (id, request) = ("studios \(work.id)", Trakt.studios(of: work))
+    case .title(let number): (id, request) = ("imdb \(number)", Shared.imdb(number).request)
     case .list(let lead, let kind):
       let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
       id = "list \(lead.id) \(kind.rawValue) \(page)"
@@ -76,6 +79,10 @@ public struct Question: Identifiable, Sendable {
       if let country = details.country { leads.append(Lead(.country, country, country)) }
       if let channel = details.channel { leads.append(Lead(.channel, channel, channel)) }
       if let language = details.language { leads.append(Lead(.language, language, language)) }
+    case .title(let number):
+      // The number of an episode gives its series, which is another title.
+      titles = try Trakt.listed(in: data).compactMap(\.self)
+        .filter { $0.work.numbers[.imdb] == number && $0.votes >= 100 }
     case .list(let lead, let kind):
       if lead.isPerson {
         titles = try Trakt.titles(kind, in: data)
