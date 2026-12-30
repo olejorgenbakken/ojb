@@ -631,8 +631,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   for seed in [0, 1, 31, 32, 123_456_789, Run.seeds.upperBound - 1] {
     let run = Run(seed: seed)
     let code = try #require(run.code)
-    let same = try #require(Run(code: code))
-    #expect(code.count == 6 && same.plan == run.plan && same.code == code && same.story.isCoded && Run(code: " \(code.lowercased())\n") == same)
+    #expect(code.count == 6 && Run(code: code) == run && Run(code: " \(code.lowercased())\n") == run)
   }
   #expect(Run(code: "OIL000") == Run(code: "011000"))
   for wrong in ["", "12345", "1234567", "12345U", "12345é", "🚗🚗🚗🚗🚗🚗"] { #expect(Run(code: wrong) == nil, "\(wrong)") }
@@ -790,5 +789,6 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
     #expect(title.first!.isUppercase && !title.dropFirst().contains(where: \.isUppercase), "\(title)")
   }
   // What was achieved is saved by a name of its own.
-  #expect(Achievement(rawValue: "fogsea")?.title == "Fogsea" && Achievement(rawValue: "skipstone") == .skipstone)
+  #expect(Achievement(name: "fogsea")?.title == "Fogsea" && Achievement(name: "skipstone") == .skipstone)
+  #expect(Achievement.allCases.allSatisfy { Achievement(name: $0.name) == $0 })
 }

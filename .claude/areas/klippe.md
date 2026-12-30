@@ -53,8 +53,12 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   has a band for each part. The pause button shows when no thumb is down.
 - At the finish the same nut counts, and what paid stands beside it. The black one pushes it up, and then it goes down and off the
   thread. In the workshop the windsock is on a pole.
+- **The × nut that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road or falls past it, and is
+  left behind (the repo owner, 2026-12-30).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
+- **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons
+  stand one over the other at the right, and in a low one (`Stand.isLow`) the words are beside the signs.
 - **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
   for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
@@ -64,27 +68,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
 
-**After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
+**After this build**, in issues: the number plates (#487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
-
-## The number plates
-
-The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `BRAND.md`, and its words
-in `VOCABULARY.md`.
-
-- **The order on the wall never changes**, and the name in the code is what is saved. Hopscotch is `bicycle` there.
-- **`Wall` is saved before the run**, so an app that stops between them drives the track again and loses nothing. It also reads `phenomena`,
-  which the versions up to 202612302314 saved. `Tests/DrivingTests/Saved` has a file as 202612302254 writes it.
-- **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
-- **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
-  They hang there as hidden until they can be found (the repo owner, 2026-12-30). Once becomes `open` when there is a daily run.
-- **The way to the wall is a button on the front page and one in the settings** (the repo owner, 2026-12-30). On the front page it is only a
-  picture beside the gear.
-- **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.
-- **`plates.json` is the source of the pictures now**, one line for each, with flat shapes. `0`, `1`, `2` and `d` are the tones of the place. It
-  was made from the drawings on `claude/kart-sketch`, and compared with them.
-- **One shader in `PlatePress.swift` draws all of them.** It is the one from the drawings, line by line. `scripts/try-klippe.sh` compiles it.
-- All plates from one place have the same landscape, while the drawings had trees and rocks of their own for each.
 
 ## How it is built
 

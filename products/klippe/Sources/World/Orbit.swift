@@ -32,14 +32,7 @@ public struct Orbit: Equatable, Sendable {
   /// Seconds since the car was touched.
   public private(set) var sinceTouch = Double.infinity
 
-  /// How it stood when the workshop was entered.
-  private var entered = home.yaw
-  /// Whole rounds one way since then. What is turned back is taken off again.
-  public var rounds: Int { Int(abs(view.yaw - entered) / (2 * .pi) + 1e-9) }
-
   public init() {}
-
-  public mutating func enter() { entered = goal ?? view.yaw }
 
   // MARK: By hand
 

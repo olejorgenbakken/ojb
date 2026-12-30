@@ -5,21 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
-### New
+### Better
 
-- 79 number plates to find. They hang on a garage door, from the front page and the settings, and what you have from before is there
-- Some say what to do, some give a hint, and some tell only how rare they are
-- Touch a plate and it comes forward. Lean the phone and the light follows. Touch it again to see the back, with the place, the track, the day and the run it is from
-- The code on the back starts the same run again
-- What you found in a run is screwed on when the run ends
-
-### Fixed
-
-- With Reduce Motion the longest jump no longer begins at 40 m
-
-### Try first
-
-- Open the number plates on the front page. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
+- The × nut that you lose in a fall drops onto the road, bounces and is left behind. It no longer flies away ahead of you
+- On Mac, iPad and an iPhone on its side, the workshop is as on an iPhone held upright: what is for sale is at the bottom left, and the two buttons stand one over the other at the right
 
 ## 202612302314
 

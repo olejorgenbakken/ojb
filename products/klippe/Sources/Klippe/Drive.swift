@@ -26,6 +26,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private let sound = Sound()
   let menu: Menu
   private static let key = "run"
+  private static let seenKey = "phenomena"
   private var run: Run
   private var game: Game
   private var world: World
@@ -92,7 +93,8 @@ final class Drive: NSObject, MTKViewDelegate {
     } else {
       run = saved ?? Run(seed: .random(in: Run.seeds))
     }
-    return Menu(run: run, wall: Wall(from: .standard), settings: PlayerSettings(from: .standard), isNew: saved == nil)
+    let seen = UserDefaults.standard.stringArray(forKey: Self.seenKey) ?? []
+    return Menu(run: run, seen: Set(seen.compactMap(Achievement.init(name:))), settings: PlayerSettings(from: .standard), isNew: saved == nil)
   }
 
   init(view: MTKView, menu: Menu) throws {
@@ -141,7 +143,6 @@ final class Drive: NSObject, MTKViewDelegate {
     going = nil
     // Not from the run before, or everybody who used the same code would get the same runs after it.
     if option == .newRun { return restart() }
-    keep { $0.follow(run, choosing: option) }
     var next = run
     next.choose(option)
     let last = run.stage
@@ -158,9 +159,6 @@ final class Drive: NSObject, MTKViewDelegate {
     if run.stage != .driving { save() }
     menu.show(run)
   }
-
-  /// What is achieved is kept from run to run.
-  private func keep(_ find: (inout Wall) -> [Achievement]) { menu.keep(find).forEach(announce) }
 
   /// In the workshop, or where the next track is chosen.
   private var isBetween: Bool { [.workshop, .tracks].contains(run.stage) }
@@ -352,7 +350,6 @@ final class Drive: NSObject, MTKViewDelegate {
   /// The car where the page leaves room for it, and the signs of what is on it around it when it stands still.
   private func bench(in size: CGSize, step: Double) -> Bench {
     menu.orbit.advance(by: step, isStill: world.isStill)
-    if menu.orbit.rounds > 2 { keep { $0.turn(in: run) } }
     var bench = Bench(view: menu.orbit.view, stand: stand(in: size), selected: menu.counter.framed, isCarSelected: menu.counter.thing == .car)
     let standing = shown()
     if !menu.orbit.isAtRest || !world.isSettled || game.status == .finished && !game.isStopped {
@@ -397,7 +394,12 @@ final class Drive: NSObject, MTKViewDelegate {
       if time > 0, held.isEmpty, let now = hands?.input() { input = now }
       if !game.isStopped { game.advance(by: time, input: input) }
       if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }
-      keep { $0.follow(run, game) }
+      // They are kept from run to run.
+      for achievement in game.achievements.subtracting(menu.seen) {
+        menu.see(achievement)
+        UserDefaults.standard.set(menu.seen.map(\.name), forKey: Self.seenKey)
+        announce(achievement)
+      }
       // With keys nothing is held that can be felt.
       if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
       // They are counted while the car rolls out.
@@ -425,7 +427,6 @@ final class Drive: NSObject, MTKViewDelegate {
     } else if isBetween {
       if world.isStill { game.stop() } else { game.roll(by: time) }
     }
-    if run.stage == .driving, !isMoving, passing == nil, game.isInAir { keep { $0.follow(run, game, isPaused: true) } }
     let knocks = palm.knocks(after: time)
     if menu.settings.hasHaptics {
       knocks.forEach(knock)

@@ -48,20 +48,14 @@ extension Font {
 
   /// Before anything is shown.
   static func register() {
-    for file in Bundle.klippe.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] {
+    #if SWIFT_PACKAGE
+      let bundle = Bundle.module
+    #else
+      let bundle = Bundle.main
+    #endif
+    for file in bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] {
       CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
     }
-  }
-}
-
-extension Bundle {
-  /// With the typefaces and the pictures of the plates.
-  static var klippe: Bundle {
-    #if SWIFT_PACKAGE
-      .module
-    #else
-      .main
-    #endif
   }
 }
 

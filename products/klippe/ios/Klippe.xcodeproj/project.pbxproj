@@ -167,7 +167,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Klippe;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.racing-games";
-				INFOPLIST_KEY_NSMotionUsageDescription = "The light on a number plate follows how the phone is held.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the picture of a run when Save Image is chosen.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -194,7 +193,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Klippe;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.racing-games";
-				INFOPLIST_KEY_NSMotionUsageDescription = "The light on a number plate follows how the phone is held.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the picture of a run when Save Image is chosen.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

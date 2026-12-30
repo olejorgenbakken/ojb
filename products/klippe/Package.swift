@@ -9,7 +9,7 @@ var targets: [Target] = [
   .target(name: "World", dependencies: ["Driving", "Shapes", "Sky"]),
   .executableTarget(name: "Preview", dependencies: ["World"]),
   .executableTarget(name: "Listen", dependencies: ["Tones"]),
-  .testTarget(name: "DrivingTests", dependencies: ["Driving"], exclude: ["Saved"]),
+  .testTarget(name: "DrivingTests", dependencies: ["Driving"]),
   .testTarget(name: "SkyTests", dependencies: ["Sky"]),
   .testTarget(name: "TonesTests", dependencies: ["Tones"]),
   .testTarget(name: "WorldTests", dependencies: ["World"]),
@@ -20,7 +20,7 @@ var targets: [Target] = [
   targets.append(
     .executableTarget(
       name: "KlippeMac", dependencies: ["Tones", "World"], path: "Sources/Klippe",
-      resources: [.process("Fonts"), .process("plates.json")]))
+      resources: [.process("Fonts")]))
 #endif
 
 let package = Package(
