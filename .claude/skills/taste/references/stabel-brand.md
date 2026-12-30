@@ -21,7 +21,7 @@ Derived, and not confirmed by him:
 
 - More than last time is said by one thing: weight, then sets, then repetitions at the same weight.
   An easy session is not compared.
-- Today is shown when a chosen tab goes away.
+- Plan is shown when a chosen tab goes away.
 - Steps stand under Training. They are for health, and never a way to eat more.
 - What was lifted last is not on the watch, which has no room for it.
 

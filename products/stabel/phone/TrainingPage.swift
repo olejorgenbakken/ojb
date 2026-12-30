@@ -461,7 +461,8 @@ private struct PlanSection: View {
         NavigationLink(value: Place.sessions) { Label("All sessions", systemImage: "calendar") }
       }
     } header: {
-      Head("calendar", "Plan", "\(week == 1 ? "1 session" : "\(week) sessions"), last 7 days")
+      Head(
+        "calendar", "Training plan", "\(week == 1 ? "1 session" : "\(week) sessions"), last 7 days")
     }
   }
 }

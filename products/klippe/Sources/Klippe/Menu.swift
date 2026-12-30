@@ -59,9 +59,10 @@ final class Menu {
   private(set) var isNight = false
   /// What the signs of metal reflect, or nothing before anything is drawn.
   private(set) var shine: Alloy.Shine?
-  /// The tracks to choose from as they will be, and the pictures of them.
+  /// The tracks to choose from as they will be.
   var games: [Game] = []
-  var previews: [Preview] = []
+  /// Seconds since the one that is chosen was touched. The pictures are drawn with the world, and what lies on them moves with them.
+  @ObservationIgnored var opened = 0.0
   /// How the car is turned, and where on the screen there is room for it. They are read when it is drawn.
   @ObservationIgnored var orbit = Orbit()
   @ObservationIgnored var room = CGRect.zero
@@ -201,7 +202,8 @@ final class Menu {
     self.run = run
     // What was chosen is done, or is not there any more.
     counter.clear()
-    if hasMoved { crossing = Crossing() } else { crossing.settle(in: run) }
+    if hasMoved { crossing = Crossing() }
+    crossing.settle(in: run)
     isOnward = false
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1 { fresh = [] }
@@ -233,7 +235,7 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack() } } else if isPaused { resume() } else { pause() }
+    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
   }
 
   // MARK: The front page
@@ -865,9 +867,7 @@ struct WideButton<Label: View>: View {
     run.choose(.tracks)
     let tracks = Menu(run: run)
     tracks.go()
-    let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
     tracks.games = run.plans.indices.map { run.preview(of: $0) }
-    tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun, areHigh: false)) ?? []
     try save(MenuView(menu: tracks), "tracks")
     tracks.touch(track: 1)
     try save(MenuView(menu: tracks), "tracks-chosen")
@@ -880,10 +880,9 @@ struct WideButton<Label: View>: View {
     var driven = next.game()
     let top = Top()
     driven.advance(by: 1, input: Input())
-    top.show(driven, run: next, now: 0)
-    top.show(driven, run: next, now: 9)
+    top.show(driven, run: next)
     try save(TopView(top: top), "top")
-    top.show(driven, run: next, missing: Hands(isWaiting: true).missing(in: 402), now: 10)
+    top.show(driven, run: next, missing: Hands(isWaiting: true).missing(in: 402))
     try save(TopView(top: top), "top-thumbs")
   }
 #endif

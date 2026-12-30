@@ -541,22 +541,31 @@ import UserNotifications
   /// Less time for the next session, today only. It is kept, since a widget or a shortcut can start it
   /// after the app was closed.
   private nonisolated struct Short: Codable {
-    var minutes: Int, plan: Int, day: Date, after: UUID?
+    /// Nothing when all of it was chosen.
+    var minutes: Int?, plan: Int, day: Date, after: UUID?
   }
   private var short: Short? = UserDefaults.standard.data(forKey: "short").flatMap {
     try? JSONDecoder().decode(Short.self, from: $0)
   }
-  /// The minutes that were chosen, when they still count.
+  /// The minutes that were chosen, when they still count. After a long pause the session is a short
+  /// one until something else is chosen.
   private func lessTime(for whole: Workout) -> Int? {
-    guard let short, short.plan == whole.plan, short.minutes < whole.minutes,
-      short.after == log.workouts.last?.id, Calendar.current.isDateInToday(short.day)
-    else { return nil }
-    return short.minutes
+    guard let short, short.plan == whole.plan, short.after == log.workouts.last?.id,
+      Calendar.current.isDateInToday(short.day)
+    else {
+      #if os(iOS)
+        // Only iPhone can choose the whole session again.
+        return log.daysAway(at: .now) == nil
+          ? nil : log.times(for: whole).min { abs($0 - 30) < abs($1 - 30) }
+      #else
+        return nil
+      #endif
+    }
+    return short.minutes.flatMap { $0 < whole.minutes ? $0 : nil }
   }
   func shorten(_ whole: Workout, to minutes: Int?) {
-    short = minutes.map {
-      Short(minutes: $0, plan: whole.plan, day: .now, after: log.workouts.last?.id)
-    }
+    short = Short(
+      minutes: minutes, plan: whole.plan, day: .now, after: log.workouts.last?.id)
     #if DEBUG
       if isPretending { return }
     #endif
@@ -937,7 +946,7 @@ import UserNotifications
     }
     return gains
   }
-  /// The place that was just made, which Today tells about.
+  /// The place that was just made, which Plan tells about.
   private(set) var made: (spot: Spot, count: Int, before: UUID?)?
   /// One yes to a new place and to what the sessions become there.
   func use(_ spot: Spot, _ week: [There]) {
@@ -1602,7 +1611,7 @@ extension Match.Why {
   }
 }
 extension Goal {
-  var name: String { Muscle.title(rawValue) }
+  var name: String { self == .size ? "Muscle" : Muscle.title(rawValue) }
   var symbol: String {
     switch self {
     case .size: "figure.strengthtraining.traditional"

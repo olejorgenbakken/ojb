@@ -11,6 +11,8 @@ public struct Camera: Equatable, Sendable {
   public private(set) var forward = SIMD3<Float>(0, 0, 1)
   /// Half the width and height of the view, one metre away.
   public private(set) var half = SIMD2<Float>(0.3, 0.58)
+  /// Where on the screen the way ahead is, from the middle, when only a part of the view is shown.
+  public private(set) var shift = SIMD2<Float>.zero
   /// From the world to the screen: left-handed, z forward, depth from 0 to 1.
   public private(set) var matrix = Transform()
 
@@ -127,15 +129,6 @@ public struct Camera: Equatable, Sendable {
     setMatrix()
   }
 
-  /// Over the start of a track, high enough to see how it goes on.
-  mutating func overlook(_ track: Track, on path: Path, shape: Float) {
-    let edge = SIMD3(0, track.platforms[0].top, track.platforms[0].end)
-    (tilt, widening, lastZ) = (0, 0, .infinity)
-    let height = tan(Float.pi / 6)
-    half = [height * shape, height]
-    look(from: path.place(edge + [0, 21, -22]), at: path.place(edge + [0, 0, 34]), shape: shape)
-  }
-
   /// On the front page and the end page the eye stands still, and the car is where the words are not.
   mutating func look(at pose: Pose, from edge: Transform, shape: Float) {
     (tilt, widening, lastZ) = (0, 0, .infinity)
@@ -146,6 +139,14 @@ public struct Camera: Equatable, Sendable {
     forward = (ahead - level * (aside.x * half.x) + ahead.cross(level) * (aside.y * half.y)).normalized
     right = (level - forward * level.dot(forward)).normalized
     up = forward.cross(right)
+    setMatrix()
+  }
+
+  /// The same eye, with all it sees smaller, and what was seen at `focus` moved to another place on the screen.
+  mutating func shift(scale: Float, focus: SIMD2<Float>, to place: SIMD2<Float>) {
+    // Counted up from the middle, and not down from the top.
+    shift = ((place * 2 - 1) - (focus * 2 - 1) * scale) * [1, -1]
+    half /= scale
     setMatrix()
   }
 
@@ -171,7 +172,7 @@ public struct Camera: Equatable, Sendable {
       [-right.dot(eye), -up.dot(eye), -forward.dot(eye), 1])
     matrix =
       Transform(
-        [1 / half.x, 0, 0, 0], [0, 1 / half.y, 0, 0], [0, 0, depth, 1],
+        [1 / half.x, 0, 0, 0], [0, 1 / half.y, 0, 0], [shift.x, shift.y, depth, 1],
         [0, 0, -Self.near * depth, 0]) * look
   }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What waits for an answer, or can be taken back. Today shows the first, and Changes has the rest.
+/// What waits for an answer, or can be taken back. Plan shows the first, and Changes has the rest.
 enum Ask: Identifiable {
   case place([Missing])
   /// The food plan has stopped until it is answered.

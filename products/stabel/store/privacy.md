@@ -1,19 +1,17 @@
 # Privacy
 
-- {smartphone} Kept on the device: Training, food and weight are kept on iPhone, and training on Apple Watch too. Some of it is in the backup, and can be saved in Health.
-- {send} Little is sent: Barcodes that are looked up, and requests for the food table and prices. Apple shows the developer crash reports from people who share them.
-- {eye-off} No ads or tracking: There is no account, and health data is never sold.
-- {hand} Every access is a choice: The app works without Health, location and camera.
+- {smartphone} Kept on the device: Training, food and weight. Some of it is also in the backup and Health.
+- {send} Little is sent: Barcodes, requests for the food table and prices, and crash reports through Apple.
+- {eye-off} No ads or tracking: No account, and health data is never sold.
+- {hand} Every access is a choice: Health, location and camera can be refused.
 
 ## On the device {smartphone}
-
-Backup, widgets and Apple Watch.
 
 ### On iPhone {smartphone}
 
 - {utensils} Food and water
-- {weight} Body weight, height, birth date and sex
-- {rotate-ccw-clock} What was done in the last nine weeks, under Changes
+- {weight} Weight, height, birth date and sex
+- {rotate-ccw-clock} Changes from the last nine weeks
 
 ### On both iPhone and Apple Watch {watch}
 
@@ -24,13 +22,13 @@ Backup, widgets and Apple Watch.
 ### Left out of the backup {shield}
 
 - {bandage} Pain
-- {weight} Body weight, height, birth date and sex
-- {target} The food plan, and the answer about pregnancy, breastfeeding and eating disorders
+- {weight} Weight, height, birth date and sex
+- {target} The food plan, and the answer about pregnancy and eating disorders
 
 ### Can be seen by others {eye}
 
-- {smartphone} Widgets, notifications and a session on the Lock Screen
-- {watch} The next session and rested muscles on the watch face
+- {smartphone} Widgets, notifications and the Lock Screen
+- {watch} The watch face
 
 ### The full text {file-text}
 
@@ -60,25 +58,23 @@ What was done in the app during the last nine weeks is listed under Changes, so 
 
 ## Health {heart}
 
-What is read and saved.
-
 ### Used for {target}
 
-- {heart} To fit the training and the food plan: Never used for ads, never sold and never sent to anyone.
+- {heart} Training and food: Never for ads, never sold or sent.
 
 ### Read {download}
 
 - {weight} Weight, height, birth date and sex
 - {footprints} Steps
 - {bed} Sleep
-- {activity} Heart rate, resting pulse, heart rate variation and VO₂ max
-- {dumbbell} Workouts from other apps, and the energy burned
-- {utensils} Energy, protein, carbohydrate, fat and fibre that was eaten
+- {activity} Heart rate, its variation and VO₂ max
+- {dumbbell} Other workouts, and energy burned
+- {utensils} Energy and nutrients eaten
 
 ### Saved {upload}
 
-- {dumbbell} Sessions done with the Apple Watch, with heart rate and energy
-- {utensils} What was eaten
+- {dumbbell} Sessions with Apple Watch, with heart rate and energy
+- {utensils} Food
 - {weight} Weight
 
 ### The full text {file-text}
@@ -98,13 +94,11 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location {map-pin}
 
-Finds the place that is near.
-
 ### In short {map-pin}
 
-- {map-pin} The current location stays on the device: Earlier versions can send it to Apple Weather, rounded to about 10 km.
-- {circle-check} A place gets a position only after a yes: It is then on both devices and in the backup.
-- {trash-2} Removing the place removes the position: An earlier backup keeps it until it is replaced or deleted.
+- {map-pin} The current location stays on the device: Earlier versions can send it, rounded, to Apple Weather.
+- {circle-check} Saved with a place only after a yes: Then also on the watch and in the backup.
+- {trash-2} Gone when the place is removed: Except from earlier backups.
 
 ### The full text {file-text}
 
@@ -118,12 +112,10 @@ The Stabel widget can also use location, with permission, to show the next sessi
 
 ## Camera and photos {camera}
 
-What the camera reads, and what is shared.
-
 ### In short {camera}
 
-- {camera} Barcodes, packages and nutrition labels are read on the phone: Pictures are not kept or sent. A barcode is sent to Open Food Facts.
-- {image} Only the photo that is chosen is read: It is not kept by the app.
+- {camera} Pictures are read on the phone: Not kept or sent. A barcode goes to Open Food Facts.
+- {image} Only the chosen photo is read: Not kept by the app.
 
 ### The full text {file-text}
 
@@ -133,12 +125,10 @@ A picture of a session, an exercise or a month is added to Photos when Save Imag
 
 ## Notifications and movement {bell}
 
-When a rest is over, and counting repetitions.
-
 ### In short {bell}
 
 - {bell} Notifications are made on the device: Others may see them on the Lock Screen.
-- {watch} The watch feels how the wrist moves, to count: The movement is not kept.
+- {watch} The watch counts from wrist movement: The movement is not kept.
 
 ### The full text {file-text}
 
@@ -148,18 +138,16 @@ The watch counts repetitions from how the wrist moves. The movement itself is no
 
 ## What is sent {send}
 
-To whom, and when.
-
 ### Sent by the app {send}
 
-- {barcode} [Open Food Facts](https://world.openfoodfacts.org/privacy): A barcode that is looked up, with the name and e-mail address of the app. No name or account of the person.
-- {table} [Matvaretabellen](https://www.matvaretabellen.no): A request for the food table, about once a month and only over Wi-Fi.
-- {credit-card} [Apple](https://www.apple.com/legal/privacy/): A request for prices when Tip the developer is opened, and the payment of a tip.
-- {globe} All three see the internet address: As every web page does.
+- {barcode} [Open Food Facts](https://world.openfoodfacts.org/privacy): A barcode, and the name and e-mail address of the app.
+- {table} [Matvaretabellen](https://www.matvaretabellen.no): A request for the food table, about once a month.
+- {credit-card} [Apple](https://www.apple.com/legal/privacy/): A request for prices, and tips.
+- {globe} All three see the phone's internet address
 
 ### Only when shared {share}
 
-- {image} A picture of a session, an exercise or a month: Food, body weight, pulse, pain and place are never on it.
+- {image} A picture of a session, exercise or month: Never with food, body weight, pulse, pain or place.
 
 ### The full text {file-text}
 
@@ -174,13 +162,13 @@ The App Store, Open Food Facts and Matvaretabellen see the internet address of t
 
 ## E-mail, website and crash reports {mail}
 
-Who receives it, and for how long.
-
 ### In short {mail}
 
-- {mail} An e-mail is used to answer it: Cloudflare and Google receive it, also in the US. It is deleted within three months after the last message.
-- {globe} stabel.app has no account, cookies or tracking: Cloudflare in the US gets the internet address of the visitor.
-- {smartphone} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight.
+- {mail} E-mail is used to answer: Deleted within three months after the last message.
+- {smartphone} Crash reports come through Apple: From people who share them, and from all TestFlight testers.
+- {globe} No cookies or tracking on stabel.app
+- {building-2} [Cloudflare](https://www.cloudflare.com/privacypolicy/): E-mail, the website and its visitors' internet address, in the US.
+- {building-2} [Google](https://policies.google.com/privacy): E-mail, also in the US.
 
 ### The full text {file-text}
 
@@ -189,17 +177,19 @@ Who receives it, and for how long.
 
 What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
 
+Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
+
+Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@stabel.app. Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
+
 E-mail, the website and crash reports all rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, to run a safe website, and to find and fix faults in the app. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, or to have its use limited. Anyone can also object to the use, at the same address. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority, or to the authority in the country where one lives.
 
 ## Deleting {trash-2}
 
-What goes, and what stays.
-
 ### In short {trash-2}
 
-- {trash-2} Reset deletes training, food and weight, or everything
-- {heart} What was saved in Health stays: It can be removed in the Health app.
-- {shield} An earlier backup keeps what was in it: Until it is replaced or deleted.
+- {trash-2} Reset deletes training, food or everything
+- {heart} Health keeps what was saved: Delete it in the Health app.
+- {shield} Earlier backups keep it: Until they are replaced or deleted.
 
 ### The full text {file-text}
 
@@ -207,20 +197,14 @@ Reset, under Settings, deletes training, food and weight, or everything. It is d
 
 ## Change a choice {sliders-horizontal}
 
-- {layout-grid} [Features](stabel:features): Under Settings in Stabel. Food, weight or sleep can be turned off.
-- {settings} [Access on iPhone](stabel:access): The Settings app, for location, the camera, movement and notifications. Health is under Privacy and Security there.
-- {trash-2} [Reset](stabel:reset): Under Settings in Stabel. Deletes training, food and weight, or everything.
+- {layout-grid} [Turn off food, weight or sleep](stabel:features): Settings in Stabel, Features.
+- {settings} [Change access to location and camera](stabel:access): The Settings app. Health is under Privacy & Security there.
+- {trash-2} [Delete training, food or everything](stabel:reset): Settings in Stabel, Reset.
 
 ## More information {info}
 
 - {info} Who is responsible: Ole Jørgen Bakken, help@stabel.app
-- {mail} [See, correct, delete or object](mailto:help@stabel.app): help@stabel.app
-- {scale} [Complain](https://www.datatilsynet.no): Datatilsynet, the Norwegian Data Protection Authority.
-- {building-2} [Cloudflare](https://www.cloudflare.com/privacypolicy/): Receives e-mail, and hosts the website.
-- {building-2} [Google](https://policies.google.com/privacy): Receives the e-mail that is passed on.
-
-Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
-
-Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@stabel.app. Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
+- {mail} [See, correct, delete or object](mailto:help@stabel.app)
+- {scale} [Complain](https://www.datatilsynet.no): To Datatilsynet.
 
 Last changed 30 December 2026.

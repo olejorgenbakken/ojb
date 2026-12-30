@@ -462,9 +462,7 @@ public struct Run: Codable, Equatable, Sendable {
     items += game.items
     // It has been there too.
     if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
-    let all = [Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)
-    let sum = all.reduce(0) { $0 + $1.nuts }
-    pay = (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }
+    pay = pay(for: game)
     hasBetterOffer = game.tally.isHardDone
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
@@ -503,6 +501,13 @@ public struct Run: Codable, Equatable, Sendable {
     tool = isThere ? Item.tools.filter { !uses(of: $0).isEmpty }.randomElement(using: &random) : nil
   }
 
+  /// One line for each reason there is.
+  public func pay(for game: Game) -> [Pay] {
+    let all = [Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)
+    let sum = all.reduce(0) { $0 + $1.nuts }
+    return (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }
+  }
+
   /// What is paid besides the finish.
   private func onTheWay(_ game: Game) -> [Pay] {
     [
@@ -513,7 +518,7 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   /// Nuts collected so far on the track, before all of its pay is multiplied. They are the player's when it is finished.
-  public func collected(in game: Game) -> Int { onTheWay(game).reduce(0) { $0 + $1.nuts } }
+  public func collected(in game: Game) -> Int { game.tally.earned }
 
   /// Rounded once, to the nearest whole nut, and half a nut is a whole one.
   static func multiplied(_ nuts: Int, by times: Double) -> Int { Int((Double(nuts) * times + 1e-9).rounded()) }

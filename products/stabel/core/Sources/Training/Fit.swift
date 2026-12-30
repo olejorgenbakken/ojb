@@ -568,7 +568,8 @@ nonisolated extension Log {
     if isSame, isEven, current.minutes <= choice.minutes ?? Fit.usual {
       return Proposal(
         choice: choice, aim: aim, isFitted: true, new: current, now: current, changes: [],
-        unmoved: [])
+        unmoved: [],
+        untrained: Area.allCases.filter { current.sets(of: [$0.rawValue]) == 0 })
     }
     // What was left out at a place is asked about again with a new week, so it counts here.
     var asked = self

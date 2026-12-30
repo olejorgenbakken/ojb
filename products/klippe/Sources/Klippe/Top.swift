@@ -3,8 +3,7 @@ import Observation
 import SwiftUI
 import World
 
-/// What lies over the road while driving, and what is said. The windsock is in the world, and shows the wind and the parts
-/// that are left.
+/// What is said while driving, the thumbs that are missing, and what paid at the finish. The nuts, `×` and the windsock are in the world, as `Hanging`.
 @MainActor @Observable
 final class Top {
   /// In whole metres a second, to the right.
@@ -14,31 +13,26 @@ final class Top {
   private(set) var collected = 0
   /// What the collected nuts are multiplied by.
   private(set) var times = 1.0
-  /// The nuts that just came, until they have been seen.
-  private(set) var gained = 0
   /// The thumbs the car waits for, the first times. Later the lamps at the back of the car say it alone.
   private(set) var missing = Hands.Missing()
 
+  /// Seconds since the nuts began to be counted at the finish, and the game they are from.
+  private(set) var paying: Double?
+  @ObservationIgnored fileprivate var game: Game?
+
   @ObservationIgnored private var saidWait: String?
   @ObservationIgnored private var told = Told()
-  @ObservationIgnored private var gainedUntil = 0.0
-  /// How long something new is shown, in seconds.
-  private static let time = 2.0
 
   /// `waitsFor` is only said.
-  func show(_ game: Game, run: Run, waitsFor: String? = nil, missing: Hands.Missing = .init(), now: Double) {
+  func show(_ game: Game, run: Run, waitsFor: String? = nil, missing: Hands.Missing = .init(), paying: Double? = nil) {
     let isDriving = run.stage == .driving
+    self.game = paying == nil ? nil : game
+    set(\.paying, paying)
     set(\.wind, Int(game.wind.rounded()))
     set(\.parts, game.parts)
     set(\.nuts, run.nuts)
 
-    let nowCollected = isDriving || run.stage == .ready ? run.collected(in: game) : 0
-    if isDriving, nowCollected > collected {
-      gained = (now < gainedUntil ? gained : 0) + nowCollected - collected
-      gainedUntil = now + Self.time
-    }
-    if now >= gainedUntil { set(\.gained, 0) }
-    set(\.collected, nowCollected)
+    set(\.collected, isDriving || run.stage == .ready ? run.collected(in: game) : 0)
     set(\.times, isDriving ? game.tally.times : 1)
 
     if isDriving {
@@ -71,35 +65,40 @@ final class Top {
 
 struct TopView: View {
   let top: Top
-  /// In points on a phone.
-  private static let margin = 20.0
-
   var body: some View {
     GeometryReader { space in
       let fit = Fit(width: space.size.width, height: space.size.height)
       Group {
-        sock.frame(width: space.size.width, height: space.size.height / 4)
-        nuts.padding(Self.margin * fit.scale)
+        HStack(spacing: 0) {
+          nuts
+          sock
+        }
+        .frame(width: space.size.width, height: space.size.height / 4)
         MissingThumbs(missing: top.missing).ignoresSafeArea()
+        paid.ignoresSafeArea()
       }
       .environment(\.fit, fit)
     }
-    .monospacedDigit()
     .allowsHitTesting(false)
   }
 
-  private var nuts: some View {
-    HStack(spacing: 8) {
-      Text("\(top.nuts)").displayFont(20, nil).plate().accessibilityHidden(true)
-      NutView(
-        size: 38, gain: top.collected, times: top.collected > 0 || top.times != 1 ? top.times : nil,
-        isGaining: top.gained > 0)
+  /// Those that paid stand beside the nut that is counted, and are away before it falls.
+  private var paid: some View {
+    GeometryReader { screen in
+      if let time = top.paying, let game = top.game {
+        let place = World.besideNuts(width: screen.size.width, height: screen.size.height)
+        PaidView(game: game, time: time).offset(x: place.x, y: place.y)
+      }
     }
-    .accessibilityElement()
-    .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
   }
 
-  /// The windsock is drawn with the world, so this is only where VoiceOver finds it.
+  /// They are drawn with the world, so this is only where VoiceOver finds them.
+  private var nuts: some View {
+    Color.clear
+      .accessibilityElement()
+      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
+  }
+
   private var sock: some View {
     Color.clear
       .accessibilityElement()

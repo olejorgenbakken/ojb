@@ -30,7 +30,7 @@ why each is tightly fenced.
   VoiceOver and its help text on a Mac.
 - **Icons and not emoji, in every app, and only Apple's own SF Symbols** (the repo owner, 2026-12-30). Foods in Stabel,
   and genres and subgenres in Backrow, get one. SF Giant was looked at and dropped the same day. Where Apple has none,
-  the nearest that is not wrong is used. Until Stabel has changed, it keeps Apple's food emoji.
+  the nearest that is not wrong is used. How Stabel colours them is in `stabel-food.md`.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
   symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an
