@@ -59,7 +59,7 @@ A notification says when a rest or a stretch is over, and names the exercise. It
 
 ## Movement
 
-The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set.
+The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set. With Count reps off under Settings, the watch does not read movement.
 
 ## Camera
 
@@ -91,6 +91,6 @@ E-mail, the website and crash reports all rest on a legitimate interest, article
 
 ## Changing a choice
 
-Access to Health, location, movement, the camera, Photos and notifications is changed in Settings.
+Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
 
 Last changed 29 December 2026.
