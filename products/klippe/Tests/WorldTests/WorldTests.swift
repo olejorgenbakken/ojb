@@ -999,3 +999,78 @@ func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
     #expect(weather == .clear || places(world.frame(game, step: 1, sun: night, shape: 0.46, shot: shot)) != places(frame))
   }
 }
+
+private func seen(_ game: Game, altitude: Double = 30) -> Frame {
+  var world = World(track: game.track)
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = altitude
+  return world.frame(game, step: 0, sun: sun, shape: 0.5)
+}
+
+/// The light of the car is only there at night, reaches as far as the game says, and points where the car goes.
+@Test func lampsLightTheRoadAtNight() {
+  func game(_ daytime: Daytime, _ level: Int) -> Game {
+    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+  }
+  #expect(seen(game(.midday, 3)).beam.w == 0)
+  #expect(seen(game(.night, 0), altitude: -20).beam.w == 0)
+  for level in 1...3 {
+    let frame = seen(game(.night, level), altitude: -20)
+    #expect(frame.beam.w == Float(game(.night, level).lampReach) && frame.beamWay.w == frame.dark && frame.beamWay.z > 0.9)
+  }
+}
+
+/// With lamps the same is drawn, and only its light and the size of the signs far away are other. So the car has the same in both.
+@Test func lampsShowWhatIsHardToSee() throws {
+  func brightest(_ frame: Frame, _ colour: SIMD3<Float>) -> Float {
+    let all = frame.batches.flatMap(\.instances).filter { SIMD3($0.colour.x, $0.colour.y, $0.colour.z) == colour && $0.transform.w.z > 40 }
+    return all.map(\.look.y).max() ?? -1
+  }
+  // A part that lies on the road, 100 metres ahead.
+  let track = try #require((1...80 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear) }.first { $0.pickups.contains { $0.kind == .part && $0.place.z > 150 } })
+  let part = track.pickups.first { $0.kind == .part && $0.place.z > 150 }!
+  func before(_ levels: [Change: Int]) -> Game {
+    var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: 2)
+    game.place(on: track.platforms.lastIndex { $0.start < part.place.z - 100 }!)
+    return game
+  }
+  let (without, with) = (seen(before([:])), seen(before([.lamps: 1])))
+  #expect(brightest(with, Palette.lichen) > brightest(without, Palette.lichen) + 0.5)
+}
+
+/// At the highest level they are larger far away, and as large as always when they are near.
+@Test func signsAreReadEarlierWithTheBestLamps() throws {
+  let signs = Signs()
+  // Those at a hard way hang from a beam, and are passed earlier.
+  let track = try #require((1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.isHard == false })
+  let choice = try #require(track.nextChoice)
+  func size(_ level: Int, from away: Double) -> Float {
+    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    var pilot = Pilot(takingLeft: true)
+    let sign = track.platforms[choice.leftPlatform].start + 3
+    while game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
+  }
+  #expect(size(3, from: 100) > size(2, from: 100) * 1.3)
+  #expect(abs(size(3, from: 15) - size(2, from: 15)) < 0.01)
+  // Two next to each other never cover each other's name.
+  for seed in UInt64(1)...40 {
+    let game = Game(track: Track(seed: seed), changes: [.lamps], levels: [.lamps: 3])
+    let plates = signs.drawn(game, path: Path(game.track)).signs.filter { (Signs.plates..<Signs.plates + Signs.plateWidths.count).contains($0.mesh) }
+    for plate in plates { #expect(plate.instances[0].transform.x.xyz.length * Signs.plateWidths[plate.mesh - Signs.plates] < Signs.apart) }
+  }
+}
+
+/// The way in to an escape is lit for one that is better, and nothing tells it in words.
+@Test func aSecretWayIsLitForBetterLamps() throws {
+  let signs = Signs()
+  let track = try #require((1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.isEscape == true })
+  func light(_ level: Int) -> Float {
+    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    game.place(on: track.nextChoice!.approach)
+    let all = signs.drawn(game, path: Path(track), secret: { Float(game.glint(at: $0, from: 2)) }).signs.flatMap(\.instances)
+    // Those of the small sign.
+    return all.filter { $0.transform.x.xyz.length < Float(1.4) * 3.2 * 0.5 }.map(\.look.y).max() ?? 0
+  }
+  #expect(light(2) > light(1) + 0.5)
+}

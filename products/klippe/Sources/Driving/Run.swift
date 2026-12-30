@@ -243,11 +243,6 @@ public struct Run: Codable, Equatable, Sendable {
       + 2 * max(0, level(.junction) - 1) + level(.splash) * weather(of: plan).rawValue.nonzeroBitCount
   }
 
-  /// How many choices there are on a track, for lamps at the highest level.
-  public func choices(on plan: Plan) -> Int? {
-    level(.lamps) < Change.highestLevel ? nil : Track(seed: plan.seed, trait: plan.trait, biome: plan.biome, notices: plan.notices).allChoices
-  }
-
   /// The level it gets when it is bought.
   public func nextLevel(_ change: Change) -> Int {
     min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), level(change) + 1)

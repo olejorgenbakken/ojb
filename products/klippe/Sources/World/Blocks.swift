@@ -180,7 +180,7 @@ struct Blocks: Part {
     }
     let (splash, lost) = splash(moment)
     let rings = splash + fish(moment)
-    let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
+    let signs = Self.signs.drawn(game, path: path, dark: moment.dark, secret: { moment.glint(at: $0, from: 2) })
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
     let left = game.track.pickups.indices.filter { moment.pose == nil && game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
@@ -204,7 +204,7 @@ struct Blocks: Part {
     }
     // In the green of the car, on the road.
     for one in left where one.kind == .part {
-      boxes.append(Instance(path.transform(at: one.place + [0, 0.45, 0], turn: 0.5, scale: [0.6, 0.6, 1.6]), grey: 1, glow: 0.3, colour: Palette.lichen))
+      boxes.append(Instance(path.transform(at: one.place + [0, 0.45, 0], turn: 0.5, scale: [0.6, 0.6, 1.6]), grey: 1, glow: 0.3 + 1.5 * moment.glint(at: one.place.z), colour: Palette.lichen))
     }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]

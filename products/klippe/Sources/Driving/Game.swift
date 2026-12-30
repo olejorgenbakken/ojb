@@ -47,6 +47,9 @@ enum Feel {
   static let splashSpeed = [1.0, 2, 3]
   /// What is left of the dust.
   static let lampsDust = [0.8, 0.6, 0.35]
+  /// Metres that the light on the road reaches in the dark, and from how far away a thing glints.
+  static let lampsReach = [48.0, 62, 80]
+  static let lampsGlint = [120.0, 170, 220]
   /// Metres a second ahead for each from the side.
   static let sailSpeed = [0.3, 0.45, 0.6]
   /// And the most it pushes then.
@@ -417,12 +420,21 @@ public struct Game: Equatable, Sendable {
     return level == 0 ? without : values[min(level, values.count) - 1]
   }
 
-  /// Choices that are not made yet, for a car with lamps.
-  public var choicesLeft: Int? { level(.lamps) == 0 ? nil : track.allChoices - track.ways.count }
+  /// How far the light of the car reaches in the dark, in metres.
+  public var lampReach: Double { value(.lamps, Feel.lampsReach, without: 0) }
 
-  /// Metres to the next choice, for one that is better.
-  public var toChoice: Double? {
-    level(.lamps) < 2 ? nil : track.nextChoice.map { max(0, track.platforms[$0.leftPlatform].start - car.z) }
+  /// How much the lamps make a thing at this place along the track glint, from 0 to 1. What is found beside the road does it
+  /// with all lamps, and the way in to a secret from the second level.
+  public func glint(at z: Double, from needed: Int = 1) -> Double {
+    let ahead = z - car.z
+    guard level(.lamps) >= needed else { return 0 }
+    return max(0, min(1, (value(.lamps, Feel.lampsGlint, without: 0) - ahead) / 40, (ahead + 10) / 10))
+  }
+
+  /// How much larger the signs at a choice are when they are far away, so that they are read earlier. They have their own size
+  /// before the car is there.
+  public func signSize(at z: Double) -> Double {
+    level(.lamps) < Change.highestLevel ? 1 : 1 + 0.4 * max(0, min(1, (z - car.z - 25) / 45))
   }
 
   /// Where on a platform the strips are, the first one first. None where there is nothing to jump over. They are as far from

@@ -93,7 +93,7 @@ public struct Signs: Sendable {
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
   private let plateOf: [Int]
-  private static let plates = Look.allCases.count * 2
+  static let plates = Look.allCases.count * 2
   private static let marker = plates + plateWidths.count
   private static let metals = marker + 2
   static let pictures = metals + Alloy.allCases.count
@@ -105,6 +105,8 @@ public struct Signs: Sendable {
   private static let roadNames = itemNames + Item.allCases.count
 
   /// As with real plates there are a few sizes.
+  /// Metres from the middle of one sign to that of the next.
+  static let apart: Float = 5.2
   static let plateWidths: [Float] = [3.2, 4.1, 5]
   private static let plateHeight: Float = 1.05
   static let letters: Float = 0.62
@@ -176,7 +178,8 @@ public struct Signs: Sendable {
   }
 
   /// They stand where they are all the time, as signs do. `dark` is as in `Moment`.
-  func drawn(_ game: Game, path: Path, dark: Float = 0) -> Drawn {
+  /// `secret` is how much light one that is not told about gets from the car, for a place along the track.
+  func drawn(_ game: Game, path: Path, dark: Float = 0, secret: (Double) -> Float = { _ in 0 }) -> Drawn {
     var drawn = Drawn()
     addMarkers(game, path: path, dark: dark, to: &drawn)
     guard let choice = game.track.nextChoice else { return drawn }
@@ -192,14 +195,14 @@ public struct Signs: Sendable {
     // High enough to drive under, since the plates reach out over the ways.
     // On the beam they hang, and have no posts to the ground.
     for (way, x) in places {
-      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasBeam ? nil : base, dark: dark, to: &drawn)
+      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasBeam ? nil : base, size: game.signSize(at: z), dark: dark, to: &drawn)
     }
     // A small one, down where the escape begins. Whoever sees it can go there.
     if choice.isEscape, let index = choice.middlePlatform {
-      let secret = game.track.platforms[index]
+      let hidden = game.track.platforms[index]
       add(
-        choice[.middle], in: game, path: path, at: [secret.centre.x + 1.3, secret.top + 2.1, secret.start + 1.5],
-        ground: secret.top, size: 0.4, dark: dark, to: &drawn)
+        choice[.middle], in: game, path: path, at: [hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5],
+        ground: hidden.top, size: 0.4, dark: dark, glint: secret(hidden.start), to: &drawn)
     }
     return drawn
   }
@@ -211,7 +214,7 @@ public struct Signs: Sendable {
   /// down to `ground`, or up to a beam that is `posts.up` above the middle when there is none.
   func add(
     _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, dark: Float,
-    to drawn: inout Drawn
+    glint: Float = 0, to drawn: inout Drawn
   ) {
     let way = game.given(by: way)
     let look = Look(way, in: game.track.biome)
@@ -222,26 +225,28 @@ public struct Signs: Sendable {
     func add(_ mesh: Int, right: Double = 0, up: Double = 0, layer: Double, scale: Float = 1, _ colour: SIMD3<Float>) {
       let place = path.transform(
         at: middle + [right * size, up * size, -layer * 0.06], pitch: -.pi / 2, scale: SIMD3(repeating: scale * Float(size)))
-      drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark)]))
+      drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark, glint: glint)]))
     }
     if let change = way.change, let metal = Alloy(change, level: game.nextLevel(change)) {
       add(Self.metals + metal.rawValue - Alloy.bronze.rawValue, layer: 0, scale: Self.size, metal.colour)
       let last = drawn.signs.count - 1
       let place = drawn.signs[last].instances[0].transform
       // With more light of its own at night, as the others.
-      drawn.signs[last].instances = [Instance(place, metal: metal, glow: 0.22 + 0.38 * dark)]
+      drawn.signs[last].instances = [Instance(place, metal: metal, glow: 0.22 + 0.38 * dark + glint)]
       add(indices.picture, layer: 2, scale: Self.size * AlloyBoard(metal).share, Look.metalInk)
     } else {
       add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
       add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
       add(indices.picture, layer: 2, scale: Self.size, look.ink)
     }
-    add(plate, up: name, layer: 0, Self.white)
-    add(indices.name, up: name, layer: 1, scale: Self.letters, Self.black)
+    // One that is larger far away has a name that does not reach over the next one.
+    let room = min(1, (Self.apart - 0.1) / (Self.plateWidths[plate - Self.plates] * Float(size)))
+    add(plate, up: name, layer: 0, scale: room, Self.white)
+    add(indices.name, up: name, layer: 1, scale: Self.letters * room, Self.black)
 
     let low = ground.map { ($0 - middle.y) / size } ?? name - Double(Self.plateHeight) / 2
     // Behind the triangle they end where it is still wide.
-    let top = ground == nil ? Self.posts.up : look == .warning ? 0 : Double(Self.size) / 2 - 0.2
+    let top = ground == nil ? Self.posts.up / size : look == .warning ? 0 : Double(Self.size) / 2 - 0.2
     for side in [-Self.posts.out, Self.posts.out] {
       func post(_ from: Double, _ to: Double, wide: Float, grey: Float) {
         let place = path.transform(
@@ -255,8 +260,8 @@ public struct Signs: Sendable {
 
   /// Matt, with some light of its own, or it could not be read with the sun behind it. More at night, when a
   /// real sign sends back the light from the car.
-  private static func face(_ place: Transform, _ colour: SIMD3<Float>, dark: Float) -> Instance {
-    Instance(place, grey: 0.6, glow: 0.5 + 0.3 * dark, colour: colour)
+  private static func face(_ place: Transform, _ colour: SIMD3<Float>, dark: Float, glint: Float = 0) -> Instance {
+    Instance(place, grey: 0.6, glow: 0.5 + 0.3 * dark + glint, colour: colour)
   }
 
   /// Along the outside of each bend, as on a real road, with an arrow the way it turns.

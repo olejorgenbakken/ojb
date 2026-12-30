@@ -130,6 +130,12 @@ public struct Moment: Sendable {
   /// The clock for such movement.
   var idle: Double { isStill ? 0 : clock }
 
+  /// How much light of its own a thing there gets from the lamps of the car, from 0 to 1. A secret needs level 2. It moves
+  /// slowly, as what sends light back to one who goes by, and never goes out.
+  func glint(at z: Double, from needed: Int = 1) -> Float {
+    Float(game.glint(at: z, from: needed) * (0.8 + 0.2 * sin(idle * 2.5 + z)))
+  }
+
   /// Whether something at this place along the track can be seen.
   public func isNear(_ z: Double, behind: Double = 30, ahead: Double = 260) -> Bool {
     z > game.car.z - behind && z < game.car.z + ahead
@@ -169,6 +175,10 @@ public struct Frame: Sendable {
   public var aurora: SIMD2<Float>
   /// The ground nearby, lit as it is now, as metal reflects it.
   public var earth: SIMD3<Float>
+  /// The light of the car on the road: where it comes from and how many metres it reaches, and then which way and how strong it
+  /// is, from 0 in daylight to 1 at night.
+  public var beam: SIMD4<Float>
+  public var beamWay: SIMD4<Float>
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -324,12 +334,16 @@ public struct World: Sendable {
     // As bright as the water that is drawn.
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
     let earth = Palette.atNight(palette.cap, dark: moment.dark) * onGround
+    // As the road bends ahead, and level with it.
+    let (lamp, ahead) = (path.place(game.car + [0, 1.1, 0.5]), path.place(game.car + [0, 1.1, 14]))
+    let reach = shot == .driving && moment.dark > 0 ? Float(game.lampReach) : 0
     return Frame(
       camera: camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
       haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: isWorkshop ? .zero : fog,
       aurora: [game.track.biome == .peaks ? Float(weather.glow) * moment.dark : 0, pose?.aurora ?? 0], earth: earth,
+      beam: SIMD4(lamp, reach), beamWay: SIMD4((ahead - lamp).normalized, moment.dark),
       edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 

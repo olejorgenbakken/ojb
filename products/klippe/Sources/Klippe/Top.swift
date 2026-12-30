@@ -26,8 +26,6 @@ final class Top {
   /// What began to work on the speed just now.
   private(set) var effects: [SpeedEffect] = []
   private(set) var levels: [Change: Int] = [:]
-  /// Of the choices ahead, for a car with lamps.
-  private(set) var scouted = ""
   private(set) var news = ""
   /// What the car stands still for, in the middle of the screen.
   private(set) var waitsFor: String?
@@ -69,9 +67,6 @@ final class Top {
 
     set(\.levels, game.levels)
 
-    let left = game.choicesLeft.map { "Choices left: \($0)" }
-    let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
-    set(\.scouted, isDriving ? [left, ahead].compactMap { $0 }.joined(separator: "\n") : "")
     if now >= newsUntil { set(\.news, "") }
     if let waitsFor, waitsFor != self.waitsFor { AccessibilityNotification.Announcement(waitsFor).post() }
     set(\.waitsFor, waitsFor)
@@ -166,7 +161,6 @@ struct TopView: View {
         }
       }
       if top.areLostPartsShown { PartsView(parts: top.parts).padding(.vertical, 3).plate() }
-      if !top.scouted.isEmpty { Text(top.scouted).textFont(15, nil, isStrong: true).plate() }
       if !top.news.isEmpty { Text(top.news).textFont(15, nil, isStrong: true).plate() }
     }
   }

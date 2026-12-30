@@ -33,6 +33,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - × starts at 1 and multiplies all that the track pays
 - Some of what keeps the car safe takes ×, and it is never under 0.5
 - There are fewer upgrades, and none that do the same. Camper, Brink, Hoarder and Streak now give ×, and Towing takes × in place of a part
+- Lamps light the road at night, and what lies beside it glints from afar. The best make signs readable earlier
 - Bends count as boosts for Dynamo and Radar
 - Repairs are no longer sold. A part lies on the road now and then when more than one is lost
 - Garage puts parts back after a track
