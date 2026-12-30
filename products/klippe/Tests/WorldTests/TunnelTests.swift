@@ -96,13 +96,12 @@ private func along(_ path: Path, _ at: SIMD3<Float>, near: ClosedRange<Double>) 
 /// It hangs on the aerial until it is taken, and a whole car leaves it there.
 @Test func theBandOfAnOldCarHangsWhereItCanBeTaken() {
   let track = Track(seed: 4, difficulty: 0.5, hasOldCar: true)
-  func bands(_ parts: Int, to z: Double) -> Int {
+  /// One for the band, and one for the windsock when it has lost its end.
+  func rags(_ parts: Int, to z: Double) -> Int {
     var (game, world, pilot) = (Game(track: track, parts: parts), World(track: track), Pilot(taking: .left))
     let sun = Sun(at: Date(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-    while game.track.spot.map({ game.track.platforms[$0.platform].start + z > game.car.z }) ?? true { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46)
-    // Not that of the windsock right before the eye.
-    return frame.batches.filter { $0.mesh == Blocks.rag }.flatMap(\.instances).count { ($0.transform.w.xyz - frame.camera.eye).length > 5 }
+    while !game.isStopped, game.track.spot.map({ game.track.platforms[$0.platform].start + z > game.car.z }) ?? true { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    return world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).batches.filter { $0.mesh == Blocks.rag }.map(\.instances.count).reduce(0, +)
   }
-  #expect(bands(3, to: -40) == 1 && bands(4, to: -40) == 1)
+  #expect(rags(3, to: -40) == 2 && rags(4, to: -40) == 1)
 }

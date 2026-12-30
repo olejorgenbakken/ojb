@@ -558,14 +558,14 @@ are chosen by us from common practice, not measured on anyone:
 - What was told about pain can be undone, on both devices, until another session starts or something else is
   told. Exercises, sets and weights are as before, and the sets done since are kept
 
-Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
+Except for the swap and what "Follow this plan" does, the app does this by itself. It always says why, and
 every change can be undone.
 
 ### The goal
 
 One main goal, size, strength or power, with flexibility and balance as additions to any of them.
 Balance is offered from 65, and to those whose age is not known.
-A new goal starts with the next session. One button, "Optimize to goal", makes every change
+A new goal starts with the next session. One button, "Follow this plan", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
 and all of it can be undone at once under Changes.
 
@@ -935,7 +935,15 @@ is our own judgement. That more protein helps with overweight too is from
 [Belfield and others](https://doi.org/10.1016/j.ajcnut.2026.101542), who compared about 0.8 with
 1.25 g and found a small difference.
 
-The targets are under Goal, Targets. Another training goal moves the food between keeping and
+The pace, protein, fat and fibre can be chosen in Your plan. The fastest pace for losing is 0.7 % a week, from
+[Garthe and others](https://doi.org/10.1123/ijsnem.21.2.97), and never more than 500 kcal under what is burned.
+Protein goes from 0.8 to 3 g for each kg, near the range in
+[Jäger and others](https://doi.org/10.1186/s12970-017-0177-8). There are always 50 g of carbohydrate, as those who
+lift lost more fat-free mass with next to none in
+[Ashtary-Larky and others](https://doi.org/10.1080/10408398.2021.1890689). The exact limits are our own
+judgement. A date never changes the food.
+
+The targets are in Your plan, under Steps, cardio, water and sleep. Another training goal moves the food between keeping and
 gaining weight, shown first and possible to undo, and never begins or ends losing weight. Energy is
 learned from the food and the weight. Steps start a little over what was walked in the two weeks
 before this one, as in [Adams and others](https://doi.org/10.1371/journal.pone.0082901), and cardio

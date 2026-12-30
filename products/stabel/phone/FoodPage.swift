@@ -54,7 +54,7 @@ struct Food: View {
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Food")
     .sheet(item: $adding) { AddFood(start: $0) }
-    .sheet(isPresented: $planning) { FoodPlanPage() }
+    .sheet(isPresented: $planning) { YourPlan() }
     #if DEBUG
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {
@@ -113,8 +113,7 @@ struct Food: View {
   }
   /// The food plan, or the way to the first one.
   private var plan: some View {
-    let end = Shown.weight.isOn ? kitchen.arrival(at: .now) : nil
-    return Button {
+    Button {
       planning = true
     } label: {
       HStack {
@@ -122,13 +121,15 @@ struct Food: View {
           Icon(.symbol("target", .food), size: 40)
           VStack(alignment: .leading, spacing: 1) {
             Text(
-              [
-                kitchen.careNeedsAnswer
-                  ? "One answer is missing" : kitchen.plan?.name ?? "Set up food",
-                end?.formatted(.dateTime.day().month(.wide)),
-              ]
-              .compactMap(\.self).joined(separator: " by ")
+              kitchen.careNeedsAnswer
+                ? "One answer is missing" : kitchen.plan?.name ?? "Set up food"
             ).fontWeight(.medium)
+            if Shown.weight.isOn, let arrival = kitchen.arrival(at: .now), arrival != .early {
+              Text(arrival.text.prefix(1).uppercased() + arrival.text.dropFirst()).font(
+                .sans(15, .subheadline)
+              )
+              .foregroundStyle(.secondary)
+            }
             if !kitchen.careNeedsAnswer,
               let text = kitchen.plan.map(\.targets.figures) ?? "How much to eat, and why"
             {

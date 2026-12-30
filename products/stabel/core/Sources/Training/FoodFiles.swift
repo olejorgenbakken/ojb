@@ -40,7 +40,9 @@ nonisolated struct FoodFiles: Sendable {
       try setAside(oldCare, at: now)
     }
     let answerData = savedCare ?? (hasUnreadCare ? nil : savedOldCare)
-    var careNeedsAnswer = answerData == nil && (hasUnreadCare || diary.plan?.course == .lose)
+    var careNeedsAnswer =
+      answerData == nil
+      && (hasUnreadCare || diary.plan?.course == .lose || diary.plan?.wishes != nil)
     let answerFile = savedCare == nil ? oldCare : care
     var answer: Bool?
     if let answerData {

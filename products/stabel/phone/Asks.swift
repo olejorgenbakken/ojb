@@ -80,7 +80,7 @@ struct AskSection: View {
       }
     } header: {
       header
-    }.sheet(isPresented: $planning) { FoodPlanPage() }
+    }.sheet(isPresented: $planning) { YourPlan() }
   }
   /// What was changed is taken back in Changes.
   private func opening(_ row: () -> some View) -> some View {

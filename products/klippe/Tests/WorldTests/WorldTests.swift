@@ -1108,16 +1108,15 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 
 /// With lamps the same is drawn, and only its light and the size of the signs far away are other. So the car has the same in both.
 @Test func lampsShowWhatIsHardToSee() throws {
-  /// How much light of its own the band ahead has.
-  func band(_ frame: Frame) -> Float {
-    frame.batches.filter { $0.mesh == Blocks.rag }.flatMap(\.instances).filter { $0.transform.w.z > 40 }.map(\.look.y).max() ?? -1
-  }
-  let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear, difficulty: 0.5, hasOldCar: true) }
-    .first { track in track.pickups.contains { $0.kind == .oldCar } })
+  let track = Track(seed: 21, weather: .clear, difficulty: 0.5, hasOldCar: true)
   let find = try #require(track.pickups.first { $0.kind == .oldCar })
+  /// How much light of its own the band on it has, and not the end of the windsock.
+  func band(_ frame: Frame) -> Float {
+    frame.batches.filter { $0.mesh == Blocks.rag }.flatMap(\.instances).filter { $0.transform.w.z > Float(find.place.z) - 10 }.map(\.look.y).max() ?? -1
+  }
   func before(_ levels: [Change: Int]) -> Game {
     var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: 2)
-    game.place(on: track.platforms.lastIndex { $0.start < find.place.z - 90 }!)
+    game.place(on: track.platforms.lastIndex { $0.start < find.place.z - 25 }!)
     return game
   }
   let (without, with) = (band(seen(before([:]))), band(seen(before([.lamps: 1]))))
@@ -1134,7 +1133,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
     var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
     var pilot = Pilot(takingLeft: true)
     let sign = track.platforms[choice.leftPlatform].start + 3
-    while game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    while !game.isStopped, game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
   }
   #expect(size(3, from: 100) > size(2, from: 100) * 1.3)

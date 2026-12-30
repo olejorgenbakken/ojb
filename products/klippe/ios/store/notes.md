@@ -7,90 +7,51 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- The car sinks on its springs when it lands, its wheels hang in the air, and it points where you steer
-- The car is modelled anew, as a small pickup, and so are the other six kinds of car
-- Each upgrade is a thing you can see on the car, at the place where it works, with one more for each level. It moves or lights up when it works
-- Eight upgrades have new names and things: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav. What they do is the same
-- A part you buy is screwed on, and the one it replaces falls off. Touch a part on the car to see it move
-- The lamps at the back of the car light for each thumb that holds the screen. The words are only there the first three times
-- Feel it in the hand when you fall, when × goes up, when you land at the very edge, and when a part you buy is screwed on
-- New offers turn around, a sign is tapped into the ground at a track, and the nut turns as far as the sum
-- The front page shows the car on the edge where the run goes on. The first time, it shows how to steer and jump
-- The end page shows how far the run went, the longest jump, the highest × and all nuts. Touch one to read about it
-- Share a run as a picture
-- Write a code on the front page. A wrong letter is told at once
-- Radar gives nuts for boosts at high speed
-- Stones along the inside of a bend shine when you drive there, and stones come loose when you were close to the edge
-- When upgrades work together, each one shines in turn
-- Wind bends the trees, birds fly up from the road, fish jump and windows are lit. A clock on a church shows the hour
-- Weld, Swap and Copy show what you get before you buy, and what you lose
-- Rumble paints three strips before each edge, and they shine when the car reaches them
-- There is one place on the wheels and one on the roof, and the workshop says what comes off for a new one
-- In the workshop the car stands in the place you came to, with the signs of what is on it around it
-- Uncommon, rare and legendary upgrades are of bronze, silver and gold, on the sign and on the car
-- The picture on a sign shows the level as how many there are, also on the road, so the plate below has only the name
-- A large windsock at the right shows the wind in the next jump, with a band for each part that is left. A fall tears one off
-- The nuts of the track are cut into a nut that hangs at the left, on a black one with ×. More × lifts it, and a fall takes × off the thread
-- At the finish that nut counts what the track paid. Touch the screen to go on at once
-- The first three times, two thumbs show where to hold
-- The ways give signs to put up at the next track, which change what it is. Two are kept, and one is only used up by the track you choose
-- The workshop now and then has a tool that is used at once: Weld, Swap or Copy
-- The workshop now and then has another kind of car to rebuild to, and a secret way gives one for nothing
-- Weather can be seen on the road and the car: rain shines and makes rings, snow and dust settle, wheels throw it up, and trees bend in the wind
+- A new car, a small homemade pickup, and six other kinds to rebuild to
+- Each upgrade is a real thing on the car, one more for each level. It moves or lights up when it works
+- Eight have new names: Lowrider, Jets, Weights, Airbag, Beacon, Chaser, Autopilot and Satnav
+- Uncommon, rare and legendary are of bronze, silver and gold
+- At the top hang two nuts, with the nuts of the track and ×, and a windsock with a band for each part left
+- What a fall took hangs on a post further on, and an old car beside the road may have a part
+- Choose a track and its world is built around the car. Touch it again to go back
+- The road has rhythms, such as short hops, stairs, islands and one long leap. A way may lead into a tunnel
+- The ways give signs that change the next track. Two are kept
+- Weather settles on the road and the car, and each place has its own weather, sound and life
 - Three new things to discover, in three of the places
-- Each place has its own weather and its own sound
-- The places you can go next stand far behind the finish
+- Weld, Swap and Copy are used at once in the workshop, and show what is lost before you buy
+- Radar gives nuts for boosts at high speed, and Rumble paints strips before each edge
+- The front page shows where the run goes on. The end page shows how far it went, and shares a picture
 
 ### Better
 
-- The car is on the screen all the way from the finish to the workshop and out to the next track
-- A new run starts right away: the car falls through a cloud and lands on the road
-- Words, signs and buttons move in and out, and nothing fades
-- Buttons go in when they are touched
-- The picture no longer shakes when the car lands
-- Most buttons have an icon
-- The tracks to choose from fill the screen. Touch one to see its name and its signs, and then go
-- Put a sign up at a track by touching both in any order, or by dragging it there
+- The car has weight: it sinks when it lands, and parts are screwed on
+- The car is on the screen from the finish to the workshop and the next track, and a new run starts at once
+- There is less on the screen while you drive. Pause is there when no finger is down
+- Tail lamps light for each thumb that holds the screen
+- You feel a fall, a higher ×, a landing at the very edge and a part that is bought
 - × starts at 1 and multiplies all that the track pays
-- Some of what keeps the car safe takes ×, and it is never under 0.5
-- There are fewer upgrades, and none that do the same. Camper, Beacon, Hoarder and Streak now give ×, and Towing takes × in place of a part
-- Lamps light the road at night, and what lies beside it glints from afar. The best make signs readable earlier
-- Bends count as boosts for Dynamo and Radar
-- Repairs are no longer sold. What a fall took hangs on a post further on, and an old car beside the road may have a part
-- Now and then a way leads into a tunnel, and nobody says where it comes out
-- The road is built of rhythms, such as short hops, stairs, islands and one long leap, so that tracks feel less alike
-- Garage puts parts back after a track
-- Steering stops × at 2, and Autopilot ends the row of landings
-- Chaser brings wind too, which Sail turns into speed, and Splash gives nuts for bad weather
-- Things in the workshop cost more
-- Touch a thing in the workshop to see what it is. The button at the bottom buys it, removes it or gets new offers
-- Names have a capital only first
-- No symbols, levels or new achievements come up while you drive. The end page shows what you achieved
-- There is less on the screen while you drive: no speed, no light at the edges and no row of parts
-- The pause button is there when no finger is on the screen
-- The × on the road is pale on a dark plate, so that only nuts look like nuts
-- Lamps only make dust hide less
-- With the phone in silent mode, change the volume to hear the game until you leave it
-- Rain, dust and wind are softer to listen to, and thunder is far away
-- A track with wind pays 2 nuts more, since it is the hardest weather
-- Some things in nature can be seen at the same time
+- Repairs are no longer sold, and things in the workshop cost more
+- There are fewer upgrades, and none that do the same. Many have changed, so read them again
+- There is one place on the wheels and one on the roof
+- Lamps light up what is hard to see
+- Touch a thing in the workshop to see what it is. The button at the bottom buys, removes or gets new offers
+- In silent mode, change the volume to hear the game until you leave it
+- Rain, dust and wind are softer to listen to
 
 ### Fixed
 
-- The iPhone taps your hand when a part you buy is fast on the car, and at once when you choose a track
+- The iPhone taps your hand when you buy a part or choose a track
 - The engine no longer hums all the time
-- A bounce on the sea is not a fall, also where the road ahead is lower
+- A bounce on the sea is not a fall
 - The whirlwind in the canyon can come. A code from an earlier build now gives other tracks
 
 ### Try first
 
-- Land many times in a row, and buy a few parts. Is anything too much, too slow or in the way?
-- Start a track after the third time. Do the lamps tell you which thumb is missing?
-- Look around in the workshop, turn the car and touch the large button fast. Does it ever do more than you meant?
-- Put a sign up at a track, by touch and by dragging. Is it clear when it is used up?
-- With the phone in silent mode, change the volume while the game is open. Does the sound come?
+- Drive some tracks. Do you see the wind, your nuts and × without looking for them?
+- Buy a few parts. Is it clear what each one does, on the car and on the sign?
+- Choose tracks and go back. Is the change too slow the fifth time?
+- Fall, and look for what you lost. Is it worth going after?
 - Drive in rain and snow for a while. Is it smooth, and is any sound tiring?
-- Lose a run and share the picture. Is it right in light and dark?
 
 ## 202612300100
 
