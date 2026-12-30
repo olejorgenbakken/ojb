@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Fixed
+
+- The game no longer stops when you go from the workshop to the choice of track
+
 ## 202612301942
 
 ### New
