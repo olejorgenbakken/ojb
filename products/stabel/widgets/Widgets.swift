@@ -102,10 +102,10 @@ private struct TrainingWidget: Widget {
         if isOn, let exercise = training.exercise {
           Main(exercise)
           if let set = training.set { Text(set).privacySensitive() }
-          Text(training.name).foregroundStyle(.secondary).lineLimit(1)
+          Text(training.name).foregroundStyle(.secondary)
         } else {
           Main(training.name)
-          if let exercise = training.exercise { Text("First: \(exercise)").lineLimit(2) }
+          if let exercise = training.exercise { Text("First: \(exercise)") }
         }
       } else {
         Text(entry.missing("Open Stabel to update training."))
@@ -182,7 +182,7 @@ private struct Main: View {
   var text: String
   init(_ text: String) { self.text = text }
   var body: some View {
-    Text(text).font(.title3).fontWeight(.semibold).lineLimit(2).minimumScaleFactor(0.7)
+    Text(text).font(.title3).fontWeight(.semibold).minimumScaleFactor(0.7)
   }
 }
 

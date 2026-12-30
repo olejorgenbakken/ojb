@@ -33,10 +33,11 @@ struct Pictured<Lines: View, Note: View>: View {
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
-    if let shot = Shot(picture, family == .systemSmall ? 48 : 104) {
+    if let shot = Shot(picture, family == .systemSmall ? 44 : 104) {
       ViewThatFits(in: .vertical) {
         if family == .systemSmall {
-          VStack(alignment: .leading) {
+          // One line each, or there is no room for the picture in the smallest widget.
+          VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
               shot
               Spacer(minLength: 0)
@@ -45,7 +46,7 @@ struct Pictured<Lines: View, Note: View>: View {
             }
             Spacer(minLength: 4)
             lines
-          }
+          }.lineLimit(1).minimumScaleFactor(0.7)
         } else {
           HStack {
             text
@@ -65,6 +66,6 @@ struct Pictured<Lines: View, Note: View>: View {
       AreaLabel(title, symbol, colour)
       lines
       note
-    }
+    }.lineLimit(3)
   }
 }
