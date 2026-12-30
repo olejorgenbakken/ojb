@@ -700,6 +700,33 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary.shifts.last?.reason == .underweight)
     #expect(diary.plan!.kcal >= plan.kcal)
   }
+  @Test func endingToGainTakesOnlyTheExtraFoodAway() throws {
+    // The weight goes up, and then a quarter of what is eaten is not written down.
+    var gaining = Diary.example(until: now, burning: 2000)
+    gaining.shifts = []
+    var plan = try #require(gaining.draft(.gain, goal: 200, .low, at: now))
+    plan.since = now - 48 * day
+    gaining.chosen = plan
+    for index in gaining.bites.indices { gaining.bites[index].grams *= 0.7 }
+    #expect(gaining.signs(at: now).contains(.little))
+    let low = try #require(gaining.draft(.keep, goal: nil, .low, at: now))
+    #expect(low.kcal < plan.burned)
+    for needsCare in [false, true] {
+      var diary = gaining
+      diary.needsCare = needsCare
+      diary.chosen?.goal = diary.kg
+      diary.decide(.low, isWeaker: false, at: now)
+      #expect(diary.shifts.last?.reason == .reached(try #require(diary.kg)))
+      #expect(diary.plan?.course == .keep)
+      #expect(diary.plan!.kcal >= plan.burned)
+    }
+    // Another training goal can end it too.
+    var other = gaining
+    other.aim = .size
+    if other.suggested(for: .strength, at: now) == .keep {
+      #expect(try #require(other.refitted(for: .strength, .low, at: now)).kcal >= plan.burned)
+    }
+  }
   @Test func losingSlowsWhenTheTrainingGoesBack() {
     var diary = Diary.example(until: now, burning: 3200)
     diary.shifts = []

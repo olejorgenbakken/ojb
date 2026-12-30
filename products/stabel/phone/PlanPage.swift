@@ -235,7 +235,7 @@ private struct SignSection: View {
     case .little:
       return (
         "Less food than planned is written down",
-        "On at least 10 of the last 14 days. Is all of it there? The plan does not go lower."
+        "On at least 10 of the last 14 days. Is all of it there? The plan is not lowered because of it."
       )
     }
   }

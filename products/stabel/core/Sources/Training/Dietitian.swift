@@ -99,8 +99,10 @@ nonisolated extension Diary {
     else { return nil }
     let course = suggested(for: goal, at: now)
     guard course != .lose, course != plan.course else { return nil }
-    return draft(
+    let to = draft(
       course, goal: suggestedGoal(course, at: now), activity, training: training, at: now)
+    guard course == .keep, let to, to.kcal < plan.kept.kcal, !mayLower(at: now) else { return to }
+    return plan.kept
   }
   /// Lets the food follow a training goal, unless it was chosen to do something else.
   mutating func follow(_ goal: Goal, at now: Date) {
@@ -233,9 +235,10 @@ nonisolated extension Diary {
       !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) }),
       let to = draft(.keep, goal: nil, activity, training: training, at: now)
     {
-      // Ending to lose weight is never less food.
-      return shift(
-        plan.course != .lose || to.kcal >= plan.kcal ? to : plan.kept, .reached(goal), at: now)
+      // Ending to lose weight is never less food. Ending to gain takes away the extra food, and no
+      // more than that when what is written down cannot be trusted.
+      let least = plan.course == .lose ? plan.kcal : mayLower(at: now) ? 0 : plan.kept.kcal
+      return shift(to.kcal >= least ? to : plan.kept, .reached(goal), at: now)
     }
     let since = chosen?.since ?? plan.since
     let last = max(since, shifts.last?.date ?? .distantPast)
