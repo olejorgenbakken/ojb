@@ -61,6 +61,8 @@ struct Scanner: View {
 
   /// Whether it fills in a food that is being made, and does not look for one to log.
   var isFilling = false
+  /// The food has a name, which is all that a front could give it.
+  var isNamed = false
   /// Barcodes that have been looked up already.
   var known: Set<String> = []
   var found: (Found) -> Void
@@ -76,10 +78,12 @@ struct Scanner: View {
   @State private var failure: String?
   private let kitchen = Kitchen.shared
   init(
-    isFilling: Bool = false, known: Set<String> = [], found: @escaping (Found) -> Void,
+    isFilling: Bool = false, isNamed: Bool = false, known: Set<String> = [],
+    found: @escaping (Found) -> Void,
     type: @escaping () -> Void
   ) {
-    (self.isFilling, self.known, self.found, self.type) = (isFilling, known, found, type)
+    (self.isFilling, self.isNamed, self.known) = (isFilling, isNamed, known)
+    (self.found, self.type) = (found, type)
   }
   private var instead: String { isFilling ? "Enter the values" : "Search by typing" }
   var body: some View {
@@ -143,7 +147,7 @@ struct Scanner: View {
     }.padding().frame(maxWidth: .infinity).background(Color(.systemBackground))
   }
   private var kinds: some View {
-    ForEach(Kind.allCases, id: \.self) { kind in
+    ForEach(Kind.allCases.filter { !isNamed || $0 != .front }, id: \.self) { kind in
       let isSeen = phase.kind == kind
       Label(kind.name, systemImage: kind.symbol)
         .font(.sans(15, .subheadline, bold: isSeen))
@@ -180,7 +184,7 @@ struct Scanner: View {
       if let code = codes.first(where: { !known.contains($0) }) { return finish(.code(code)) }
       let lines = items.compactMap(\.lines).sorted { $0.top < $1.top }.flatMap(\.lines)
       let isLabel = FoodLabel.isSeen(in: lines.map(\.text))
-      let isFront = !isLabel && Package.hasText(lines)
+      let isFront = !isLabel && !isNamed && Package.hasText(lines)
       (labelled, unlabelled) = isLabel ? (labelled + 1, 0) : (0, unlabelled + 1)
       (fronts, blank) = isFront ? (fronts + 1, 0) : (fronts, blank + 1)
       // Another package, or the same one once more.

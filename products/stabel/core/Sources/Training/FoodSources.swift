@@ -194,21 +194,22 @@ nonisolated extension [Edible] {
     return all.count < 2 ? nil : all[(all.count - 1) / 2]
   }
   /// How a kind of food is mostly eaten, such as one glass or one slice. Nothing when the food table
-  /// has too few of them, or when they differ too much for one to stand for the others. Neither when
-  /// `kcal` in 100 g says that it is a syrup or a powder, which is mixed before it is eaten.
+  /// has too few of them, when they differ too much for one to stand for the others, or when `kcal` in
+  /// 100 g says that it is a syrup or a powder, which is mixed before it is eaten. A piece is left out,
+  /// since one of broccoli is the whole head.
   func helping(of kind: String, kcal: Double?) -> Edible.Portion? {
     let usual = filter { $0.isTable(kind) }.map(\.per100.kcal).sorted()
     guard !usual.isEmpty else { return nil }
     let middle = usual[usual.count / 2]
     if let kcal, kcal > Swift.max(middle * 2, middle + 50) { return nil }
     let all = grams(
-      of: kind, in: ["portion", "glass", "cup", "pcs", "slice", "tablespoon", "floret"])
+      of: kind, in: ["portion", "glass", "cup", "slice", "tablespoon"])
     guard
       let (name, grams) = all.max(by: {
         ($0.value.count, $0.key == "portion" ? 1 : 0, $0.key)
           < ($1.value.count, $1.key == "portion" ? 1 : 0, $1.key)
       }), grams.count >= 3, grams.count * 10 >= count(where: { $0.isTable(kind) }) * 3,
-      grams[grams.count * 3 / 4] <= grams[grams.count / 4] * 1.6
+      grams[grams.count * 3 / 4] <= grams[grams.count / 4] * 1.6, grams[grams.count / 2] >= 10
     else { return nil }
     return .init(name: name, grams: grams[grams.count / 2])
   }

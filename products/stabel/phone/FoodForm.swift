@@ -12,8 +12,11 @@ struct Draft: Identifiable {
   /// Where the figures that were scanned come from.
   private var sources: [String] = []
   var note: String? {
-    sources.isEmpty
-      ? nil : sources.joined(separator: " ") + " Check each value."
+    guard !sources.isEmpty else { return nil }
+    let weight = (millilitre * 100).rounded().formatted()
+    return
+      (sources + (isMixed ? ["100 mL is counted as \(weight) g."] : []) + ["Check each value."])
+      .joined(separator: " ")
   }
   /// Whether the figures are in 100 ml, as the label has them. They are kept in 100 g.
   var isVolume = false
@@ -21,8 +24,25 @@ struct Draft: Identifiable {
   private(set) var kind: FoodKind?
   /// What 100 ml of it weighs.
   private var weight: Double?
-  /// What the serving was guessed to be, also after it was changed or cleared.
-  private var guessed: Double?
+  /// What was read in the other unit than the page has, and what it was made into. It is made again
+  /// when the weight changes, unless it was changed by hand.
+  private var converted: [WritableKeyPath<Draft, Double?>: (read: Double, shown: Double)] = [:]
+  /// The least that 100 ml of the label can weigh, as nothing holds more than itself.
+  private var least = 0.0
+  /// Whether figures in 100 ml were made into 100 g on the page.
+  private var isMixed: Bool { !isVolume && !converted.isEmpty }
+  /// Whether what is saved depends on what 100 ml of it weighs.
+  var isWeighed: Bool { isVolume || isMixed }
+  /// The serving was typed or cleared, so nothing else is suggested.
+  private var isServingChosen = false
+  /// The serving, as it is changed by hand.
+  var serving: Double? {
+    get { portion }
+    set {
+      // A field also writes what it has already.
+      if newValue != portion { (portion, isServingChosen) = (newValue, true) }
+    }
+  }
   /// A serving that was not given, but is usual for what it is.
   private(set) var guess: (grams: Double, text: String)?
   init(id: String, name: String) { (self.id, self.name) = (id, name) }
@@ -62,19 +82,42 @@ struct Draft: Identifiable {
   /// What a millilitre is counted as in grams. The table rounds, and nothing holds more than itself.
   var millilitre: Double {
     let known = (weight ?? 100) / 100
-    let least = max((kcal ?? 0) / 900, ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0)) / 100)
+    let least = isVolume ? Self.least(kcal, protein, carbs, fat) : least
     return min(max(known, least), known * 1.1)
+  }
+  private static func least(_ kcal: Double?, _ parts: Double?...) -> Double {
+    max((kcal ?? 0) / 900, parts.reduce(0) { $0 + ($1 ?? 0) } / 100)
+  }
+  private func convert(_ amount: Double) -> Double {
+    (amount * (isVolume ? millilitre : 1 / millilitre) * 100).rounded() / 100
+  }
+  /// Fills in what is empty.
+  private mutating func fill(
+    _ all: [(WritableKeyPath<Draft, Double?>, Double?)], converting: Bool
+  ) {
+    let new = all.compactMap { path, amount in
+      self[keyPath: path] == nil
+        ? amount.map { (path, $0, converting ? convert($0) : $0) } : nil
+    }
+    for (path, read, shown) in new {
+      self[keyPath: path] = shown
+      converted[path] = converting ? (read, shown) : nil
+    }
   }
   /// Another kind weighs something else and has another serving. One that was typed in stays.
   mutating func become(_ new: FoodKind?, in foods: [Edible]) {
     kind = new
     weight = new.flatMap { foods.weight(ofVolume: $0.id) }
+    let again = converted.filter { self[keyPath: $0.key] == $0.value.shown }
+      .mapValues { ($0.read, convert($0.read)) }
+    for (path, one) in again { self[keyPath: path] = one.1 }
+    converted = again
     suggest(in: foods)
   }
   /// The energy tells a syrup from a drink, so this is asked again when it is known.
   mutating func suggest(in foods: [Edible]) {
-    // One that was typed or cleared is a choice.
-    guard portion == guessed else { return }
+    // One that was there before, or came with a product, is no guess either.
+    guard !isServingChosen, portion == nil || portion == guess?.grams else { return }
     guess = kind.flatMap { kind in
       foods.helping(of: kind.id, kcal: kcal).map { one in
         // A can or a small tub is mostly eaten whole.
@@ -83,36 +126,29 @@ struct Draft: Identifiable {
         {
           return (pack, "The whole package.")
         }
-        let name = one.name == "pcs" ? "piece" : one.name
         return (
-          one.grams, "Usual for one \(name) of \(kind.names[0]), from the Norwegian food table."
+          one.grams, "Usual for one \(one.name) of \(kind.names[0]), from the Norwegian food table."
         )
       }
     }
-    (portion, guessed) = (guess?.grams, guess?.grams)
+    portion = guess?.grams
   }
   /// What the label says, where nothing stands yet.
   mutating func fill(_ label: FoodLabel) {
     let before = figures
-    if isEmpty { isVolume = label.isVolume }
-    let factor =
-      isVolume == label.isVolume ? 1 : label.isVolume ? 1 / millilitre : millilitre
-    func one(_ amount: Double?) -> Double? { amount.map { ($0 * factor * 100).rounded() / 100 } }
-    (kcal, protein) = (kcal ?? one(label.kcal), protein ?? one(label.protein))
-    (carbs, fat) = (carbs ?? one(label.carbs), fat ?? one(label.fat))
-    fibre = fibre ?? one(label.fibre)
-    let read: [(Nutrient, Double?)] = [
-      (.saturated, label.saturated), (.sugars, label.sugars), (.salt, label.salt),
-    ]
-    for (nutrient, amount) in read where more[nutrient] == nil { more[nutrient] = one(amount) }
+    if isEmpty { (isVolume, converted) = (label.isVolume, [:]) }
+    if label.isVolume { least = Self.least(label.kcal, label.protein, label.carbs, label.fat) }
+    fill(
+      [
+        (\.kcal, label.kcal), (\.protein, label.protein), (\.carbs, label.carbs),
+        (\.fat, label.fat),
+        (\.fibre, label.fibre), (\.more[.saturated], label.saturated),
+        (\.more[.sugars], label.sugars), (\.more[.salt], label.salt),
+      ], converting: isVolume != label.isVolume)
     tell(
       label.servingGrams.map {
         "Read from the label, and converted from a \($0.formatted()) g serving."
-      }
-        ?? (label.isVolume && !isVolume
-          ? "Read from the label, and converted from 100 mL, counted as \((millilitre * 100).rounded().formatted()) g."
-          : "Read from the label."),
-      before)
+      } ?? "Read from the label.", before)
   }
   /// What a product says, where nothing stands yet.
   mutating func fill(_ food: Edible) {
@@ -120,15 +156,16 @@ struct Draft: Identifiable {
     if name.isEmpty { name = food.name }
     // Its picture and what kind it is come along.
     if old == nil { old = food }
-    let factor = isVolume ? millilitre : 1
-    func one(_ amount: Double?) -> Double? { amount.map { ($0 * factor * 100).rounded() / 100 } }
     let per100 = food.per100
-    (kcal, protein) = (kcal ?? one(per100.kcal), protein ?? one(per100.protein))
-    (carbs, fat) = (carbs ?? one(per100.carbs), fat ?? one(per100.fat))
-    fibre = fibre ?? one(per100.fibre)
-    more.merge((food.more ?? [:]).compactMapValues(one)) { mine, _ in mine }
-    if portion == guessed, let own = food.portions.first(where: { $0.name == "portion" }) {
-      portion = own.grams
+    let all: [(WritableKeyPath<Draft, Double?>, Double?)] = [
+      (\.kcal, per100.kcal), (\.protein, per100.protein), (\.carbs, per100.carbs),
+      (\.fat, per100.fat), (\.fibre, per100.fibre),
+    ]
+    fill(all + (food.more ?? [:]).map { (\.more[$0], $1) }, converting: isVolume)
+    if !isServingChosen, portion == nil || portion == guess?.grams,
+      let own = food.portions.first(where: { $0.name == "portion" })
+    {
+      (portion, guess) = (own.grams, nil)
     }
     tell("Filled in from Open Food Facts.", before)
   }
@@ -203,7 +240,10 @@ struct FoodForm: View {
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")
       .navigationBarTitleDisplayMode(.inline)
       .sheet(isPresented: $scanning) {
-        Scanner(isFilling: true, known: codes.union([String(draft.id.trimmingPrefix("off:"))])) {
+        Scanner(
+          isFilling: true, isNamed: !draft.name.isEmpty,
+          known: codes.union([String(draft.id.trimmingPrefix("off:"))])
+        ) {
           scanning = false
           fill($0)
         } type: {
@@ -214,7 +254,7 @@ struct FoodForm: View {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Use") { if let food = draft.food { save(food) } }.disabled(
-            draft.food == nil || draft.isVolume && isFinding)
+            draft.food == nil || draft.isWeighed && isFinding)
         }
       }
     }
@@ -345,7 +385,7 @@ private struct FoodFields: View {
     // It may be a guess, so it is seen before "Use" is pressed.
     if hasServing {
       Section {
-        Figure("One serving", "g", $draft.portion)
+        Figure("One serving", "g", $draft.serving)
       } footer: {
         if let guess = draft.guess, guess.grams == draft.portion {
           Text(guess.text).foregroundStyle(.secondary)
