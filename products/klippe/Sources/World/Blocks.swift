@@ -131,6 +131,9 @@ struct Blocks: Part {
       }
       return block
     }
+    // The way in to an escape is in the gap where the line along the road ends, and lower than the road. So its last metres are lit.
+    let line = Palette(game.track.biome).strata[0]
+    let escape = game.track.nextChoice.flatMap { $0.isEscape ? game.track.platforms[$0.approach].end : nil }
     var still: [Int: [Instance]] = [:]
     for (index, rock) in rocks.enumerated() {
       // Dust hides the way that has it, also from here.
@@ -143,6 +146,11 @@ struct Blocks: Part {
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
+        if let escape, one.z < escape, one.z > escape - 45, one.block.look.w == 0, one.block.colour.xyz == line {
+          let glint = moment.glint(at: one.z, from: 2)
+          block.look.y += 0.9 * glint
+          block.colour = SIMD4(block.colour.xyz + (Palette.light - block.colour.xyz) * glint, block.colour.w)
+        }
         if Self.leaves.contains(one.mesh) { sway(&block, one.z, moment) }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         let isFar = one.z > game.car.z + Scenery.far

@@ -1061,16 +1061,20 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   }
 }
 
-/// The way in to an escape is lit for one that is better, and nothing tells it in words.
+/// The way in to an escape is lit for one that is better, and nothing tells it in words. Its sign is below the road, so the end
+/// of the line that leads to it shines too.
 @Test func aSecretWayIsLitForBetterLamps() throws {
-  let signs = Signs()
-  let track = try #require((1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.isEscape == true })
-  func light(_ level: Int) -> Float {
+  let tracks = (1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }
+  let escape = try #require(tracks.first { $0.nextChoice?.isEscape == true })
+  let usual = try #require(tracks.first { $0.nextChoice?.middlePlatform == nil })
+  func light(_ track: Track, _ level: Int) -> (line: Int, sign: Float) {
     var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
-    game.place(on: track.nextChoice!.approach)
-    let all = signs.drawn(game, path: Path(track), secret: { Float(game.glint(at: $0, from: 2)) }).signs.flatMap(\.instances)
-    // Those of the small sign.
-    return all.filter { $0.transform.x.xyz.length < Float(1.4) * 3.2 * 0.5 }.map(\.look.y).max() ?? 0
+    let choice = track.nextChoice!
+    game.place(on: choice.approach)
+    let line = seen(game).batches.flatMap(\.instances).count { $0.look.y > 0.6 && $0.look.w == 0 && $0.transform.w.z < Float(track.platforms[choice.approach].end) }
+    let signs = Signs().drawn(game, path: Path(track), secret: { Float(game.glint(at: $0, from: 2)) }).signs.flatMap(\.instances)
+    return (line, signs.filter { $0.transform.x.xyz.length < 0.5 * 3.2 }.map(\.look.y).max() ?? 0)
   }
-  #expect(light(2) > light(1) + 0.5)
+  #expect(light(escape, 2).line > light(escape, 1).line + 3 && light(escape, 2).sign > light(escape, 1).sign + 0.5)
+  #expect(light(usual, 2).line == light(usual, 1).line)
 }

@@ -290,7 +290,7 @@ The repo owner saw the whole system as a board on 2026-12-29 and decided:
 - **A tool is used the moment it is bought** in the workshop, and is never kept. No way gives one.
 - **Another kind of car is bought in the workshop during a run.** Each opens one door and shuts another. An escape gives one.
 - **`Lamps` lights up what is hard to see** (the repo owner, 2026-12-30), and shows no numbers. Level 1 reaches further in the dark, dust
-  and fog, and finds glint. Level 2 lights the way in to a secret way. With level 3 a sign at a choice is read earlier. Proposed:
+  and fog, and finds glint. Level 2 lights the way in to a secret way: the end of the line that leads there, and its sign. With level 3 a sign at a choice is read earlier. Proposed:
   48, 62 and 80 metres of light, glints from 120, 170 and 220, and signs that are 1.4 times as large from 70 metres away.
 - **A repair cannot be bought, and the workshop gives no part back.** Parts come only through upgrades and finds.
 - **A third notice stays on the road**, and none that is held is lost.
