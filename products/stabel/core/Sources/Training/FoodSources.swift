@@ -200,7 +200,7 @@ nonisolated extension [Edible] {
     let usual = filter { $0.isTable(kind) }.map(\.per100.kcal).sorted()
     guard !usual.isEmpty else { return nil }
     let middle = usual[usual.count / 2]
-    if let kcal, kcal > max(middle * 2, middle + 50) { return nil }
+    if let kcal, kcal > Swift.max(middle * 2, middle + 50) { return nil }
     let all = grams(
       of: kind, in: ["portion", "glass", "cup", "pcs", "slice", "tablespoon", "floret"])
     guard
