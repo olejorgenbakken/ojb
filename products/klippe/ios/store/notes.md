@@ -5,6 +5,20 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- 79 number plates to find. They hang on a garage door in the settings, and what you have from before is there
+- Some say what to do, some give a hint, and some tell only how rare they are
+- Touch a plate and it comes forward. Lean the phone and the light follows. Touch it again to see the back, with the place, the track, the day and the run it is from
+- The code on the back starts the same run again
+- What you found in a run is screwed on when the run ends
+
+### Try first
+
+- Open the number plates in the settings. Is the wall smooth to scroll, and does it look like metal when you lean the phone?
+
+## 202612302254
+
 ### Better
 
 - The nuts now hang at the top right, and the windsock at the top left
@@ -14,11 +28,13 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The pause button is at the left, below the windsock
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
+- Nuts and × are seen on all the ways before you choose one
 - The view ends in haze, most of all in the forest. Hills and trees come out of it, and near the finish it opens so that you see the next places
 
 ### Fixed
 
 - The game no longer stops when a sign that stands at a track is used, or when you go on to that track
+- The game no longer stops if a track is opened while the car still rolls
 - The windsock in the workshop rises out of the ground, and does not jump up
 - The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
 - Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way

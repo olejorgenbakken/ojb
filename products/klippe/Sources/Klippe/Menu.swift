@@ -277,7 +277,11 @@ final class Menu {
     isSettingUp = true
   }
 
-  func hideSettings() { isSettingUp = false }
+  /// And the wall that is over them.
+  func hideSettings() {
+    leaveWall()
+    (plate, isSettingUp) = (nil, false)
+  }
 
   /// One step back, and from the road to the pause.
   func goBack() {
@@ -306,8 +310,7 @@ final class Menu {
 
   func startAgain() {
     guard let code = plate.flatMap({ wall[$0.achievement]?.code }), let run = Run(code: code) else { return }
-    leaveWall()
-    (plate, isSettingUp) = (nil, false)
+    hideSettings()
     restartWith(run)
   }
 
@@ -315,7 +318,7 @@ final class Menu {
     let all = Achievement.allCases
     let ways: [Key: Int] = [.left: -1, .right: 1, .up: -columns, .down: columns]
     if let way = ways[key] {
-      let now = focused.flatMap(all.firstIndex) ?? -max(1, way)
+      let now = focused.flatMap { all.firstIndex(of: $0) } ?? -max(1, way)
       focused = all[max(0, min(all.count - 1, now + way))]
     } else if key == .space || key == .enter {
       if let focused, let place = places[focused] { bring(focused, from: place) } else { leaveWall() }
@@ -359,9 +362,9 @@ final class Menu {
 
   /// Asks first, when there is something to lose.
   func askForNewRun() {
+    hideSettings()
     guard hasMuchToLose else { return restart() }
     if isAtFront {
-      isSettingUp = false
       if question != .newRun { ask(.newRun) }
       return
     }

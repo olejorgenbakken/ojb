@@ -255,9 +255,21 @@ pays 2 nuts more at the finish, and one with rain, snow or dust 1.
 
 ### Achievements
 
-Kept from run to run, the first time, and shown as a brown sign on the end page of that run. All of them are in the settings. Each phenomenon is one, and `Skipstone`: the car flies over a whole platform at
-108 km/h or more, and **skips** on over the next five as a flat stone does on water, with a boost each time.
-`Achievement`, `Game.skip`.
+There are 79, and each is a **number plate** that is kept from run to run. Their names, their sentences, how rare each is and what is said
+before are in `Achievement.fact`, and nowhere else. What one asks of a track is in `Deeds`, of a run in `Story` and of all runs in `Wall`.
+
+| Word            | What it is                                                                                                                  | Swift name                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `Number plates` | The page with all of them on a garage door, from the settings. Its title is how many are found, as `14/79`                  | `WallView`                |
+| find            | What is saved the first time: the place, the day, the track, the code of the run and whether it rained                      | `Wall.Find`               |
+| open            | Its name and its sentence are seen before it is found                                                                       | `Achievement.Before.open` |
+| hint            | Its name is seen, and something that leads to it                                                                            | `.hint`                   |
+| hidden          | Only how rare it is, by the metal of the edge. The words are `Not found yet`                                                | `.hidden`                 |
+| the back        | Turned around it has a sticker from the place, with the month punched out, and a ticket with the track, the day and the run | `PlatePress.sticker`      |
+| `Start run … ?` | The code on the ticket is a button. It asks first, when a run would be lost                                                 | `Menu.askToStart`         |
+
+`Skipstone`: the car flies over a whole platform at 108 km/h or more, and **skips** on over the next five as a flat stone does on water, with a
+boost each time. `Game.skip`.
 
 ### Burdens
 

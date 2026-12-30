@@ -64,8 +64,25 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
 
-**After this build**, in issues: the number plates (#487), the privacy page (#488), forced tracks (#489), the crate (#490) and
+**After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
+
+## The number plates
+
+The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `BRAND.md`, and its words
+in `VOCABULARY.md`.
+
+- **The order on the wall never changes**, and the name in the code is what is saved. Hopscotch is `bicycle` there.
+- **`Wall` is saved before the run**, so an app that stops between them drives the track again and loses nothing. It also reads `phenomena`,
+  which the versions up to 202612302254 saved. `Tests/DrivingTests/Saved` has a file as that one writes it.
+- **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
+- **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
+  They hang there as hidden. Once becomes `open` when there is a daily run.
+- **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.
+- **`plates.json` is the source of the pictures now**, one line for each, with flat shapes. `0`, `1`, `2` and `d` are the tones of the place. It
+  was made from the drawings on `claude/kart-sketch`, and compared with them.
+- **One shader in `PlatePress.swift` draws all of them.** It is the one from the drawings, line by line. `scripts/try-klippe.sh` compiles it.
+- All plates from one place have the same landscape, while the drawings had trees and rocks of their own for each.
 
 ## How it is built
 
@@ -83,7 +100,7 @@ the pictures for the App Store (#491).
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
-  Only nuts and × come when their way is chosen. A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
+  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
   by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
 - **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
 - **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.

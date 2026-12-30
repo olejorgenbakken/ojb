@@ -42,9 +42,9 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
 // MARK: What was there before
 
-/// The file is written by the version that is in TestFlight as 202612302056.
+/// The file is written by the version that is in TestFlight as 202612302254.
 @Test func whatSomebodyHasFromBeforeIsKept() throws {
-  let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "Saved/202612302056.plist")
+  let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "Saved/202612302254.plist")
   let saved = try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any])
   let store = temporary()
   for (key, value) in saved { store.set(value, forKey: key) }

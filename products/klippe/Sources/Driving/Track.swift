@@ -63,7 +63,7 @@ public struct Pickup: Equatable, Sendable {
   public let kind: Kind
   public let place: SIMD3<Double>
   /// It is only there for a car with this level of `toll`.
-  var toll = 0
+  public internal(set) var toll = 0
 }
 
 public struct Way: Equatable, Sendable {

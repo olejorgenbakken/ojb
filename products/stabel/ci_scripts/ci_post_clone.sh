@@ -13,7 +13,7 @@ ran() {
 {
   ran ./release.sh archive klippe
   app=../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/Klippe.app
-  find "$app" \( -name '*.ttf' -o -name '*.car' -o -name '*.metallib' \) -exec stat -f '%HT %z bytes %N' {} + | sed 's|.*Klippe.app/|&|; s|../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/||'
+  find "$app" \( -name '*.ttf' -o -name '*.json' -o -name '*.car' -o -name '*.metallib' \) -exec stat -f '%HT %z bytes %N' {} + | sed 's|.*Klippe.app/|&|; s|../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/||'
   for key in UISupportedInterfaceOrientations UISupportedInterfaceOrientations~iphone UISupportedInterfaceOrientations~ipad UIDeviceFamily UIApplicationSceneManifest UILaunchScreen NSPhotoLibraryAddUsageDescription UIRequiresFullScreen; do
     echo "plist $key: $(plutil -extract "$key" json -o - "$app/Info.plist" 2>/dev/null || plutil -extract "$key" raw "$app/Info.plist" 2>/dev/null || echo none)"
   done
