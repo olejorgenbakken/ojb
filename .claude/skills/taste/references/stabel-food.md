@@ -58,11 +58,10 @@ He was asked about these and approved them:
 - A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
 - The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
   search in Norwegian finds them too.
-- **A label per 100 ml is read, and a millilitre is counted as a gram.** The page says so. Decided on 2026-12-30.
+- **A label per 100 ml is read, and weighed by what the food is.** The page says what 100 mL is counted as. A serving that is missing is suggested the same way. The models on the phone may find what a food is, and the food table gives the figures. Decided on 2026-12-30. Provisional: that the figures stand per 100 mL until they are saved, and the text under One serving.
 - **Wherever the camera is opened, it reads all it can: a barcode, the front of a package and a nutrition label.** It
   has one icon that is not a barcode, and says that it is looking and for what. Decided on 2026-12-30. Provisional: the
-  icon `camera.viewfinder`, the three names at the bottom with the one being read in bold, the system's spinner beside
-  a line of text, and that a label is read by itself without a button.
+  icon `camera.viewfinder`, the three names at the bottom with the one being read in bold, only their icons with large text, the system's spinner beside a line of text, a keyboard at the top for typing instead, and that a label is read by itself without a button.
 - **Find from package chooses the text itself.** His words, translated: it "should search on text in
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."

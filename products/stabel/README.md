@@ -982,11 +982,13 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
 Scan is one page, `phone/Scanner.swift`, wherever the camera is opened. It looks for a barcode, the front of a
 package and a nutrition label at the same time, says so at the bottom, and marks the one it reads now. The first it
 is sure of closes the page. When a food is to be logged, a barcode is looked up, a front gives the foods it can be,
-and a label begins a new food. In New food, all three fill in what is empty, with where it came from.
+and a label begins a new food. In New food, a barcode and a label fill in the figures that are empty, with where they came from, and a front gives only the name.
 
 A barcode in view always goes first. A label is known by three different rows in it, `FoodLabel.isSeen`. When it has
 been in view for a moment, a picture is taken by itself and its table is read on the device. The picture and the text
-are not kept or sent. From a label per 100 ml only, a millilitre is counted as a gram, and that is said.
+are not kept or sent. It is accepted when energy, fat, carbohydrate and protein are read, or at the third try with what there is.
+
+A label per 100 ml keeps its figures on the page, so that they can be compared, and they are saved per 100 g. What 100 ml weighs is what the foods of the same kind have in the Norwegian food table: 100 g for milk, and 90 g for oil. When the kind is unknown, it is 100 g. A serving that is not given is the usual one for the kind, when at least three foods there have it and they agree. For the foods in the table itself, that was within half as much again for 83 of 100 it had an answer for, on 2026-12-30. The kind comes from `library/kinds.json`, then the word meanings of the system, and last Apple's model on phones with Apple Intelligence. The model only chooses among the kinds, and never gives a figure. It has not been tried.
 
 A front is searched for among the foods already on the phone. `Package.swift` weighs large text, text that is seen in
 many frames and rare words the most, and answers when one food, or at most five, stand out for about a second. No

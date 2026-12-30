@@ -31,12 +31,12 @@ struct Scanner: View {
       }
     }
   }
-  private enum Phase: Equatable {
-    case searching, front, label, unread
-    case nothing(title: String)
+  private enum Phase {
+    case searching, known, front, nothing, label, unread
     var kind: Kind? {
       switch self {
       case .searching: nil
+      case .known: .barcode
       case .front, .nothing: .front
       case .label, .unread: .label
       }
@@ -44,10 +44,11 @@ struct Scanner: View {
     var line: String {
       switch self {
       case .searching: "Point the camera at one of these."
-      case .front: "Reading the front of the package."
-      case .label: "Reading the nutrition label. Keep the whole table in view."
-      case .unread: "The table could not be read. Move closer, or try the barcode."
-      case .nothing: "No food found yet. Try another side of the package."
+      case .known: "This barcode was looked up. Try the label."
+      case .front: "Reading the front."
+      case .nothing: "No food found. Try another side."
+      case .label: "Reading the label. Keep all of it in view."
+      case .unread: "Could not read the label. Move closer, or try the barcode."
       }
     }
   }
@@ -68,6 +69,10 @@ struct Scanner: View {
   @State private var sight = Sight()
   @State private var phase = Phase.searching
   @State private var access = CameraAccess.checking
+  /// The largest text on a package that no food was found for. It stays when the camera is lowered.
+  @State private var title = ""
+  /// The page is closing, so what is found now is too late.
+  @State private var isDone = false
   @State private var failure: String?
   private let kitchen = Kitchen.shared
   init(
@@ -86,12 +91,22 @@ struct Scanner: View {
             .ignoresSafeArea()
             .safeAreaInset(edge: .bottom) { bar }
         } else {
-          NoCamera(access: access, instead: instead, close: type)
+          NoCamera(access: access, instead: instead, close: leave)
         }
       }
       .navigationTitle("Scan").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) {
+          Button(role: .close) {
+            isDone = true
+            dismiss()
+          }
+        }
+        if access == .available {
+          ToolbarItem(placement: .primaryAction) {
+            Button(instead, systemImage: "keyboard", action: leave).tint(.primary)
+          }
+        }
       }
       .alert(
         "Could not scan",
@@ -113,17 +128,18 @@ struct Scanner: View {
     VStack(spacing: 14) {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 20) { kinds }
-        VStack(alignment: .leading, spacing: 10) { kinds }
+        // The camera is what is needed most, so large text leaves only the icons.
+        HStack(spacing: 28) { kinds }.labelStyle(.iconOnly)
       }
       HStack(spacing: 10) {
         ProgressView().accessibilityHidden(true)
         Text(phase.line).fixedSize(horizontal: false, vertical: true)
       }
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) { buttons }
-        VStack(spacing: 12) { buttons }
-      }.buttonStyle(.bordered).tint(.primary)
-    }.padding().frame(maxWidth: .infinity).background(.bar)
+      if !title.isEmpty {
+        Button(isFilling ? "Use the name" : "New food") { finish(.name(title)) }
+          .buttonStyle(.bordered).tint(.primary)
+      }
+    }.padding().frame(maxWidth: .infinity).background(Color(.systemBackground))
   }
   private var kinds: some View {
     ForEach(Kind.allCases, id: \.self) { kind in
@@ -134,11 +150,14 @@ struct Scanner: View {
         .accessibilityAddTraits(isSeen ? .isSelected : [])
     }
   }
-  @ViewBuilder private var buttons: some View {
-    if case .nothing(let title) = phase, !title.isEmpty {
-      Button(isFilling ? "Use the name" : "New food") { found(.name(title)) }
-    }
-    Button(instead, action: type)
+  private func finish(_ one: Found) {
+    guard !isDone else { return }
+    isDone = true
+    found(one)
+  }
+  private func leave() {
+    isDone = true
+    type()
   }
 
   private func look() async {
@@ -148,47 +167,54 @@ struct Scanner: View {
       sight.package = await Task.detached { Package(foods) }.value
     }
     defer { making.cancel() }
-    var (reading, labelled, tries) = (0.0, 0, 0)
+    // Rounds of a quarter of a second: with a label, without one, with a front and without one.
+    var (labelled, unlabelled, fronts, blank) = (0, 0, 0, 0)
+    var tries = 0
     var next = ContinuousClock.now
-    while !Task.isCancelled {
+    var (coming, rounds) = (Phase.searching, 0)
+    while !Task.isCancelled, !isDone {
       let items = sight.items
-      if let code = items.lazy.compactMap(\.code).first(where: { !known.contains($0) }) {
-        return found(.code(code))
-      }
+      let codes = items.compactMap(\.code)
+      if let code = codes.first(where: { !known.contains($0) }) { return finish(.code(code)) }
       let lines = items.compactMap(\.lines).sorted { $0.top < $1.top }.flatMap(\.lines)
       let isLabel = FoodLabel.isSeen(in: lines.map(\.text))
-      labelled = isLabel ? labelled + 1 : 0
+      let isFront = !isLabel && Package.hasText(lines)
+      (labelled, unlabelled) = isLabel ? (labelled + 1, 0) : (0, unlabelled + 1)
+      (fronts, blank) = isFront ? (fronts + 1, 0) : (fronts, blank + 1)
+      // Another package, or the same one once more.
+      if unlabelled == 4 { tries = 0 }
+      if blank == 4 { fronts = 0 }
+      var now = Phase.searching
       if isLabel {
-        show(tries < 3 ? .label : .unread)
+        now = tries < 3 ? .label : .unread
         // It has been still for a moment, so the picture is sharp.
-        if labelled >= 3, next <= .now {
-          let label = await sight.label()
-          guard !Task.isCancelled else { return }
-          if let label {
-            Haptic.done.play()
-            return found(.label(label))
-          }
+        if labelled >= 3, tries < 3, next <= .now {
           tries += 1
+          // Some of the figures are enough only when more could not be read.
+          if let label = await sight.label(), label.isWhole || tries == 3 {
+            guard !Task.isCancelled, !isDone else { return }
+            Haptic.done.play()
+            return finish(.label(label))
+          }
           next = .now + .seconds(2)
         }
-      } else if Package.hasText(lines) {
-        if phase.kind != .front { show(.front) }
+      } else if isFront {
         if let match = await match(lines) {
-          guard !Task.isCancelled else { return }
+          guard !Task.isCancelled, !isDone else { return }
           Haptic.done.play()
-          return found(.package(match, title: Package.title(lines)))
+          return finish(.package(match, title: Package.title(lines)))
         }
-        reading += 0.25
-        if reading >= 8, phase == .front { show(.nothing(title: Package.title(lines))) }
-      } else if case .nothing = phase {
-        // It stands, with the way on beside it.
-      } else {
-        show(.searching)
+        now = fronts < 32 ? .front : .nothing
+        if now == .nothing { title = Package.title(lines) }
+      } else if !codes.isEmpty {
+        now = .known
       }
+      // What comes and goes is not said.
+      (coming, rounds) = now == coming ? (coming, rounds + 1) : (now, 1)
+      if rounds >= 3, phase != now { phase = now }
       try? await Task.sleep(for: .milliseconds(250))
     }
   }
-  private func show(_ new: Phase) { if phase != new { phase = new } }
   private func match(_ lines: [Package.Line]) async -> Package.Match? {
     guard let package = sight.package else { return nil }
     let (next, match) = await Task.detached {

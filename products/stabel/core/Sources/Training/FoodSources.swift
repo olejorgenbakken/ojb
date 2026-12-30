@@ -184,3 +184,33 @@ nonisolated extension [Edible] {
     return Array((found + close).prefix(count))
   }
 }
+
+nonisolated extension [Edible] {
+  /// What 100 ml of a kind weighs in grams, as the food table has it. It has 90 g for oil.
+  func weight(ofVolume kind: String) -> Double? {
+    let all = grams(of: kind, in: ["decilitre"])["decilitre"] ?? []
+    return all.count < 2 ? nil : all[all.count / 2]
+  }
+  /// How a kind of food is mostly eaten, such as one glass or one slice. Nothing when the food table
+  /// has too few of them, or when they differ too much for one to stand for the others.
+  func helping(of kind: String) -> Edible.Portion? {
+    let all = grams(of: kind, in: ["portion", "glass", "pcs", "slice", "tablespoon", "floret"])
+    guard
+      let (name, grams) = all.max(by: {
+        ($0.value.count, $0.key == "portion" ? 1 : 0, $0.key)
+          < ($1.value.count, $1.key == "portion" ? 1 : 0, $1.key)
+      }), grams.count >= 3, grams.count * 10 >= count(where: { $0.isTable(kind) }) * 3,
+      grams[grams.count * 3 / 4] <= grams[grams.count / 4] * 1.6
+    else { return nil }
+    return .init(name: name, grams: grams[grams.count / 2])
+  }
+  private func grams(of kind: String, in names: Set<String>) -> [String: [Double]] {
+    let all = lazy.filter { $0.isTable(kind) }.flatMap(\.portions).filter {
+      names.contains($0.name)
+    }
+    return Dictionary(grouping: all, by: \.name).mapValues { $0.map(\.grams).sorted() }
+  }
+}
+nonisolated extension Edible {
+  fileprivate func isTable(_ kind: String) -> Bool { source == .table && self.kind == kind }
+}

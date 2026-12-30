@@ -41,6 +41,8 @@ struct AddFood: View {
   @FocusState private var isTyping: Bool
   @AccessibilityFocusState private var focus: String?
   @State private var added: Logged?
+  /// Barcodes that gave nothing, so that the camera goes on past them.
+  @State private var tried: Set<String> = []
   var body: some View {
     ScrollViewReader { content($0) }
   }
@@ -131,7 +133,7 @@ struct AddFood: View {
       ) { page in
         switch page {
         case .scan:
-          Scanner {
+          Scanner(known: tried) {
             scanned($0)
           } type: {
             self.page = nil
@@ -278,6 +280,7 @@ struct AddFood: View {
     }
     guard Products.url(code) != nil else {
       problem = "\(code) is not the barcode of a food."
+      tried.insert(code)
       return
     }
     (looking, problem) = (true, nil)
@@ -293,6 +296,7 @@ struct AddFood: View {
       problem = error.localizedDescription
       // The code stays, with Look up beside it, so it is not scanned again.
       search = code
+      tried.insert(code)
     }
   }
   private func scanned(_ found: Scanner.Found) {

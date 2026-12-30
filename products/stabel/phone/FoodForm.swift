@@ -1,3 +1,4 @@
+import FoundationModels
 import SwiftUI
 
 /// The figures of a food, as its label has them.
@@ -9,7 +10,19 @@ struct Draft: Identifiable {
   /// What it was before, with all that is not written here.
   var old: Edible?
   /// Where the figures that were scanned come from.
-  var note: String?
+  private var sources: [String] = []
+  var note: String? {
+    sources.isEmpty
+      ? nil : sources.joined(separator: " ") + " Compare each value with the label."
+  }
+  /// Whether the figures are in 100 ml, as the label has them. They are kept in 100 g.
+  var isVolume = false
+  /// What the name was found to be.
+  private(set) var kind: FoodKind?
+  /// What 100 ml of it weighs.
+  private var weight: Double?
+  /// A serving that was not given, but is usual for what it is.
+  private(set) var guess: (grams: Double, text: String)?
   init(id: String, name: String) { (self.id, self.name) = (id, name) }
   init(_ food: Edible) {
     let one = food.per100
@@ -26,8 +39,13 @@ struct Draft: Identifiable {
     else { return nil }
     var food = old ?? Edible(id: id, name: name, per100: Nutrients())
     (food.id, food.name) = (id, name)
-    food.per100 = Nutrients(kcal: kcal, protein: protein, carbs: carbs, fat: fat, fibre: fibre)
-    food.more = more.isEmpty ? nil : more
+    func one(_ amount: Double) -> Double {
+      isVolume ? (amount / millilitre * 100).rounded() / 100 : amount
+    }
+    food.per100 = Nutrients(
+      kcal: one(kcal), protein: one(protein), carbs: one(carbs), fat: one(fat),
+      fibre: fibre.map(one))
+    food.more = more.isEmpty ? nil : more.mapValues(one)
     if portion != old?.portions.first(where: { $0.name == "portion" })?.grams {
       food.portions.removeAll { $0.name == "portion" }
       if let portion, portion > 0 {
@@ -35,46 +53,87 @@ struct Draft: Identifiable {
       }
     }
     // Only a product's source says what it is. For one's own food the name says it.
-    if food.source != .product { food.kind = nil }
+    if food.source != .product { food.kind = old?.name == name ? old?.kind : nil }
+    food.kind = food.kind ?? kind?.id
     return food
+  }
+  /// What a millilitre is counted as in grams. The table rounds, and nothing holds more than itself.
+  var millilitre: Double {
+    let known = (weight ?? 100) / 100
+    let least = max((kcal ?? 0) / 900, ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0)) / 100)
+    return min(max(known, least), known * 1.1)
+  }
+  /// Another kind weighs something else and has another serving. One that was typed in stays.
+  mutating func become(_ new: FoodKind?, in foods: [Edible]) {
+    kind = new
+    weight = new.flatMap { foods.weight(ofVolume: $0.id) }
+    guard portion == nil || portion == guess?.grams else { return }
+    guess = new.flatMap { kind in
+      foods.helping(of: kind.id).map { one in
+        // A can or a small tub is mostly eaten whole.
+        if let pack = old?.portions.first(where: { $0.name == "pack" })?.grams,
+          pack <= one.grams * 2
+        {
+          return (pack, "The whole package.")
+        }
+        let name = one.name == "pcs" ? "piece" : one.name
+        return (
+          one.grams, "Usual for one \(name) of \(kind.names[0]), from the Norwegian food table."
+        )
+      }
+    }
+    portion = guess?.grams
   }
   /// What the label says, where nothing stands yet.
   mutating func fill(_ label: FoodLabel) {
-    (kcal, protein) = (kcal ?? label.kcal, protein ?? label.protein)
-    (carbs, fat, fibre) = (carbs ?? label.carbs, fat ?? label.fat, fibre ?? label.fibre)
+    let before = figures
+    if isEmpty { isVolume = label.isVolume }
+    let factor =
+      isVolume == label.isVolume ? 1 : label.isVolume ? 1 / millilitre : millilitre
+    func one(_ amount: Double?) -> Double? { amount.map { ($0 * factor * 100).rounded() / 100 } }
+    (kcal, protein) = (kcal ?? one(label.kcal), protein ?? one(label.protein))
+    (carbs, fat) = (carbs ?? one(label.carbs), fat ?? one(label.fat))
+    fibre = fibre ?? one(label.fibre)
     let read: [(Nutrient, Double?)] = [
       (.saturated, label.saturated), (.sugars, label.sugars), (.salt, label.salt),
     ]
-    for (one, amount) in read where more[one] == nil { more[one] = amount }
-    note =
+    for (nutrient, amount) in read where more[nutrient] == nil { more[nutrient] = one(amount) }
+    tell(
       label.servingGrams.map {
-        "Read from the label, and converted from a \($0.formatted()) g serving. Compare each value with it."
-      }
-      ?? (label.isVolume
-        ? "Read per 100 mL, and 1 mL is counted as 1 g. Compare each value with the label."
-        : "Read from the label. Compare each value with it.")
+        "Read from the label, and converted from a \($0.formatted()) g serving."
+      } ?? "Read from the label.", before)
   }
-  /// What a known food says, where nothing stands yet.
+  /// What a product says, where nothing stands yet.
   mutating func fill(_ food: Edible) {
-    let one = food.per100
+    let before = figures
     if name.isEmpty { name = food.name }
     // Its picture and what kind it is come along.
-    if old == nil, food.source == .product { old = food }
-    (kcal, protein) = (kcal ?? one.kcal, protein ?? one.protein)
-    (carbs, fat, fibre) = (carbs ?? one.carbs, fat ?? one.fat, fibre ?? one.fibre)
-    more.merge(food.more ?? [:]) { mine, _ in mine }
+    if old == nil { old = food }
+    let factor = isVolume ? millilitre : 1
+    func one(_ amount: Double?) -> Double? { amount.map { ($0 * factor * 100).rounded() / 100 } }
+    let per100 = food.per100
+    (kcal, protein) = (kcal ?? one(per100.kcal), protein ?? one(per100.protein))
+    (carbs, fat) = (carbs ?? one(per100.carbs), fat ?? one(per100.fat))
+    fibre = fibre ?? one(per100.fibre)
+    more.merge((food.more ?? [:]).compactMapValues(one)) { mine, _ in mine }
+    if portion == guess?.grams { portion = nil }
     portion = portion ?? food.portions.first { $0.name == "portion" }?.grams
-    let source =
-      switch food.source {
-      case .table: "the Norwegian food table"
-      case .product: "Open Food Facts"
-      case .own: "\(food.name) on this phone"
-      }
-    note = "Filled in from \(source). Compare each value with the label."
+    tell("Filled in from Open Food Facts.", before)
   }
+  /// Where figures came from, when some did.
+  private mutating func tell(_ source: String, _ before: [Double?]) {
+    if figures != before, !sources.contains(source) { sources.append(source) }
+  }
+  private var figures: [Double?] {
+    [kcal, protein, carbs, fat, fibre] + Nutrient.allCases.map { more[$0] }
+  }
+  private var isEmpty: Bool { figures.allSatisfy { $0 == nil } }
   /// Why the figures can not be true.
   var problem: String? {
-    if kcal ?? 0 > 900 || (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 105 {
+    let weight = isVolume ? millilitre : 1
+    if kcal ?? 0 > 900.5 * weight
+      || (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 105 * weight
+    {
       return "This is more than 100 g can hold. Check that the energy is in kcal and not kJ."
     }
     if more[.saturated] ?? 0 > (fat ?? 100) + 0.5 { return "Saturated fat is more than all fat." }
@@ -100,6 +159,8 @@ struct FoodForm: View {
   @State private var problem: String?
   /// Barcodes that were looked up from here.
   @State private var codes: Set<String> = []
+  /// One that could not be looked up, such as without a network.
+  @State private var missed: String?
   var save: (Edible) -> Void
   @Environment(\.dismiss) private var dismiss
   var body: some View {
@@ -111,13 +172,25 @@ struct FoodForm: View {
               .disabled(looking)
             if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+            if let missed {
+              Button("Look up \(missed) again", systemImage: "arrow.clockwise") {
+                Task { await look(up: missed) }
+              }.disabled(looking)
+            }
           } footer: {
             if let note = draft.note { Text(note).foregroundStyle(.secondary) }
           }
         }
         FoodFields(draft: $draft)
-        Section { Figure("One serving", "g", $draft.portion) }
+        Section {
+          Figure("One serving", "g", $draft.portion)
+        } footer: {
+          if let guess = draft.guess, guess.grams == draft.portion {
+            Text(guess.text).foregroundStyle(.secondary)
+          }
+        }
       }
+      .task(id: draft.name) { await findKind() }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")
       .navigationBarTitleDisplayMode(.inline)
@@ -137,44 +210,59 @@ struct FoodForm: View {
       }
     }
   }
+  /// The list knows most names, and the word meanings some. The model on the phone takes the rest, and
+  /// it only says what a food is, never how much.
+  private func findKind() async {
+    let kitchen = Kitchen.shared
+    let name = draft.name
+    let known = (name == draft.old?.name ? draft.old?.kind : nil) ?? kitchen.kinds.kind(named: name)
+    draft.become(known.flatMap { kitchen.kinds[$0] }, in: kitchen.foods)
+    guard known == nil, name.count > 2 else { return }
+    // It waits for the last letter.
+    try? await Task.sleep(for: .milliseconds(600))
+    guard !Task.isCancelled else { return }
+    var kind = kitchen.kinds.kind(meaning: name).flatMap { kitchen.kinds[$0] }
+    if kind == nil { kind = await kitchen.kinds.guess(name) }
+    guard !Task.isCancelled, let kind else { return }
+    draft.become(kind, in: kitchen.foods)
+  }
   /// Only what is empty is filled in.
   private func fill(_ found: Scanner.Found) {
     problem = nil
     switch found {
     case .code(let code): Task { await look(up: code) }
     case .label(let label): draft.fill(label)
-    case .package(let match, let title):
-      // One of several is not a certain answer, so only the name is used.
-      if match.foods.count == 1 {
-        draft.fill(match.foods[0])
-      } else if draft.name.isEmpty {
-        draft.name = title
-      }
+    // The figures of a food that is much like it would stand in the way of its own label.
+    case .package(_, let title): if draft.name.isEmpty { draft.name = title }
     case .name(let title): if draft.name.isEmpty { draft.name = title }
     }
   }
   private func look(up code: String) async {
+    (problem, missed) = (nil, nil)
     codes.insert(code)
+    guard draft.id.hasPrefix("own:") else {
+      problem = "This food has another barcode. Close it to scan a new food."
+      return
+    }
+    if let kept = Kitchen.shared.diary.foods.first(where: { $0.id == "off:" + code }) {
+      problem = "\(kept.name) is saved with this barcode already."
+      return
+    }
     looking = true
     defer { looking = false }
     do {
-      let kept = Kitchen.shared.diary.foods.first { $0.id == "off:" + code }
-      var (name, food) = (kept?.name ?? "", kept)
-      if kept == nil, let found = try await Products.look(up: code) {
-        (name, food) = (found.name, found.food)
-      }
+      let found = try await Products.look(up: code)
       // It is found by its barcode the next time.
-      if draft.id.hasPrefix("own:") { draft.id = "off:" + code }
-      if let food {
+      draft.id = "off:" + code
+      if let food = found?.food {
         Haptic.done.play()
         draft.fill(food)
       } else {
-        if draft.name.isEmpty { draft.name = name }
+        if draft.name.isEmpty { draft.name = found?.name ?? "" }
         problem = "\(code) has no values in Open Food Facts. Scan the nutrition label."
       }
     } catch {
-      codes.remove(code)
-      problem = error.localizedDescription
+      (problem, missed) = (error.localizedDescription, code)
     }
   }
 }
@@ -230,7 +318,7 @@ private struct FoodFields: View {
   @Binding var draft: Draft
   private static let label: [Nutrient] = [.saturated, .sugars, .salt]
   var body: some View {
-    let isProduct = draft.id.hasPrefix("off:")
+    let isProduct = draft.old?.source == .product
     Section {
       if let picture = draft.old?.picture {
         Icon(.pack(picture), size: 96).frame(maxWidth: .infinity)
@@ -251,19 +339,26 @@ private struct FoodFields: View {
         ForEach(Nutrient.allCases.filter { !Self.label.contains($0) }, id: \.self) { figure($0) }
       }
     } header: {
-      Text("In 100 g").foregroundStyle(.secondary)
+      Text(draft.isVolume ? "In 100 mL" : "In 100 g").foregroundStyle(.secondary)
     } footer: {
-      if let problem = draft.problem {
-        Text(problem).foregroundStyle(.secondary)
-      } else if let doubt = draft.doubt {
-        Label(doubt, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
-      } else if isProduct {
-        let product = "https://world.openfoodfacts.org/product/\(draft.id.dropFirst(4))"
-        Text(
-          .init(
-            "From [Open Food Facts](\(product)), where anyone can write, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The picture is under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Compare it with the label."
-          )
-        ).foregroundStyle(.secondary)
+      VStack(alignment: .leading, spacing: 8) {
+        if draft.isVolume {
+          let food = draft.kind.map { " of " + $0.names[0] } ?? ""
+          let grams = (draft.millilitre * 100).rounded().formatted()
+          Text("100 mL\(food) is counted as \(grams) g.").foregroundStyle(.secondary)
+        }
+        if let problem = draft.problem {
+          Text(problem).foregroundStyle(.secondary)
+        } else if let doubt = draft.doubt {
+          Label(doubt, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+        } else if isProduct {
+          let product = "https://world.openfoodfacts.org/product/\(draft.id.dropFirst(4))"
+          Text(
+            .init(
+              "From [Open Food Facts](\(product)), where anyone can write, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The picture is under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Compare it with the label."
+            )
+          ).foregroundStyle(.secondary)
+        }
       }
     }
   }
@@ -273,6 +368,28 @@ private struct FoodFields: View {
 }
 
 /// One figure and its unit. An empty one is not known.
+nonisolated extension FoodKinds {
+  /// What Apple's model on the phone takes a name for, when no list knows it, as with a brand. It can
+  /// only choose from the kinds here. Nothing leaves the phone.
+  func guess(_ name: String) async -> FoodKind? {
+    let choices = all.map(\.id) + ["unknown"]
+    guard SystemLanguageModel.default.isAvailable,
+      let schema = try? GenerationSchema(
+        root: DynamicGenerationSchema(name: "Kind", description: nil, anyOf: choices),
+        dependencies: [])
+    else { return nil }
+    let session = LanguageModelSession(
+      instructions:
+        "Say what kind of food or drink a product is, from its name. The name is often Norwegian. Say unknown when it is not clear."
+    )
+    guard
+      let answer = try? await session.respond(
+        to: name, schema: schema, options: GenerationOptions(sampling: .greedy)),
+      let id = try? answer.content.value(String.self)
+    else { return nil }
+    return self[id]
+  }
+}
 private struct Figure: View {
   var name: String, unit: String
   @Binding var value: Double?

@@ -14,6 +14,8 @@ nonisolated struct FoodLabel: Sendable {
   /// Whether the column is per 100 ml, where a millilitre is counted as a gram.
   var isVolume = false
   var converted: Bool { servingGrams != nil }
+  /// All that a food cannot be saved without.
+  var isWhole: Bool { [kcal, fat, carbs, protein].allSatisfy { $0 != nil } }
   var isEmpty: Bool {
     [kcal, fat, saturated, carbs, sugars, fibre, protein, salt].allSatisfy { $0 == nil }
   }
