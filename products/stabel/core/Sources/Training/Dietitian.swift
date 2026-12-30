@@ -223,17 +223,19 @@ nonisolated extension Diary {
       }
     }
     // Nobody underweight goes on losing, whatever the goal is.
-    if plan.course == .lose, let low = person.kg(index: 18.5), kg < low,
+    if plan.course == .lose, isUnderweight,
       let to = draft(.keep, goal: nil, activity, training: training, at: now)
     {
-      return shift(to, .underweight, at: now)
+      return shift(to.kcal >= plan.kcal ? to : plan.kept, .underweight, at: now)
     }
     if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal,
       // One that was taken back is not made again.
       !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) }),
       let to = draft(.keep, goal: nil, activity, training: training, at: now)
     {
-      return shift(to, .reached(goal), at: now)
+      // Ending to lose weight is never less food.
+      return shift(
+        plan.course != .lose || to.kcal >= plan.kcal ? to : plan.kept, .reached(goal), at: now)
     }
     let since = chosen?.since ?? plan.since
     let last = max(since, shifts.last?.date ?? .distantPast)
@@ -277,10 +279,18 @@ nonisolated extension Diary {
     else { return }
     // More food again while still getting weaker, never less.
     if isWeaker, new.kcal < plan.kcal { return }
-    // So little is written down that it is asked about, so it says nothing about what is burned.
-    if new.kcal < plan.kcal, signs(at: now).contains(.little) { return }
+    if new.kcal < plan.kcal, !mayLower(at: now) { return }
     let step = max(-250, min(250, new.kcal - plan.kcal))
     shift(to(plan.kcal + step), .pace(was: was, wanted: plan.pace), at: now)
+  }
+  private var isUnderweight: Bool {
+    guard let kg, let low = person.kg(index: 18.5) else { return false }
+    return kg < low
+  }
+  /// What is not written down looks like food that is not needed. Less food is therefore not given
+  /// when so little is written down that it is asked about, or where eating less can do harm.
+  private func mayLower(at now: Date) -> Bool {
+    needsCare != true && !isUnderweight && !signs(at: now).contains(.little)
   }
   /// What a body or a diary says that has to be looked at before anything else. The app sees a
   /// weight and never why it moved, so it names no illness.
@@ -298,8 +308,8 @@ nonisolated extension Diary {
   func signs(at now: Date) -> [Sign] {
     guard person.isAdult(at: now) else { return [] }
     var signs: [Sign] = []
-    if let kg, let last = weighings.last?.at, now.timeIntervalSince(last) <= 14 * Self.day {
-      if let low = person.kg(index: 18.5), kg < low { signs.append(.underweight) }
+    if kg != nil, let last = weighings.last?.at, now.timeIntervalSince(last) <= 14 * Self.day {
+      if isUnderweight { signs.append(.underweight) }
       if let fall = fall(at: now) {
         signs.append(.falling(perWeek: fall.perWeek, isLong: fall.isLong))
       } else if let lost = lostUnplanned(at: now) {
@@ -366,6 +376,12 @@ nonisolated extension Diary {
       let isReached = { (kg: Double) in isLosing ? kg <= goal : kg >= goal }
       if !isReached(then), !isReached(kg), !isLosing || canLose(at: now) { shifts.removeLast() }
     }
+    // The same when it was only the wrong figure that was underweight.
+    if let last = shifts.last, last.reason == .underweight, !isUnderweight, canLose(at: now),
+      last.date >= max(chosen.since, now - 14 * Self.day)
+    {
+      shifts.removeLast()
+    }
     // So little moves nothing. What was learned meanwhile would be told as if it did.
     if let kilos, abs(kilos) < 1 { return }
     // More than one correction in a day is one change, from what the plan was before them.
@@ -388,7 +404,7 @@ nonisolated extension Diary {
       new.isLearned
       ? Double(abs(more)) >= max(100, Self.sure * spread)
       : abs(more) >= 100 || abs(new.protein - plan.protein) >= 10
-    guard isEnough, more >= 0 || !isWeaker && !signs(at: now).contains(.little) else { return }
+    guard isEnough, more >= 0 || !isWeaker && mayLower(at: now) else { return }
     let step = new.isLearned || plan.isLearned ? max(-250, more) : more
     let to = FoodPlan(
       plan.course, goal: plan.goal, kcal: Double(plan.kcal + step), burned: Double(new.burned),

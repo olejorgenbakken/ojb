@@ -667,6 +667,24 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let shift = try #require(diary.shifts.last)
     #expect(shift.reason == .underweight && diary.plan?.course == .keep)
     #expect(!diary.canUndo(shift))
+    #expect(shift.to.kcal >= shift.from.kcal)
+    // It was a wrong figure.
+    diary.weighings = diary.weighings.map { Weighing(at: $0.at, kg: 70) }
+    diary.correct(weighedAt: now, by: 8, .low, isWeaker: false, at: now)
+    #expect(diary.plan?.course == .lose)
+  }
+  @Test func endingToLoseIsNeverLessFood() throws {
+    // Less is written down than is eaten, so too little is learned to be burned.
+    var diary = Diary.example(until: now)
+    for index in diary.bites.indices { diary.bites[index].grams *= 0.7 }
+    let low = try #require(diary.person.kg(index: 18.5))
+    let kg = try #require(diary.kg)
+    for index in diary.weighings.indices { diary.weighings[index].kg *= (low - 1) / kg }
+    let plan = try #require(diary.plan)
+    #expect(plan.course == .lose)
+    diary.decide(.low, isWeaker: false, at: now)
+    #expect(diary.shifts.last?.reason == .underweight)
+    #expect(diary.plan!.kcal >= plan.kcal)
   }
   @Test func losingSlowsWhenTheTrainingGoesBack() {
     var diary = Diary.example(until: now, burning: 3200)

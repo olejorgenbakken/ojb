@@ -183,6 +183,9 @@ private struct SignSection: View {
               Text(about).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }.accessibilityElement(children: .combine)
+          if sign == .underweight, isEnded {
+            Label("The plan now keeps the weight.", systemImage: "checkmark")
+          }
           if sign.isFalling, let more {
             Label("\(more). Undo is in Changes.", systemImage: "checkmark")
           }
@@ -192,6 +195,13 @@ private struct SignSection: View {
     } header: {
       Head("exclamationmark.triangle", "Look at this first")
     }
+  }
+  /// The app ended a plan for losing weight.
+  private var isEnded: Bool {
+    guard Shown.food.isOn, kitchen.plan != nil, let last = kitchen.diary.shifts.last else {
+      return false
+    }
+    return last.reason == .underweight && last.date > .now - 14 * Diary.day
   }
   /// What the app did about it, while that still counts.
   private var more: String? {
