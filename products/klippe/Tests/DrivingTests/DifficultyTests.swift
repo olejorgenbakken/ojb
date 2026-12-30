@@ -5,7 +5,7 @@ import Testing
 
 /// What a player does in the workshop.
 private enum Buying: CaseIterable {
-  case nothing, repairs, sensible
+  case nothing, sensible
 }
 
 private struct Result {
@@ -18,7 +18,7 @@ private struct Result {
 
 /// What helps nearly any car, the best first.
 private let useful: [Change] = [
-  .airjump, .steering, .springs, .towing, .garage, .wings, .twin, .turbo, .spoiler, .shoulder,
+  .airjump, .steering, .rumble, .springs, .towing, .hopper, .homing, .garage, .wings, .turbo, .spoiler,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
@@ -41,7 +41,6 @@ private func play(
     result.falls.append(game.tally.falls)
     if game.status == .finished { result.nuts.append(run.pay.reduce(0) { $0 + $1.nuts }) }
     guard run.stage == .workshop else { break }
-    if buying != .nothing { while run.canChoose(.repair) { run.choose(.repair) } }
     if buying == .sensible {
       while let one = useful.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
     }
@@ -54,7 +53,7 @@ private func play(
   return result
 }
 
-/// Modifiers can only be bought, so they are written into what is saved.
+/// Upgrades can only be bought, so they are written into what is saved.
 private func with(_ levels: [Change: Int], _ run: Run) -> Run {
   var saved = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["changes"] = levels.keys.map(\.rawValue)

@@ -2,7 +2,7 @@ import Driving
 
 /// The keys the game knows, on a Mac and on a keyboard with an iPad. `VOCABULARY.md` says what each does.
 enum Key {
-  case left, right, up, down, a, d, w, m, r, t, space, enter, delete, escape
+  case left, right, up, down, a, d, w, m, n, r, t, tab, space, enter, delete, escape
 
   /// A key that is held goes on through a menu, and does all else once.
   var goesOn: Bool { [.left, .right, .up, .down].contains(self) }

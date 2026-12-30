@@ -65,7 +65,7 @@ private let touched: Thumb = {
 /// The end of a flick comes after the jump has begun, and does not turn `homing` off.
 @Test func aTremblingThumbDoesNotTakeOverFromHoming() {
   func aside(_ moved: Double) -> Double {
-    var track = Track(seed: 1)
+    var track = Track(seed: 1, weather: .clear)
     track.winds = track.winds.map { _ in 5 }
     var game = Game(track: track, changes: [.homing], levels: [.homing: 3])
     while track.platforms[0].end - game.car.z > 1 { game.advance(by: 1.0 / 120, input: Input(moved: 0)) }

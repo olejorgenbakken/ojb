@@ -67,28 +67,23 @@ public struct Camera: Equatable, Sendable {
       at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
-  /// In the workshop the eye goes around the car, and is tilted so that the car is in the middle of the room there is for it.
-  /// All of the car fits there.
-  mutating func show(_ game: Game, on path: Path, bench: Bench, shape: Float) {
+  /// In the workshop the car is where the page has room for it. It turns, and the eye only tilts and comes closer.
+  mutating func stand(before car: SIMD3<Float>, on bench: Bench) {
+    let (page, pitch) = (bench.stand, Float(bench.view.pitch))
     (tilt, widening, lastZ) = (0, 0, .infinity)
-    half = [tan(.pi / 6) * shape, tan(.pi / 6)]
-    let share = Float(max(0.1, bench.room.upperBound - bench.room.lowerBound))
-    let across: Float = game.changes.contains(.wings) ? 1.9 + 0.6 * Float(game.level(.wings)) : 2
-    let aside = Float(max(0.1, bench.across.upperBound - bench.across.lowerBound))
-    let away = max(2.3 / (half.y * share), across / (half.x * aside)) * Float(bench.view.zoom)
-    let (yaw, pitch) = (Float(bench.view.yaw) + path.heading(at: game.car.z), Float(bench.view.pitch))
-    let out = SIMD3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-    let level = -out
-    // From the angle, so that it never flips.
-    right = [-cos(yaw), 0, sin(yaw)]
-    let turn = atan((1 - Float(bench.across.lowerBound + bench.across.upperBound)) * half.x)
-    let lower = atan((1 - Float(bench.room.lowerBound + bench.room.upperBound)) * half.y * Float(cos(turn)))
-    let ahead = level * Float(cos(lower)) - level.cross(right) * Float(sin(lower))
-    up = ahead.cross(right)
-    forward = ahead * Float(cos(turn)) + right * Float(sin(turn))
-    right = right * Float(cos(turn)) - ahead * Float(sin(turn))
-    eye = path.place(game.car) + [0, 0.8, 0] + out * away
+    half = page.size / (2 * page.focus)
+    let away = 9.6 * Float(bench.view.zoom)
+    let lower = pitch + atan((page.size.y / 2 - page.car.y) / page.focus)
+    eye = car + [(page.size.x / 2 - page.car.x) / page.focus * away, 0.7 + sin(pitch) * away, -cos(pitch) * away]
+    (forward, right) = ([0, -sin(lower), cos(lower)], [1, 0, 0])
+    up = forward.cross(right)
     setMatrix()
+  }
+
+  /// How far towards the eye the ground at this height is seen, at this place down the screen.
+  func reach(to y: Float, on page: Stand, height: Float) -> Float {
+    let way = forward + up * ((page.size.y / 2 - y) / page.focus)
+    return eye.z + way.z * (eye.y - height) / max(0.01, -way.y)
   }
 
   /// Over the start of a track, high enough to see how it goes on.
