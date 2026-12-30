@@ -70,6 +70,9 @@ import SwiftUI
       diary = loaded.diary
       careNeedsAnswer = loaded.careNeedsAnswer
       isUnread = false
+      #if os(iOS)
+        Journal.shared.note(diary)
+      #endif
       if problem == storageProblem { problem = nil }
       storageProblem = nil
       if let error = loaded.problem {
@@ -105,12 +108,80 @@ import SwiftUI
     }
     do {
       try files.write(diary)
+      #if os(iOS)
+        Journal.shared.note(diary)
+      #endif
       return true
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
       return false
     }
   }
+
+  #if os(iOS)
+    /// A weighing changes the food plan, which needs all of them.
+    func canUndo(_ deed: Deed) -> Bool {
+      let isWeight = deed.turns.contains { if case .weight = $0 { true } else { false } }
+      return !isUnread && (isWeightRead || !isWeight) && diary.canUndo(deed)
+    }
+    /// Takes back something from Changes, or does it again.
+    func undo(_ deed: Deed) {
+      guard canUndo(deed) else { return }
+      let before = diary
+      diary.undo(deed, at: .now)
+      var weighed: [Weighing] = []
+      for case .weight(_, let was, let now) in deed.turns {
+        // Losing or gaining is followed on the scale, so without a weight the plan keeps it.
+        if diary.weighings.isEmpty {
+          diary.isKept = true
+        } else if let one = was ?? now {
+          if Shown.weight.isOn { diary.isKept = false }
+          rework(from: one, by: was.flatMap { was in now.map { was.kg - $0.kg } })
+        }
+        weighed += [was].compactMap(\.self)
+      }
+      guard save() else {
+        diary = before
+        return
+      }
+      for one in weighed { change(one) }
+      if diary.removedWeighings?.isEmpty == false {
+        send("Weight was not removed from Apple Health.") { try await self.removeWeights() }
+      }
+      followWeight()
+      review(Store.shared.log)
+      Task { await share(asks: false) }
+    }
+    /// Deletes everything about food and weight. Health keeps what was saved there.
+    func reset() -> Bool {
+      guard !isUnread else { return false }
+      let before = diary
+      diary.clear(at: .now)
+      guard save() else {
+        diary = before
+        return false
+      }
+      #if DEBUG
+        if isPretending || isUnsaved { return true }
+      #endif
+      UserDefaults.standard.removeObject(forKey: "foodLater")
+      // Pictures of packs.
+      URLCache.shared.removeAllCachedResponses()
+      Journal.shared.forget(food: true)
+      do {
+        try files.removeCareAndUnread()
+      } catch {
+        problem = "Some old files were not deleted. \(error.localizedDescription)"
+        return false
+      }
+      careNeedsAnswer = false
+      if problem == storageProblem { problem = nil }
+      storageProblem = nil
+      review(Store.shared.log)
+      Task { await refresh() }
+      return true
+    }
+  #endif
 
   // MARK: Eating
 

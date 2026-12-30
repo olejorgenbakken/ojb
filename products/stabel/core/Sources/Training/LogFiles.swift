@@ -72,7 +72,7 @@ nonisolated struct LogFiles: Sendable {
         done.append(file)
       } catch {
         problem = error
-        try setAside(file, at: now)
+        try setAside(file, at: now, as: "training")
       }
     }
     if done.isEmpty { return problem }
@@ -91,9 +91,10 @@ nonisolated struct LogFiles: Sendable {
     try JSONEncoder().encode(kept).write(to: training, options: .atomic)
   }
   /// It may hold pain, so it is left out of the backup too.
-  private func setAside(_ file: URL, at now: Date) throws {
+  private func setAside(_ file: URL, at now: Date, as name: String? = nil) throws {
     try Self.leaveOutOfBackup(hidden)
-    let name = file.deletingPathExtension().lastPathComponent
+    let name = [name, file.deletingPathExtension().lastPathComponent].compactMap(\.self)
+      .joined(separator: "-unread-")
     try FileManager.default.moveItem(
       at: file, to: hidden.appending(path: "\(name)-unread-\(now.timeIntervalSince1970).json"))
   }
@@ -107,6 +108,18 @@ nonisolated struct LogFiles: Sendable {
     for file in old {
       try FileManager.default.moveItem(
         at: file, to: hidden.appending(path: file.lastPathComponent))
+    }
+  }
+  /// Deletes what could not be read and was kept aside. Nothing else does.
+  func removeUnread() throws { try Self.removeUnread(["training", "pain"], in: [hidden, inbox]) }
+  static func removeUnread(_ names: [String], in folders: [URL]) throws {
+    for folder in folders where FileManager.default.fileExists(atPath: folder.path) {
+      let files = try FileManager.default.contentsOfDirectory(
+        at: folder, includingPropertiesForKeys: nil)
+      for file in files
+      where names.contains(where: { file.lastPathComponent.hasPrefix("\($0)-unread-") }) {
+        try FileManager.default.removeItem(at: file)
+      }
     }
   }
 

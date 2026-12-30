@@ -271,6 +271,11 @@ struct Today: View {
         Button("Settings", systemImage: "gearshape") { choosing = true }.tint(.primary)
       }
       .sheet(isPresented: $choosing) {
+        // One sheet has to be gone before the welcome can open.
+        if Model.shared.beginsAgain {
+          Model.shared.beginsAgain = false
+          Model.shared.welcomes = true
+        }
         // What was turned on is read from Health, and what was turned off is let go of.
         Task {
           await kitchen.refresh()
@@ -830,72 +835,6 @@ struct ChangeRow: View {
       == store.log.changes.last {
         if case .plan = $0.kind { true } else { false }
       }?.id
-  }
-}
-
-struct Changes: View {
-  var missing: [Ask.Missing] = []
-  @Environment(\.dismiss) private var dismiss
-  @AppStorage("foodLater") private var isFoodLater = false
-  private enum One: Identifiable {
-    case training(Change)
-    case food(Shift)
-    var id: UUID {
-      switch self {
-      case .training(let change): change.id
-      case .food(let shift): shift.id
-      }
-    }
-    var date: Date {
-      switch self {
-      case .training(let change): change.date
-      case .food(let shift): shift.date
-      }
-    }
-    var why: String {
-      switch self {
-      case .training(let change): change.why
-      case .food(let shift): shift.reason.name
-      }
-    }
-  }
-  private var all: [One] {
-    (Store.shared.log.changes.filter { $0.answer != .waiting && $0.isGone != true }.map(
-      One.training)
-      + (Shown.food.isOn ? Kitchen.shared.diary.shifts : []).map(One.food)).sorted {
-        $0.date > $1.date
-      }
-  }
-  var body: some View {
-    let waiting = Ask.all(missing, isFoodLater: isFoodLater).filter(\.isWaiting)
-    NavigationStack {
-      List {
-        ForEach(waiting) { AskSection(ask: $0) }
-        ForEach(all) { one in
-          Section {
-            switch one {
-            case .training(let change): ChangeRow(change: change)
-            case .food(let shift): ShiftRow(shift: shift)
-            }
-          } header: {
-            HStack {
-              Text(one.why)
-              Spacer()
-              Text(one.date, format: .dateTime.day().month(.abbreviated))
-            }.font(.sans(15, .subheadline)).textCase(nil)
-          }
-        }
-        if all.isEmpty, waiting.isEmpty {
-          Text("The app has not changed anything yet.").foregroundStyle(.secondary)
-        }
-      }
-      .listSectionSpacing(18)
-      .opensPlaces()
-      .navigationTitle("Changes").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-      }
-    }
   }
 }
 

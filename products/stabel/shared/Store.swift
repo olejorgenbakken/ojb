@@ -86,6 +86,9 @@ import UserNotifications
       (log, isUnread) = (read.log, false)
       if problem == storageProblem { problem = nil }
       storageProblem = nil
+      #if os(iOS)
+        Journal.shared.note(log)
+      #endif
       if let error = read.problem {
         problem =
           "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
@@ -159,6 +162,9 @@ import UserNotifications
         publishTraining()
       #endif
       if sync { Pair.shared.sendTraining(log) }
+      #if os(iOS)
+        Journal.shared.note(log)
+      #endif
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
       (isUnsaved, storageProblem) = (true, problem)
@@ -289,6 +295,9 @@ import UserNotifications
     }
     guard merged != log else { return false }
     take(merged)
+    #if os(iOS)
+      Journal.shared.note(log)
+    #endif
     return true
   }
   private func take(_ merged: Log) {
@@ -368,6 +377,43 @@ import UserNotifications
       log.bringBack(workout, at: .now)
       if log.active?.id == workout.id { prepare() }
       save()
+    }
+  #endif
+  #if os(iOS)
+    /// Takes back something from Changes, or does it again.
+    func undo(_ deed: Deed) {
+      guard !isUnread else { return }
+      let before = log
+      log.undo(deed, at: .now)
+      guard log != before else { return }
+      (pained, removed, made) = (nil, nil, nil)
+      if log.active != before.active { prepare() }
+      save()
+      Surfaces.shared.update(.forLog(log))
+    }
+    /// Deletes all training. The other device does the same when it hears of it.
+    func reset() -> Bool {
+      guard !isUnread, log.active == nil else { return false }
+      let before = log
+      log.clear(at: .now)
+      save()
+      #if DEBUG
+        if isPretending { return true }
+      #endif
+      guard lastSaveSucceeded else {
+        log = before
+        return false
+      }
+      (pained, removed, made, short) = (nil, nil, nil, nil)
+      for key in ["short", "askedNear"] { UserDefaults.standard.removeObject(forKey: key) }
+      Journal.shared.forget(food: false)
+      do {
+        try files.removeUnread()
+      } catch {
+        problem = "Some old files were not deleted. \(error.localizedDescription)"
+        return false
+      }
+      return true
     }
   #endif
   private func prepare() {

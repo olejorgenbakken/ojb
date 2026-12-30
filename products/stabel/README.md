@@ -205,6 +205,25 @@ The nightly run works in a clone of its own, pushes the pictures to `main`, and 
 when it fails. The log is `~/Library/Logs/Stabel website.log`. The first capture on a Mac downloads the
 bezels and shows Apple's licence, so run it in a terminal.
 
+## What was done, and taking it back
+
+**Changes**, in the bar on Today, lists what was done in the last nine weeks, with what the app changed by itself and
+why. A row opens where it is changed, and has Undo, or Redo when it was undone. Undo is there only while
+everything is as that row left it, so that nothing newer is lost.
+
+Nothing reports to the list. `Journal` compares the log and the food at each save with what they were before, and
+`Deed` in the core says what differs. One save of food is one row. Edits of the same place, food or choice within
+ten minutes are one row too. The first time, the list is filled with the sessions, meals, water, weighings and
+pain that are there with a date. It is in `NotInBackup/journal.json` on iPhone, without positions and without
+anything read from Health. A goal and a swapped exercise are
+in `Log.changes` already, and are shown among the rest. The switches in Settings, and the choice of a place or a
+next session, are not on the list.
+
+**Reset**, under Settings, deletes training, food and weight, or everything, after a question. `Log.cleared` and
+`Diary.cleared` hold the date, and nothing from before it is merged or read again. A watch with an older app keeps
+its own copy until it is updated, but cannot bring it back on iPhone. Reset cannot be used during a
+session, or before the files are read.
+
 ## What can be left out
 
 **Settings**, in the bar on Today, has the page Features, with a switch for each thing that is part of the
