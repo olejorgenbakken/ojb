@@ -1,7 +1,7 @@
 # To draw the films
 
 `Sources/Driving`, `Sky`, `Shapes` and `World` are links to the same folders in `products/klippe/Sources`, and
-`Painter.swift` is from `Sources/Preview`. Make them first, since they are not kept here.
+`Sources/Whole/ShadowView.swift` to the one in `products/klippe/Sources/Klippe`. Make them first, since they are not kept here.
 
 ```sh
 bash b.sh
