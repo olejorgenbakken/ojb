@@ -144,9 +144,9 @@ struct EndView: View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 46 * fit.scale, maximum: 46 * fit.scale), spacing: 6)], alignment: .leading, spacing: 8) {
       ForEach(run.owned, id: \.self) { change in
         Button { tell(.change(change)) } label: {
-          SignView(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change)))
+          SignView(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change))).modifier(Face())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Held())
         .focusable(false)
       }
     }
@@ -167,8 +167,9 @@ struct EndView: View {
         .frame(minHeight: 44 * fit.scale)
         .background(Color(linear: look.board), in: corners)
         .overlay { corners.inset(by: 2).strokeBorder(Color(linear: look.edge), lineWidth: 1.5) }
+        .modifier(Face())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Held())
       .focusable(false)
       .accessibilityLabel("New achievement: \(achievement.title)")
     }
@@ -209,7 +210,7 @@ struct EndView: View {
             .frame(minWidth: 48 * fit.scale, maxWidth: isStacked ? .infinity : nil, minHeight: 48 * fit.scale)
             .modifier(Filled(isMain: false))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Held())
         .focusable(false)
         .accessibilityLabel("Share")
       }
@@ -492,11 +493,12 @@ private struct PlateButton<Label: View>: View {
         .displayFont(15)
         .lineLimit(1)
         .plate()
+        .modifier(Face())
         // As large as a finger.
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
   }
 }

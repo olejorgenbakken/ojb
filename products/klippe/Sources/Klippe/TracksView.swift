@@ -326,10 +326,11 @@ struct TracksView: View {
         SignView(item: one.item, size: Self.signSize)
           .overlay { if isWaiting || crossing.focus == index { ring } }
           .rotationEffect(.degrees(index == 0 ? -6 : 5))
+          .modifier(Face())
       }
     }
     .contentShape(.rect)
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .simultaneousGesture(lift(index))
     .accessibilityElement()

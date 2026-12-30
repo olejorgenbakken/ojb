@@ -145,8 +145,9 @@ struct WorkshopView: View {
       SignView(change: change, level: level, size: Double(menu.around?.size ?? 48) / fit.scale)
         .modifier(Marked(mark: mark, isFocused: menu.counter.focus == change))
         .opacity(mark == .pale ? 0.4 : 1)
+        .modifier(Face())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .accessibilityElement()
     .accessibilityLabel("\(change.title), \(rarity.title), level \(level)")
@@ -236,9 +237,10 @@ struct WorkshopView: View {
           .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { offered[good] = $0 }
         PriceView(nuts: price.nuts, isLeast: price.isLeast).modifier(PricePlate(isPayable: price.nuts <= run.nuts))
       }
+      .modifier(Face())
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     // On a wide screen they stand on the stone, as signs do.
     .background(alignment: .top) { if fit.isWide { posts } }
@@ -297,7 +299,7 @@ struct WorkshopView: View {
           .modifier(Filled(isMain: !isBuying))
           .overlay { if menu.isOnward { corners.strokeBorder(Color.deepWater, lineWidth: 4) } }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(Held())
       .focusable(false)
       .accessibilityLabel("On to the tracks")
       .accessibilitySortPriority(1)
@@ -314,10 +316,11 @@ struct WorkshopView: View {
         .frame(width: 34, height: 34)
         .background(Color.deepWater, in: .circle)
         .overlay { Circle().strokeBorder(Color.paleStone, lineWidth: 1.5) }
+        .modifier(Face())
         .frame(width: 44, height: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .padding(.horizontal, 8)
     .accessibilityLabel("Settings")

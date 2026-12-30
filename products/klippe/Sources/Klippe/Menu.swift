@@ -505,14 +505,34 @@ struct NutPill: View {
   }
 }
 
-/// Tells when the finger comes down, since a touch counts only for what the button said then.
+/// Its `Face` goes in at a touch. Tells when the finger comes down, since a touch counts only for what the button said then.
 struct Held: ButtonStyle {
-  let began: @MainActor () -> Void
+  var began: @MainActor () -> Void = {}
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .opacity(configuration.isPressed ? 0.8 : 1)
+      .environment(\.isPressed, configuration.isPressed)
       .onChange(of: configuration.isPressed) { if configuration.isPressed { began() } }
+  }
+}
+
+extension EnvironmentValues {
+  /// A finger is on the button that this is in.
+  @Entry var isPressed = false
+}
+
+/// What can be touched goes a little in, with all that is on it. The place that takes the touch stands still. With Reduce Motion
+/// it is darker instead.
+struct Face: ViewModifier {
+  static let deep = 3.0
+  @Environment(\.isPressed) private var isPressed
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  func body(content: Content) -> some View {
+    content
+      .offset(y: isPressed && !isStill ? Self.deep : 0)
+      .brightness(isPressed && isStill ? -0.12 : 0)
+      .animation(isStill ? nil : .easeOut(duration: isPressed ? 0.06 : 0.12), value: isPressed)
   }
 }
 
@@ -562,8 +582,9 @@ struct Chosen: ViewModifier {
     content
       .foregroundStyle(Color.deepWater)
       .background(Color.paleStone, in: corners)
-      .contentShape(corners)
       .modifier(Ring(isShown: isSelected))
+      .modifier(Face())
+      .contentShape(corners)
   }
 }
 
@@ -578,15 +599,19 @@ struct Ring: ViewModifier {
   }
 }
 
-/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge.
+/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge. Its side is seen under it, and
+/// is what it goes down on.
 struct Filled: ViewModifier {
   let isMain: Bool
 
   func body(content: Content) -> some View {
+    let colour = isMain ? Color.lichen : Color.paleStone
     content
       .foregroundStyle(Color.deepWater)
-      .background(isMain ? Color.lichen : Color.paleStone, in: corners)
+      .background(colour, in: corners)
       .overlay { if isMain { corners.strokeBorder(.edge, lineWidth: 2) } }
+      .modifier(Face())
+      .background { corners.fill(colour.mix(with: .deepWater, by: 0.55)).offset(y: Face.deep) }
       .contentShape(corners)
   }
 }
@@ -627,7 +652,7 @@ struct WideButton<Label: View>: View {
         .frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
         .modifier(Filled(isMain: isMain))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
   }
 }

@@ -66,7 +66,7 @@ struct SettingsView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .modifier(Chosen(isSelected: isSelected))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(Held())
     .focusable(false)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
