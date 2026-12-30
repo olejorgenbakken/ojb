@@ -236,6 +236,13 @@ private struct Kept {
     kept.undo(0)
     #expect(kept.log.options?.rest == .planned)
   }
+  @Test func aChoiceThatIsChangedBackIsNoRow() {
+    var kept = Kept()
+    kept.train { $0.choose(Options(rest: .longer), at: now) }
+    #expect(kept.deeds.all.count == 1)
+    kept.train(now + 30) { $0.choose(Options(rest: .planned), at: now + 30) }
+    #expect(kept.deeds.all.isEmpty)
+  }
   @Test func aPlanToLoseDoesNotComeBackAfterTheAnswer() {
     func plan(_ course: FoodPlan.Course) -> FoodPlan {
       FoodPlan(

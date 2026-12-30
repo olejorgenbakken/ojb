@@ -471,6 +471,12 @@ nonisolated struct Deeds: Codable, Hashable, Sendable {
       now.timeIntervalSince(last.at) < 600, deed.how == .changed, last.how != .removed
     {
       let whole = first.since(last.turns[0])
+      if case .options(let was, let now) = whole, (was.rest, was.warmsUp) == (now.rest, now.warmsUp)
+      {
+        // Changed back, so nothing was done.
+        all.removeLast()
+        return
+      }
       (all[all.count - 1].turns, all[all.count - 1].name) = ([whole], deed.name)
       return
     }

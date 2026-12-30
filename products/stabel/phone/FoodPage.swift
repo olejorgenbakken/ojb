@@ -87,7 +87,7 @@ struct Food: View {
         Button {
           adding = .scan
         } label: {
-          Image(systemName: "barcode.viewfinder").font(.sans(19, .headline)).padding(.vertical, 6)
+          Image(systemName: Scanner.symbol).font(.sans(19, .headline)).padding(.vertical, 6)
         }.buttonStyle(.bordered).tint(.primary).accessibilityLabel("Scan")
       }
     }.listRowSeparator(.hidden)

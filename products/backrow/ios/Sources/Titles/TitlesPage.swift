@@ -10,6 +10,7 @@ struct TitlesPage: View {
   @State private var found: [Trakt.Listed]?
   @State private var failure: String?
   @State private var tries = 0
+  @State private var links: [Trakt.Link]?
   @State private var chosen = Narrowing()
   @State private var network: NetworkStart?
   /// How it was when "Mark" was chosen, so that nothing moves while it is on.
@@ -32,6 +33,7 @@ struct TitlesPage: View {
         Card {
           LeadRow(lead: lead, place: .ownPage)
           if listing.lead != nil, model.isSuggesting { NetworkRow(start: network) }
+          if case .person = listing { LinksRow(links: links) }
         }
         .padding([.horizontal, .top])
       }
@@ -60,6 +62,7 @@ struct TitlesPage: View {
       }
     }
     .task(id: tries) { await fetch() }
+    .task(id: model.isOnline) { await fetchLinks() }
     .onChange(of: model.isOnline) { if model.isOnline, failure != nil { retry() } }
   }
 
@@ -103,7 +106,7 @@ struct TitlesPage: View {
         // The last one was marked while the filter was on.
         Text("No titles match.")
         Button("Clear filters") { chosen = Narrowing() }.buttonStyle(.glass)
-      } else if case .group = listing, !all.isEmpty {
+      } else if listing.isMostWatched, !all.isEmpty {
         Text("The most watched at Trakt. There can be more.").foregroundStyle(Color.grey)
       }
     }
@@ -141,6 +144,13 @@ struct TitlesPage: View {
           Trakt.Group.name(ofCountry: $0) < Trakt.Group.name(ofCountry: $1)
         }
       ) { Trakt.Group.name(ofCountry: $0) }
+      choice(
+        "Language", Lead.Kind.language.symbol, \.language,
+        options.languages.sorted {
+          Trakt.Group.name(ofLanguage: $0) < Trakt.Group.name(ofLanguage: $1)
+        }
+      ) { Trakt.Group.name(ofLanguage: $0) }
+      choice("Channel", Lead.Kind.channel.symbol, \.channel, options.channels.sorted()) { $0 }
       if isFiltered {
         Button("Clear filters", systemImage: "xmark") { chosen = Narrowing() }
       }
@@ -175,6 +185,13 @@ struct TitlesPage: View {
   private func retry() {
     failure = nil
     tries += 1
+  }
+
+  private func fetchLinks() async {
+    guard case .person(let person) = listing, links == nil else { return }
+    let found = await Web.page(Trakt.about(person), Trakt.links(ofPersonIn:))
+    // Not there without a connection, and asked for again when it is back.
+    if case .success(let found) = found, !Task.isCancelled { links = found ?? [] }
   }
 
   private func fetch() async {

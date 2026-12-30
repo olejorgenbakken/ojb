@@ -11,6 +11,7 @@ public struct Question: Identifiable, Sendable {
     case makers(Work)
     case series(Work)
     case groups(Work)
+    case studios(Work)
     /// What is in the list of a lead.
     case list(Lead, Work.Kind)
   }
@@ -34,6 +35,7 @@ public struct Question: Identifiable, Sendable {
     case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
     // It was "groups" until there were subgenres, so that what was kept before is asked for again.
     case .groups(let work): (id, request) = ("details \(work.id)", Trakt.details(of: work))
+    case .studios(let work): (id, request) = ("studios \(work.id)", Trakt.studios(of: work))
     case .list(let lead, let kind):
       let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
       id = "list \(lead.id) \(kind.rawValue) \(page)"
@@ -44,11 +46,7 @@ public struct Question: Identifiable, Sendable {
         request = Int(lead.number).map {
           Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
         }
-      case .genre: request = Trakt.list(kind, in: Trakt.Group(genre: lead.number), page: page)
-      case .subgenre: request = Trakt.list(kind, in: Trakt.Group(subgenre: lead.number), page: page)
-      case .decade:
-        request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
-      case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
+      default: request = lead.group.map { Trakt.list(kind, in: $0, page: page) }
       }
     }
     guard let request else { return nil }
@@ -68,12 +66,15 @@ public struct Question: Identifiable, Sendable {
     switch part {
     case .related(let work): titles = try Trakt.listed(work.kind, in: data).compactMap(\.self)
     case .makers(let work): leads = try Trakt.makers(of: work.kind, in: data)
+    case .studios: leads = try Trakt.studios(in: data)
     case .series: leads = try Trakt.seriesOfFilms(in: data).map { [$0] } ?? []
     case .groups:
       let details = try Trakt.details(in: data)
       leads = (details.genres ?? []).map { Lead(.genre, $0, $0) }
       leads += (details.subgenres ?? []).map { Lead(.subgenre, $0, $0) }
       if let country = details.country { leads.append(Lead(.country, country, country)) }
+      if let channel = details.channel { leads.append(Lead(.channel, channel, channel)) }
+      if let language = details.language { leads.append(Lead(.language, language, language)) }
     case .list(let lead, let kind):
       if lead.isPerson {
         titles = try Trakt.titles(kind, in: data)
@@ -85,13 +86,15 @@ public struct Question: Identifiable, Sendable {
       } else {
         titles = try Trakt.listed(kind, in: data).compactMap(\.self)
       }
+      if let group = lead.group { titles.removeAll { !group.holds($0) } }
       // Without this, a person's short films and what is not made yet come too.
       if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
     }
     let found = titles.map {
       Answer.Found(
         work: $0.work, votes: $0.votes, genres: $0.genres, subgenres: $0.subgenres,
-        country: $0.country)
+        country: $0.country, channel: $0.channel, language: $0.language,
+        certification: $0.details?.certification ?? "")
     }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
@@ -107,6 +110,10 @@ public struct Answer: Codable, Equatable, Sendable {
     /// Nothing in an answer from before they were read.
     var subgenres: [String]?
     var country: String?
+    var channel: String?
+    var language: String?
+    /// The age rating. Empty when Trakt has none, and nothing in an answer from before it was read.
+    var certification: String?
   }
 
   public let asked: Date
@@ -115,6 +122,12 @@ public struct Answer: Codable, Equatable, Sendable {
 
   /// One from before subgenres were read is used until there is a new one.
   var isWhole: Bool { found.allSatisfy { $0.subgenres != nil } }
+
+  /// One from before age ratings were read is good enough until there is a limit.
+  func isWhole(within limit: AgeLimit) -> Bool {
+    isWhole
+      && found.allSatisfy { $0.certification != nil || !limit.isSet(for: $0.work.kind) }
+  }
 
   /// - Returns: that Trakt has nothing.
   public static func nothing(now: Date) -> Answer { Answer(asked: now) }

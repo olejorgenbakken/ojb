@@ -118,7 +118,7 @@ public struct Pilot: Sendable {
       if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
     }
     let wanted = game.track.pickups.enumerated().first {
-      isGreedy && $1.kind == .times && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end
+      ($1.kind == .part && skill != nil || isGreedy && $1.kind == .times) && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end
     }
     if !isUp, let place = wanted?.element.place {
       lane = place.x
@@ -139,7 +139,7 @@ public struct Pilot: Sendable {
   /// Glides until it is over the platform, or jumps again on the way down when it would not get that far.
   private func isSaving(itselfIn game: Game, over next: Box) -> Bool {
     let isOver = game.car.z > next.start
-    guard game.level(.airjump) > 0 else { return game.level(.wings) > 0 && !isOver }
+    guard game.airJumps > 0 else { return game.canGlide && !isOver }
     let height = game.car.y - next.top
     return !isOver && game.climb < 0 && height < 1 && game.car.z + game.speed * height / -game.climb < next.start
   }

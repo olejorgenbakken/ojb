@@ -11,11 +11,11 @@ private func entry(_ track: Track) -> String {
 }
 
 /// Jumps from each place near the edge, and once more in the air at each time, and says whether it ever got up.
-private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, glides: Bool = false) -> Bool {
+private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, glides: Bool = false, model: Model = .rally) -> Bool {
   let choice = track.nextChoice!
   for before in stride(from: 0.2, to: 9, by: 0.6) {
-    for again in levels[.airjump] == nil ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
-      var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: parts)
+    for again in levels[.airjump] == nil && model != .buggy ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
+      var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: parts, model: model)
       game.place(on: choice.approach)
       let edge = track.platforms[choice.approach].end
       var ticks = 0
@@ -59,7 +59,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
 @Test func thereIsMoreThanOneWayToGetUp() {
   let high = hardTracks.first { entry($0) == "high" }!
   let far = hardTracks.first { entry($0) == "far" }!
-  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]) && canGetUp(high, [.ramp: 2]))
+  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]))
   #expect(canGetUp(high, [:], parts: 2))
   #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.springs: 3, .turbo: 3]))
   #expect(!canGetUp(far, [.turbo: 1]) && !canGetUp(high, [.turbo: 3]))
@@ -100,14 +100,45 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
   }
   let (hard, easy) = (workshop(hard: true), workshop(hard: false))
   #expect(hard.pay.contains { $0.reason == .hard && $0.nuts == Run.hardPay } && !easy.pay.contains { $0.reason == .hard })
-  #expect(hard.offers.count == 3 && easy.offers.count == 3 && hard.offers.contains { $0.rarity != .common })
+  #expect(hard.offers.count == easy.offers.count && hard.offers.contains { $0.rarity != .common })
+}
+
+/// With two of them, the car reaches just over what is asked, and it does not have to jump after the edge.
+@Test func aCarThatOnlyJustReachesJumpsBeforeTheEdge() {
+  let far = hardTracks.filter { entry($0) == "far" }.prefix(12)
+  let cars: [[Change: Int]] = (0...3).flatMap { springs in
+    (0...3).flatMap { turbo in (0...3).map { tripod in [.springs: springs, .turbo: turbo, .tripod: tripod].filter { $0.value > 0 } } }
+  }
+  let reaches = cars.map { ($0, Game(track: far[far.startIndex], changes: Set($0.keys), levels: $0).reach.across) }
+  let nearest = reaches.filter { $0.1 >= Feel.reachAcross }.sorted { $0.1 < $1.1 }.prefix(4)
+  #expect(nearest.allSatisfy { $0.1 < Feel.reachAcross + 0.5 })
+  for (levels, reach) in nearest {
+    for track in far { #expect(canGetUp(track, levels), "\(levels) reaches \(reach), seed \(track.seed)") }
+  }
+}
+
+/// A car that is only fast in bad weather could be there in clear weather.
+@Test func weatherDoesNotMakeACarReachFurther() {
+  func reach(_ weather: Weather) -> Double {
+    Game(track: Track(seed: 3, weather: weather), changes: [.splash, .sail], levels: [.splash: 3, .sail: 3]).reach.across
+  }
+  #expect(reach([.rain, .windy]) == reach(.clear))
+}
+
+@Test(arguments: [Model.buggy, .paper]) func anotherCarReachesTheHardWaysItGets(model: Model) {
+  for kind in ["high", "far"] {
+    for track in hardTracks.filter({ entry($0) == kind }).prefix(4) {
+      let its = Track(seed: track.seed, reach: Game(track: track, model: model).reach)
+      #expect(canGetUp(its, [:], glides: model == .paper, model: model), "\(kind), \(model)")
+    }
+  }
 }
 
 /// Or else a new player falls from something that only looks possible.
 @Test func theCarCanReachTheHardWaysItGets() {
   for levels: [Change: Int] in [
-    [:], [.airjump: 1], [.springs: 1], [.springs: 2], [.springs: 3], [.tripod: 1], [.ramp: 2], [.wings: 1], [.wings: 2],
-    [.wings: 3], [.turbo: 3], [.springs: 3, .turbo: 3], [.wings: 2, .paper: 1],
+    [:], [.airjump: 1], [.springs: 1], [.springs: 2], [.springs: 3], [.tripod: 1], [.wings: 1], [.wings: 2],
+    [.wings: 3], [.turbo: 3], [.springs: 3, .turbo: 3],
   ] {
     let reach = Game(track: hardTracks[0], changes: Set(levels.keys), levels: levels).reach
     var kinds: Set<String> = []

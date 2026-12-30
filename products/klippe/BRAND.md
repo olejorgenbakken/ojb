@@ -23,7 +23,7 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 | ---------- | --------- | ------------------------------------------------- | ---------- |
 | Deep water | `#2C2440` | Pages by night, text on what is pale, the water   | Pale stone |
 | Pale stone | `#F3E7D6` | Cards, second buttons, text on deep water         | Deep water |
-| Evening    | `#F0C3AE` | Pages by day, the sky in the icon and workshop    | Deep water |
+| Evening    | `#F0C3AE` | Pages by day, the sky in the icon                 | Deep water |
 | Lichen     | `#C9D24A` | The car, the main button, the ring of a selection | Deep water |
 | Rock       | `#A9637A` | Layers of rock                                    | Never      |
 | Brass      | `#E3A733` | The nut, and nothing else                         | Never      |
@@ -40,10 +40,25 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
   | Text on the page                      | Deep water               | Pale stone |
   | Ring of a selection, edge of the main | Deep water               | Lichen     |
 
-  Cards, signs and the nut are the same in both. The car in the workshop is always seen in daylight. Words on the
+  Cards, signs and the nut are the same in both. The car in the workshop stands in the light of the hour. Words on the
   picture of a track follow the hour too, and the sky is made lighter or darker under them.
 
 - Signs keep the colours of real road signs, and are the only strong red, blue and green.
+
+### Brass and metal
+
+**Brass is the nut, and nothing else.** It is matt and orange, has six sides and a hole, and carries no picture. Bronze,
+silver and gold are polished, and are only the sign of an upgrade and its part on the car. A metal sign always has a dark
+picture. Never a price, a times sign or a button.
+
+- **How rare an upgrade is, is what it is made of** (the repo owner, 2026-12-30): matt green as painted for a common one,
+  bronze as light as copper for an uncommon, silver for a rare and gold for a legendary. All of the sign is of it, and so is
+  the part on the car. Cloth and tyres keep their own colour.
+- They reflect the sky, the edge of the sky and the ground of the place and the hour. `Alloy.reflected` does it.
+- Colour is not all that tells. Bronze is the darkest and has round corners. Silver is the lightest and has cut ones. Gold
+  is the most polished, and has a groove too.
+- **The level is how many there are of one simple thing** in the picture, never a number on it. What is tall stands in a row,
+  and what is wide lies on top of each other. A fourth level turns the sign to gold.
 
 ## Type
 
@@ -51,7 +66,10 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
   sentence, never below 13 points, and never made bold or slanted.
 - **Instrument Sans**, regular and semibold, for all else. Numbers that change while driving use it, since its
   digits have one width.
-- **(proposed)** The plates on the signs keep their narrow letters, drawn as on real signs.
+- **(proposed)** The plates on the signs keep their narrow letters, drawn as on real signs. Small letters are drawn
+  the same way.
+- **No name of a thing is written in capitals, ever.** One capital first, and never more: Camper, Fogsea, Peaks. The logo
+  is a drawing, and a code for a run is a code.
 - Both are under the SIL Open Font License, and have their licence in `licences`, which goes in the app. Dela Gothic
   One is cut to the Latin letters. Neither has a reserved name, so the cut may keep its own.
 
@@ -119,27 +137,32 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 - Lichen green, a low box with an open deck, and four large dark wheels with a nut of brass.
 - Few parts, each a simple shape that is known from behind and at the size it has on a phone.
-- What is bought is seen on the car, where it sits. **(proposed)** Parts are pale stone or grey metal, so that they
-  stand out from the body, and what is lost leaves a hole, a stump or a bolt.
-- **(proposed)** The four blocks on the deck are the parts that are left.
+- What is bought is seen on the car, where it sits. A part of a common upgrade is pale stone or grey metal, and one
+  of a rarer upgrade is of the metal of its sign.
+- The blocks on the deck are the parts that are left. They keep their places, so that one that is lost leaves a gap (the repo
+  owner, 2026-12-30).
 
 ## The nut
 
-One model, the same on the road, at the top, in prices and on the cards. What is gained and `×` lie over its edge in
+One model, the same on the road, at the top, in prices and in the workshop. What is gained and `×` lie over its edge in
 deep water with a line of pale stone.
 
 ## Signs and windsock
 
 - Signs are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. It is only at the top while driving and on the cards of the tracks.
+- The windsock has bands of rock and pale stone. It is only at the top while driving and on the tracks to choose from.
 
 ## The menus
 
+- The workshop has no cards and no page. Its words are in pale stone on the side of the stone the car stands on, which is
+  always dark enough. On a wide screen they are at the right, over a haze of the page of the hour.
+- Above in the workshop only shows what things are. The two buttons at the bottom do something, with one touch.
+- The tracks to choose from are pictures to the edges, with no page and no lines between them. Nuts lie on deep water.
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
   pale stone on a plate of deep water, as `+6` and `×` on the nut.
-- An empty place in the shop has a dashed line, and nothing moves up.
+- An empty place in the shop is only empty, and nothing moves up.
 - There are at most three things for sale, and one window at the top while driving.
 
 ### Buttons

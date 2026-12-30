@@ -13,6 +13,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Log food is a large button on Food, with Scan beside it
+- Scan reads a barcode, the front of a package or a nutrition label wherever it is opened, and says what it looks for
+- A nutrition label per 100 mL is read too, and kept in 100 g
+- New food has buttons with the usual sizes of a serving, such as a glass or the whole package
 - The week on Today opens each of the last seven days, with training, sleep, steps and food
 - The week on Food is the same one, with the calories, the average and all nutrients on one page
 - Another session is in the card for the session on Today
@@ -23,7 +26,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-1. On Food, press Log food and log something, and remove it by a swipe
+1. On Food, press Scan, read a nutrition label, choose a serving and log it, and remove it by a swipe
 2. Open Changes on Today, and undo the removal there
 3. On Today, tap a day under The week, and go to another day from there
 4. Open Reset under Settings, read what it says, and cancel

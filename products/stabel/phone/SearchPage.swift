@@ -35,7 +35,7 @@ struct SearchPage: View {
       .opensPlaces()
       .toolbar {
         if hasFood, Scanner.isSupported {
-          Button("Scan", systemImage: "barcode.viewfinder") { adding = .scan }.tint(.primary)
+          Button("Scan", systemImage: Scanner.symbol) { adding = .scan }.tint(.primary)
         }
       }
       .sheet(item: $adding) { AddFood(start: $0) }

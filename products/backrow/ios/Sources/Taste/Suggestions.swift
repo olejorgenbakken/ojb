@@ -1,4 +1,5 @@
 import Foundation
+import ManagedSettings
 import Media
 
 extension Model {
@@ -13,7 +14,7 @@ extension Model {
     let turn = answersTurn
     var tried = Set<Question.ID>()
     while tried.count < 60 {
-      let next = await Self.questions(library, answers, following, tried)
+      let next = await Self.questions(library, answers, following, tried, limit)
         .prefix(min(5, 60 - tried.count))
       if Task.isCancelled || turn != answersTurn { return }
       if next.isEmpty { break }
@@ -125,9 +126,9 @@ extension Model {
   /// Away from the main thread, since it goes through the whole library.
   @concurrent private static func questions(
     _ library: Library, _ answers: [Question.ID: Answer], _ following: Following,
-    _ tried: Set<Question.ID>
+    _ tried: Set<Question.ID>, _ limit: AgeLimit
   ) async -> [Question] {
-    library.questions(answers, following, tried: tried)
+    library.questions(answers, following, tried: tried, within: limit)
   }
 
   private nonisolated static func ask(
@@ -148,7 +149,18 @@ extension Model {
   }
 
   func suggest() {
-    taste = isSuggesting ? library.taste(followed, answers, following, year: thisYear) : Taste()
+    taste =
+      isSuggesting
+      ? library.taste(followed, answers, following, year: thisYear, within: limit) : Taste()
+  }
+
+  /// Apple lets any app read these two. Being told when they change takes the entitlement for
+  /// Family Controls: <https://developer.apple.com/documentation/managedsettings/readingmedia>
+  func readLimit() {
+    let settings = ManagedSettingsStore()
+    let now = AgeLimit(
+      film: settings.effectiveMaximumMovieRating, series: settings.effectiveMaximumTVShowRating)
+    if now != limit { limit = now }
   }
 
   private var thisYear: Int {
@@ -232,6 +244,8 @@ extension Suggestion {
     case .actor, .person: "With \(name)"
     case .title: "Like \(name)"
     case .series: isInSeries ? "More of \(name)" : "Like \(name)"
+    case .studio, .channel: "From \(name)"
+    case .language: "In \(name)"
     case .genre, .subgenre, .decade, .country: name
     }
   }
@@ -279,7 +293,10 @@ extension Suggestion {
     case .decade where names.count == 1: (which + "This one is from the ", name, " too.")
     case .genre, .subgenre: ("\(count) ", name.localizedLowercase, " \(many). Try this one.")
     case .decade: ("\(count) \(many) from the ", name, ". Try this one.")
-    case .country: (which + "This one is from ", name, " too.")
+    // Not that it is there to be seen now, which is not known.
+    case .channel: (which + "This one was first shown on ", name, " too.")
+    case .language: (which + "This one is in ", name, " too.")
+    case .country, .studio: (which + "This one is from ", name, " too.")
     }
   }
 
@@ -295,6 +312,7 @@ nonisolated extension Lead {
     switch kind {
     case .genre, .subgenre: Trakt.Group.name(ofSlug: number)
     case .country: Trakt.Group.name(ofCountry: number)
+    case .language: Trakt.Group.name(ofLanguage: number)
     default: name
     }
   }
@@ -310,10 +328,13 @@ nonisolated extension Lead {
     case .composer: "Composer"
     case .actor: "Actor"
     case .person: "Person"
+    case .studio: "Studio"
+    case .channel: "Channel"
     case .genre: "Genre"
     case .subgenre: "Subgenre"
     case .decade: "Decade"
     case .country: "Country"
+    case .language: "Language"
     }
   }
 
@@ -322,10 +343,8 @@ nonisolated extension Lead {
     switch kind {
     case .director, .creator, .writer, .cinematographer, .composer, .actor, .person:
       Int(number).map { .person(Trakt.Person(id: $0, name: name)) }
-    case .genre: .group(Trakt.Group(genre: number))
-    case .subgenre: .group(Trakt.Group(subgenre: number))
-    case .decade: Int(number).map { .group(Trakt.Group(decade: $0)) }
-    case .country: .group(Trakt.Group(country: number))
+    case .genre, .subgenre, .decade, .country, .language, .channel: group.map { .group($0) }
+    case .studio: .studio(self)
     case .series: .series(self)
     case .title: library.work(of: self).map { .similar($0) }
     }

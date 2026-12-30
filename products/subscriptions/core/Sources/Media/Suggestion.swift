@@ -32,6 +32,24 @@ extension Library {
     "political-drama", "political-humor", "political-satire", "political-thriller",
   ]
 
+  /// Studios that are followed only with a like. They have more than 200 films and series at Trakt, or
+  /// have only paid for them, so they say little. Counted on 2026-12-30.
+  private static let largeStudios: Set = [
+    "20th-century-fox", "amazon-mgm-studios", "amazon-studios", "aniplex", "bbc",
+    "cbs-television-studios", "columbia-pictures", "dentsu", "dune-entertainment",
+    "france-2-cinema", "lionsgate", "metro-goldwyn-mayer", "new-line-cinema",
+    "nippon-television-network-corporation-ntv", "paramount", "sony-pictures-television",
+    "studio-dragon", "studiocanal", "toei-animation", "toho-company-ltd", "tsg-entertainment",
+    "tv-tokyo", "universal-pictures", "universal-television", "walt-disney-pictures",
+    "warner-bros-pictures", "warner-bros-television",
+  ]
+
+  /// The same for channels, with more than 500 series there.
+  private static let largeChannels: Set = [
+    "ABC", "BBC One", "BBC Two", "CBS", "Channel 4", "ITV1", "NBC", "Netflix", "Prime Video",
+    "TOKYO MX", "Tencent Video", "YouTube",
+  ]
+
   // MARK: What to ask
 
   /// What to ask Trakt next: about seven titles that are liked and four that are not, and then for
@@ -40,17 +58,21 @@ extension Library {
   /// - Parameters:
   ///   - answers: what Trakt has said, under the id of each question.
   ///   - tried: those that could not be answered now.
+  ///   - limit: what was kept without age ratings is asked for again when there is one.
   public func questions(
-    _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>
+    _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>,
+    within limit: AgeLimit = AgeLimit()
   ) -> [Question] {
     let following = counting(following)
     let isNew = { (question: Question) in
-      answers[question.id]?.isWhole != true && !tried.contains(question.id)
+      answers[question.id]?.isWhole(within: limit) != true && !tried.contains(question.id)
     }
     let liked = asked(following).flatMap { work in
       [
         Question(.groups(work)), Question(.makers(work)), Question(.series(work)),
         Question(.related(work)),
+        // One more for each title, so not of those that are disliked.
+        Question(.studios(work)),
       ]
     }
     let disliked = disliked(following).prefix(4).flatMap {
@@ -84,7 +106,7 @@ extension Library {
   }
 
   private func downs(_ following: Following) -> [Lead] {
-    following.changes.filter { $0.thumb == .down && ($0.lead.isPerson || $0.lead.kind == .series) }
+    following.changes.filter { $0.thumb == .down && $0.lead.isOnlyInList }
       .map(\.lead)
   }
 
@@ -123,7 +145,7 @@ extension Library {
     let isBoth = kinds.isEmpty || following[lead] != nil
     let asked: [Work.Kind] =
       switch lead.kind {
-      case .creator: [.series]
+      case .creator, .channel: [.series]
       case .series: [.film]
       case _ where isBoth: [.film, .series]
       default: kinds.count { $0 == .series } * 2 > kinds.count ? [.series] : [.film]
@@ -161,8 +183,11 @@ extension Library {
 
   /// What Trakt has said that a title is made of.
   func parts(of title: Title, _ answers: [Question.ID: Answer]) -> [Lead] {
-    (answers["people \(title.id)"]?.leads ?? []) + (answers["details \(title.id)"]?.leads ?? [])
-      + (title.work.year.map { [Lead(decade: $0)] } ?? [])
+    var parts = ["people", "details", "studios"].flatMap {
+      answers["\($0) \(title.id)"]?.leads ?? []
+    }
+    if let year = title.work.year { parts.append(Lead(decade: year)) }
+    return parts
   }
 
   /// From -1 to 1 for each name: how much more of it is liked than not. A thumb is not in it.
@@ -212,23 +237,36 @@ extension Library {
       case .genre, .decade, .actor, .writer, .cinematographer: followed.from.count > 1
       case .country: followed.from.count > 1 && followed.lead.number != "us"
       case .subgenre: followed.from.count > 1 && !Self.onlyWhenLiked.contains(followed.lead.number)
+      case .language: followed.from.count > 1 && followed.lead.number != "en"
+      case .channel: followed.from.count > 1 && !Self.largeChannels.contains(followed.lead.number)
+      case .studio: followed.from.count > 1 && !Self.largeStudios.contains(followed.lead.number)
       default: true
       }
     }
 
     // So that the first five are of different kinds.
+    func those(_ kinds: Lead.Kind...) -> [Followed] {
+      all.filter { kinds.contains($0.lead.kind) }
+    }
     var pools = [
-      titles, all.filter { [.director, .creator].contains($0.lead.kind) },
-      all.filter { $0.lead.kind == .composer }, all.filter { $0.lead.kind == .genre },
-      all.filter { $0.lead.kind == .decade }, all.filter { $0.lead.kind == .country },
-      all.filter { $0.lead.kind == .actor }, all.filter { $0.lead.kind == .subgenre },
-      all.filter { $0.lead.kind == .writer }, all.filter { $0.lead.kind == .cinematographer },
+      titles, those(.director, .creator), those(.composer), those(.genre), those(.decade),
+      those(.country), those(.actor), those(.subgenre), those(.writer), those(.cinematographer),
+      those(.studio), those(.channel), those(.language),
     ]
     var chosen: [Followed] = []
     var used = Set<Work.ID>()
-    for pool in [0, 1, 3, 7, 0, 6, 2, 8, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2] where chosen.count < 10 {
-      // One who did two things on the same titles is one name.
-      pools[pool].removeAll { one in chosen.contains { $0.lead.key == one.lead.key } }
+    for pool in [0, 1, 3, 7, 0, 6, 2, 8, 11, 10, 12, 4, 9, 7, 1, 0, 5, 0, 0, 1, 1, 2]
+    where chosen.count < 10 {
+      // One who did two things on the same titles is one name. A studio says nothing more than
+      // the channel with its name, or than a series of films that has all its titles.
+      pools[pool].removeAll { one in
+        chosen.contains {
+          $0.lead.key == one.lead.key
+            || one.lead.kind == .studio
+              && ($0.lead.kind == .channel && $0.lead.name == one.lead.name
+                || $0.lead.kind == .series && Set(one.from).isSubset(of: $0.from))
+        }
+      }
       // The strongest, and of two as strong the one that says something new.
       let news = { (one: Followed) in one.from.contains { !used.contains($0) } ? 1 : 0 }
       let best = pools[pool].indices.max { one, other in
@@ -293,15 +331,17 @@ extension Library {
   // MARK: What to suggest
 
   /// Each title gets one score from all that is known about it: which names it belongs to, what it
-  /// is like, its genres, subgenres, decade and country, and every thumb. So a thumb down on a genre moves its
-  /// titles down, and one that much else speaks for can still be there. Never one the person has
+  /// is like, its genres, subgenres, studios, channel, decade, country and language, and every thumb. So a thumb down on
+  /// a genre moves its titles down, and one that much else speaks for can still be there. Never one the person has
   /// said something about.
   ///
   /// - Parameters:
   ///   - followed: from ``follow(_:_:)``, so that what is on the page stays when others would be next.
   ///   - year: this year. What comes later cannot be seen yet.
+  ///   - limit: nothing above it is suggested.
   public func taste(
-    _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following, year: Int
+    _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following, year: Int,
+    within limit: AgeLimit = AgeLimit()
   ) -> Taste {
     let following = counting(following)
     struct Pool {
@@ -330,9 +370,12 @@ extension Library {
         .compactMap { answers["related \($0)"]?.found }.first ?? []
       let all = list + (isTitle ? following.fame.sorted(related) : [])
       var ids = Set<Work.ID>()
-      let found = all.enumerated().filter { ids.insert($1.work.id).inserted && isFree($1.work) }
-        // Where it stands in the list of Trakt counts too.
-        .map { (work: $1.work, score: score($1) - 0.6 * Double($0) / Double(max(all.count, 10))) }
+      let found = all.enumerated().filter {
+        ids.insert($1.work.id).inserted && isFree($1.work)
+          && limit.allows($1.certification, for: $1.work.kind)
+      }
+      // Where it stands in the list of Trakt counts too.
+      .map { (work: $1.work, score: score($1) - 0.6 * Double($0) / Double(max(all.count, 10))) }
       return Pool(
         followed: one, from: from,
         films: one.lead.kind == .series ? Set(list.map(\.work.id)) : [],
@@ -385,21 +428,32 @@ extension Library {
   private func scores(
     _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following
   ) -> (Answer.Found) -> Double {
-    let weights = weights(answers, following)
-    let value = { (lead: Lead) -> Double in
+    var weights = weights(answers, following)
+    // They lift nothing by themselves either, so that nothing private is guessed.
+    for slug in Self.onlyWhenLiked { weights[Lead(.subgenre, slug, slug).key] = nil }
+    let value = { [weights] (lead: Lead) -> Double in
       let thumb: Double =
         switch following[lead] {
         case .up: 1
         case .down: -1
         case nil: 0
         }
-      return thumb + weights[lead.key, default: 0] / 2
+      // The largest are on so many titles that they would only lift what is most common.
+      let isLarge =
+        lead.id == "language en"
+        || lead.kind == .channel && Self.largeChannels.contains(lead.number)
+      return thumb + (isLarge ? 0 : weights[lead.key, default: 0] / 2)
     }
-    // The names each title belongs to, once for each name.
+    // The names each title belongs to, once for each name, and what its studios count.
     var names: [Work.ID: [String: Double]] = [:]
+    var studios: [Work.ID: [Double]] = [:]
     for one in followed + downs(following).map({ Followed(lead: $0, from: []) })
-    where one.lead.isPerson || one.lead.kind == .series {
+    where one.lead.isOnlyInList {
       for found in lists(of: one, following).flatMap({ answers[$0.id]?.found ?? [] }) {
+        if one.lead.kind == .studio {
+          studios[found.work.id, default: []].append(value(one.lead))
+          continue
+        }
         // No other name says as much as one more film of a series that is liked.
         let own = one.lead.kind == .series && !one.from.isEmpty ? 0.4 : 0
         names[found.work.id, default: [:]][one.lead.key] = value(one.lead) + own
@@ -426,10 +480,16 @@ extension Library {
       let mean = groups.map { leads in
         leads.map { weights[$0.key, default: 0] }.reduce(0, +) / Double(max(1, leads.count))
       }.reduce(0, +)
+      // The best and the worst, so that one with six studios counts no more than one with two.
+      let made = studios[found.work.id] ?? []
+      let studio = max(0, made.max() ?? 0) + min(0, made.min() ?? 0)
       let decade = found.work.year.map { value(Lead(decade: $0)) } ?? 0
       let country = found.country.map { value(Lead(.country, $0, $0)) } ?? 0
+      let channel = found.channel.map { value(Lead(.channel, $0, $0)) } ?? 0
+      let language = found.language.map { value(Lead(.language, $0, $0)) } ?? 0
       return (names[found.work.id] ?? [:]).values.reduce(0, +)
-        + min(1.5, alike[found.work.id, default: 0]) + thumbs + mean + decade + country
+        + min(1.5, alike[found.work.id, default: 0]) + thumbs + mean + studio + decade + country
+        + channel + language
     }
   }
 

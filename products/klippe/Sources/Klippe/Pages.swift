@@ -144,7 +144,7 @@ struct EndView: View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 46 * fit.scale, maximum: 46 * fit.scale), spacing: 6)], alignment: .leading, spacing: 8) {
       ForEach(run.owned, id: \.self) { change in
         Button { tell(.change(change)) } label: {
-          CarSign(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change)))
+          SignView(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change)))
         }
         .buttonStyle(.plain)
         .focusable(false)
@@ -183,7 +183,7 @@ struct EndView: View {
     case .times: card("Highest ×", "What the nuts from the way were multiplied by")
     case .achievement(let achievement): card(achievement.title, achievement.effect)
     case .change(let change):
-      ChangeCard(change: change, level: run.level(change), rarity: run.rarityOnCar(change))
+      ChangeCard(change: change, level: run.level(change))
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(Chosen(isSelected: false))
     case nil: EmptyView()
@@ -423,27 +423,6 @@ struct LogoView: View {
   }
 }
 
-/// Something on the car, as a sign with its level. How a sign shows its level and how seldom it is, is said here only.
-struct CarSign: View {
-  let change: Change
-  let level: Int
-  /// Before it is scaled.
-  let size: Double
-
-  var body: some View {
-    VStack(spacing: 2) {
-      SignView(change: change, size: size)
-      Text("\(level)")
-        .textFont(12, .caption, isStrong: true)
-        .foregroundStyle(Color.paleStone)
-        .padding(.horizontal, 7)
-        .background(Color.deepWater, in: Capsule())
-    }
-    .accessibilityElement()
-    .accessibilityLabel("\(change.title), level \(level)")
-  }
-}
-
 /// Makes the sky behind the words lighter by day and darker by night. Without it the largest words have less than 4.5 to 1
 /// against rocks, trees and a sky with rain. Nothing is the view down from the edge.
 private struct Veil: View {
@@ -575,7 +554,7 @@ struct SharedPicture: View {
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 8) {
           // More than these are seldom on the car, and they are for one track only.
-          HStack(spacing: 5) { ForEach(run.owned.prefix(6), id: \.self) { CarSign(change: $0, level: run.level($0), size: 28) } }
+          HStack(spacing: 5) { ForEach(run.owned.prefix(6), id: \.self) { SignView(change: $0, level: run.level($0), size: 28) } }
           if let code = run.code { Text(code).displayFont(17).foregroundStyle(.words) }
         }
         Spacer(minLength: 0)
