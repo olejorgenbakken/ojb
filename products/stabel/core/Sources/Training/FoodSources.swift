@@ -189,14 +189,20 @@ nonisolated extension [Edible] {
   /// What 100 ml of a kind weighs in grams, as the food table has it. It has 90 g for oil. A decilitre
   /// of berries or oats is half air, and what is sold by volume with such a name is a drink of it.
   func weight(ofVolume kind: String) -> Double? {
-    guard ["oil", "ice-cream", "honey", "ketchup", "sauce"].contains(kind) else { return nil }
+    guard ["oil", "ice-cream", "honey", "ketchup"].contains(kind) else { return nil }
     let all = grams(of: kind, in: ["decilitre"])["decilitre"] ?? []
-    return all.count < 2 ? nil : all[all.count / 2]
+    return all.count < 2 ? nil : all[(all.count - 1) / 2]
   }
   /// How a kind of food is mostly eaten, such as one glass or one slice. Nothing when the food table
-  /// has too few of them, or when they differ too much for one to stand for the others.
-  func helping(of kind: String) -> Edible.Portion? {
-    let all = grams(of: kind, in: ["portion", "glass", "pcs", "slice", "tablespoon", "floret"])
+  /// has too few of them, or when they differ too much for one to stand for the others. Neither when
+  /// `kcal` in 100 g says that it is a syrup or a powder, which is mixed before it is eaten.
+  func helping(of kind: String, kcal: Double?) -> Edible.Portion? {
+    let usual = filter { $0.isTable(kind) }.map(\.per100.kcal).sorted()
+    guard !usual.isEmpty else { return nil }
+    let middle = usual[usual.count / 2]
+    if let kcal, kcal > max(middle * 2, middle + 50) { return nil }
+    let all = grams(
+      of: kind, in: ["portion", "glass", "cup", "pcs", "slice", "tablespoon", "floret"])
     guard
       let (name, grams) = all.max(by: {
         ($0.value.count, $0.key == "portion" ? 1 : 0, $0.key)

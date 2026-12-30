@@ -69,10 +69,14 @@ struct Draft: Identifiable {
   mutating func become(_ new: FoodKind?, in foods: [Edible]) {
     kind = new
     weight = new.flatMap { foods.weight(ofVolume: $0.id) }
+    suggest(in: foods)
+  }
+  /// The energy tells a syrup from a drink, so this is asked again when it is known.
+  mutating func suggest(in foods: [Edible]) {
     // One that was typed or cleared is a choice.
     guard portion == guessed else { return }
-    guess = new.flatMap { kind in
-      foods.helping(of: kind.id).map { one in
+    guess = kind.flatMap { kind in
+      foods.helping(of: kind.id, kcal: kcal).map { one in
         // A can or a small tub is mostly eaten whole.
         if let pack = old?.portions.first(where: { $0.name == "pack" })?.grams,
           pack <= one.grams * 2
@@ -191,16 +195,10 @@ struct FoodForm: View {
             if let note = draft.note { Text(note).foregroundStyle(.secondary) }
           }
         }
-        FoodFields(draft: $draft)
-        Section {
-          Figure("One serving", "g", $draft.portion)
-        } footer: {
-          if let guess = draft.guess, guess.grams == draft.portion {
-            Text(guess.text).foregroundStyle(.secondary)
-          }
-        }
+        FoodFields(draft: $draft, hasServing: true)
       }
       .task(id: draft.name) { await findKind() }
+      .onChange(of: draft.kcal) { draft.suggest(in: Kitchen.shared.foods) }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")
       .navigationBarTitleDisplayMode(.inline)
@@ -333,6 +331,7 @@ struct CorrectPage: View {
 
 private struct FoodFields: View {
   @Binding var draft: Draft
+  var hasServing = false
   private static let label: [Nutrient] = [.saturated, .sugars, .salt]
   var body: some View {
     let isProduct = draft.old?.source == .product
@@ -342,6 +341,16 @@ private struct FoodFields: View {
           .listRowBackground(Color.clear).listRowSeparator(.hidden)
       }
       TextField("Name", text: $draft.name)
+    }
+    // It may be a guess, so it is seen before "Use" is pressed.
+    if hasServing {
+      Section {
+        Figure("One serving", "g", $draft.portion)
+      } footer: {
+        if let guess = draft.guess, guess.grams == draft.portion {
+          Text(guess.text).foregroundStyle(.secondary)
+        }
+      }
     }
     Section {
       Figure("Energy", "kcal", $draft.kcal)
