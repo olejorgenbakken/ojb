@@ -517,6 +517,13 @@ extension Array {
       }
     }
   }
+  @Test(arguments: Goal.allCases)
+  func thighsAreTrainedWithoutSquatsAndLoadOnTheBack(goal: Goal) {
+    for days in [2, 3, 5] {
+      let week = made(Aim(goal: goal, days: days, without: [.squats, .back])).week
+      #expect(week.sets(of: [Area.quads.rawValue]) >= 4, "\(goal) \(days)")
+    }
+  }
   @Test func allOfItLeavesAPlan() {
     let (aim, week) = made(Aim(without: Set(Without.allCases)))
     #expect(!aim.plans.isEmpty && week.sessions.allSatisfy { !$0.entries.isEmpty })

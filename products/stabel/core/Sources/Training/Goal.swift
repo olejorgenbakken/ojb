@@ -81,8 +81,10 @@ nonisolated enum Without: String, Codable, CaseIterable, Sendable {
     guard exercise.kind == .strength || exercise.kind == .power else { return false }
     return switch self {
     case .overhead: ["overhead-press", "olympic"].contains(movement)
-    case .squats: ["squat", "lunge"].contains(movement)
-    case .back: exercise.back == 2
+    // The front squat with a clean grip is among the olympic lifts.
+    case .squats: ["squat", "lunge", "olympic"].contains(movement)
+    case .back:
+      exercise.back == 2 || exercise.load == "barbell" && ["squat", "lunge"].contains(movement)
     case .hanging: exercise.needs.contains("pull-up-bar")
     case .oneLeg: exercise.oneSided == true && ["squat", "lunge", "hinge"].contains(movement)
     case .jumping: movement == "jump"

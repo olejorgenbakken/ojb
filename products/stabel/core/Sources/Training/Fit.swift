@@ -505,11 +505,16 @@ nonisolated extension Log {
           }
           let found = Swap.others(
             for: old, part.way, in: Array(all), without: used, onlyOtherEquipment: false, at: place)
-          // Something heavy or fast has to be fit for it.
-          guard let new = found.first(where: { part.way == nil || $0.score >= Swap.poor })?.exercise
+          // Something heavy or fast has to be the same movement. Otherwise the muscle is trained
+          // alone, for size.
+          var part = part
+          let same = found.first {
+            part.way == nil || $0.score >= Swap.poor && $0.exercise.movement == old.movement
+          }
+          if same == nil { part.way = nil }
+          guard let new = (same ?? found.first { $0.exercise.joints == "isolation" })?.exercise
           else { return nil }
           used.insert(new.id)
-          var part = part
           part.id = new.id
           return part
         }

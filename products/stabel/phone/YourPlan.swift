@@ -508,8 +508,8 @@ struct CareQuestion: View {
 extension Without {
   var name: String {
     switch self {
-    case .overhead: "Overhead lifting"
-    case .squats: "Squats and lunges"
+    case .overhead: "Pressing overhead"
+    case .squats: "Squats, lunges and leg press"
     case .back: "Heavy load on the back"
     case .hanging: "Hanging from a bar"
     case .oneLeg: "Standing on one leg"

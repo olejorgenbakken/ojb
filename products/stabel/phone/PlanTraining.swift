@@ -96,7 +96,7 @@ struct PlanTraining: View {
     } footer: {
       if let untrained = draft.made?.untrained, !untrained.isEmpty {
         Text(
-          "There is no exercise left for \(untrained.map(\.name.localizedLowercase).formatted(.list(type: .and)))."
+          "No exercise for \(untrained.map(\.name.localizedLowercase).formatted(.list(type: .and))) in this plan."
         ).foregroundStyle(.secondary)
       } else {
         Text("Others for the same muscles take their place.").foregroundStyle(.secondary)
