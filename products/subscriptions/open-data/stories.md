@@ -6,7 +6,7 @@
 
 Made from articles in the English Wikipedia by their contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This file has the same licence.
 
-**It was changed.** The text of each article was turned into numbers that say what it is about, and into counts of the beginnings of its words. No sentences are in the file. The articles are those in Wikimedia's own dataset [structured-wikipedia](https://huggingface.co/datasets/wikimedia/structured-wikipedia). `articles.tsv` has the name and address of every article that was used, and its history there says who wrote it.
+**It was changed.** The text of each article was turned into numbers that say what it is about, and into counts of the beginnings of its words. No sentences are in the file. The articles are those in Wikimedia's own dataset [structured-wikipedia](https://huggingface.co/datasets/wikimedia/structured-wikipedia), version `693ec78d`. `articles.tsv` has the name and address of every article that was used, and its history there says who wrote it.
 
 Which articles are about films and series, their numbers at IMDb, their years and in how many languages they have an article is from Wikidata, CC0.
 
