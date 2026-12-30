@@ -64,7 +64,7 @@ extension Model {
     case .rally: "The car every run starts with"
     case .monster: "Lands past the side, no place on the wheels"
     case .soapbox: "× starts 0.5 higher, no place on the roof"
-    case .trike: "Two on the wheels, one part less"
+    case .trike: "Two on the wheels, one slot less"
     case .buggy: "One more jump in the air, dearer repairs"
     case .bus: "Two on the roof, turns worse"
     case .paper: "Glides and speeds up fast, more wind"

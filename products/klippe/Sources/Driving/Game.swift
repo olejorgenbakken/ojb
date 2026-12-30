@@ -25,7 +25,7 @@ enum Feel {
   static let earlyTouch = 0.12
   /// A landing that misses the side of a platform by less than this is moved in on it.
   static let landingHelp = 0.3
-  static let monsterHelp = 1.2
+  static let monsterHelp = 0.6
   /// How much faster upwards the car jumps for each lost part.
   static let jumpGain = 1.0
   /// A jump in the air, and the same with `tripod`.
@@ -57,7 +57,7 @@ enum Feel {
   static let pistonLandings = [5, 3, 1, 1]
   static let rocketBoost = [2.0, 3, 4]
   static let mostBoost = 10.0
-  /// How often a choice has a way that raises a modifier.
+  /// How often a choice has a way that raises an upgrade.
   static let raiseShare = 0.35
   /// How much bigger each lost part makes them, and each landing in a row up to `longestStreak`.
   static let scrapGain = [0.5, 0.75, 1]
@@ -135,7 +135,7 @@ enum Feel {
   static let soapboxTimes = 0.5
   static let busTurning = 0.8
   static let paperAcceleration = 3.0
-  static let paperWind = 2.0
+  static let paperWind = 1.2
   /// How much more there is with one part left.
   static let brinkTimes = [0.5, 0.75, 1]
   /// How much higher it starts each time the car has been to so many more places.
@@ -413,9 +413,7 @@ public struct Game: Equatable, Sendable {
   }
 
   /// How many parts there is room for.
-  static func mostParts(for levels: [Change: Int], on model: Model) -> Int {
-    Feel.parts + (levels[.garage] ?? 0) - (model == .trike ? 1 : 0)
-  }
+  static func mostParts(for levels: [Change: Int]) -> Int { Feel.parts + (levels[.garage] ?? 0) }
 
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend or a boost gives.
@@ -542,7 +540,7 @@ public struct Game: Equatable, Sendable {
     tally.boosts += times
     if level(.dynamo) > 0 {
       let each = Feel.dynamoBoosts[level(.dynamo) - 1]
-      if tally.boosts / each > before / each, parts < Self.mostParts(for: levels, on: model), tally.mended < Feel.mostMended {
+      if tally.boosts / each > before / each, parts < Self.mostParts(for: levels), tally.mended < Feel.mostMended {
         parts += 1
         tally.mended += 1
       }

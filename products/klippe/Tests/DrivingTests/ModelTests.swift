@@ -43,7 +43,9 @@ private func workshop(_ other: Model, on model: Model = .rally, _ levels: [Chang
 @Test func someHaveTwoPlaces() throws {
   let trike = try workshop(.bus, on: .trike, [.steering: 2, .tripod: 1])
   #expect(trike.owned.count == 2 && trike.replaced(by: .splash) == .tripod && trike.lost(in: .bus) == [.tripod])
-  #expect(trike.mostParts == 3 && !trike.options.contains(.repair))
+  // Six are one too many, and the one with the lowest level comes off.
+  let full = try workshop(.trike, on: .rally, [.steering: 2, .turbo: 2, .springs: 1, .piston: 2, .magnet: 2, .sail: 2])
+  #expect(full.lost(in: .trike) == [.springs] && full.lost(in: .bus).isEmpty)
   let bus = try workshop(.trike, on: .bus, [.wings: 1])
   #expect(bus.replaced(by: .sail) == nil && bus.hasRoom(for: .sail))
 }
@@ -70,7 +72,7 @@ private func workshop(_ other: Model, on model: Model = .rally, _ levels: [Chang
     while !game.isOnPlatform || game.car.z < 62, game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input(jump: game.car.z < 60)) }
     return game.tally.falls == 0
   }
-  #expect(lands(.rally, past: 0.2) && !lands(.rally, past: 1) && lands(.monster, past: 1) && !lands(.monster, past: 1.5))
+  #expect(lands(.rally, past: 0.2) && !lands(.rally, past: 0.5) && lands(.monster, past: 0.5) && !lands(.monster, past: 0.8))
 }
 
 @Test func anEscapeGivesAnotherCar() {

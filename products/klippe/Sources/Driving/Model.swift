@@ -7,7 +7,7 @@ public enum Model: String, CaseIterable, Codable, Sendable {
   case monster
   /// The multiplier starts higher, and there is no place on the roof.
   case soapbox
-  /// Two places on the wheels, and room for one part less.
+  /// Two places on the wheels, and one slot less.
   case trike
   /// One more jump in the air, and repairs cost twice as much.
   case buggy
@@ -20,7 +20,10 @@ public enum Model: String, CaseIterable, Codable, Sendable {
 
   public var title: String { rawValue.uppercased() }
 
-  /// How many upgrades there is room for there.
+  /// How many upgrades there is room for in all.
+  public var slots: Int { self == .trike ? Run.slots - 1 : Run.slots }
+
+  /// And there.
   public func places(_ place: Change.Place) -> Int {
     switch (self, place) {
     case (.monster, .wheels), (.soapbox, .roof): 0

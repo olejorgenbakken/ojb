@@ -140,7 +140,7 @@ private func whole(_ track: Track) -> Track {
   saved.removeValue(forKey: "items")
   saved.removeValue(forKey: "hasMarket")
   let old = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
-  // TRIPOD and what NOMAD became share a place now.
-  #expect(old.levels == [.turbo: 2, .lamps: 2, .tripod: 1] && old.owned.count == 3)
+  // TRIPOD and what NOMAD became share a place now, and the highest level stays.
+  #expect(old.levels == [.turbo: 2, .lamps: 2, .splash: 3] && old.owned.count == 3)
   #expect(old.shelf == [nil, .splash, nil] && old.pay.isEmpty && old.items.isEmpty && old.nuts == run.nuts)
 }

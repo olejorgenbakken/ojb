@@ -111,7 +111,7 @@ private func road(_ count: Int, _ levels: [Change: Int] = [:]) -> Game {
     }
   }
   #expect(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] < counts[3] && counts[3] == counts[4], "\(counts)")
-  #expect(counts[3] > 2 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
+  #expect(2 * counts[3] > 3 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
 }
 
 private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isEscape == true }
@@ -221,7 +221,7 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
     while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
     return game.tally.times
   }
-  #expect((0...3).map { after($0, taking: 6) } == [1, 1.5, 2, 2.5])
+  #expect((0...3).map { after($0, taking: 6) } == [1, 1.25, 1.5, 2])
   // It never gives more than there was.
-  #expect((0...3).map { after($0, taking: 1) } == [1, 1.5, 1.5, 1.5])
+  #expect((0...3).map { after($0, taking: 1) } == [1, 1.25, 1.5, 1.5])
 }

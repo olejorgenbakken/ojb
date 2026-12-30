@@ -380,7 +380,7 @@ private struct WorkshopView: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         Text("On the car").font(.text(isStrong: true))
-        Text("\(run.owned.count) of \(Run.slots) slots").font(.text(16, .callout))
+        Text("\(run.owned.count) of \(run.model.slots) slots").font(.text(16, .callout))
         Spacer()
         if !run.owned.isEmpty { Text(Self.removing).font(.text(16, .callout)) }
       }

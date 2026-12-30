@@ -190,9 +190,9 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// What comes off when the car is rebuilt, since there is less room for it. The highest levels stay.
   public func lost(in model: Model) -> [Change] {
-    Change.Place.allCases.flatMap { place in
-      owned.filter { $0.place == place }.sorted { level($0) > level($1) }.dropFirst(model.places(place))
-    }
+    let all = owned.sorted { level($0) > level($1) }
+    let lost = Change.Place.allCases.flatMap { place in all.filter { $0.place == place }.dropFirst(model.places(place)) }
+    return lost + all.filter { !lost.contains($0) }.dropFirst(model.slots)
   }
 
   /// Whether this car has such a place at all.
@@ -200,11 +200,11 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// Nothing more is needed for one it has, or for one that takes the place of another.
   public func hasRoom(for change: Change) -> Bool {
-    changes.contains(change) || replaced(by: change) != nil || fits(change) && changes.count < Self.slots
+    changes.contains(change) || replaced(by: change) != nil || fits(change) && changes.count < model.slots
   }
 
   /// How many parts the car can have.
-  public var mostParts: Int { Game.mostParts(for: levels, on: model) }
+  public var mostParts: Int { Game.mostParts(for: levels) }
 
   /// What a track is like for this car.
   public func weather(of plan: Plan) -> Weather {
@@ -332,7 +332,6 @@ public struct Run: Codable, Equatable, Sendable {
     case .rebuild(let other):
       lost(in: other).forEach { remove($0) }
       (model, otherModel) = (other, nil)
-      parts = min(parts, mostParts)
       shelf = shelf.map { $0.map(fits) == false ? nil : $0 }
     case .putUp(let item, let index):
       use(item)
