@@ -30,6 +30,12 @@ The Apple Watch keeps its own copy of muscle rest times for the Recovery complic
 
 For the Training complication, the watch also keeps a separate copy of the session name, exercise and next set, including weight. This copy is excluded from backup. Others may see it on the watch face. Settings has no switch for this training information.
 
+What was done in the app during the last nine weeks is listed under Changes, so that it can be taken back: sessions, pain, places, food, water, weight, the food plan and choices for a session. The list is on the iPhone only, and is marked to be left out of the backup. It holds no position. A weight read from Health is not in it, and one that was corrected or removed is listed without its number. Something that is removed can be taken back from the list until it is nine weeks old.
+
+## Deleting it
+
+Reset, under Settings, deletes training, food and weight, or everything. It is deleted on the iPhone at once, and on the Apple Watch when the two next connect, with what is listed under Changes about it. The date of the reset is kept, so that what is older does not come back from the other device or from Health. So are the numbers that sessions have in the app, which say nothing about them. A backup made earlier keeps what was in it until that backup is replaced or deleted. What was saved in Health stays there, and can be removed in the Health app.
+
 ## Health
 
 Data is asked for in groups, when something in the group is first needed. Each kind can be refused. The app works without it.
@@ -95,4 +101,4 @@ E-mail, the website and crash reports all rest on a legitimate interest, article
 
 Access to Health, location, movement, the camera, Photos and notifications is changed in the Settings app on iPhone.
 
-Last changed 29 December 2026.
+Last changed 30 December 2026.

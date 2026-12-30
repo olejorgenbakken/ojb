@@ -41,6 +41,9 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
     small card says "3 sessions in 7 days" when nothing is done today. A tap on "Next: Legs" shows the whole card, the hours are 04 to 11 for weighing and 17 to
     04 for sleep, and the order of what is asked is the place, a missing answer on food, a swap, food setup,
     and then what changed.
+- **Changes is a complete log of what was done**, with Undo and a way to edit each thing. Decided on 2026-12-30.
+  Provisional: a section for each day, All, Training and Food on top, a tap opens where it is changed, Undo is a round
+  button on the row and becomes Redo, what was undone is struck through, and it goes nine weeks back.
 - **Less time today** is chosen by a tap on the minutes on Today, for this session only. What is left out is
   shown, with Undo, the plan does not change, and the same exercises are not cut each time. Decided on
   2026-12-29. Provisional: the times are 20, 30, 40 and so on, it lasts the day, and it is on iPhone only.

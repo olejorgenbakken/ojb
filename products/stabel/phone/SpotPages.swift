@@ -10,6 +10,8 @@ struct SpotList: View {
   /// How many exercises change at each place.
   @State private var changes: [UUID: Int] = [:]
   private let store = Store.shared
+  /// With a place, its page is open at once.
+  init(editing spot: Spot? = nil) { _path = State(initialValue: spot.map { [$0] } ?? []) }
   var body: some View {
     NavigationStack(path: $path) {
       List {

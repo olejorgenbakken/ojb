@@ -6,6 +6,8 @@ enum Place: Hashable {
   case exercise(Exercise)
   case weight, sessions, sleep, cardio, week
   case day(Date)
+  case session(UUID)
+  case plate(Serving)
 }
 
 extension View {
@@ -18,6 +20,8 @@ extension View {
       case .cardio: CardioPage()
       case .week: WeekPage()
       case .day(let day): DayPage(day: day)
+      case .session(let id): SessionPage(id: id)
+      case .plate(let plate): PlatePage(plate)
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)

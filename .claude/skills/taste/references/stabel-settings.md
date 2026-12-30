@@ -41,6 +41,9 @@ off what is hard for someone who is sensitive about their body. He has approved 
   one of his own examples.
 - **Workout is a group of its own**, with Reps left and other choices for how training goes. He chose Rest, Warm-up
   sets and Count reps on 2026-12-30. Offered and not chosen: turning weight suggestions off.
+- **Reset lets one choose what is deleted**: Training, Food and weight, or Everything. Decided on 2026-12-30. It asks
+  first, and what is in Apple Health stays. Provisional: it is the last thing in Settings, Everything also sets the
+  switches back and opens the welcome, and it is unavailable during a session.
 - Settings has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
