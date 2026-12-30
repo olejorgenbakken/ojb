@@ -113,7 +113,7 @@ extension EnvironmentValues {
 /// What is put on a page or taken off it is away until then.
 struct Away: Transition {
   func body(content: Content, phase: TransitionPhase) -> some View {
-    content.transformEnvironment(\.isAway) { if !phase.isIdentity { $0 = true } }
+    content.away(!phase.isIdentity)
   }
 }
 
@@ -154,6 +154,10 @@ private struct Hung: ViewModifier {
 }
 
 extension View {
+  /// SwiftUI can call the closure beside the main thread while something moves. Without `@Sendable` it belongs to the main actor, and Swift
+  /// would stop the app there.
+  func away(_ isAway: Bool) -> some View { transformEnvironment(\.isAway) { @Sendable in if isAway { $0 = true } } }
+
   func comes(from edge: Edge) -> some View { modifier(Coming(edge: edge)) }
   func hung(from edge: UnitPoint) -> some View { modifier(Hung(edge: edge)) }
 }

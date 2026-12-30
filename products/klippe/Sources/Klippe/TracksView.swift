@@ -76,7 +76,7 @@ struct TracksView: View {
       .coordinateSpace(.named(Self.page))
       .ignoresSafeArea()
     }
-    .transformEnvironment(\.isAway) { if !isHere, !menu.isPicture { $0 = true } }
+    .away(!isHere && !menu.isPicture)
     .onAppear { withAnimation(isStill ? .easeOut(duration: 0.2) : .snappy(duration: 0.4, extraBounce: 0.05)) { isHere = true } }
     .textFont()
     .monospacedDigit()

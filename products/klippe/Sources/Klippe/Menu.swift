@@ -525,7 +525,7 @@ extension CGRect {
 private struct Lit: ViewModifier {
   let shine: Alloy.Shine?
 
-  func body(content: Content) -> some View { content.transformEnvironment(\.shine) { if let shine { $0 = shine } } }
+  func body(content: Content) -> some View { content.transformEnvironment(\.shine) { @Sendable [shine] in if let shine { $0 = shine } } }
 }
 
 // MARK: The pause

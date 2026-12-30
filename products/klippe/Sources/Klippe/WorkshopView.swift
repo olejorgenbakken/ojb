@@ -322,7 +322,7 @@ struct WorkshopView: View {
       DealButton(menu: menu, deal: deal, obstacle: words?.note)
         // Its place is empty while it rests, except after new offers, when only the price changes.
         .comes(from: .bottom)
-        .transformEnvironment(\.isAway) { if menu.isEmptied { $0 = true } }
+        .away(menu.isEmptied)
         .animation(menu.isEmptied ? nil : .snappy(duration: 0.24, extraBounce: 0.12), value: menu.isEmptied)
         .accessibilitySortPriority(2)
       // It never moves, and always goes on.
