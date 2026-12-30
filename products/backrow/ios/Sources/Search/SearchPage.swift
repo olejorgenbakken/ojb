@@ -28,6 +28,7 @@ struct SearchPage: View {
   var body: some View {
     List {
       if name.isEmpty {
+        describe
         groups("Genres", genres.map { Lead(.genre, $0.slug, $0.name) })
         groups("Decades", decades)
       } else {
@@ -41,7 +42,9 @@ struct SearchPage: View {
         // What was said of another text is not true of this one.
         case _ where answered != question: Text("Searching").foregroundStyle(Color.grey)
         case .nothing: EmptyView()
-        case .all: if known.isEmpty { Text("Nothing found for “\(name)”") }
+        case .all:
+          if known.isEmpty { Text("Nothing found for “\(name)”") }
+          describe
         case .failed(let reason):
           Text("Search failed. \(reason)")
           // Without a connection it is searched for again when it is back.
@@ -56,6 +59,12 @@ struct SearchPage: View {
     .task(id: model.isOnline) { await fetchGenres() }
     .onChange(of: model.isOnline) {
       if model.isOnline, case .failed = found { tries += 1 }
+    }
+  }
+
+  private var describe: some View {
+    NavigationLink(value: Route.describe) {
+      Label("Describe a film or series", systemImage: "sparkle.magnifyingglass")
     }
   }
 

@@ -5,6 +5,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
+
+### Try first
+
+- Open Search, choose "Describe a film or series", download the files and describe a film from memory, in English. Is the right one among the first?
+
 ## 202612301752
 
 ### New
