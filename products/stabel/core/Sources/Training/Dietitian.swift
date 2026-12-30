@@ -377,7 +377,7 @@ nonisolated extension Diary {
       if !isReached(then), !isReached(kg), !isLosing || canLose(at: now) { shifts.removeLast() }
     }
     // The same when it was only the wrong figure that was underweight.
-    if let last = shifts.last, last.reason == .underweight, canLose(at: now), let kg,
+    if let last = shifts.last, last.reason == .underweight, canLose(at: now),
       let low = person.kg(index: 18.5), kg >= low,
       (trend.last { $0.date <= last.date }?.value ?? kg) >= low,
       last.date >= max(chosen.since, now - 14 * Self.day)
