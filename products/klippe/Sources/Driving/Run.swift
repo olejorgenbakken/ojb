@@ -250,7 +250,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// The level it gets when it is bought.
   public func nextLevel(_ change: Change) -> Int {
-    min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), (levels[change] ?? 0) + 1)
+    min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), level(change) + 1)
   }
 
   /// How seldom it is at the level it gets. A fourth level is legendary, whatever the change is.
@@ -268,7 +268,8 @@ public struct Run: Codable, Equatable, Sendable {
       sale + owned.map { .remove($0) } + (tool.map(uses) ?? []) + [.tracks]
     case .tracks:
       plans.indices.map { .track($0) }
-        + Item.notices.filter(items.contains).flatMap { item in
+        // Monsoon decides the weather, so another would be for nothing.
+        + Item.notices.filter { items.contains($0) && !($0 == .forecast && changes.contains(.monsoon)) }.flatMap { item in
           plans.indices.map { index in
             item.isUsedAtOnce ? .use(item, at: index) : plans[index].notices.contains(item) ? .takeBack(item, at: index) : .putUp(item, at: index)
           }
@@ -622,5 +623,9 @@ extension Run {
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
     // There is only room for one in each place now.
     lost(in: model).forEach { remove($0) }
+    // Two that were for sale can be the same now, or one the car has at its highest level.
+    for (index, change) in shelf.enumerated() {
+      if let change, nextLevel(change) <= level(change) || shelf[..<index].contains(change) { shelf[index] = nil }
+    }
   }
 }

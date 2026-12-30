@@ -213,6 +213,19 @@ private func whole(_ track: Track) -> Track {
   #expect((55...95).contains(there), "\(there)")
 }
 
+/// Two that were for sale are one now, or one the car has at its highest level.
+@Test(arguments: [("scout", "lamps", Change.lamps), ("splash", "nomad", .splash)]) func whatBecameTheSameIsForSaleOnce(first: String, second: String, change: Change) throws {
+  func shelf(level: Int?) throws -> [Change?] {
+    var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(items: []))) as! [String: Any]
+    saved["shelf"] = [first, "turbo", second]
+    if let level { (saved["changes"], saved["levels"]) = ([second], [second, level]) }
+    return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved)).shelf
+  }
+  #expect(try shelf(level: nil) == [change, .turbo, nil])
+  #expect(try shelf(level: 2) == [change, .turbo, nil])
+  #expect(try shelf(level: 3) == [nil, .turbo, nil])
+}
+
 /// What an older version saved goes on with what there still is.
 @Test func whatIsNoLongerMadeIsLeftOut() throws {
   let run = try workshop(items: [])
@@ -226,5 +239,5 @@ private func whole(_ track: Track) -> Track {
   let old = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
   // Tripod and what Nomad became share a place now, and the highest level stays.
   #expect(old.levels == [.turbo: 2, .lamps: 2, .splash: 3] && old.owned.count == 3)
-  #expect(old.shelf == [nil, .splash, nil] && old.pay.isEmpty && old.items.isEmpty && old.nuts == run.nuts)
+  #expect(old.shelf == [nil, nil, nil] && old.pay.isEmpty && old.items.isEmpty && old.nuts == run.nuts)
 }

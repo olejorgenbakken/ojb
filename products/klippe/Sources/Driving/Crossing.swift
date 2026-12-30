@@ -34,11 +34,12 @@ public struct Crossing: Equatable, Sendable {
     return hand.indices.filter { hand[$0].at == track }
   }
 
-  /// There is no use for two of the same at one track.
+  /// There is no use for two of the same at one track, or for one that would change nothing.
   public func canPut(_ sign: Int, at track: Int, in run: Run) -> Bool {
     guard run.items.indices.contains(sign), run.plans.indices.contains(track) else { return false }
     let item = run.items[sign]
     return ready != Held(item: item, at: track) && !run.plans[track].notices.contains(item)
+      && (!item.isUsedAtOnce || run.canChoose(.use(item, at: track)))
   }
 
   // MARK: What is touched
