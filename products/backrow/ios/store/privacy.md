@@ -1,9 +1,9 @@
 # Privacy
 
 - {iphone} Kept on the device: What is seen, liked and saved. There is no account and no sync. A backup of the device includes it.
-- {questionmark.circle} Trakt is asked: Posters, searches, suggestions and pages come from there. The questions have no name in them, but can show what is seen and liked.
-- {eye.slash} No ads and no tracking: The app sends nothing to the developer. Apple shows the developer crash reports from people who share them.
-- {hand.raised} Suggestions are a choice: They are on from the start. Without them Trakt is asked less, but still for posters, searches, filters and pages.
+- {questionmark.circle} Questions go to Trakt: Pictures, searches, suggestions and pages come from this service for films and series. The questions have no name in them, but Trakt gets the internet address of the device, and they can show what is seen and liked.
+- {eye.slash} No ads and no tracking: The app sends nothing to the developer. Apple shows the developer crash reports from people who share them, and from everyone who tests through TestFlight.
+- {hand.raised} Suggestions can be turned off: They are on from the start. Without them Trakt is asked less, but still for pictures, searches, filters and pages.
 
 ## On the device {iphone}
 
@@ -13,13 +13,13 @@ The library, pictures and answers from Trakt.
 
 - {checkmark} What is seen, how many times, opinions and ratings
 - {bookmark} What is saved for later, and what is marked as not interested
-- {hand.thumbsup} What suggestions follow: Each name with a like or a dislike.
+- {hand.thumbsup} Likes and dislikes: Of people, studios, genres, titles and more. Suggestions follow them.
 - {externaldrive} A backup of the device includes the library: With iCloud Backup, that backup is kept by Apple.
 
 ### Outside the backup {tray}
 
 - {photo} Posters, wide pictures and pictures of people: Also of titles that are not marked, and people who are not liked or disliked.
-- {text.bubble} What Trakt answered: It can show which pages were opened. Searches are not kept.
+- {text.bubble} What Trakt answered: It can show which pages were opened. Searches are not kept on the device.
 
 ### The library and its backup {doc.text}
 
@@ -37,7 +37,7 @@ Posters, the wide pictures on the pages of titles, and pictures of people are ke
 
 What Trakt answered for suggestions is kept in the same cache: which titles are alike, who made them and who is in them, their studios, genres, subgenres, countries, languages, channels and age ratings, which official lists they are in, and what is in the lists that were asked for. What Trakt answered for the filters in History is kept there too: the genres, subgenres, countries, languages and channels of seen titles. Both can include a title that is no longer liked or seen. An answer older than 30 days is deleted the next time the app is opened. When suggestions are turned off, the answers for suggestions are deleted, and those for the filters stay. "Delete everything" deletes all of it.
 
-What Trakt answered for the pages of titles, people and groups that were opened is kept in a cache of its own on the device, also outside the backup, so that a page is there at once the next time and without a connection. It can show which pages were opened. The pages of the titles that Taste suggests are fetched and kept before they are opened. All of it stays, also when suggestions are turned off, until the system needs the room, "Delete everything" is chosen, or the app is deleted. Searches are not kept.
+What Trakt answered for the pages of titles, people and groups that were opened is kept in a cache of its own on the device, also outside the backup, so that a page is there at once the next time and without a connection. It can show which pages were opened. The pages of the titles that Taste suggests are fetched and kept before they are opened. All of it stays, also when suggestions are turned off, until the system needs the room, "Delete everything" is chosen, or the app is deleted. Searches are not kept on the device.
 
 ## What Trakt is asked {questionmark.circle}
 
@@ -46,24 +46,24 @@ When, about what, and what it can see.
 ### Only when suggestions are on {movieclapper}
 
 - {hand.thumbsup} Titles that are liked, not liked or seen: Up to 60 questions at a time, also about the people, studios and groups they lead to, and those that are disliked. Usually at most once a month about each.
-- {mappin.and.ellipse} Titles with the same place, subject, source, award or time: Up to 12 of the 60. Trakt can guess an interest from them.
-- {point.3.connected.trianglepath.dotted} The network: Up to 100 more each time it is opened or changed, about titles that are liked or disliked.
+- {mappin.and.ellipse} Titles with something in common: Up to 12 of the 60 share a place, subject, source, award or time. Trakt can guess an interest from them.
+- {point.3.connected.trianglepath.dotted} The network: A map of how titles and names are tied together. Up to 100 more questions each time it is opened or changed, about titles that are liked or disliked.
 - {doc.text.image} Up to five suggested titles: Their pages are fetched before they are opened.
-- {square.grid.2x2} The posters to choose from: Sometimes a genre or a decade that much is marked in.
+- {square.grid.2x2} The posters to choose from: Sometimes a genre or a decade with many marked titles.
 
 ### Also when suggestions are off {power}
 
 - {magnifyingglass} Searches: The text, while it is typed.
 - {photo} Posters and pictures of people: Which title or person it is.
 - {doc.text.image} Pages that are opened: The title, person or group. For a place, a subject, a source, an award or a time it is the titles, 24 at a time as the page is scrolled.
-- {line.3.horizontal.decrease} Filters: What posters are chosen from. In History, the filters for genre, subgenre, country, language and channel ask about seen titles one by one, up to 300 at a time.
+- {line.3.horizontal.decrease} Filters: The genre, decade and country for posters. In History, some filters ask about seen titles one by one, up to 300 at a time.
 
 ### What Trakt can see {eye}
 
 - {person.slash} No name, account or cookie
-- {wifi} The internet address of the device: So the questions are not anonymous.
+- {wifi} The internet address of the device: So the questions are not anonymous. The version of the app and the system, and the language, are sent too.
 - {eye} What is seen, liked and not liked: From the titles and groups that are asked about. They can also suggest an interest in a subject, a place or a time.
-- {building.2} [The privacy policy of Trakt](https://app.trakt.tv/privacy): What Trakt does with this, and for how long it is kept.
+- {building.2} [The privacy policy of Trakt](https://app.trakt.tv/privacy): What Trakt does with this, and for how long it is kept. Trakt can handle it outside the EEA.
 
 ### To find suggestions {doc.text}
 
@@ -136,8 +136,8 @@ Who receives it, and for how long.
 
 ### In short {envelope}
 
-- {envelope} An e-mail is used to answer it: It is deleted within three months after the last message.
-- {exclamationmark.triangle} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight.
+- {envelope} E-mail is used to answer it: It is deleted within three months after the last message.
+- {exclamationmark.triangle} Crash reports come through Apple: From people who share them, and from everyone who tests through TestFlight. For testers, the device model, any feedback, and the name and e-mail address of those invited by e-mail come too.
 
 ### The full text {doc.text}
 
@@ -154,7 +154,7 @@ What goes, and what stays.
 ### In short {trash}
 
 - {square.and.arrow.up} Export makes a file with everything in the library: It goes only where it is saved.
-- {trash} "Delete everything" deletes the library, the pictures and what Trakt answered: Deleting the app does the same.
+- {trash} "Delete everything": Deletes the library, the pictures and what Trakt answered. Deleting the app does the same. If suggestions and haptics are on is still kept after "Delete everything".
 - {externaldrive} An earlier backup keeps what was in it: Until it is replaced or deleted.
 - {questionmark.circle} Nothing is deleted at Trakt: To have something deleted there, ask Trakt.
 

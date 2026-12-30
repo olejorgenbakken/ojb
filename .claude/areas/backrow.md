@@ -210,6 +210,7 @@ second step. No upload is made without a yes.
   itself, with SF Symbols in braces. "What Trakt is asked" in Settings opens that group of the text, so it is said in one place.
   Provisional: the row "Privacy" is hidden while something in the text stands in square brackets, the words of the four
   lines, the groups and the symbols. No row deletes anything: the three about Settings go back to it.
+  `adviser-legal` and `adviser-writing` read the short lines the same day.
 - **Links out are one line, "Links", that opens a menu** (the repo owner, 2026-12-30, from sketches): Letterboxd for films,
   Wikipedia, IMDb, the official page under its own host, Instagram and Trakt, from what Trakt says. Provisional: the order,
   and no Facebook, X or TikTok. Studios have no page at Trakt, so theirs come with the file from Wikidata.
