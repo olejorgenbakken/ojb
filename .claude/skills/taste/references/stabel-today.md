@@ -10,12 +10,18 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   would use now, and it is away while a session goes on.
 - **The card says what the place changed**: "3 of 6 changed for Hotel". Decided on 2026-12-29.
 - **Today has the same order all day**: the session, Take care, The day with Eat next in it, one thing to
-  answer, and 7 days with Helps most now on top. Only the card of the session changes size. Decided on
+  answer, and the week with Helps most now on top. Only the card of the session changes size. Decided on
   2026-12-29, and gathered in fewer groups on 2026-12-30 from a drawing he said yes to, with these:
   - No line ties the rows of Eat next, since they are one or the other. A line means that things came after
     each other.
-  - Each row of the 7 days ends with its sum, such as "5 of 6". Provisional: the sums go when the letters are
-    large and the screen is small.
+  - **The week is a diary**: the last seven days to tap on, and a page with all that is known about the day. It
+    answers "What did I do each day?". The grid of what was met and missed is gone, since it did not say
+    what it told. Decided on 2026-12-30. Provisional: the name "The week", a dumbbell under a day with a
+    session, the days on top of the page to go between them, and what stands there (sleep, steps, cardio,
+    weight, sessions, food).
+  - "Another session" is a row in the card, and Pain, Changes and Settings stand in the bar. No page has a
+    menu under "…" in its bar. Decided on 2026-12-30. The session page still has More, as five things have
+    no room there: not decided.
   - The card gets small when a session is done today, or as many as were chosen are done in seven days:
     the finished session, and "Next: Legs" with a quiet Start. Large again the next day.
   - In a session it shows "About 22 min left" and Continue. The exercises and the warning are away.

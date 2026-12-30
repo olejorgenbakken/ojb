@@ -153,12 +153,6 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
   /// How much the weight should move in a week.
   var pace: Double { Double(kcal - burned) * 7 / Self.perKg }
 
-  /// Whether a day went as planned: near enough on energy, and nearly all of the protein. How near
-  /// is our own judgement.
-  func isMet(by eaten: Nutrients) -> Bool {
-    abs(eaten.kcal - Double(kcal)) <= Double(kcal) * 0.1 && eaten.protein >= Double(protein) * 0.9
-  }
-
   var targets: Nutrients {
     Nutrients(
       kcal: Double(kcal), protein: Double(protein), carbs: Double(carbs), fat: Double(fat),

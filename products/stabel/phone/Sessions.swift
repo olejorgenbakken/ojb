@@ -45,7 +45,7 @@ struct SessionPage: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .primaryAction) { ShareButton(workout: workout) }
-        ToolbarItem(placement: .secondaryAction) {
+        ToolbarItem(placement: .primaryAction) {
           Button("Remove session", systemImage: "trash", role: .destructive) {
             withAnimation { store.remove(from: workout) }
           }

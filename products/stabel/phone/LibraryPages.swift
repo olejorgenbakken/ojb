@@ -5,6 +5,7 @@ enum Place: Hashable {
   case family(Family)
   case exercise(Exercise)
   case weight, sessions, sleep, cardio
+  case day(Date)
 }
 
 extension View {
@@ -15,6 +16,7 @@ extension View {
       case .sessions: SessionsPage()
       case .sleep: SleepPage()
       case .cardio: CardioPage()
+      case .day(let day): WeekPage(day: day)
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
@@ -102,8 +104,8 @@ struct LibraryPage: View {
         Button("Filter", systemImage: "line.3.horizontal.decrease") { filtering = true }
           .tint(filter.isEmpty ? .primary : .brandText)
       }
-      ToolbarItem(placement: .secondaryAction) {
-        Button("Sources", systemImage: "info.circle") { sources = true }
+      ToolbarItem(placement: .primaryAction) {
+        Button("Sources", systemImage: "info.circle") { sources = true }.tint(.primary)
       }
     }
     .sheet(isPresented: $filtering) { FilterSheet(filter: $filter, near: near) }

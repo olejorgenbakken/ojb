@@ -32,6 +32,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   drawing he said yes to. Again has a plus on each row there, and the swipe is kept. Provisional: the plus is
   on Again in Add food and Search too when nothing is reviewed first, Undo stands under the row that was
   logged, and the meals of an earlier day come in the same order.
+- **Log food is the main button of the Food page**, right under the numbers, and not in the bar. Decided on
+  2026-12-30. Provisional: Scan stands beside it, and an earlier day has Log food as a row.
 - **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
   the history, where the amount per tap is chosen. Decided on 2026-12-29.
 - **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a
