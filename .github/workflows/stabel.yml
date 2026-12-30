@@ -76,15 +76,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the app
-        run: products/stabel/release.sh "$TO" "$APP"
-        env:
-          TO: ${{ inputs.to }}
+      - name: Take the pictures
+        working-directory: products/stabel/body
+        run: bash pictures.sh all
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.to == 'preview'
         with:
-          name: ${{ inputs.app }}-simulator
-          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || inputs.app == 'klippe' && 'klippe/ios' || 'stabel' }}/build/release/*.zip
+          name: stabel-pictures
+          path: |
+            products/stabel/moves
+            products/stabel/phone/kit
           if-no-files-found: error
           retention-days: 1
 
