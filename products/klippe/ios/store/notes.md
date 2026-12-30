@@ -7,13 +7,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- The nuts now hang at the top right, and the windsock at the top left
-- The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
-- At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
-- The nuts of the workshop stand on the edge of the stone, beside the car
 - The black × nut falls onto the stone beside the car, bounces and stays there
 - On Mac, iPad and an iPhone on its side, the workshop is as on an iPhone held upright: what is for sale is at the bottom left, and the two buttons stand one over the other at the right
-- The pause button is at the left, below the windsock
 - An opened track has two buttons at the bottom, one back to all the tracks and one that goes there. A touch on the picture no longer opens or closes anything
 - The next track starts by itself when you go to it, without waiting for your thumbs. The first one that touches the screen steers
 - Nuts and × are seen on all the ways before you choose one
@@ -21,9 +16,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- The game no longer stops when a sign that stands at a track is used, or when you go on to that track
 - The game no longer stops if a track is opened while the car still rolls
-- The windsock in the workshop rises out of the ground, and does not jump up
 - The car is no longer heard falling where you choose a track. When the app was opened there, it drove off the road behind the page
 - Trees no longer change shape ahead of you, and hills, bushes and signs no longer come from nowhere. Signs stay until you have passed them, and the arrows in a bend are there before you choose the way
 - Signs far away no longer flicker
@@ -32,6 +25,24 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Try first
 
 - Drive in the forest. Does anything still jump or flicker, and where? Do you see the signs early enough in the haze?
+
+## 202612302254
+
+### Better
+
+- The nuts now hang at the top right, and the windsock at the top left
+- The nut starts at the bottom of its thread. The higher it is, the more you have of all there is to get on the track
+- At the finish × pushes the nut up. When what is for sale comes into view it falls off the thread, hits the stone and comes to rest there. It is the same nut all the way, and you hear and feel it land
+- The nuts of the workshop stand on the edge of the stone, beside the car
+- The pause button is at the left, below the windsock
+
+### Fixed
+
+- The game no longer stops when a sign that stands at a track is used, or when you go on to that track
+- The windsock in the workshop rises out of the ground, and does not jump up
+
+### Try first
+
 - Look at the nut while you drive. Do you see how much there is left to get?
 - Finish a track, and touch the screen while the nuts are counted. Does the nut still end in its place?
 - Use Forecast or Detour at a track. Then put up another sign there, and drive to that track. Does the game go on?
