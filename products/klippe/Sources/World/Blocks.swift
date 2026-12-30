@@ -153,10 +153,11 @@ struct Blocks: Part {
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
+    var ledges: (boxes: [Instance], patches: [Instance]) = ([], [])
     for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: 400) {
       let laid = laid(on: ledge, to: out)
-      boxes += (self.ledge(ledge, out: out) + laid.boxes).map(beside)
-      still[Scenery.bush.mesh, default: []] += laid.patches.map(beside)
+      ledges.boxes += (self.ledge(ledge, out: out) + laid.boxes).map(beside)
+      ledges.patches += laid.patches.map(beside)
     }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
@@ -210,7 +211,7 @@ struct Blocks: Part {
       boxes.append(Instance(path.transform(at: one.place + [0, 0.45, 0], turn: 0.5, scale: [0.6, 0.6, 1.6]), grey: 1, glow: 0.3, colour: Palette.lichen))
     }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
-    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
+    plates += [Batch(mesh: Self.floor, instances: floor, of: .floor), Batch(mesh: Self.ring, instances: rings), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
     let twist = moment.twist ?? Twist.driven(game)
@@ -223,6 +224,7 @@ struct Blocks: Part {
       pieces.append(Piece(block: Instance(place, grey: 1, glow: 0.2 * moment.dark, colour: Palette.stone)))
     }
     if moment.shot == .workshop { boxes += framed(moment, twist).flatMap(Self.frame) }
+    plates += [Batch(mesh: 0, instances: ledges.boxes, of: .ledge), Batch(mesh: Scenery.bush.mesh, instances: ledges.patches, of: .ledge)]
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates + Self.batches(of: pieces)
   }
 
@@ -400,7 +402,7 @@ struct Blocks: Part {
   }
 
   private static func batches(of pieces: [Piece]) -> [Batch] {
-    [soft, 1, nut, cut].map { mesh in Batch(mesh: mesh, instances: pieces.filter { $0.mesh == mesh }.map(\.block)) }
+    [soft, 1, nut, cut].map { mesh in Batch(mesh: mesh, instances: pieces.filter { $0.mesh == mesh }.map(\.block), of: .car) }
   }
 
   /// Around what is selected, and around what is on its way until it is in its place. A frame says where it belongs, and

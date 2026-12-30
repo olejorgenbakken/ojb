@@ -200,9 +200,8 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   func body(_ isReady: Bool) -> Float {
     var world = World(track: track)
     world.isReady = isReady
-    let game = Game(track: track), at = Path(track).place(game.car)
-    let own = world.frame(game, step: 0, sun: sun(), shape: 1, shot: .preview).batches.flatMap(\.instances)
-      .filter { ($0.transform.w.xyz - at).length < 2.5 && $0.colour.xyz == Palette.lichen }
+    let own = world.frame(Game(track: track), step: 0, sun: sun(), shape: 1, shot: .ledge).batches.filter { $0.of == .car }.flatMap(\.instances)
+      .filter { $0.colour.xyz == Palette.lichen }
     return own.map(\.transform.w.y).max()!
   }
   #expect(abs(body(false) - body(true) - 0.13) < 0.01)

@@ -28,10 +28,12 @@ public struct Batch: Sendable {
   /// An index in the meshes of the part, and after `World` in all of them.
   public var mesh: Int
   public var instances: [Instance]
+  /// What they are part of, for what moves each on its own.
+  public enum Of: Sendable { case land, floor, ledge, car }
+  public var of: Of
 
-  public init(mesh: Int, instances: [Instance]) {
-    self.mesh = mesh
-    self.instances = instances
+  public init(mesh: Int, instances: [Instance], of: Of = .land) {
+    (self.mesh, self.instances, self.of) = (mesh, instances, of)
   }
 }
 
@@ -42,8 +44,6 @@ public enum Shot: Sendable {
   case workshop
   /// The same, seen from behind the car, under the tracks to choose from.
   case ledge
-  /// A track to choose, seen from above its start and without what is on the screen while driving.
-  case preview
   /// The car on the ledge before a track, about to tip over the edge. The front page.
   case edge
   /// In the air past the last platform, seen from below. The end of a run that was finished.
@@ -175,6 +175,9 @@ public struct Frame: Sendable {
   /// The ground nearby, lit as it is now, as metal reflects it.
   public var earth: SIMD3<Float>
   public var edges: Edges
+  /// The front of the ledge the car is on or was on last, at the top and with the way ahead along z, and of which place it is.
+  public var ledge: Transform
+  public var place: Biome
   public var batches: [Batch]
 }
 
@@ -216,6 +219,8 @@ public struct World: Sendable {
   private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
+  /// Another hour than what the track and the real sun say, while a sign makes it night.
+  public var hour: (altitude: Double, azimuth: Double)?
   /// What was seen in the last frame, and the way from the shot before it.
   private var seen: (shot: Shot, aim: Aim, twist: Twist, page: Float, at: SIMD3<Double>)?
   private var move: Move?
@@ -223,6 +228,8 @@ public struct World: Sendable {
   private var flight: Flight?
   /// Nothing goes from one shot to the next any more.
   public var isSettled: Bool { move == nil }
+  /// The last picture was this one, and not on the way to it.
+  func isSettled(at shot: Shot) -> Bool { seen?.shot == shot && move == nil }
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
   public var isStill = false
   /// For colour blindness: a dark edge around nuts and `×`, which only their colour sets apart from the road and the sky.
@@ -255,6 +262,19 @@ public struct World: Sendable {
 
   /// Goes to the end of the movement at once, for a touch that does not want to wait.
   public mutating func settle() { move?.since = .infinity }
+  /// And this is for one that waits for the movement.
+  mutating func hasten(by step: Double) { move?.since += step }
+
+  /// The car is seen as it stands in the other world.
+  mutating func stand(as other: World) { motion = other.motion }
+  /// How much snow and dust lies on the car.
+  var coat: SIMD2<Double> {
+    get { weather.map { [$0.snow, $0.dirt] } ?? .zero }
+    set {
+      weather?.snow = newValue.x
+      weather?.dirt = newValue.y
+    }
+  }
 
   /// `shape` is the width of the view divided by its height.
   /// In the workshop the car is seen as `bench` says.
@@ -276,20 +296,19 @@ public struct World: Sendable {
     let fog = sea(game, step: step)
     edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
-    let hold = shot == .preview ? nil : see(&game, as: shot, on: bench, step: step, shape: shape)
-    if shot == .preview { camera.overlook(game.track, on: path, shape: shape) }
+    let hold = see(&game, as: shot, on: bench, step: step, shape: shape)
     var moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: shownCamera ?? camera,
       dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill, isEdged: isEdged)
     switch shot {
     case .driving: motion.drive(game, thumbs: thumbs, step: step, isStill: isStill)
     case .workshop: motion.stand(game, on: bench, step: step, isStill: isStill)
-    case .ledge, .preview: motion.wait(isReady: isReady, step: step, isStill: isStill)
+    case .ledge: motion.wait(isReady: isReady, step: step, isStill: isStill)
     case .edge, .leap, .fall: motion.wait(isReady: false, step: step, isStill: isStill)
     }
     moment.stance = motion.stance
     moment.bench = bench
-    if let hold { (moment.twist, moment.part, moment.page, moment.ledges) = hold }
+    (moment.twist, moment.part, moment.page, moment.ledges) = hold
     // The car falls away from the part that has left it.
     if let since = cloud?.since, let part = moment.part { moment.part = Transform(at: [0, Float(6 * since + 40 * since * since), 0]) * part }
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
@@ -307,6 +326,7 @@ public struct World: Sendable {
     if self.weather == nil { weather.blown = 0 }
     self.weather = weather
     moment.air = weather
+    let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -321,8 +341,6 @@ public struct World: Sendable {
       if !lumps.isEmpty { batches.append(Batch(mesh: Self.firstMesh[0] + Scenery.bush.mesh, instances: lumps)) }
     }
     var wanted = Blocks.air(game)
-    // Thinner than when it is driven, so that the track can be seen through it.
-    if shot == .preview { wanted.x /= 2 }
     // And in a slope, which has a longer view than the rest of the track.
     wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
     let air = air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
@@ -354,7 +372,7 @@ public struct World: Sendable {
       haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.track.biome == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
-      edges: shot == .driving ? edges : Edges(), batches: batches)
+      edges: shot == .driving ? edges : Edges(), ledge: path.transform(at: ledge.edge), place: game.track.biome, batches: batches)
   }
 
   /// Where the signs of what is on the car stand around it, on the page that `bench` has.
@@ -412,7 +430,7 @@ public struct World: Sendable {
       fall = now
       game.put(at: now.at)
       (twist, part) = (now.twist, now.part)
-    case .driving, .ledge, .preview: break
+    case .driving, .ledge: break
     }
     if let from = move?.at, [.workshop, .ledge].contains(shot) { game.put(at: from + (game.car - from) * Double(move!.turned)) }
     // What the car is on is a little over the road there.
@@ -429,7 +447,7 @@ public struct World: Sendable {
     case .edge, .leap:
       camera.look(at: Pose(shot)!, from: path.transform(at: shot == .edge ? before.edge : ledge.edge), shape: shape)
     case .fall: aim = fall?.aim(shape)
-    case .driving, .preview: camera.follow(game, on: path, step: step, shape: shape)
+    case .driving: camera.follow(game, on: path, step: step, shape: shape)
     }
     var goal = aim ?? camera.aim(at: middle, heading: heading)
     var page: Float = shot == .driving ? 0 : 1
@@ -488,7 +506,8 @@ public struct World: Sendable {
         case .evening: (7, 258)
         }
     }
-    let share = sun == nil ? 1 : min(1, step * 1.2)
+    if let hour { goal = hour }
+    let share = sun == nil || hour != nil ? 1 : min(1, step * 1.2)
     let from = sun ?? goal
     let now = (
       altitude: from.altitude + (goal.altitude - from.altitude) * share,
