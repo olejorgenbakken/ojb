@@ -68,3 +68,6 @@ the pictures for the App Store (#491).
 - `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
   commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
+- **A stored property of a class is never passed as `inout` to what can read it again.** A release build can read it even where the source
+  would not, and Swift stops the app, while a debug build goes on. It stopped the choice of track in 202612301942, and was seen on Linux
+  with `Renderer.swift` in release and a stand-in for Metal that draws nothing. Nothing else runs `Renderer.hang` before a phone.

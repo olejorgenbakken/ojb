@@ -17,7 +17,7 @@ changed.** What RO decided is changed only by RO.
 - **A long grid of posters to choose from, with filters, and no diary** (RO, 29, issues 328 and 329). Films and series only
   in the first version. No sign-in to Trakt and no import; commit `f57cf7c` is the last that had them. Nobody types in a
   title. Detail pages lead onward, and `Listing` with `Narrowing` only offers filters that leave something.
-- **Tabs:** Taste, History and Search. Search is a tab with `role: .search`, with `searchable` on that tab alone. On the
+- **Tabs:** Taste, History and Search. Search is a tab with `role: .search`, with `searchable` on its list alone. On the
   `TabView` it puts a field on every tab.
 - **Taste is a short front page** (RO, 30): "Suggestions", one line for each group of names, the card of the network, the
   card that opens the swiping, and "Likes and dislikes" under it, never in the list of names. "From history" is gone.
@@ -92,12 +92,29 @@ changed.** What RO decided is changed only by RO.
   changed. New files are a new release with new sums in `Finder`. They are made from Wikipedia, CC BY-SA 4.0, and never
   joined with those from Wikidata outside the device. Of 136 descriptions the right one was first for 84 and among five
   for 111, on the same descriptions the weights were chosen with. What is written there never goes to Trakt (RO). English only.
-- **The share sheet has two buttons**, "Save for later" and "Mark as seen" (RO, 30, issue 447). `Share` is a program of its own,
-  `ojb.backrow.share`, and puts a `Handover` in the group `group.ojb.backrow`. Only the app writes to the store, and takes
-  over when it comes to the front, since Apple names no way for it to open the app. A link to a title is looked up at once. Words from
-  a picture, a short text or an article are sent at once too (RO, 30), after "Allow" the first time (RO, 30). `adviser-apple`
-  and `adviser-legal` ask for that, since the words can be private. A switch in Settings takes it back. Provisional: a text
-  over 80 characters leaves the field empty. The search by description is not in it: the memory of a share extension is not looked up.
+- **What is shared opens the app** (RO, 30, instead of a sheet with two buttons, which is in the history at `452305e7`). A
+  link to a title at IMDb, TMDB or Trakt opens its page. Anything else opens Search with the words in the field, and they are searched
+  for live, as when they are typed, without a button (RO, 30). The first time, the system's alert asks over Search (RO, 30: yes to
+  asking once, but not as content in the page, and in plain words), since Apple most likely wants it (`adviser-apple`). A switch in
+  Settings changes it. After "Don't Allow" they are sent when somebody changes them or taps search, and nothing on the page says so. The words are the name in a link to Letterboxd or Wikipedia, the title of the page or the text, a name that can be
+  read in the address, or the largest words in a picture (`Shared.field`). A page is never fetched.
+- **There is one search** (RO, 30: "Hvorfor er det annerledes enn det vanlige søket? Søket bør også kunne søke mot ID-er på items og
+  folk og sånn"). `Shared(typed:)` reads a link to a film, a series or a person at IMDb, TMDB, Trakt or Letterboxd, and `tt` or `nm`
+  with a number, whoever put it in the field. A bare number is words, since "1917" is a title. An episode gives its series, since
+  it has no page. Only a shared link to one title opens its page at once.
+- **When there is no title in what was shared, Search says so** (RO, 30: "Det bør nok ikke ende i en tom side, men heller en empty
+  state spesifikt for det tilfellet"): "No title found in the link", "text" or "picture" as the header of the ordinary page, without buttons
+  (RO, 30), until somebody writes or leaves Search. Provisional: a text over 80 characters without its links is not a
+  name, and words that look like an address are left out, also "Mr.Robot" without the space.
+- **Search is built as in Stabel** (RO, 30, issue 504: "det jeg vil ha er at tastaturet skal dismisses, ikke noe mer"). The ×
+  closes the keyboard and Search stays, since `searchable` is on the list inside the stack, without `.tabViewSearchActivation`.
+  Search is then an ordinary tab, and the field comes when the page is pulled down, which is the same in Stabel. `isPresented` is
+  there for sharing, since the words would else be in a hidden field. The question waits 1.5 seconds: after 0.7 it never came
+  when another page lay over the tabs. All of it is seen in a simulator, iPhone 18 Pro with iOS 27.
+- **Apple does not support opening the app from the share sheet** (RO knows, 30), and can say no in the review. `Share` finds
+  `UIApplication` among its responders and calls the public `open`, which [others report works](https://developer.apple.com/forums/thread/848791)
+  on iOS 26 and 27. Not tried on a device. When it does not open, the sheet says so in one line, and what was shared waits as a
+  file in the group `group.ojb.backrow`. The address `backrow://` says nothing by itself, since any app can call it.
 - **Apple's Private Cloud Compute** can be the reserve when nothing on the device fits (RO asked, 30, and has applied to Apple).
   Before it is built, `adviser-legal` and `adviser-security` read what is sent, and RO sees a drawing.
 

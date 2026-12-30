@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612301950
+
 ### New
 
 - Plan has a graph of the last eight weeks and where they lead, with the weight or the strength

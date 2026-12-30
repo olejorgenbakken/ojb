@@ -18,6 +18,10 @@ struct SharedTests {
     ("https://letterboxd.com/somebody/film/the-film/1/", .words("the film")),
     ("https://letterboxd.com/imdb/tt0000007/", .imdb("tt0000007")),
     ("https://letterboxd.com/tmdb/278/", .tmdb(278, .film)),
+    ("https://www.imdb.com/name/nm0000003/bio", .imdb("nm0000003")),
+    ("https://www.themoviedb.org/person/192-ada-holm", .tmdbPerson(192)),
+    ("https://trakt.tv/people/ada-holm", .traktPerson("ada-holm")),
+    ("https://letterboxd.com/director/ada-holm/", .words("ada holm")),
     ("https://en.wikipedia.org/wiki/The_Film_(1994_film)#Plot", .article("The Film 1994")),
     ("https://no.m.wikipedia.org/wiki/Bl%C3%A5b%C3%A6r_(film,_1994)", .article("Blåbær 1994")),
     ("https://en.wikipedia.org/wiki/The_Series_(TV_series)", .article("The Series")),
@@ -30,13 +34,16 @@ struct SharedTests {
   /// Foundation makes no URL of the first five.
   @Test(arguments: [
     "https://a b/secret", "https://[bad/secret", "https://x:abc/secret", "https://%/secret",
-    "https://a^b.com/x", "HTTP://example.com",
+    "https://a^b.com/x", "HTTP://example.com", "tt0000007", "nm0000003",
   ])
   func `a text that begins as an address is one`(text: String) {
     #expect(Shared.isAddress(text))
   }
 
-  @Test(arguments: ["The Film", "http", "https and more", "see https://example.com"])
+  @Test(arguments: [
+    "The Film", "http", "https and more", "see https://example.com", "1917", "300", "tt", "tt12", "nm0000003a",
+    "The tt0000007",
+  ])
   func `other texts are not`(text: String) {
     #expect(!Shared.isAddress(text))
   }
@@ -50,8 +57,8 @@ struct SharedTests {
     "imdb.com/title/tt0000007",
     "https:///title/tt0000007",
     // Not a title, or not only one.
-    "https://www.imdb.com/", "https://www.imdb.com/title/", "https://www.imdb.com/name/nm0000003/",
-    "https://www.themoviedb.org/person/192", "https://trakt.tv/movies/trending",
+    "https://www.imdb.com/", "https://www.imdb.com/title/", "https://www.imdb.com/name/tt0000007/",
+    "https://www.themoviedb.org/person/ada", "https://trakt.tv/people/", "https://trakt.tv/movies/trending",
     "https://trakt.tv/shows",
     "https://trakt.tv/users/somebody/movies/watched", "https://letterboxd.com/somebody/",
     "https://boxd.it/a1b2",
@@ -75,6 +82,14 @@ struct SharedTests {
     #expect(read("https://en.wikipedia.org/wiki/" + String(repeating: "a", count: 256)) == nil)
   }
 
+  @Test func `a number at IMDb is enough, and other numbers are words`() {
+    #expect(Shared(typed: "tt0000007") == .imdb("tt0000007"))
+    #expect(Shared(typed: "nm0000003") == .imdb("nm0000003"))
+    #expect(Shared(typed: "https://trakt.tv/people/ada-holm") == .traktPerson("ada-holm"))
+    #expect(Shared(typed: "1917") == nil)
+    #expect(Shared(typed: "The Film") == nil)
+  }
+
   @Test func `each has its question`() {
     func asked(_ shared: Shared) -> String? {
       shared.request.url.map { String($0.absoluteString.dropFirst("https://api.trakt.tv/".count)) }
@@ -83,8 +98,26 @@ struct SharedTests {
     #expect(asked(.tmdb(278, .film)) == "search/tmdb/278?type=movie&extended=full")
     #expect(asked(.tmdb(1396, .series)) == "search/tmdb/1396?type=show&extended=full")
     #expect(asked(.trakt("the-series", .series)) == "shows/the-series?extended=full")
+    #expect(asked(.imdb("nm0000003")) == "search/imdb/nm0000003?extended=full")
+    #expect(asked(.tmdbPerson(192)) == "search/tmdb/192?type=person&extended=full")
+    #expect(asked(.traktPerson("ada-holm")) == "people/ada-holm?extended=full")
     #expect(Shared.words("a").request == Trakt.search(for: "a"))
     #expect(Shared.article("a").request == Trakt.search(for: "a"))
+  }
+
+  @Test func `a person is read from a search and from their own page`() throws {
+    let person = #"{"name":"Ada Holm","ids":{"trakt":3}}"#
+    let found = Data(#"[{"type":"person","person":\#(person)}]"#.utf8)
+    let ada = Lead(.person, "3", "Ada Holm")
+    #expect(try Shared.imdb("nm0000003").people(in: found).leads == [ada])
+    #expect(try Shared.tmdbPerson(192).people(in: found).leads == [ada])
+    #expect(try Shared.traktPerson("ada-holm").people(in: Data(person.utf8)).leads == [ada])
+    #expect(try Shared.imdb("nm0000003").titles(in: found).isEmpty)
+    #expect(try Shared.traktPerson("ada-holm").titles(in: Data(person.utf8)).isEmpty)
+    let films = Data(#"[{"type":"movie","movie":{"title":"The Film","ids":{"trakt":7}}}]"#.utf8)
+    #expect(try Shared.imdb("tt0000007").people(in: films).leads.isEmpty)
+    let film = Data(#"{"title":"The Film","ids":{"trakt":7}}"#.utf8)
+    #expect(try Shared.trakt("the-film", .film).people(in: film).leads.isEmpty)
   }
 
   @Test func `the answer is read as titles`() throws {
