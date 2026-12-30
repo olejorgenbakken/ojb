@@ -17,11 +17,12 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - Provisional, chosen by `coordination` on 2026-12-29 and not confirmed by him: the icons at the top
   of the session open "This session", where a tap does an exercise now and a swipe leaves it out,
   with Undo. Swap begins with "Back to" the exercise that was swapped out. A session with nothing
-  done in it for 12 hours ends by itself, at its last set. "Another session" on Plan chooses one
+  done in it for 12 hours ends by itself, at its last set. "Switch" on Training chooses one
   before its turn, for this time only.
 - Provisional, chosen the same way after he said that there is too much to take a stand on: what
   goes with strength is under Training and not on Plan. The repo owner decided on the same day that it
-  shows only when there is a pattern, and is counted in the background until then. Pain is by the button on Training, and on Plan. A meal
+  shows only when there is a pattern, and is counted in the background until then. Pain is only on Training, as a quiet "Something hurts" at the bottom, decided on 2026-12-30. What hurts
+  now is still under the session. A meal
   without an exact time is in the list of the day, last when the time is unknown.
 - **Reps left on iPhone uses a stepped slider, with a prominent Next button.** Approved:
   "make reps left a slider, with next a prominent button, like on the watch".
@@ -37,7 +38,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Undo, Pain and End stay in More. Decided on 2026-12-29, in place of having all of it under More.
 - **A tap on pain can be undone**, on both devices: "2 exercises left out" and Undo. Sets logged in between
   are kept, and a session that was closed opens again. Decided on 2026-12-29. Provisional: "Lighter after
-  pain" on Plan, asked for by `adviser-training`, and that it stands until another session starts.
+  pain" on Training, asked for by `adviser-training`, and that it stands until another session starts.
 - **Pain is followed up with questions, only in the repo owner's own TestFlight**, as in the sketch he said yes
   to on 2026-12-29. "Which of these hurt?" when the pain is new, and after Same or Worse. "Did it hurt?" in the
   rest after the first set of one that is lighter. "Right shoulder since last time?" the day after: Gone,

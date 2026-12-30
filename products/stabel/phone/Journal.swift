@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What was done in the app, for the page Changes. It holds pain, food and weight, so it is in the
+/// What was done in the app, for the page Log. It holds pain, food and weight, so it is in the
 /// folder that no backup takes.
 @Observable final class Journal {
   static let shared = Journal()
@@ -116,7 +116,7 @@ import SwiftUI
       problem = nil
       return true
     } catch {
-      problem = "Changes was not saved. \(error.localizedDescription)"
+      problem = "Log was not saved. \(error.localizedDescription)"
       return false
     }
   }

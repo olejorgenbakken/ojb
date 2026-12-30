@@ -5,7 +5,10 @@ struct NutrientsPage: View {
   var name: String, bites: [Bite]
   /// The figures are the average of this many days.
   var days = 1
+  /// Has the way to the targets, which are part of the plan.
+  var plans = false
   private let kitchen = Kitchen.shared
+  @State private var planning = false
   var body: some View {
     let targets = kitchen.targets
     let all = bites.reduce(Nutrients()) { $0 + $1.nutrients } * (1 / Double(days))
@@ -24,6 +27,19 @@ struct NutrientsPage: View {
         Head(
           "fork.knife", Shown.calories.isOn ? "Energy" : "Most of it",
           days > 1 ? "A day, from \(days) days" : nil)
+      }
+      if plans {
+        Section {
+          Button {
+            planning = true
+          } label: {
+            Ends {
+              Label(targets == nil ? "Set up food" : "Change the targets", systemImage: "target")
+            } end: {
+              Sign("chevron.right")
+            }.contentShape(.rect)
+          }.buttonStyle(.plain)
+        }.sheet(isPresented: $planning) { YourPlan() }
       }
       ForEach(Nutrient.Group.allCases, id: \.self) { group in
         Section {

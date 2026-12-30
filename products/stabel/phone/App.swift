@@ -1,11 +1,13 @@
 import AppIntents
 import SwiftUI
 
-/// The plan, then training with the rest it needs, and food. Search finds exercises and food.
+/// The goal and the week, then the session with the body, and the food of today. Search finds exercises
+/// and food.
 enum Page: String {
   case plan, training, food, search
   /// The tab a sketch is started at.
   static var first: Page {
+    if ProcessInfo.processInfo.arguments.contains("-pain") { return .training }
     let name = UserDefaults.standard.string(forKey: "tab")
     return name == "recovery" ? .training : name.flatMap(Page.init) ?? .plan
   }
@@ -66,9 +68,8 @@ enum Page: String {
     }
     model.training = false
     switch link {
-    case .session: tab = .plan
-    // The body on Training says what is rested.
-    case .training, .recovery:
+    // The session is on top of Training, and the body under it says what is rested.
+    case .session, .training, .recovery:
       model.trainingPath = NavigationPath()
       tab = .training
     case .food: tab = Shown.food.isOn ? .food : .plan
@@ -90,202 +91,206 @@ enum Page: String {
     WindowGroup {
       @Bindable var model = model
       tabs
-      // What is turned off, here or on the watch, takes its page with it.
-      .onChange(of: Shown.off, initial: true) {
-        if tab == .food, !Shown.food.isOn { tab = .plan }
-        if !Shown.food.isOn {
-          addsFood = false
-          waitsForFood = false
+        // What is turned off, here or on the watch, takes its page with it.
+        .onChange(of: Shown.off, initial: true) {
+          if tab == .food, !Shown.food.isOn { tab = .plan }
+          if !Shown.food.isOn {
+            addsFood = false
+            waitsForFood = false
+          }
         }
-      }
-      .onChange(of: model.welcomes) {
-        guard model.welcomes else { return }
-        model.welcomes = false
-        model.trainingPath = NavigationPath()
-        welcoming = true
-      }
-      .onChange(of: model.page) {
-        guard let page = model.page else { return }
-        tab = page
-        model.page = nil
-      }
-      .onOpenURL { url in
-        guard let link = WidgetLink(url) else { return }
-        Task {
-          await Store.shared.whenRead()
-          open(link)
-        }
-      }
-      .onChange(of: model.foodShortcut, initial: true) {
-        guard model.foodShortcut else { return }
-        model.foodShortcut = false
-        openFood()
-      }
-      .onChange(of: model.shortcut, initial: true) {
-        guard model.shortcut > 0 else { return }
-        tab = .plan
-        if model.shortcutNeedsWelcome {
+        .onChange(of: model.welcomes) {
+          guard model.welcomes else { return }
+          model.welcomes = false
+          model.trainingPath = NavigationPath()
           welcoming = true
-        } else if welcoming && model.training {
-          model.training = false
-          starts = false
-          opensSession = true
-          welcoming = false
         }
-        needsSession = model.shortcutNeedsSession
-        if model.shortcutProblem != nil {
-          opensSession = false
-          if welcoming {
+        .onChange(of: model.page) {
+          guard let page = model.page else { return }
+          tab = page
+          model.page = nil
+        }
+        .onOpenURL { url in
+          guard let link = WidgetLink(url) else { return }
+          Task {
+            await Store.shared.whenRead()
+            open(link)
+          }
+        }
+        .onChange(of: model.foodShortcut, initial: true) {
+          guard model.foodShortcut else { return }
+          model.foodShortcut = false
+          openFood()
+        }
+        .onChange(of: model.shortcut, initial: true) {
+          guard model.shortcut > 0 else { return }
+          tab = .training
+          if model.shortcutNeedsWelcome {
+            welcoming = true
+          } else if welcoming && model.training {
+            model.training = false
             starts = false
+            opensSession = true
             welcoming = false
+          }
+          needsSession = model.shortcutNeedsSession
+          if model.shortcutProblem != nil {
+            opensSession = false
+            if welcoming {
+              starts = false
+              welcoming = false
+            } else {
+              showsShortcutProblem = true
+            }
           } else {
+            showsShortcutProblem = false
+          }
+        }
+        .onChange(of: showsShortcutProblem) {
+          if !showsShortcutProblem {
+            model.shortcutProblem = nil
+            if waitsForFood { openFood() }
+          }
+        }
+        .onChange(of: needsSession) {
+          if !needsSession, waitsForFood { openFood() }
+        }
+        .alert("No session available", isPresented: $needsSession) {
+          Button("Open Training") { tab = .training }
+          Button("Cancel", role: .cancel) {}
+        } message: {
+          Text("Open Training to set up a session.")
+        }
+        .alert(
+          "Training unavailable", isPresented: $showsShortcutProblem,
+          presenting: model.shortcutProblem
+        ) { _ in
+          Button("Open Training") { tab = .training }
+        } message: { problem in
+          Text(problem)
+        }
+        .sheet(isPresented: $addsFood) { AddFood(confirmBeforeLogging: true) }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory(isEnabled: Store.shared.active != nil) {
+          Running().environment(model)
+        }
+        .fullScreenCover(
+          isPresented: $model.training,
+          onDismiss: {
+            if waitsForFood { openFood() }
+          }
+        ) {
+          Session().environment(model).font(.sans(17)).tint(.brandText)
+        }
+        .fullScreenCover(isPresented: $welcoming) {
+          // One cover has to be gone before the next can open.
+          if model.shortcutProblem != nil {
             showsShortcutProblem = true
+            return
           }
-        } else {
-          showsShortcutProblem = false
-        }
-      }
-      .onChange(of: showsShortcutProblem) {
-        if !showsShortcutProblem {
-          model.shortcutProblem = nil
-          if waitsForFood { openFood() }
-        }
-      }
-      .onChange(of: needsSession) {
-        if !needsSession, waitsForFood { openFood() }
-      }
-      .alert("No session available", isPresented: $needsSession) {
-        Button("Open Training") { tab = .training }
-        Button("Cancel", role: .cancel) {}
-      } message: {
-        Text("Open Training to set up a session.")
-      }
-      .alert(
-        "Training unavailable", isPresented: $showsShortcutProblem,
-        presenting: model.shortcutProblem
-      ) { _ in
-        Button("Open Training") { tab = .training }
-      } message: { problem in
-        Text(problem)
-      }
-      .sheet(isPresented: $addsFood) { AddFood(confirmBeforeLogging: true) }
-      .tabBarMinimizeBehavior(.onScrollDown)
-      .tabViewBottomAccessory(isEnabled: Store.shared.active != nil) {
-        Running().environment(model)
-      }
-      .fullScreenCover(isPresented: $model.training, onDismiss: {
-        if waitsForFood { openFood() }
-      }) {
-        Session().environment(model).font(.sans(17)).tint(.brandText)
-      }
-      .fullScreenCover(isPresented: $welcoming) {
-        // One cover has to be gone before the next can open.
-        if model.shortcutProblem != nil {
-          showsShortcutProblem = true
-          return
-        }
-        if opensSession {
-          opensSession = false
-          if Store.shared.active != nil {
-            model.training = true
-          } else {
-            needsSession = true
+          if opensSession {
+            opensSession = false
+            if Store.shared.active != nil {
+              model.training = true
+            } else {
+              needsSession = true
+            }
+            return
           }
-          return
-        }
-        guard starts else {
-          if waitsForFood { openFood() }
-          return
-        }
-        starts = false
-        Store.shared.start()
-        model.training = true
-      } content: {
-        Welcome {
-          starts = $0
-          welcomed = true
-          welcoming = false
-        }.font(.sans(17)).tint(.brandText)
-      }
-      .environment(model).font(.sans(17)).tint(.brandText)
-      .task(id: Surfaces.Input.current) {
-        Surfaces.shared.update(.current)
-      }
-      .task {
-        await Store.shared.whenRead()
-        await Store.shared.open()
-        // What the next session starts with is known when the library is read.
-        Surfaces.shared.update(.current)
-        // The body no longer knows where the office is, so neither does the phone.
-        for old in ["office", "dressesForWeather"] {
-          UserDefaults.standard.removeObject(forKey: old)
-        }
-        Task { await arrive() }
-        if ProcessInfo.processInfo.arguments.contains("-session") {
+          guard starts else {
+            if waitsForFood { openFood() }
+            return
+          }
+          starts = false
           Store.shared.start()
           model.training = true
-        } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil, !addsFood,
-          UserDefaults.standard.string(forKey: "tab") == nil
-        {
-          var still = Transaction()
-          still.disablesAnimations = true
-          withTransaction(still) { welcoming = true }
+        } content: {
+          Welcome {
+            starts = $0
+            welcomed = true
+            welcoming = false
+          }.font(.sans(17)).tint(.brandText)
         }
-        await Kitchen.shared.open()
-        Kitchen.shared.review(Store.shared.log)
-      }
-      .onChange(of: Kitchen.shared.left) { _, left in
-        if let left { Pair.shared.send(left, as: "food") }
-      }
-      .onChange(of: Store.shared.log.workouts.count) {
-        if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
-      }
-      .onChange(of: Shown.off.subtracting([.repsLeft, .counting, .haptics])) {
-        guard Kitchen.shared.isOpen else { return }
-        Task {
-          await Kitchen.shared.refresh()
-          Kitchen.shared.review(Store.shared.log)
+        .environment(model).font(.sans(17)).tint(.brandText)
+        .task(id: Surfaces.Input.current) {
+          Surfaces.shared.update(.current)
         }
-      }
-      .onChange(of: phase) {
-        guard phase == .active else { return }
-        Store.shared.read()
-        Pair.shared.retryTraining()
-        Surfaces.shared.update(.current)
-        Task { await arrive() }
-        guard Kitchen.shared.isOpen else { return }
-        Task {
-          await Kitchen.shared.refresh()
-          Kitchen.shared.review(Store.shared.log)
-        }
-      }
-      .onChange(of: timeZone) { Surfaces.shared.update(.current) }
-      .onReceive(NotificationCenter.default.publisher(
-        for: UIApplication.significantTimeChangeNotification)
-      ) { _ in
-        Surfaces.shared.update(.current)
-      }
-      .task {
-        guard let end = UserDefaults.standard.string(forKey: "end"), end != "NO" else { return }
-        let part = Double(end) ?? 1
-        try? await Task.sleep(for: .seconds(2))
-        @MainActor func lists(_ view: UIView) -> [UICollectionView] {
-          ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
-        }
-        for _ in 0..<8 {
-          for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for list in scene.windows.flatMap(lists)
-            where list.contentSize.height > list.bounds.height {
-              let top = -list.adjustedContentInset.top
-              let bottom =
-                list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
-              list.setContentOffset(
-                .init(x: 0, y: top + (bottom - top) * part), animated: false)
-            }
+        .task {
+          await Store.shared.whenRead()
+          await Store.shared.open()
+          // What the next session starts with is known when the library is read.
+          Surfaces.shared.update(.current)
+          // The body no longer knows where the office is, so neither does the phone.
+          for old in ["office", "dressesForWeather"] {
+            UserDefaults.standard.removeObject(forKey: old)
           }
-          try? await Task.sleep(for: .seconds(0.4))
+          Task { await arrive() }
+          if ProcessInfo.processInfo.arguments.contains("-session") {
+            Store.shared.start()
+            model.training = true
+          } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil, !addsFood,
+            UserDefaults.standard.string(forKey: "tab") == nil
+          {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { welcoming = true }
+          }
+          await Kitchen.shared.open()
+          Kitchen.shared.review(Store.shared.log)
         }
-      }
+        .onChange(of: Kitchen.shared.left) { _, left in
+          if let left { Pair.shared.send(left, as: "food") }
+        }
+        .onChange(of: Store.shared.log.workouts.count) {
+          if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
+        }
+        .onChange(of: Shown.off.subtracting([.repsLeft, .counting, .haptics])) {
+          guard Kitchen.shared.isOpen else { return }
+          Task {
+            await Kitchen.shared.refresh()
+            Kitchen.shared.review(Store.shared.log)
+          }
+        }
+        .onChange(of: phase) {
+          guard phase == .active else { return }
+          Store.shared.read()
+          Pair.shared.retryTraining()
+          Surfaces.shared.update(.current)
+          Task { await arrive() }
+          guard Kitchen.shared.isOpen else { return }
+          Task {
+            await Kitchen.shared.refresh()
+            Kitchen.shared.review(Store.shared.log)
+          }
+        }
+        .onChange(of: timeZone) { Surfaces.shared.update(.current) }
+        .onReceive(
+          NotificationCenter.default.publisher(
+            for: UIApplication.significantTimeChangeNotification)
+        ) { _ in
+          Surfaces.shared.update(.current)
+        }
+        .task {
+          guard let end = UserDefaults.standard.string(forKey: "end"), end != "NO" else { return }
+          let part = Double(end) ?? 1
+          try? await Task.sleep(for: .seconds(2))
+          @MainActor func lists(_ view: UIView) -> [UICollectionView] {
+            ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
+          }
+          for _ in 0..<8 {
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+              for list in scene.windows.flatMap(lists)
+              where list.contentSize.height > list.bounds.height {
+                let top = -list.adjustedContentInset.top
+                let bottom =
+                  list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
+                list.setContentOffset(
+                  .init(x: 0, y: top + (bottom - top) * part), animated: false)
+              }
+            }
+            try? await Task.sleep(for: .seconds(0.4))
+          }
+        }
     }
   }
 }
@@ -389,7 +394,8 @@ extension LiveActivityIntent {
     case .there(let did):
       result = did
       if did.wasSaved, let problem = store.storageProblem {
-        try await openApp("The watch completed the action, but the phone could not save it. \(problem)")
+        try await openApp(
+          "The watch completed the action, but the phone could not save it. \(problem)")
       }
     case .here:
       if let problem = store.storageProblem { try await openApp(problem) }
@@ -427,7 +433,8 @@ extension LiveActivityIntent {
     model.shortcutNeedsSession = setup && !welcome
     model.shortcutProblem = setup ? nil : message
     model.shortcut += 1
-    if systemContext.currentMode == .background && systemContext.currentMode.canContinueInForeground {
+    if systemContext.currentMode == .background && systemContext.currentMode.canContinueInForeground
+    {
       try await continueInForeground(IntentDialog(stringLiteral: message), alwaysConfirm: false)
     }
     throw WorkoutActionError(message: message)

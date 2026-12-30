@@ -34,13 +34,11 @@ struct Changes: View {
     case training = "Training"
     case food = "Food"
   }
-  private let missing: [Ask.Missing]
   @Environment(\.dismiss) private var dismiss
   @AppStorage("foodLater") private var isFoodLater = false
   @State private var path = NavigationPath()
   @State private var part = Part.all
   @State private var sheet: DeedRow.Sheet?
-  init(missing: [Ask.Missing] = []) { self.missing = missing }
 
   private var all: [One] {
     let changes = Store.shared.log.changes.filter { $0.answer != .waiting && $0.isGone != true }
@@ -51,7 +49,7 @@ struct Changes: View {
       .sorted { $0.date > $1.date }
   }
   var body: some View {
-    let waiting = Ask.all(missing, isFoodLater: isFoodLater).filter(\.isWaiting)
+    let waiting = Ask.all(isFoodLater: isFoodLater)
     let all = all
     let days = Dictionary(grouping: all) { Calendar.current.startOfDay(for: $0.date) }
     NavigationStack(path: $path) {
@@ -87,7 +85,7 @@ struct Changes: View {
       }
       .listSectionSpacing(18)
       .opensPlaces()
-      .navigationTitle("Changes").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle("Log").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }

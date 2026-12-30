@@ -104,6 +104,27 @@ export const STABEL_PALETTE = [
   },
   {
     kind: "literal",
+    name: "macro-protein",
+    light: { l: 0.45, c: 0.13, h: 140 },
+    dark: { l: 0.7, c: 0.15, h: 142 },
+    note: "A part of a chart, beside its name. Never text.",
+  },
+  {
+    kind: "literal",
+    name: "macro-carbs",
+    light: { l: 0.67, c: 0.165, h: 55 },
+    dark: { l: 0.62, c: 0.16, h: 50 },
+    note: "",
+  },
+  {
+    kind: "literal",
+    name: "macro-fat",
+    light: { l: 0.55, c: 0.2, h: 330 },
+    dark: { l: 0.7, c: 0.17, h: 330 },
+    note: "",
+  },
+  {
+    kind: "literal",
     name: "near",
     light: { l: 0.77, c: 0.155, h: 55 },
     dark: { l: 0.77, c: 0.155, h: 55 },
