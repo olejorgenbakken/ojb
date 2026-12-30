@@ -12,6 +12,8 @@ on:
       - "products/backrow/ios/**"
       - "!products/backrow/ios/store/**"
       - "!products/backrow/**/*.md"
+      # The app shows it, and a test reads it. The last line that fits counts.
+      - "products/backrow/ios/store/privacy.md"
       - "packages/tokens/apple/**"
       - "packages/tokens/android/src/main/res/font/*.ttf"
       - "products/stabel/release.sh"

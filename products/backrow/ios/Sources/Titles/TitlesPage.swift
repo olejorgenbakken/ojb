@@ -9,12 +9,19 @@ struct TitlesPage: View {
   let listing: Listing
   @State private var found: [Trakt.Listed]?
   @State private var failure: String?
+  /// Those at IMDb that Trakt is not asked about yet.
+  @State private var numbers: [String] = []
+  @State private var isNearEnd = true
   @State private var tries = 0
   @State private var links: [Trakt.Link]?
   @State private var chosen = Narrowing()
   @State private var network: NetworkStart?
   /// How it was when "Mark" was chosen, so that nothing moves while it is on.
   @State private var before: Library?
+
+  private nonisolated struct Need: Equatable {
+    let isNearEnd: Bool, left: Int, tries: Int
+  }
 
   /// At once when it has been open before.
   private var titles: [Trakt.Listed]? { found ?? model.listings[listing] }
@@ -34,16 +41,27 @@ struct TitlesPage: View {
           LeadRow(lead: lead, place: .ownPage)
           if listing.lead != nil, model.isSuggesting { NetworkRow(start: network) }
           if case .person = listing { LinksRow(links: links) }
+          if case .studio(let studio) = listing,
+            let page = model.openFacts.page(ofStudio: studio.name)
+          {
+            LinksRow(links: [page])
+          }
         }
         .padding([.horizontal, .top])
       }
       LazyVGrid(columns: .posters(size), alignment: .leading, spacing: 8) {
-        if titles == nil, failure == nil { waiting }
+        if titles == nil, failure == nil { waiting(12) }
         section("Seen", seen)
-        section("Not seen", rest)
+        section("Not seen", rest, waiting: failure == nil ? min(12, numbers.count) : 0)
       }
       .padding(.horizontal)
-      words(all, hasLeft: !left.isEmpty)
+      words(all, hasLeft: !left.isEmpty || !numbers.isEmpty)
+    }
+    // Two screens before the end, so that it is seldom seen.
+    .onScrollGeometryChange(for: Bool.self) { page in
+      page.visibleRect.maxY > page.contentSize.height - 2 * page.containerSize.height
+    } action: { _, isNear in
+      isNearEnd = isNear
     }
     .network(listing.lead.map { .name($0) }, $network)
     .navigationTitle(listing.name)
@@ -52,7 +70,8 @@ struct TitlesPage: View {
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if !all.isEmpty {
-          filter(chosen.options(in: all, library))
+          // It only has what is there, so it waits until all are.
+          if numbers.isEmpty { filter(chosen.options(in: all, library)) }
           if before == nil {
             Button("Mark") { before = model.library }
           } else {
@@ -62,12 +81,15 @@ struct TitlesPage: View {
       }
     }
     .task(id: tries) { await fetch() }
+    .task(id: Need(isNearEnd: isNearEnd, left: numbers.count, tries: tries)) { await fetchMore() }
     .task(id: model.isOnline) { await fetchLinks() }
     .onChange(of: model.isOnline) { if model.isOnline, failure != nil { retry() } }
   }
 
-  @ViewBuilder private func section(_ name: String, _ titles: [Trakt.Listed]) -> some View {
-    if !titles.isEmpty {
+  @ViewBuilder private func section(
+    _ name: String, _ titles: [Trakt.Listed], waiting count: Int = 0
+  ) -> some View {
+    if !titles.isEmpty || count > 0 {
       Section {
         ForEach(titles) { title in
           if before != nil {
@@ -78,6 +100,7 @@ struct TitlesPage: View {
               .contextMenu { TitleMenu(work: title.work) }
           }
         }
+        waiting(count)
       } header: {
         Text(name).font(.title2.weight(.semibold)).padding(.top)
           .accessibilityAddTraits(.isHeader)
@@ -86,8 +109,8 @@ struct TitlesPage: View {
   }
 
   /// Still shapes where the posters will be.
-  private var waiting: some View {
-    ForEach(0..<12, id: \.self) { _ in
+  private func waiting(_ count: Int) -> some View {
+    ForEach(0..<count, id: \.self) { _ in
       RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemFill))
         .aspectRatio(size.isAccessibilitySize ? 5 : 2 / 3, contentMode: .fit)
         .accessibilityHidden(true)
@@ -100,7 +123,7 @@ struct TitlesPage: View {
         Text("The titles come from Trakt. \(failure)")
         // Without a connection they come by themselves when it is back.
         if model.isOnline { Button("Retry") { retry() }.buttonStyle(.glass) }
-      } else if titles?.isEmpty == true {
+      } else if titles?.isEmpty == true, numbers.isEmpty {
         Text("Trakt has no titles here.")
       } else if !all.isEmpty, !hasLeft {
         // The last one was marked while the filter was on.
@@ -116,7 +139,7 @@ struct TitlesPage: View {
 
   private func count(_ all: [Trakt.Listed]) -> String {
     let seen = all.count { model.library.known($0.work)?.isSeen == true }
-    return "\(seen.formatted()) of \(all.count.formatted()) seen"
+    return "\(seen.formatted()) of \((all.count + numbers.count).formatted()) seen"
   }
 
   private func filter(_ options: Narrowing.Options) -> some View {
@@ -194,7 +217,31 @@ struct TitlesPage: View {
     if case .success(let found) = found, !Task.isCancelled { links = found ?? [] }
   }
 
+  /// The next ones of a place, a subject and so on. One that fails is asked for again with "Retry".
+  private func fetchMore() async {
+    guard isNearEnd, failure == nil, !numbers.isEmpty else { return }
+    let more = await Listing.fetch(numbers.prefix(24))
+    if Task.isCancelled { return }
+    model.remember(more.titles)
+    let all = (found ?? []) + more.titles
+    found = all
+    model.listings[listing] = all
+    failure = more.failure.map(Model.reason)
+    numbers.removeAll(where: more.answered.contains)
+  }
+
   private func fetch() async {
+    if case .open(let lead) = listing {
+      if found != nil { return }
+      let old = model.listings[listing] ?? []
+      let had = Set(old.compactMap { $0.work.numbers[.imdb] })
+      let isNew = { (title: Trakt.Listed) in title.work.numbers[.imdb].map(had.contains) != true }
+      // What is seen is in the library, so it is there at once and nothing comes before it later.
+      let (known, rest) = model.library.titles(of: lead)
+      numbers = rest.filter { !had.contains($0) }
+      found = known.filter(isNew) + old
+      return
+    }
     // The page is shown again when one that was opened from it is closed.
     guard titles == nil else { return }
     do {

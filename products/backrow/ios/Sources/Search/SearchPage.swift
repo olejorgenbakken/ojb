@@ -32,7 +32,7 @@ struct SearchPage: View {
         groups("Decades", decades)
       } else {
         let known = matching
-        groups("Genres, subgenres, decades, countries and languages", known)
+        groups("Genres, places and more", known)
         switch found {
         case .all(let leads, let works) where !(leads.isEmpty && works.isEmpty):
           groups("People", leads.filter { $0.kind == .person })
@@ -62,7 +62,7 @@ struct SearchPage: View {
   @ViewBuilder private func groups(_ name: String, _ leads: [Lead]) -> some View {
     if let first = leads.first {
       // Where all are the same, the symbol stands once.
-      let isSame = !first.isPerson && leads.allSatisfy { $0.kind == first.kind }
+      let isSame = !first.isPerson && leads.allSatisfy { $0.symbol == first.symbol }
       Section {
         ForEach(leads) { lead in
           if let listing = lead.listing(in: model.library) {
@@ -76,7 +76,7 @@ struct SearchPage: View {
           }
         }
       } header: {
-        if isSame { Label(name, systemImage: first.kind.symbol) } else { Text(name) }
+        if isSame { Label(name, systemImage: first.symbol) } else { Text(name) }
       }
     }
   }
@@ -115,7 +115,7 @@ struct SearchPage: View {
       .filter { $0.count == 2 && !["nb", "nn"].contains($0) }.map { Lead(.language, $0, $0) }
     var all = genres.map { Lead(.genre, $0.slug, $0.name) }
     all += subgenres.map { Lead(.subgenre, $0.slug, $0.name) }
-    all += decades + countries + languages
+    all += decades + countries + languages + model.openFacts.leads
     // From the start of a word. One letter is in too many.
     return name.count < 2
       ? []
