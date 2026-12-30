@@ -74,7 +74,7 @@ in `VOCABULARY.md`.
 
 - **The order on the wall never changes**, and the name in the code is what is saved. Hopscotch is `bicycle` there.
 - **`Wall` is saved before the run**, so an app that stops between them drives the track again and loses nothing. It also reads `phenomena`,
-  which the versions up to 202612302056 saved. `Tests/DrivingTests/Saved` has a file as that one writes it.
+  which the versions up to 202612302254 saved. `Tests/DrivingTests/Saved` has a file as that one writes it.
 - **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
 - **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
   They hang there as hidden. Once becomes `open` when there is a daily run.
@@ -100,7 +100,7 @@ in `VOCABULARY.md`.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
-  Only nuts and × come when their way is chosen. A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
+  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
   by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
 - **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
 - **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
