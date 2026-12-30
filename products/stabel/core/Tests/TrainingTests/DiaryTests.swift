@@ -724,9 +724,8 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     // Another training goal can end it too.
     var other = gaining
     other.aim = .size
-    if other.suggested(for: .strength, at: now) == .keep {
-      #expect(try #require(other.refitted(for: .strength, .low, at: now)).kcal >= plan.burned)
-    }
+    let strong = try #require(other.refitted(for: .strength, .low, at: now))
+    #expect(strong.course == .keep && strong.kcal >= plan.burned)
   }
   @Test func losingSlowsWhenTheTrainingGoesBack() {
     var diary = Diary.example(until: now, burning: 3200)

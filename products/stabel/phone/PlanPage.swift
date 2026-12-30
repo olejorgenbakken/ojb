@@ -571,8 +571,8 @@ private struct FewerPage: View {
   private var sets: String {
     guard let made else { return "" }
     return made.new.sets == made.now.sets
-      ? "The same sets over fewer days"
-      : "\(made.new.sets) sets a week, and \(made.now.sets) now"
+      ? "As many sets, over fewer days"
+      : "\(made.new.sets) sets a week, and \(made.now.sets) in the plan now"
   }
   private func week(_ from: Date, _ done: Int, _ planned: Int) -> some View {
     Ends {
