@@ -84,22 +84,18 @@ func theSledStaysInThePicture(steer: Double) {
 
 @Test func lostPartsAndChangesAreSeen() {
   let track = Track(seed: 1, daytime: .evening)
-  // The boxes with soft edges are the car, and nothing else.
   func drawn(_ game: Game, isOnlyCar: Bool = false) -> [Instance] {
     var world = World(track: track)
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     let batches = world.frame(game, step: 0, sun: sun, shape: 0.48).batches
-    return batches.filter { !isOnlyCar || $0.mesh == Blocks.soft }.flatMap(\.instances)
+    return batches.filter { !isOnlyCar || Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances)
   }
   let whole = drawn(Game(track: track))
   for change in Change.allCases {
     #expect(drawn(Game(track: track, changes: [change])) != whole)
   }
-  var game = Game(track: track)
-  // Nobody jumps, so the car falls.
-  while game.parts == 4, game.status == .driving { game.advance(by: 1.0 / 60, input: Input()) }
-  #expect(game.parts < 4)
-  #expect(drawn(game, isOnlyCar: true).count < drawn(Game(track: track), isOnlyCar: true).count)
+  // How many parts are left is told by the windsock, and nothing on the car changes.
+  #expect(drawn(Game(track: track, parts: 1), isOnlyCar: true) == drawn(Game(track: track), isOnlyCar: true))
 }
 
 /// From the ground and up through all that touches: what is not reached floats.
@@ -460,12 +456,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
-@Test func theLuggageLeavesAGap() {
-  #expect(Blocks.luggage(4, of: 4) == [0, 1, 2, 3])
-  #expect(Blocks.luggage(3, of: 4) == [0, 2, 3])
-  #expect(Blocks.luggage(1, of: 5) == [4] && Blocks.luggage(0, of: 4) == [])
-}
-
 /// A sign without ground reaches up to its beam, and one with it stands.
 @Test func aSignHangsOrStands() {
   let signs = Signs()
@@ -684,7 +674,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let coming = places([other, change], step: 0.05)
     let there = places([other, change], step: 1)
     #expect(coming != there, "\(change)")
-    #expect(places([other, change], step: 1) == there, "\(change)")
+    // It stays there, and only what turns, drips or burns moves a little.
+    let after = places([other, change], step: 1)
+    #expect(after.count == there.count && zip(after, there).allSatisfy { ($0 - $1).xyz.length < 0.6 }, "\(change)")
   }
 }
 
@@ -883,7 +875,7 @@ private let pages = [
   }
   var orbit = Orbit()
   func nearest() -> Float {
-    let blocks = Blocks(track: track, path: Path(track)).standing(game, on: Bench(view: orbit.view)).blocks
+    let blocks = Blocks(track: track, path: Path(track)).standing(game, on: Bench(view: orbit.view))
     // The nose is towards the eye.
     return blocks[0].transform.point([0, 0, 0.5]).x
   }
@@ -965,7 +957,7 @@ func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) throws {
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     var world = World(track: track)
     world.isStill = true
-    func car(_ frame: Frame) -> [Instance] { frame.batches.filter { $0.mesh == Blocks.soft }.flatMap(\.instances) }
+    func car(_ frame: Frame) -> [Instance] { frame.batches.filter { Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances) }
     let frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: shot)
     let body = car(frame).map { $0.transform.w.xyz }
     let middle = body.reduce(SIMD3<Float>(), +) / Float(body.count)
@@ -998,4 +990,39 @@ func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
     world.isStill = false
     #expect(weather == .clear || places(world.frame(game, step: 1, sun: night, shape: 0.46, shot: shot)) != places(frame))
   }
+}
+
+@Test func whatIsOnTheCarHasAPlaceOfItsOwn() {
+  func places(_ model: Model, _ change: Change) -> [Transform] {
+    var doing = Car.Doing()
+    doing.clock = 0.3
+    return Car(model, levels: [change: 3], doing: doing).pieces.filter { $0.change == change }.map(\.at)
+  }
+  /// The middle of one is inside the box of the other.
+  func isIn(_ one: Transform, _ other: Transform) -> Bool {
+    let from = one.w.xyz - other.w.xyz
+    return [other.x.xyz, other.y.xyz, other.z.xyz].allSatisfy { abs(($0 * from).sum()) < 0.42 * ($0 * $0).sum() }
+  }
+  for model in Model.allCases {
+    // Springs only lift the car.
+    let all = Change.allCases.filter { $0 != .springs && ($0.place.map { model.places($0) > 0 } ?? true) }.map { ($0, places(model, $0)) }
+    for (index, one) in all.enumerated() {
+      for other in all[(index + 1)...] where one.0.place == nil || one.0.place != other.0.place {
+        let both = one.1.reduce(0) { sum, a in sum + other.1.count { isIn(a, $0) || isIn($0, a) } }
+        // Two that share a foot may touch there.
+        #expect(both < 3, "\(model): \(one.0) is in \(other.0), \(both) times")
+      }
+    }
+  }
+}
+
+@Test func theCarIsNotTooHeavy() {
+  func triangles(_ car: Car) -> Int { car.pieces.reduce(0) { $0 + Form.meshes[$1.form.rawValue].triangles } }
+  for model in Model.allCases { #expect(triangles(Car(model)) < 2400, "\(model)") }
+  // The eight that are the most, with one on the wheels.
+  let most = Change.allCases.map { change in (change, triangles(Car(.rally, levels: [change: 3])) - triangles(Car(.rally))) }.sorted { $0.1 > $1.1 }
+  let eight = most.prefix(8).filter { $0.0.place != .wheels || $0.0 == .steering }.map(\.0)
+  let worst = triangles(Car(.rally, levels: Dictionary(uniqueKeysWithValues: eight.map { ($0, 3) })))
+  print("The heaviest:", eight, worst)
+  #expect(worst < 6500)
 }
