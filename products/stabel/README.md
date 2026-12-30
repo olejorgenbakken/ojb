@@ -1025,7 +1025,7 @@ changes earlier meals too, unless that is turned off.
 - **Much of it**: foods with most of a nutrient in one helping. Never raw meat or fish, and never
   liver, which has more vitamin A in a helping than is safe in a day.
 - **Icons and names**: `library/kinds.json` gives each food a kind, with other names for it and
-  an icon. Search uses it, in English and Norwegian.
+  one of Apple's symbols in the colour of the food. Search uses it, in English and Norwegian.
 
 ## Patterns
 

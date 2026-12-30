@@ -16,6 +16,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- Foods have simple symbols in the colour of the food, in place of emoji
 - Privacy, under Settings, begins with a short answer. The rest is in groups, with buttons to change a choice
 
 ### Try first
@@ -23,6 +24,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 1. Open the goal under Training, change something in Training and in Food, and follow the plan
 2. Finish a session, and see that Plan has food first and then tomorrow
 3. Open Settings, then Privacy, and try the buttons under Change a choice and More information
+4. Open Food and Search, and see whether the foods are easy to tell apart
 
 ## 202612300932
 
