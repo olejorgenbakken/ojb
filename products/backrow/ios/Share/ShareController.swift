@@ -25,7 +25,7 @@ final class ShareController: UIViewController {
     var texts: [String] = []
     for provider in providers where provider.canLoadObject(ofClass: URL.self) {
       let address = await withCheckedContinuation { done in
-        _ = provider.loadObject(ofClass: URL.self) { address, _ in
+        _ = provider.loadObject(ofClass: URL.self) { @Sendable address, _ in
           done.resume(returning: address)
         }
       }
@@ -35,7 +35,7 @@ final class ShareController: UIViewController {
     texts += items.compactMap { $0.attributedContentText?.string }
     for provider in providers where provider.canLoadObject(ofClass: String.self) {
       let text = await withCheckedContinuation { done in
-        _ = provider.loadObject(ofClass: String.self) { text, _ in done.resume(returning: text) }
+        _ = provider.loadObject(ofClass: String.self) { @Sendable text, _ in done.resume(returning: text) }
       }
       if let text, !texts.contains(text) { texts.append(text) }
     }
@@ -44,7 +44,7 @@ final class ShareController: UIViewController {
       $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
     }) {
       picture = await withCheckedContinuation { done in
-        _ = provider.loadDataRepresentation(for: .image) { data, _ in
+        _ = provider.loadDataRepresentation(for: .image) { @Sendable data, _ in
           done.resume(returning: data)
         }
       }
