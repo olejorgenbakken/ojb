@@ -2,29 +2,24 @@ import SwiftUI
 
 /// The one thing that would help most now, with the figure it rests on. What their own sessions
 /// show comes before what holds for most people.
-struct AdviceSection: View {
-  private let kitchen = Kitchen.shared
+struct AdviceRow: View {
+  private let mark: Mark, name: String, why: String, status: Status?
+  private var isWeighing = false
   @State private var weighing = false
-  var body: some View {
+  /// Nothing when there is nothing to say.
+  init?() {
+    let kitchen = Kitchen.shared
     let diary = kitchen.diary
     let hour = Calendar.current.component(.hour, from: .now)
     let factors = Findings.Factor.shown.filter { $0 != .sleep || Advice.isEvening(hour) }
     if !kitchen.isUnread, !kitchen.careNeedsAnswer,
       let tip = kitchen.patterns.tip(kitchen.targets, kg: diary.kg, among: factors)
     {
-      Section {
-        IconRow {
-          Icon(tip.factor.mark, size: 44)
-          VStack(alignment: .leading, spacing: 1) {
-            Text(tip.action(kitchen.targets, kg: diary.kg)).fontWeight(.medium)
-            Text("Goes with lifting about \(tip.percent) more, in \(tip.sessions) sessions")
-              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
-        }.accessibilityElement(children: .combine)
-      } header: {
-        Head("lightbulb.fill", "Helps most now")
-      }
-    } else if let first = kitchen.diary.advice(
+      mark = tip.factor.mark
+      name = tip.action(kitchen.targets, kg: diary.kg)
+      why = "Goes with lifting about \(tip.percent) more, in \(tip.sessions) sessions"
+      status = nil
+    } else if let first = diary.advice(
       sleep: kitchen.body.sleep, bed: kitchen.body.bed, steps: kitchen.body.steps,
       cardio: kitchen.body.cardio, Store.shared.log, kitchen.activity(Store.shared.log), at: .now
     ).first(where: {
@@ -32,22 +27,27 @@ struct AdviceSection: View {
         && (!(kitchen.isUnread || kitchen.careNeedsAnswer) || !$0.isFood)
         && (kitchen.mayMove(at: .now) || !$0.isMovement)
     }) {
-      Section {
-        IconRow {
-          Icon(first.mark, size: 44, status: .near)
-          VStack(alignment: .leading, spacing: 1) {
-            Text(first.name).fontWeight(.medium)
-            Text(first.why).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
-          Spacer(minLength: 4)
-          if case .weigh = first {
-            Button("Add") { weighing = true }.buttonStyle(.bordered).tint(.primary)
-          }
-        }
-      } header: {
-        Head("lightbulb.fill", "Helps most now")
-      }.sheet(isPresented: $weighing) { WeighSheet() }
+      (mark, name, why, status) = (first.mark, first.name, first.why, Status.near)
+      if case .weigh = first { isWeighing = true }
+    } else {
+      return nil
     }
+  }
+  var body: some View {
+    IconRow {
+      IconRow {
+        Icon(mark, size: 44, status: status)
+        VStack(alignment: .leading, spacing: 1) {
+          Text("Helps most now").font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(name).fontWeight(.medium)
+          Text(why).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+      }.accessibilityElement(children: .combine)
+      if isWeighing {
+        Spacer(minLength: 4)
+        Button("Add") { weighing = true }.buttonStyle(.bordered).tint(.primary)
+      }
+    }.sheet(isPresented: $weighing) { WeighSheet() }
   }
 }
 extension Advice {

@@ -49,7 +49,7 @@ struct SearchPage: View {
     .onDisappear { logged = nil }
   }
   @ViewBuilder private var suggestions: some View {
-    if hasFood { EatNext(isUsual: true) }
+    if hasFood { EatenNow() }
     if let workout = store.workout, !workout.entries.isEmpty {
       Section {
         ForEach(workout.entries.prefix(3), id: \.lift.id) { entry in

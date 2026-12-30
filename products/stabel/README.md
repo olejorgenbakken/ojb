@@ -87,11 +87,11 @@ folder, since the extension has none of its own. In a small widget the last line
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is one row, such as "750 of 2,000 mL", with a plus that logs 250 mL until another amount is
+On Food, water is one row, such as "750 of 2,000 mL water", with a plus that logs 250 mL until another amount is
 chosen. The row opens the water of today and that amount. The time of a meal is a row on its page, and a
 tap moves all of it. What is eaten again is one list,
 **Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
-saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
+saved meals. The plus or a swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
 
@@ -297,11 +297,11 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
-  7 days, always in that order
-- **Training**: the body with one state for each muscle, the plan, sleep and pulse, what goes together with strength once there is a pattern, steps and cardio.
+- **Today**: the next session, the day with what to eat next, one thing to answer, and the last 7 days with what
+  helps most now, always in that order
+- **Training**: the body with one state for each muscle, the plan, cardio, steps and sleep in one group, and what goes together with strength once there is a pattern.
   A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
-- **Food**: what was eaten, what is eaten again, the food plan and weight
+- **Food**: what is left with water, what was eaten today, what is eaten again, the week, the food plan and weight
 - **Search**: every exercise, and food while it is on
 
 Training comes first, and food and recovery support it. They are never added up to one score.
@@ -972,7 +972,7 @@ changes earlier meals too, unless that is turned off.
   but not as a known time in suggestions or the time since eating before training. Health and other
   apps show an approximate time as though it were exact.
 - **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
-- **Saved meals**: found under Again, logged with a swipe, and opened to change what is in
+- **Saved meals**: found under Again, logged with the plus or a swipe, and opened to change what is in
   them or how much to log. They are on the phone only, not on the watch.
 - **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
   again. The earlier meal stays unchanged.
