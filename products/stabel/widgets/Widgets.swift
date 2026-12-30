@@ -110,8 +110,8 @@ private struct TrainingWidget: Widget {
         Text(entry.missing("Open Stabel to update training."))
       }
     } more: {
-      if isOn, let name = entry.data?.training?.name {
-        Text(name).foregroundStyle(.secondary).lineLimit(1)
+      if isOn, let training = entry.data?.training, training.exercise != nil {
+        Text(training.name).foregroundStyle(.secondary).lineLimit(1)
       }
     } note: {
       if let data = entry.data, data.training != nil {
