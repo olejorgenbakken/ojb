@@ -125,11 +125,13 @@ public struct Run: Codable, Equatable, Sendable {
   public var record: Record { counted ?? Record() }
   /// Workshops in a row with nothing but common offers.
   private var commonWorkshops: Int?
+  private(set) var story = Story()
 
   /// With some changes from the start, to try them.
   public init(seed: UInt64, trying changes: Set<Change>) {
     self.init(seed: seed)
     self.changes = changes
+    story = .unknown
     for change in changes { levels[change] = 1 }
   }
 
@@ -169,6 +171,7 @@ public struct Run: Codable, Equatable, Sendable {
     let values = signs.compactMap { Self.codeSigns.firstIndex(of: $0) }
     guard signs.count == Self.codeLength, values.count == signs.count else { return nil }
     self.init(seed: values.reduce(0) { $0 << 5 | UInt64($1) })
+    story.isCoded = true
   }
 
   /// What is random in one part of the run, so that what is bought or renewed does not change the tracks.
@@ -354,6 +357,7 @@ public struct Run: Codable, Equatable, Sendable {
   public mutating func choose(_ option: Option) {
     guard canChoose(option) else { return }
     nuts -= price(option)
+    if price(option) > 0 { story.hasTaken = true }
     switch option {
     case .go: stage = .driving
     case .tracks: stage = .tracks
@@ -367,6 +371,7 @@ public struct Run: Codable, Equatable, Sendable {
       number += 1
       stage = .ready
     case .buy(let change):
+      story.hasTaken = true
       let level = nextLevel(change)
       if let old = replaced(by: change) { remove(old) }
       put(change, at: level)
@@ -375,8 +380,11 @@ public struct Run: Codable, Equatable, Sendable {
       timesRenewed += 1
       drawTool()
       renewOffers()
-    case .remove(let change): remove(change)
+    case .remove(let change):
+      remove(change)
+      story.removed.insert(change)
     case .rebuild(let other):
+      story.hasTaken = true
       lost(in: other).forEach { remove($0) }
       (model, otherModel) = (other, nil)
       parts = min(parts, mostParts)
@@ -415,6 +423,8 @@ public struct Run: Codable, Equatable, Sendable {
   private mutating func put(_ change: Change, at level: Int) {
     levels[change] = level
     changes.insert(change)
+    story.hasHadUpgrade = true
+    if change.rarity(at: level) > .common { story.hasHadBetter = true }
     // The same tracks, and one more.
     if change == .junction { drawPlans() }
     // It is on the car, and not for sale twice.
@@ -460,6 +470,7 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     items += game.items
+    story.follow(game)
     // It has been there too.
     if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
     pay = pay(for: game)
@@ -479,6 +490,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   private mutating func openWorkshop() {
     drawPlans()
+    story.hasTaken = false
     timesRenewed = 0
     var random = random(for: .model)
     otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
@@ -654,6 +666,7 @@ extension Run {
     places = try saved.decodeIfPresent([Biome].self, forKey: .places)
     counted = try saved.decodeIfPresent(Record.self, forKey: .counted)
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
+    story = (try? saved.decodeIfPresent(Story.self, forKey: .story)) ?? .unknown
     // There is only room for one in each place now.
     lost(in: model).forEach { remove($0) }
     // Two that were for sale can be the same now, or one the car has at its highest level.
