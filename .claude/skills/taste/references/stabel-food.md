@@ -56,7 +56,8 @@ He was asked about these and approved them:
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.
 - A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
-- The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
+- The icons are Apple's food emoji, in full colour on a neutral disc, until they are replaced by icons
+  (`icons-and-imagery.md`, 2026-12-30). Names are in English, and a
   search in Norwegian finds them too.
 - **A label per 100 ml is read, and weighed by what the food is.** The page says what 100 mL is counted as. A serving is chosen from buttons with the usual sizes, and none is filled in: "så vi ikke gjetter feil, og brukeren manuelt må endre dette". The models on the phone may find what a food is, and the food table gives the figures. Decided on 2026-12-30. Provisional: that the figures stand per 100 mL until they are saved, and the text under One serving.
 - **Wherever the camera is opened, it reads all it can: a barcode, the front of a package and a nutrition label.** It
