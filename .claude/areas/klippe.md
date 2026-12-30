@@ -71,7 +71,11 @@ the pictures for the App Store (#491).
 - **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
 - No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
-  six types. The trees are to have the height and the width they have in nature. How the ground lies under the road is not chosen yet.
+  six types. The trees are to have the height and the width they have in nature.
+- **The ground goes between a ravine and a hillside along a track, from the seed** (the repo owner, 2026-12-30), with trees of 9 to 16
+  metres. The road near the ground was turned down. **(proposed)** The change is slow and never a step in view, from a draw of its
+  own. The hillside rises on either side, and lies 2 metres deeper than in the picture, so that the whole fall is seen. The rule for a
+  fall stays. It is not built yet: #523 has the sketch.
 - `ground`, `depth` and `haze` in a type are not drawn yet, since `Blocks.swift` does not read them. The rest is in #523.
 
 ## How it is built

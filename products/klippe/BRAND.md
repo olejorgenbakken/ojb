@@ -130,7 +130,8 @@ Chosen by the repo owner on 2026-12-29: the car on the edge.
 
 - **The forest** is one of six that grow in nature, and the seed chooses: spruce, pine, mixed, beech, mountain birch or wet. Each has
   its own trees, ground and colour, so pine, beech and mountain birch are not deep green. Trees have the shape and the height they have
-  in nature, and are never stretched to reach up to the road (the repo owner, 2026-12-30).
+  in nature, and are never stretched to reach up to the road. The ground goes between a ravine and a hillside along the track (the repo
+  owner, 2026-12-30).
 - **(proposed)** What is beside the road keeps half of its own colour at night, and lamps and windows are lit from the
   evening on. The road itself is only moonlight, so that it is the brightest there is.
 - The road is at least 1.8 times as bright as what is beside it, so sand and snow are darker than they are outside.
