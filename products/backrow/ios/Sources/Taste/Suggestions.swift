@@ -1,4 +1,5 @@
 import Foundation
+import ManagedSettings
 import Media
 
 extension Model {
@@ -13,7 +14,7 @@ extension Model {
     let turn = answersTurn
     var tried = Set<Question.ID>()
     while tried.count < 60 {
-      let next = await Self.questions(library, answers, following, tried)
+      let next = await Self.questions(library, answers, following, tried, limit)
         .prefix(min(5, 60 - tried.count))
       if Task.isCancelled || turn != answersTurn { return }
       if next.isEmpty { break }
@@ -125,9 +126,9 @@ extension Model {
   /// Away from the main thread, since it goes through the whole library.
   @concurrent private static func questions(
     _ library: Library, _ answers: [Question.ID: Answer], _ following: Following,
-    _ tried: Set<Question.ID>
+    _ tried: Set<Question.ID>, _ limit: AgeLimit
   ) async -> [Question] {
-    library.questions(answers, following, tried: tried)
+    library.questions(answers, following, tried: tried, within: limit)
   }
 
   private nonisolated static func ask(
@@ -148,7 +149,18 @@ extension Model {
   }
 
   func suggest() {
-    taste = isSuggesting ? library.taste(followed, answers, following, year: thisYear) : Taste()
+    taste =
+      isSuggesting
+      ? library.taste(followed, answers, following, year: thisYear, within: limit) : Taste()
+  }
+
+  /// Apple lets any app read these two. Being told when they change takes the entitlement for
+  /// Family Controls: <https://developer.apple.com/documentation/managedsettings/readingmedia>
+  func readLimit() {
+    let settings = ManagedSettingsStore()
+    let now = AgeLimit(
+      film: settings.effectiveMaximumMovieRating, series: settings.effectiveMaximumTVShowRating)
+    if now != limit { limit = now }
   }
 
   private var thisYear: Int {

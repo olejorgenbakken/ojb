@@ -9,6 +9,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Suggestions follow subgenres, such as heist, time travel and coming of age. They can be liked and disliked, and are in search, in the filters, on the page of a title and in the network
 - Suggestions follow who wrote a film and who filmed it, from two films that are liked
+- Suggestions stay within the limits for films and series in Screen Time. With a limit, titles without an age rating are left out
 
 - "Links" on the page of a title or a person opens Letterboxd, Wikipedia, IMDb, the official page, Instagram or Trakt
 - Paste an address from IMDb, TMDB, Trakt, Letterboxd or Wikipedia in Search to find the title
@@ -31,6 +32,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Read the suggestions on Taste. Do the few words say enough?
 - Open "Links" for a film and tap Letterboxd. Is it the right film? It could not be tried before the upload
 - Choose a subgenre in the filter of History. Does the count of what is left to look up go down?
+- Set a limit for films in Screen Time and open Taste. Are the suggestions within it, and do they come back when it is taken away?
 
 ## 202612300756
 

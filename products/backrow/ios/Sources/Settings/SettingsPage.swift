@@ -26,8 +26,7 @@ struct SettingsPage: View {
           Label("What Trakt is asked", systemImage: "questionmark.circle")
         }
       } footer: {
-        Text("To find suggestions, Trakt is asked about titles that are liked, not liked or seen.")
-          .foregroundStyle(Color.grey)
+        Text(about).foregroundStyle(Color.grey)
       }
       Section {
         Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $model.hasHaptics)
@@ -63,6 +62,16 @@ struct SettingsPage: View {
         model.problem = "Not exported. \(Model.reason(error))"
       }
     }
+  }
+
+  private var about: String {
+    let asked =
+      "To find suggestions, Trakt is asked about titles that are liked, not liked or seen."
+    guard model.isSuggesting, model.limit.isSet else { return asked }
+    return """
+      \(asked) Suggestions stay within the limits in Screen Time, and titles without an age rating \
+      are left out.
+      """
   }
 
   private func export() async {
