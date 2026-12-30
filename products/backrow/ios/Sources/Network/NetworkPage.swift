@@ -122,7 +122,7 @@ struct NetworkPage: View {
 
   @ViewBuilder private var progress: some View {
     if left > 0 {
-      Text("\(counted(left, "title", "titles")) left to look up").foregroundStyle(Color.grey)
+      Text("\(counted(left, "answer", "answers")) left to fetch").foregroundStyle(Color.grey)
         .monospacedDigit()
     } else if let failure {
       Text("Some titles are missing. \(failure)")
