@@ -32,6 +32,8 @@ struct Scenario {
       }, uniquingKeysWith: { $1 })
     func number(_ name: String, _ fallback: Double) -> Double { Self.number(options, name, fallback) }
 
+    Phrase.isOn = options["phrases"] != nil
+    Phrase.only = options["phrases"].flatMap(Phrase.init)
     let shape = Float(number("width", 430) / number("height", 900))
     let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { Change(rawValue: String($0)) })
     var sun = Sun(at: .now, from: Place(latitude: 60, longitude: 10))
@@ -44,7 +46,8 @@ struct Scenario {
     let daytime = options["time"].flatMap(Daytime.init) ?? Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
     let track = Track(
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
-      biome: options["biome"].flatMap(Biome.init) ?? .canyon)
+      biome: options["biome"].flatMap(Biome.init) ?? .canyon,
+      difficulty: number("difficulty", 0))
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)

@@ -374,7 +374,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Three that can still get better, and not what is already bought for the next track.
   private mutating func renewOffers() {
     var pool = Change.allCases.filter { change in
-      change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
+      Phrase.gone.contains(change) ? false : change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
     }
     var random = random(for: .offers, time: timesRenewed)
     let better = 1 + (commonWorkshops ?? 0)

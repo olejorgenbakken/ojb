@@ -187,11 +187,12 @@ private func finishing(
   level: Int = 1, parts: Int = 4
 ) -> Track? {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-  func game(room: Double) -> Game {
-    let track = Track(seed: seed, weather: weather, daytime: daytime, biome: biome, room: room, difficulty: difficulty)
+  func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
+    let track = Track(seed: seed, weather: weather, daytime: daytime, biome: biome, room: room, reach: reach, difficulty: difficulty)
     return Game(track: track, changes: changes, levels: levels, parts: parts)
   }
-  var game = game(room: game(room: 0).extraReach)
+  let first = game(room: 0)
+  var game = game(room: first.extraReach, reach: Phrase.isOn ? first.reach : Track.Reach())
   let parts = game.parts
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
@@ -773,7 +774,11 @@ private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int, parts:
 /// Drives off the first edge without a jump, until the car is on the road again.
 private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) -> (game: Game, isFast: Bool) {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
-  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: levels)
+  func start(_ reach: Track.Reach, room: Double) -> Game {
+    Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome, room: room, reach: reach), changes: changes, levels: levels)
+  }
+  var game = start(Track.Reach(), room: 0)
+  if Phrase.isOn { game = start(game.reach, room: game.extraReach) }
   while game.isOnPlatform { game.advance(by: tick, input: Input()) }
   let isFast = game.speed >= Feel.skipSpeed
   while !game.isOnPlatform, game.status == .driving { game.advance(by: tick, input: Input()) }

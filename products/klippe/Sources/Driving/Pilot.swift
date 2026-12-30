@@ -74,6 +74,8 @@ public struct Pilot: Sendable {
           platforms.remove(at: other)
         }
       }
+      let islands = Set(game.track.aside.map { game.track.platforms[$0].centre })
+      platforms.removeAll { islands.contains($0.centre) }
     }
     let car = game.car
     // Metres for each second of the player's, and not where the car was put back after a fall.
@@ -118,7 +120,7 @@ public struct Pilot: Sendable {
       if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
     }
     let wanted = game.track.pickups.enumerated().first {
-      isGreedy && $1.kind == .times && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end
+      isGreedy && $1.kind == .times && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end && abs($1.place.x - here.centre.x) < here.size.x / 2
     }
     if !isUp, let place = wanted?.element.place {
       lane = place.x

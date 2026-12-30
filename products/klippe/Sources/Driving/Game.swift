@@ -238,7 +238,7 @@ public struct Game: Equatable, Sendable {
   public static let lateTouch = Feel.lateTouch
   private static let step = 1.0 / 120
 
-  public private(set) var track: Track
+  public internal(set) var track: Track
   /// The middle of the car's underside.
   public private(set) var car: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
@@ -515,9 +515,17 @@ public struct Game: Equatable, Sendable {
   var reach: Track.Reach {
     let again = Double(level(.airjump)) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
     let glide = value(.wings, Feel.glideGravity, without: 1) * (level(.wings) > 0 && changes.contains(.paper) ? Feel.paperGlide : 1)
-    return Track.Reach(
+    var ride = Ride()
+    // Faster and higher than it is, for what it can get or lose on the way.
+    (ride.top, ride.jump, ride.bend, ride.loss) = (steadySpeed + 2, jumpSpeed + 1.2, bendSpeed, value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss))
+    ride.glide = Feel.airTime(lift: 1 - glide)
+    if level(.piston) > 0, !isBest(.piston) { (ride.landing, ride.isEach) = (boost(Feel.pistonBoost, row: Feel.longestStreak), Feel.pistonLandings[level(.piston) - 1] == 1) }
+    if level(.rocket) > 0 { ride.landing = max(ride.landing, boost(value(.rocket, Feel.rocketBoost, without: 0), row: Feel.longestStreak) / 2) }
+    var reach = Track.Reach(
       up: jumpHeight + again * again / (2 * Feel.gravity) / max(1, Double(level(.airjump))),
       across: topSpeed * (jumpSpeed + again) * 2 / Feel.gravity * Feel.airTime(lift: 1 - glide))
+    reach.ride = ride
+    return reach
   }
 
   /// How much further one jump goes than with a new car, on level ground and at top speed.
@@ -876,7 +884,7 @@ public struct Game: Equatable, Sendable {
         aim = max(platform.centre.x - edge, min(platform.centre.x + edge, aim))
       }
       lastPlatform = index
-      if platform.size.z >= Feel.checkpointLength {
+      if platform.size.z >= Feel.checkpointLength, track.phrases[index] != .islands {
         checkpoint = index
         hopsLeft = hops
       }

@@ -4,8 +4,8 @@ import Testing
 @testable import Driving
 
 /// What a player does in the workshop.
-private enum Buying: CaseIterable {
-  case nothing, repairs, sensible
+enum Buying: CaseIterable {
+  case nothing, repairs, sensible, changesFirst, spends
 }
 
 private struct Result {
@@ -17,7 +17,7 @@ private struct Result {
 }
 
 /// What helps nearly any car, the best first.
-private let useful: [Change] = [
+let useful: [Change] = [
   .airjump, .steering, .springs, .towing, .garage, .wings, .twin, .turbo, .spoiler, .shoulder,
 ]
 
@@ -55,7 +55,7 @@ private func play(
 }
 
 /// Modifiers can only be bought, so they are written into what is saved.
-private func with(_ levels: [Change: Int], _ run: Run) -> Run {
+func with(_ levels: [Change: Int], _ run: Run) -> Run {
   var saved = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["changes"] = levels.keys.map(\.rawValue)
   saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
@@ -63,7 +63,7 @@ private func with(_ levels: [Change: Int], _ run: Run) -> Run {
 }
 
 /// Spread over the cores.
-private func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendable (UInt64) -> Value) async -> [Value] {
+func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendable (UInt64) -> Value) async -> [Value] {
   await withTaskGroup(of: Value.self) { group in
     for seed in 1...UInt64(count) { group.addTask { work(seed) } }
     return await group.reduce(into: []) { $0.append($1) }
@@ -104,6 +104,13 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
   #expect(new.third > 0.4 && poor.third > 0.9, "\(new) \(poor)")
   #expect(poor.won < 0.25 && middling.won > poor.won + 0.1 && middling.won < 0.75, "\(poor) \(middling)")
   #expect(good.won > 0.8, "\(good)")
+}
+
+func changes(in text: String) -> [Change: Int] {
+  text.split(separator: ",").reduce(into: [:]) { levels, text in
+    let parts = text.split(separator: ":")
+    if let change = Change(rawValue: String(parts[0])) { levels[change] = parts.count > 1 ? Int(parts[1]) : 1 }
+  }
 }
 
 private let environment = ProcessInfo.processInfo.environment
