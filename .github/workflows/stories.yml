@@ -33,7 +33,7 @@ jobs:
       - name: Fetch the packages and the model
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: -r "$CODE/requirements.txt"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: --require-hashes -r "$CODE/requirements.txt"
           mkdir "$RUNNER_TEMP/model" "$RUNNER_TEMP/files"
           for file in onnx/model.onnx model.safetensors config.json tokenizer.json vocab.txt; do
             curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/model/$(basename "$file")" "$MODEL/$file"
@@ -65,11 +65,13 @@ jobs:
 
   publish:
     needs: make
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: write
     timeout-minutes: 15
+    # When it fails, start the whole thing again: GitHub refuses a commit whose workflows differ from `main`.
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -80,5 +82,7 @@ jobs:
         run: |
           [[ "$RELEASE" =~ ^stories-[0-9]+$ ]] || { echo "::error::The name is stories- and a number"; exit 1; }
           gh run download "$GITHUB_RUN_ID" --name stories --dir files
-          gh release create "$RELEASE" files/* --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Files for the search by description in Backrow" --notes-file files/README.md
+          cd files
+          gh release create "$RELEASE" stories.bin weight.bin model.mlmodel Manifest.json articles.tsv \
+            LICENSE-bge.txt README.md --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Files for the search by description in Backrow" --notes-file README.md
