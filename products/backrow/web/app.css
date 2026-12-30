@@ -8,6 +8,11 @@
     margin: 0 auto;
     padding: var(--space-md) var(--space-lg) var(--space-xl);
     overflow-wrap: anywhere;
+
+    /* Large text on a small screen, where the words need the room. */
+    @media (width < 20em) {
+      padding-inline: var(--space-xs);
+    }
   }
 
   header {

@@ -3,7 +3,7 @@
 What decides when something is built, tested and deployed, how fast and how cheaply: `.github/`, the
 `vercel.json` files, and what is used of the free plans at GitHub, Vercel, Cloudflare and Supabase.
 The tests themselves, and whether a change is good enough, belong to `quality`, and merging to
-`coordination`. It also owns the websites, and `websites.md` has what is decided there. It changes no settings at a service without a yes from the repo owner, and starts
+`coordination`. It also owns both websites, and `websites.md` has what is decided there. It changes no settings at a service without a yes from the repo owner, and starts
 `stabel.yml` only when asked. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`, and owns its
 script, `scripts/stabel-crashes.mjs`.
 

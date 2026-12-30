@@ -22,7 +22,7 @@
   `coordination` says so. The support page will say that the app downloads no films or music.
 - **No logging or analytics for the Worker `backrow`,** or its privacy text is no longer true (`adviser-legal`).
 - **`backrow.download` is connected to the Worker `backrow` in Cloudflare by hand,** as a custom domain. The token for the
-  deployment does not do it. The records for e-mail in the zone are not part of it, and are left alone.
+  deployment does not do it, and only reaches the Workers it names: a new site needs its Worker made and added there first. The records for e-mail in the zone are not part of it, and are left alone.
 
 - **The glyphs on the privacy page** are in `products/stabel/web/public/icons.svg`, from Lucide. The build stops when
   `privacy.md` names one that is not there, or has a line or a part that cannot be read or filled in.
