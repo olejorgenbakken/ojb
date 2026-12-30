@@ -1,0 +1,334 @@
+# subject
+Q362 World War II
+Q765633 aviation
+Q1712140 revenge
+Q80837 supernatural
+Q484188 serial killer
+Q906343 dysfunctional family
+Q46952 organized crime
+Q182154 time travel
+Q8683 Cold War
+Q181508 extraterrestrial life
+Q2447078 alien invasion
+Q11416 gambling
+Q45393 sea piracy
+Q361 World War I
+Q430 dinosaur
+Q351363 seamanship
+Q146 cat
+Q614130 mad scientist
+Q184425 Pacific War
+Q5401971 flying saucer
+Q1420 car
+Q214126 Los Angeles Police Department
+Q8740 Vietnam War
+Q491 friendship
+Q44512 epidemic
+Q11072 amnesia
+Q545599 haunted house
+Q32112 boxing
+Q1726563 self-discovery
+Q11660 artificial intelligence
+Q9402 ninja
+Q2736 association football
+Q328473 New York City Police Department
+Q120877 cloning
+Q4936971 body swap
+Q10859 Spanish Civil War
+Q179310 computing
+Q726 horse
+Q5369 baseball
+Q1757301 submarine warfare
+Q1390 insect
+Q1286 Alps
+Q181787 android
+Q7372 shark
+Q241059 trench warfare
+Q214426 Mexican Revolution
+Q114466 mixed martial arts
+Q744913 aviation accident
+Q8333 Federal Bureau of Investigation
+Q165950 espionage
+Q8663 Korean War
+Q1139327 rivalry
+Q638 music
+Q1300785 ambition
+Q1070872 love triangle
+Q876852 summer camp program
+Q2144359 environmental issue
+Q318296 kidnapping
+Q186610 time loop
+Q681737 coming of age
+Q12684 fashion
+Q187916 horse racing
+Q179637 prisoner of war
+Q1964968 criminal investigation
+Q1415338 criminal investigation
+Q154720 Battle of Britain
+Q78994 Napoleonic Wars
+Q932586 film production
+Q1415395 film industry
+Q622899 Drug Enforcement Administration
+Q366 corruption
+Q2254427 AI takeover
+Q124734 rebellion
+Q46721 vampire
+Q37230 Central Intelligence Agency
+Q104482419 survival
+Q639669 musician
+Q164236 war correspondent
+Q81741 magic
+Q30090244 bear
+Q12373086 escape
+Q2413988 aviation in World War I
+Q61509 travel
+Q5377 golf
+Q30301727 hiding
+Q718 chess
+Q115128259 spider
+Q8641370 Operation Overlord
+Q625568 show business
+Q510865 Texas Ranger Division
+Q52418 Attack on Pearl Harbor
+Q814158 Japanese mythology
+Q2051667 parallel universe
+Q31862308 penguin
+Q157627 Battle of the Atlantic
+Q193484 assassination of John F. Kennedy
+Q2102 snake
+Q746359 music industry
+Q1036775 doomsday
+Q38789 Battle of Stalingrad
+Q13400901 filmmaking
+Q1531622 global catastrophic risk
+Q11012 robot
+Q14841174 first contact fiction
+Q276453 monster
+Q9406 zombie
+Q138796 resistance movement
+Q36348 dream
+Q2267982 mind uploading
+Q349 sport
+Q6534 French Revolution
+Q483501 artist
+Q12281707 treasure hunting
+Q11030 journalism
+Q388505 missing person
+Q258146 feral child
+Q378770 contract killer
+Q47928 circus
+Q193942 immortality
+Q170519 virtual reality
+Q49836 wedding
+Q1413522 impostor
+Q193210 skydiving
+Q38090 St. Bernard
+Q638530 Texas Revolution
+Q157146 French Resistance
+Q482999 gladiator
+Q180774 dystopia
+Q6661 French cuisine
+Q8341 jazz
+Q11635 theatre
+Q41425 ballet
+Q1371150 hostage taking
+Q34726 Greek mythology
+Q190267 American frontier
+Q19809 Christmas
+Q713516 Doolittle Raid
+Q1047698 superpower
+Q989963 storytelling
+Q598041 prison escape
+Q8676 American Civil War
+Q1341429 rescue
+Q18550 mafia
+Q122248 Heracles
+Q785290 simulated reality
+Q42976 October Revolution
+Q5386 auto racing
+Q2917380 fugitive
+Q790024 extrasensory perception
+Q8150 1936 Summer Olympics
+Q8438 1972 Summer Olympics
+Q25116 Argentine tango
+Q42937 Trojan War
+Q363 World War III
+Q25373 Atlantis
+Q14947899 Wild West
+Q621613 bounty hunter
+Q5372 basketball
+Q463796 impact event
+Q858784 mecha
+Q6567 Godzilla
+Q715768 Arthurian romance
+Q10591707 con artist
+Q806824 bank robbery
+Q102414150 human-machine relationship
+Q107583740 Voyage of the Argonauts
+Q2633346 zombie apocalyptic fiction
+Q11399 rock music
+Q42767 whaling
+Q11417 martial arts
+Q188559 Foreign Legion
+Q25173 Titanic
+Q834826 interstellar travel
+Q395 mathematics
+Q38142 samurai
+Q182415 reality television
+Q838950 colonization of Mars
+Q184840 smuggling
+Q189349 urban legend
+Q911972 Dunkirk evacuation
+Q188784 superhero
+Q122634 Robin Hood
+Q5916 spaceflight
+Q235799 cyborg
+Q216810 King Kong
+Q749811 Mutiny on the Bounty
+Q31920 competitive swimming
+Q45792 King Arthur
+Q128160 Cuban Missile Crisis
+Q131359 professional wrestling
+Q100806087 post-apocalypse
+Q51 Antarctica
+Q627716 military aviation
+Q18498 grey wolf
+Q251868 Halloween
+Q235344 Battle of the Alamo
+Q75 Internet
+Q41323 American football
+Q1299 The Beatles
+Q482 poetry
+Q38108 figure skating
+Q46611 Apollo program
+Q495304 forensic science
+Q486 Chernobyl disaster
+Q315796 Santa Claus
+Q113571105 robot rights
+Q765854 Naval Criminal Investigative Service
+Q18616317 movie monster
+Q210677 Chinese mythology
+Q752321 magical girl anime and manga
+Q140 lion
+Q26843 Orcinus orca
+# award
+Q102427 Academy Award for Best Picture
+Q105304 Academy Award for Best International Feature Film
+Q111332 Academy Award for Best Documentary Feature Film
+Q106800 Academy Award for Best Animated Feature
+Q917808 Academy Award for Best Animated Short Film
+Q1324407 Academy Award for Best Live Action Short Film
+Q393686 Academy Award for Best Visual Effects
+Q131520 Academy Award for Best Cinematography
+Q41417 Academy Award for Best Writing, Original Screenplay
+Q107258 Academy Award for Best Writing, Adapted Screenplay
+Q488651 Academy Award for Best Original Score
+Q103360 Academy Award for Best Director
+Q1789102 National Board of Review Award for Best Film
+Q154590 Golden Bear
+Q179808 Palme d'Or
+Q209459 Golden Lion
+Q734335 Louis Delluc Prize
+Q1414525 Filmfare Award for Best Film
+Q844804 Cannes Film Festival Grand Prix
+Q768476 David di Donatello for Best Film
+Q139184 BAFTA Award for Best Film
+Q944480 Grand Jury Prize of the Venice Film Festival
+Q1131772 Saturn Award for Best Science Fiction Film
+Q645595 César Award for Best Film
+Q900414 César Award for Best Foreign Film
+Q664212 Silver Bear Grand Jury Prize
+Q6359242 Sitges Film Festival Best Feature-Length Film award
+Q124595252 Huabiao Award for Outstanding Film
+Q777921 European Film Award for Best Film
+Q838121 Peabody Awards
+Q18907800 Amanda Award for Best Film
+Q17748520 Amanda Award for Best Foreign Feature Film
+Q1800189 Annie Award for Best Animated Feature
+Q1700510 Golden Leopard
+Q3414212 Hugo Award for Best Dramatic Presentation
+Q1780634 Golden Raspberry Award for Worst Picture
+Q3600406 AACTA Award for Best Film
+Q4722629 Hong Kong Film Award for Best Film
+Q3774974 Sundance Film Festival U.S. Dramatic Grand Jury Prize Award
+Q2366088 Sundance Film Festival Grand Jury Prize for Best Documentary
+Q1011509 Golden Globe Award for Best Motion Picture – Drama
+Q670282 Golden Globe Award for Best Motion Picture – Musical or Comedy
+Q1435633 National Film Award for Best Feature Film
+Q2565389 Crystal Globe
+Q2620100 Academy of Canadian Cinema and Television Award for Best Motion Picture
+Q5579574 Golden Horse Award for Best Feature Film
+Q30327044 Annecy Cristal for a Feature Film
+Q182366 Nordic Council Film Prize
+Q25490075 Ophir Award for best feature film
+Q775086 Golden Shell
+Q38842580 Golden George
+Q889845 Bodil Award for Best Danish Film
+Q1505691 Robert Award for Best Danish Film
+Q382371 Guldbagge Award for Best Film
+Q1467554 Goya Award for Best Film
+Q1402316 Czech Lion for Best Film
+Q1377752 European Film Award for Best Documentary
+Q1377745 European Film Award for Best Animated Feature Film
+Q378567 Japan Academy Prize for Picture of the Year
+Q2510955 Japan Academy Prize for Animation of the Year
+Q5579757 Golden Rooster Award for Best Picture
+Q989438 Primetime Emmy Award for Outstanding Drama Series
+Q2110156 Primetime Emmy Award for Outstanding Comedy Series
+Q20714679 Primetime Emmy Award for Outstanding Limited Miniseries
+Q1255198 Golden Globe Award for Best Television Series – Drama
+Q596294 Golden Globe Award for Best Television Series – Musical or Comedy
+Q775091 Caméra d'Or
+Q1204831 German Film Award for Best Feature Film
+Q2108656 Ariel Award for Best Picture
+Q3481670 Edda Award for Best Film
+Q1528041 Jussi Award for Best Film
+Q1535550 Golden Calf for Best Feature Film
+Q39087364 Toronto International Film Festival People's Choice Award
+# period
+Q6955 19th century
+Q7015 18th century
+Q7016 17th century
+Q7017 16th century
+Q7018 15th century
+Q7034 14th century
+Q12554 Middle Ages
+Q8106 1st century
+Q11177 22nd century
+Q49832 23rd century
+Q182688 Victorian era
+Q38971 1890s
+Q36574 1900s
+Q36585 1910s
+Q35736 1920s
+Q35702 1930s
+Q36561 1940s
+Q36297 1950s
+Q35724 1960s
+Q35014 1970s
+Q34644 1980s
+Q34653 1990s
+Q1753636 Gilded Age
+Q8698 Great Depression
+Q11759 Stone Age
+Q466887 Belle Époque
+Q185852 Edwardian era
+Q4692 Renaissance
+Q344 future
+# left out
+Q29520 China
+Q538 Insular Oceania
+Q152989 Western Front
+Q18097 Korea
+Q2 Earth
+Q7204 Middle East
+Q7341 Auschwitz
+Q27611 Central America
+Q23792 Palestine
+Q605714 Donbas
+Q5425102 George Bush Center for Intelligence
+Q110977308 Lost city
+Q6911 Diary of Anne Frank
+Q9184 Book of Genesis
+Q4992093 troll doll
+Q1005907 Earth

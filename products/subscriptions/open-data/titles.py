@@ -1,11 +1,20 @@
-"""Makes the file from Wikidata that Backrow fetches whole, so that nobody is told which titles a person has.
+"""Makes the file from Wikidata that is in Backrow, so that nobody is told which titles a person has.
 For https://github.com/olejorgenbakken/ojb/issues/427. CC0, from query.wikidata.org only. Needs no packages.
-Every answer is kept in --parts, so a run that stopped goes on where it was. A new month takes a new directory."""
+Every answer is kept in --parts, so a run that stopped goes on where it was. A new file takes a new directory."""
 import argparse, collections, datetime, hashlib, json, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request
 
-AGENT = {"User-Agent": "metadata-research/1 (python-urllib)", "Accept": "application/sparql-results+json"}
+AGENT = {"User-Agent": "BackrowData/1.0 (https://backrow.download) python-urllib", "Accept": "application/sparql-results+json"}
 # The order is the order of the lists each title has in the file.
-FACTS = {"place": "P840", "subject": "P921", "source": "P144", "award": "P166", "period": "P2408", "studio": "P272"}
+FACTS = {"place": "P840", "subject": "P921", "source": "P144", "award": "P166", "period": "P2408"}
+# Every subject, award and period that is used, chosen by hand. The rest is left out, since much of it is sensitive, such
+# as faith, illness, sexuality and abuse, or is on so few titles that it says nothing.
+KEPT = collections.defaultdict(set)
+for line in (pathlib.Path(__file__).parent / "titles-kept.txt").read_text().splitlines():
+    if line.startswith("# "):
+        kind = line[2:]
+    else:
+        KEPT[kind].add(line.split()[0])
+STUDIO = "P272"
 # Named one by one, because everything under "film" and "television series" also takes in episodes, seasons and games.
 KINDS = {
     "films": "Q11424 Q202866 Q24862 Q506240 Q20650540 Q17517379 Q20667187 Q98807719 Q226730 Q93204 Q220898 Q1261214",
@@ -62,45 +71,60 @@ def titles(least, parts):
 def collect(least, parts):
     known = titles(least, parts)
     facts = collections.defaultdict(lambda: collections.defaultdict(set))
-    asked = " ".join("wdt:" + p for p in FACTS.values())
-    names = {p: name for name, p in FACTS.items()}
+    asked = " ".join("wdt:" + p for p in (*FACTS.values(), STUDIO))
+    names = {p: name for name, p in FACTS.items()} | {STUDIO: "studio"}
     for row in many(known, "SELECT ?i ?p ?v WHERE { VALUES ?i { %s } VALUES ?p { " + asked + " } ?i ?p ?v }", parts):
         if re.fullmatch(r"Q\d+", row["v"]):  # not the ones that are said to be unknown
             facts[row["i"]][names[row["p"].rsplit("/", 1)[-1]]].add(row["v"])
-    studios = {v for of in facts.values() for v in of["studio"]}
+    studios = {v for of in facts.values() for v in of.pop("studio", ())}
     sites = {}
     for row in many(studios, "SELECT ?i ?u WHERE { VALUES ?i { %s } ?i wdt:P856 ?u }", parts):
         if re.match("https?://", row["u"]):
             sites[row["i"]] = min(row["u"], sites.get(row["i"], row["u"]), key=lambda u: (len(u), u))
-    # What only one title has ties it to nothing. A studio is still there for the link to its page.
     used = collections.Counter((name, v) for of in facts.values() for name, some in of.items() for v in some)
-    shared = {v for (name, v), times in used.items() if times > 1 or (name == "studio" and v in sites)}
-    # Real people are left out: what a film is about can be the worst that happened to somebody.
-    people = "SELECT ?i WHERE { VALUES ?i { %s } ?i wdt:P31 wd:Q5 }"
-    shared -= {row["i"] for row in many(shared, people, parts)}
+    # What few titles have ties little together. A story is told anew less often than a town is used.
+    shared = {v for (name, v), times in used.items() if times >= {"place": 5, "source": 3}.get(name, sys.maxsize)}
+    shared -= KEPT["left out"]
+    # Real people are left out: what a film is about can be the worst that happened to somebody. So are countries, which
+    # come from Trakt, and continents.
+    out = "SELECT ?i WHERE { VALUES ?i { %s } VALUES ?c { wd:Q5 wd:Q3624078 wd:Q6256 wd:Q3024240 wd:Q5107 } ?i wdt:P31 ?c }"
+    shared -= {row["i"] for row in many(shared, out, parts)}
     labels = {}  # many names are only there "for all languages", and English wins when both are
     query = 'SELECT ?i ?l (LANG(?l) AS ?g) WHERE { VALUES ?i { %s } ?i rdfs:label ?l FILTER(LANG(?l) IN ("en", "mul")) }'
-    for row in many(shared, query, parts):
+    kept = {v: name for name, some in KEPT.items() for v in some}
+    years = {v for of in facts.values() for v in of["period"]}
+    for row in many(shared | set(sites) | set(kept) | years, query, parts):
         if row["g"] == "en" or row["i"] not in labels:
             labels[row["i"]] = row["l"]
-    return known, facts, labels, sites
+    decades = {labels[v]: v for v in KEPT["period"]}
+    for of in facts.values():
+        # A film set in 1944 is set in the 1940s, and the war is a subject also when it is said to be the time.
+        of["period"] = {decades.get(re.sub(r"^(1[89]\d)\d$", r"\g<1>0s", labels.get(v, "")), v) for v in of["period"]}
+        of["subject"] |= of["period"] & KEPT["subject"]
+        for name in FACTS:
+            of[name] &= KEPT.get(name, shared)
+    return known, facts, labels, {labels[v]: site for v, site in sites.items() if v in labels}
 
 
 def build(known, facts, labels, sites):
-    # The most used first, so that most places in the list are short numbers.
-    used = collections.Counter(v for of in facts.values() for some in of.values() for v in some if v in labels)
+    # Two things with one name are one here, and it is the most used. The most used come first, so that most places in the
+    # list are short numbers.
+    used = collections.Counter(v for of in facts.values() for name in FACTS for v in of[name] if v in labels)
     order = [v for v, _ in sorted(used.items(), key=lambda item: (-item[1], int(item[0][1:])))]
-    place = {v: i for i, v in enumerate(order)}
+    names, place = {}, {}
+    for v in order:
+        place[v] = names.setdefault(labels[v], len(names))
     file = {"made": datetime.date.today().isoformat(), "from": "Wikidata, CC0", "facts": list(FACTS)}
-    file["values"] = [[int(v[1:]), labels[v]] + ([sites[v]] if v in sites else []) for v in order]
+    file["values"], file["sites"] = list(names), sites
+    # In the order of how many languages have an article.
     for kind in KINDS:
-        file[kind] = {}
+        file[kind] = []
     for item, (_, kind, numbers) in known.items():
-        row = [sorted(place[v] for v in facts[item][name] if v in place) for name in FACTS]
+        row = [sorted({place[v] for v in facts[item][name] if v in place}) for name in FACTS]
         while row and not row[-1]:
             row.pop()
-        for number in sorted(numbers) if row else ():
-            file[kind].setdefault(number, row)
+        if row:
+            file[kind] += [[number, *row] for number in sorted(numbers)]
     return file
 
 
