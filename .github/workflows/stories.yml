@@ -1,0 +1,84 @@
+# Makes the files for the search by description in Backrow and puts them in a release, which the app fetches
+# them from. Reads Wikidata, and at Hugging Face Wikimedia's own copy of Wikipedia and an open language model.
+# Asks nothing about anybody and has no key. The first job runs the packages and can only read. The second can
+# write to the repo, and runs nothing but GitHub's own tool.
+name: Stories
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "The name of a new release, such as stories-1. One that exists is never changed"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: stories
+
+jobs:
+  make:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 180
+    env:
+      MODEL: https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a
+      CODE: products/subscriptions/open-data
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the packages and the model
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: -r "$CODE/requirements.txt"
+          mkdir "$RUNNER_TEMP/model" "$RUNNER_TEMP/files"
+          for file in onnx/model.onnx model.safetensors config.json tokenizer.json vocab.txt; do
+            curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/model/$(basename "$file")" "$MODEL/$file"
+          done
+      - name: Read what Wikipedia says
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -u "$CODE/plots.py" --wikidata "$RUNNER_TEMP/wikidata" \
+            --parts "$RUNNER_TEMP/parts" --out "$RUNNER_TEMP/plots.jsonl" --least 10
+      - name: Make the files
+        run: |
+          python="$RUNNER_TEMP/venv/bin/python"
+          "$python" "$CODE/stories.py" --plots "$RUNNER_TEMP/plots.jsonl" --model "$RUNNER_TEMP/model" --titles 18000 \
+            --meanings "$RUNNER_TEMP/meanings.npy" --out "$RUNNER_TEMP/files/stories.bin" \
+            --articles "$RUNNER_TEMP/files/articles.tsv"
+          "$python" "$CODE/model.py" --model "$RUNNER_TEMP/model" --out "$RUNNER_TEMP/Meaning.mlpackage"
+          made="$RUNNER_TEMP/Meaning.mlpackage"
+          cp "$made/Manifest.json" "$made/Data/com.apple.CoreML/model.mlmodel" \
+            "$made/Data/com.apple.CoreML/weights/weight.bin" "$RUNNER_TEMP/files/"
+          cp "$CODE/LICENSE-bge.txt" "$RUNNER_TEMP/files/"
+          cp "$CODE/stories.md" "$RUNNER_TEMP/files/README.md"
+          cd "$RUNNER_TEMP/files"
+          { echo '```text'; wc -c -- *; sha256sum -- *; echo '```'; } | tee "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stories
+          path: ${{ runner.temp }}/files
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: make
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      # Not the latest one, since nobody downloads an app here.
+      - name: Put the files in a new release
+        run: |
+          [[ "$RELEASE" =~ ^stories-[0-9]+$ ]] || { echo "::error::The name is stories- and a number"; exit 1; }
+          gh run download "$GITHUB_RUN_ID" --name stories --dir files
+          gh release create "$RELEASE" files/* --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Files for the search by description in Backrow" --notes-file files/README.md

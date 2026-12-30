@@ -5,7 +5,8 @@ import argparse, collections, concurrent.futures, json, pathlib, re, tempfile, t
 import pyarrow.compute, pyarrow.parquet
 import titles
 
-FROM = "https://huggingface.co/%s/wikimedia/structured-wikipedia/%s/main/%s"
+# A newer one is chosen by hand, since it could look different.
+FROM = "https://huggingface.co/%s/wikimedia/structured-wikipedia/%s/693ec78d0facb1bda16ed3356728f184cf2c4c83/%s"
 HEADINGS = re.compile(
     r"(plot|synopsis|summary|story|storyline|premise|overview|content|contents|setting|segments|series overview|"
     r"plot summary|plot synopsis|plot overview|(plot|premise|synopsis|setting) and (premise|plot|synopsis|setting|themes))\W*",

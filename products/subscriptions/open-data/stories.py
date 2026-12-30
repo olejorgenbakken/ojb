@@ -1,7 +1,7 @@
 """Makes the file for the search by description in Backrow from what `plots.py` collected.
 For https://github.com/olejorgenbakken/ojb/issues/433. Needs numpy, tokenizers and onnxruntime.
 The file is made from Wikipedia, so it is CC BY-SA 4.0. `Stories.swift` reads it, and `terms` is the same there."""
-import argparse, collections, datetime, json, math, pathlib, re, struct, unicodedata
+import argparse, collections, datetime, json, math, pathlib, re, struct, unicodedata, urllib.parse
 import numpy as np
 
 COMMON = set("""the and who his her their with for from has have was are not one man woman film movie where they
@@ -100,6 +100,7 @@ def main():
     a.add_argument("--model", type=pathlib.Path, required=True, help="directory with model.onnx, tokenizer.json and vocab.txt")
     a.add_argument("--meanings", type=pathlib.Path, required=True, help="where the numbers are kept, since they take long to make")
     a.add_argument("--out", type=pathlib.Path, required=True, help="the file to write")
+    a.add_argument("--articles", type=pathlib.Path, required=True, help="the list to write of the articles that were used")
     a.add_argument("--titles", type=int, required=True, help="how many titles, the most widespread first")
     a.add_argument("--most", type=int, default=4, help="the most parts of one story")
     options = a.parse_args()
@@ -111,6 +112,12 @@ def main():
     parts = [len(some) for some in texts]
     file = build(rows, parts, made[: sum(parts)], (options.model / "vocab.txt").read_text())
     options.out.write_bytes(file)
+    # The licence asks for where the text is from. The history of each article says who wrote it.
+    with options.articles.open("w") as list_of:
+        list_of.write("IMDb\tArticle\tAddress\n")
+        for row in rows:
+            page = urllib.parse.quote(row["name"].replace(" ", "_"), safe="(),:!")
+            list_of.write(f"{row['imdb']}\t{row['name']}\thttps://en.wikipedia.org/wiki/{page}\n")
     print(len(rows), "titles,", sum(parts), "parts,", round(len(file) / 1e6, 1), "MB")
 
 
