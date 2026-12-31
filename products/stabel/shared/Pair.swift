@@ -23,9 +23,9 @@ import os
   private var answering: [String: (Data) -> Data?] = [:]
   private var opened: Date?
   private var onTraining: (() -> Void)?
-  private var trainingInFlight: URL?
-  /// Stopped by a reset. The system can list them for a while after.
-  private var stopped: Set<URL> = []
+  private var outbox = Outbox(
+    folder: .applicationSupportDirectory.appending(
+      path: "TrainingTransfer", directoryHint: .isDirectory))
   /// The latest session, until the other app has answered that it came.
   private var untold: Data?
   private var isRetelling = false
@@ -43,28 +43,15 @@ import os
   private let trainingKind = "training-log"
   private let trainingKey = "kind"
 
-  private var trainingDirectory: URL {
-    get throws {
-      try FileManager.default.url(
-        for: .applicationSupportDirectory, in: .userDomainMask,
-        appropriateFor: nil, create: true
-      ).appendingPathComponent("TrainingTransfer", isDirectory: true)
-    }
-  }
-
   func sendTraining(_ log: Log) {
     guard !Self.isPretending else { return }
     untold = try? JSONEncoder().encode(log.latest)
     tellLatest()
     do {
-      let data = try JSONEncoder().encode(log)
-      let directory = try trainingDirectory
-      // What is sent holds pain.
-      try LogFiles.leaveOutOfBackup(directory)
-      try data.write(to: directory.appendingPathComponent("pending.json"), options: .atomic)
+      try outbox.keep(JSONEncoder().encode(log))
       retryTraining()
     } catch {
-      reportTrainingError("Training snapshot write failed: \(error)")
+      trainingFailed("Training snapshot write failed: \(error)")
     }
   }
 
@@ -98,41 +85,24 @@ import os
   /// Retries the latest snapshot after activation or a transfer failure.
   func retryTraining() {
     guard !Self.isPretending else { return }
-    // What an earlier version left waiting holds pain too.
-    if let directory = try? trainingDirectory { try? LogFiles.leaveOutOfBackup(directory) }
-    guard WCSession.isSupported() else {
-      reportTrainingError("Training transfer failed: WatchConnectivity is unsupported")
-      return
-    }
+    guard WCSession.isSupported() else { return }
     let session = WCSession.default
     guard session.activationState == .activated else { return }
     #if os(iOS)
       // It waits until there is a watch with the app.
       guard session.isPaired, session.isWatchAppInstalled else { return }
     #endif
-    guard trainingInFlight == nil else { return }
-    if let transfer = session.outstandingFileTransfers.first(where: {
-      $0.file.metadata?[trainingKey] as? String == trainingKind
-        && !stopped.contains($0.file.fileURL)
-    }) {
-      trainingInFlight = transfer.file.fileURL
-      return
-    }
     do {
-      let directory = try trainingDirectory
-      let pending = directory.appendingPathComponent("pending.json")
-      let data: Data
-      do {
-        data = try Data(contentsOf: pending)
-      } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-        return
+      if let file = try outbox.next(listed: trainingTransfers.map(\.file.fileURL)) {
+        session.transferFile(file, metadata: [trainingKey: trainingKind])
       }
-      let file = directory.appendingPathComponent("\(UUID().uuidString).json")
-      try data.write(to: file, options: .atomic)
-      trainingInFlight = file
-      session.transferFile(file, metadata: [trainingKey: trainingKind])
     } catch {
-      reportTrainingError("Training transfer preparation failed: \(error)")
+      trainingFailed("Training transfer preparation failed: \(error)")
+    }
+  }
+  private var trainingTransfers: [WCSessionFileTransfer] {
+    WCSession.default.outstandingFileTransfers.filter {
+      $0.file.metadata?[trainingKey] as? String == trainingKind
     }
   }
 
@@ -143,11 +113,22 @@ import os
     retrying = Task {
       try? await Task.sleep(for: .seconds(wait))
       guard !Task.isCancelled else { return }
-      retryTraining()
+      guard WCSession.isSupported() else { return }
+      if WCSession.default.activationState == .activated { retryTraining() } else { open() }
     }
   }
 
-  private func reportTrainingError(_ message: String) {
+  /// The cause is only in the log of the system, since it can hold a path. One that fails now and
+  /// then gets there by itself, so only what lasts is told.
+  private func trainingFailed(_ cause: String) {
+    Logger(subsystem: "ojb.stabel", category: "pair").error("\(cause)")
+    failures += 1
+    if failures >= 3 {
+      reportTrainingError("Training has not synced. It is tried again by itself.")
+    }
+    retryLater()
+  }
+  private func reportTrainingError(_ message: String?) {
     trainingError = message
     onTrainingError?(message)
   }
@@ -156,47 +137,24 @@ import os
   /// so that it goes at once in place of these.
   func cancelTraining() {
     guard !Self.isPretending, WCSession.isSupported() else { return }
-    for transfer in WCSession.default.outstandingFileTransfers
-    where transfer.file.metadata?[trainingKey] as? String == trainingKind {
-      stopped.insert(transfer.file.fileURL)
-      transfer.cancel()
-      // It holds pain, and the system may never tell that it was cancelled.
-      try? FileManager.default.removeItem(at: transfer.file.fileURL)
-    }
-    trainingInFlight = nil
+    let transfers = trainingTransfers
+    // Before they are cancelled, and here, since the system may never tell that they were.
+    outbox.cancel(listed: transfers.map(\.file.fileURL))
+    for transfer in transfers { transfer.cancel() }
   }
   private func finishTraining(_ file: URL, error: String?) {
-    // Another one went in its place, and its file is gone.
-    if stopped.remove(file) != nil { return }
-    if trainingInFlight == file { trainingInFlight = nil }
     do {
-      let directory = try trainingDirectory
-      guard file.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL,
-        file.lastPathComponent != "pending.json"
-      else {
-        reportTrainingError("Training transfer completion failed: unexpected file \(file.path)")
-        return
-      }
-      if let error {
-        failures += 1
-        // One that fails now and then gets there by itself, so only what lasts is told.
-        if failures >= 3 { reportTrainingError("Training transfer failed: \(error)") }
-        retryLater()
-      } else {
-        failures = 0
-        if trainingError != nil {
-          trainingError = nil
-          onTrainingError?(nil)
-        }
-        let pending = directory.appendingPathComponent("pending.json")
-        if try Data(contentsOf: pending) == Data(contentsOf: file) {
-          try FileManager.default.removeItem(at: pending)
-        }
-      }
-      try FileManager.default.removeItem(at: file)
-      if error == nil { retryTraining() }
+      guard try outbox.finish(file, arrived: error == nil) else { return }
     } catch {
-      reportTrainingError("Training transfer completion failed: \(error)")
+      trainingFailed("Training transfer completion failed: \(error)")
+      return
+    }
+    if let error {
+      trainingFailed("Training transfer failed: \(error)")
+    } else {
+      failures = 0
+      reportTrainingError(nil)
+      retryTraining()
     }
   }
 
@@ -313,7 +271,9 @@ extension Pair: WCSessionDelegate {
     let activationError = error.map { String(describing: $0) }
     Task { @MainActor in
       if let activationError {
-        reportTrainingError("WatchConnectivity activation failed: \(activationError)")
+        trainingFailed("WatchConnectivity activation failed: \(activationError)")
+      } else {
+        reportTrainingError(nil)
       }
       take(values)
       flush()
@@ -357,8 +317,12 @@ extension Pair: WCSessionDelegate {
       try LogFiles.own.receive(file.fileURL, at: .now)
       Task { @MainActor in onTraining?() }
     } catch {
-      let message = "Training snapshot was not kept: \(error)"
-      Task { @MainActor in reportTrainingError(message) }
+      Logger(subsystem: "ojb.stabel", category: "pair")
+        .error("Training snapshot was not kept: \(String(describing: error))")
+      // The other device takes it as arrived, so nothing sends it again before the next change there.
+      Task { @MainActor in
+        reportTrainingError("Training from the other device was not saved.")
+      }
     }
   }
   nonisolated func session(

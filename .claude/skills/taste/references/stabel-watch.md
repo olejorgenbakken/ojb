@@ -62,5 +62,6 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.
 - **Sync tries again by itself**, also when the app opens and after a failed transfer. An error that lasts
-  is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed.
+  is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed,
+  and it says only "Training has not synced. It is tried again by itself." The cause is in the system's log, with no path on the screen.
 - **The watch follows "Another session"** chosen on the iPhone, and the latest choice wins. Decided on 2026-12-29.

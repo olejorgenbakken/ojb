@@ -42,9 +42,8 @@ import UserNotifications
     defer {
       Pair.shared.onTrainingError = { [weak self] error in
         guard let self else { return }
-        let new = error.map { "Training has not synced. It is tried again by itself. \($0)" }
-        if new != nil || problem == unsynced { problem = new }
-        unsynced = new
+        if error != nil || problem == unsynced { problem = error }
+        unsynced = error
       }
       Pair.shared.hearTraining { [weak self] in self?.read() }
       Pair.shared.answer("latest") { [weak self] (log: Log) -> Bool? in
