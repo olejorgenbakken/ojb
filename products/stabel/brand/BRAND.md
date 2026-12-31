@@ -12,10 +12,11 @@ folder is used and changed is in `.claude/areas/adviser-brand.md`. Everything he
 - **What was lifted last is shown in the set**, where the next one is decided.
 - **A finished session is the logo with one line for each pillar**: what was lifted, what to eat, and
   when the muscles are rested. No trophies and no records.
-- **Calm motion.** 150ms, and 420ms when something is finished. Nothing bounces.
+- **Calm motion.** Things settle into place, and nothing bounces.
 
 Derived, and not confirmed by him:
 
+- A movement takes 150ms, and 420ms when something is finished.
 - More than last time is said by one thing: weight, then sets, then repetitions at the same weight.
   An easy session is not compared.
 - Plan is shown when a chosen tab goes away.
@@ -23,6 +24,8 @@ Derived, and not confirmed by him:
 - What was lifted last is not on the watch, which has no room for it.
 
 ## The name
+
+It is settled and not raised again (2026-12-30).
 
 - **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. It was
   Progress until 2026-12-28, when he asked for "all references to the app" to be Stabel, folders and
@@ -58,5 +61,6 @@ By the list in `icons-and-imagery.md` in the `taste` skill:
 ## Not chosen
 
 - **Progress** as the name: the repo owner asked for Stabel everywhere on 2026-12-28.
-- **Copper and sand** as the colours: "The brown doesn't work well."
+- **Copper and sand** as the colours, turned down on 2026-12-28: "The brown doesn't work well. It should be yellow or
+  yellow ish maybe? Kinda like Apple Fitness+? Change every aspect of the brand to that".
 - **Bricolage Grotesque** for the headings of the website: turned down, and no reason is written.

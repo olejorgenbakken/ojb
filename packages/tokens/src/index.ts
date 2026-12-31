@@ -12,4 +12,3 @@
 
 export * from "./colour/index.ts";
 export * from "./oklch/index.ts";
-export * from "./voice/index.ts";

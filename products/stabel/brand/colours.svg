@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 968" width="640" font-family="system-ui, sans-serif" font-size="16" fill="#121212">
-  <rect width="640" height="968" fill="#FFFFFF" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1024" width="640" font-family="system-ui, sans-serif" font-size="16" fill="#121212">
+  <rect width="640" height="1024" fill="#FFFFFF" />
   <text x="16" y="41">bg</text>
   <rect x="224" y="16" width="80" height="40" fill="#FCFCFA" stroke="#121212" /><text x="316" y="41">#FCFCFA</text>
   <rect x="424" y="16" width="80" height="40" fill="#0B0B09" stroke="#121212" /><text x="516" y="41">#0B0B09</text>
@@ -48,4 +48,7 @@
   <rect x="424" y="856" width="80" height="40" fill="#D773D0" stroke="#121212" /><text x="516" y="881">#D773D0</text>
   <text x="16" y="937">near</text>
   <rect x="224" y="912" width="80" height="40" fill="#FE9647" stroke="#121212" /><text x="316" y="937">#FE9647</text>
+  <text x="16" y="993">danger</text>
+  <rect x="224" y="968" width="80" height="40" fill="#930416" stroke="#121212" /><text x="316" y="993">#930416</text>
+  <rect x="424" y="968" width="80" height="40" fill="#FF958E" stroke="#121212" /><text x="516" y="993">#FF958E</text>
 </svg>

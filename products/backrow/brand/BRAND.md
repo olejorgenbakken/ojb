@@ -23,7 +23,7 @@ and changed is in `.claude/areas/adviser-brand.md`. Everything here is decided b
 
 ## What is left
 
-- Not seen: the coral in Apple's glass, and the icon on a device.
+- Not seen: the coral in Apple's glass, the icon on a device, and the icon in Apple's format.
 - The picture for shared links, grey with the icon, waits for the words on the website.
 
 ## Suggested, not decided

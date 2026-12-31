@@ -9,8 +9,8 @@ Everything here is stated by the repo owner unless it says otherwise. The drawin
 
 - **Three plates: training on top, food in the middle, recovery below.** Together they are a stack and an S, with one
   slope and upright ends. Approved.
-- **Near black on yellow, and yellow on near black in the dark**, since a yellow square would shine on a dark page.
-- **It is never turned, outlined, shaded or filled with a gradient**, and its gaps stay open. Nothing is added to it.
+- **Near black on yellow.**
+- **It is never turned, outlined, shaded or filled with a gradient**, and its gaps stay open.
 - **Room around it is at least one gap.**
 - Offset shapes are for comparing or for order, and never decoration on every card.
 
@@ -19,3 +19,6 @@ Everything here is stated by the repo owner unless it says otherwise. The drawin
 | Website          | `@ojb/tokens/stabel-mark.svg` and `@ojb/tokens/stabel-icon.svg` |
 | iPhone, watch    | `swift/Stabel.swift`: `Logo`                                    |
 | App icon         | `watch/icons/AppIcon.icon`                                      |
+
+Derived, and not confirmed by him: the icon is yellow on near black in the dark, since a yellow square would shine there,
+and nothing is added to the mark.

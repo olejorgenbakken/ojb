@@ -25,7 +25,10 @@ export function emitCharts(): ReadonlyArray<GeneratedFile> {
   return [
     chart(
       "stabel",
-      STABEL_PALETTE.map((token) => row(token)),
+      [
+        ...STABEL_PALETTE,
+        ...COLOUR_TOKENS.filter((token) => token.name === "danger"),
+      ].map((token) => row(token)),
     ),
     chart(
       "backrow",

@@ -15,14 +15,14 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
   road, the car, the signs, the few flat colours and the way down. Klippe is the drop, and not the kind of stone.
 - The six places, chosen by the repo owner on 2026-12-29:
 
-  | Place  | Shape and ground                            | Holds the road up          | Seen nowhere else        | Main colour |
-  | ------ | ------------------------------------------- | -------------------------- | ------------------------ | ----------- |
-  | Canyon | High walls in layers, deep water            | Stacks of flat stone       | The layers               | Red brown   |
-  | Desert | Long dunes                                  | Old timber                 | Very large ribs          | Orange      |
-  | Forest | One of six types, on a ravine or a hillside | Trestles of round logs     | The trees along the road | By the type |
-  | Peaks  | Steep points with snow, low cloud           | The tops of mountains      | The points               | Blue grey   |
-  | Sea    | Open water close below, skerries            | Piles, and boats at anchor | A lighthouse and buoys   | Blue        |
-  | Roofs  | An old town                                 | Houses                     | Lit windows and a tower  | Brick red   |
+  | Place  | Shape and ground                                           | Holds the road up          | Seen nowhere else        | Main colour |
+  | ------ | ---------------------------------------------------------- | -------------------------- | ------------------------ | ----------- |
+  | Canyon | High walls in layers, deep water                           | Stacks of flat stone       | The layers               | Red brown   |
+  | Desert | Long dunes                                                 | Old timber                 | Very large ribs          | Orange      |
+  | Forest | **(proposed)** One of six types, on a ravine or a hillside | Trestles of round logs     | The trees along the road | By the type |
+  | Peaks  | Steep points with snow, low cloud                          | The tops of mountains      | The points               | Blue grey   |
+  | Sea    | Open water close below, skerries                           | Piles, and boats at anchor | A lighthouse and buoys   | Blue        |
+  | Roofs  | An old town                                                | Houses                     | Lit windows and a tower  | Brick red   |
 
 - **The forest** (the repo owner, 2026-12-30) is spruce, pine heath, mixed, beech, mountain birch or a wet edge, each with colours and
   shapes of its own. The ground goes between a ravine and a hillside on the way. No tree is stretched or very tall. What is
