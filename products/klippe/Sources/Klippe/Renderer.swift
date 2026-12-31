@@ -24,7 +24,7 @@ private let shader = """
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
     float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1. z, w: `Frame.aurora`
-    float4 water;     // What is seen below the edge of the sky
+    float4 water;     // What is seen below the edge of the sky, and how much lower that is
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
     float4 earth;     // The ground nearby, as metal reflects it
     float4 beam;      // Where the light of the car is. w: how many metres it reaches
@@ -71,7 +71,7 @@ private let shader = """
     float height = dot(ray, scene.worldUp.xyz);
     float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(max(height, 0.0f)));
     // The water far away, from where the world that is drawn ends.
-    colour = mix(colour, scene.water.rgb, smoothstep(0.02f, 0.3f, -ray.y));
+    colour = mix(colour, scene.water.rgb, smoothstep(0.02f, 0.3f, -ray.y - scene.water.w));
     return colour + scene.light.rgb * pow(saturate(dot(ray, scene.sun.xyz)), 60.0f) * 0.4f;
   }
 
@@ -424,7 +424,7 @@ private struct Scene {
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
-    water = SIMD4(frame.water, 0)
+    water = frame.water
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
     earth = SIMD4(frame.earth, 0)
     (beam, beamWay) = (frame.beam, frame.beamWay)

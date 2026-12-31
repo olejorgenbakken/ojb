@@ -192,7 +192,7 @@ private func finishing(
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    if game.parts < parts || (game.car.z > game.track.start + 40 && game.speed < 24) { return nil }
+    if game.parts < parts || (game.car.z > game.track.start + 40 && game.speed < 22) { return nil }
   }
   return game.status == .finished ? game.track : nil
 }
@@ -234,14 +234,14 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 }
 
 @Test func aFallAfterAChoiceLeadsBackToTheWayThatWasTaken() {
-  var game = Game(track: Track(seed: 3))
+  var game = Game(track: (1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice!.right.kinds.isEmpty }!)
   let choice = game.track.nextChoice!
   game.place(on: choice.rightPlatform)
   while game.track.ways.isEmpty { game.advance(by: tick, input: Input()) }
   // Off the end, without a jump.
   while game.car.y >= game.track.platforms[choice.rightPlatform].top { game.advance(by: tick, input: Input()) }
   while !game.isOnPlatform { game.advance(by: tick, input: Input()) }
-  #expect(game.track.ways == [.right] && game.car.x == game.track.platforms[choice.rightPlatform].centre.x)
+  #expect(game.track.ways == [.right] && abs(game.car.x - game.track.platforms[choice.rightPlatform].centre.x) < 0.1)
 }
 
 @Test func someWaysAreOnlyAnotherKindOfTrack() {

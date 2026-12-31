@@ -523,7 +523,8 @@ private struct Opening {
     (one.light.sun, one.light.ambient) = (mix(from.light.sun, to.light.sun), mix(from.light.ambient, to.light.ambient))
     (one.light.zenith, one.light.horizon) = (mix(from.light.zenith, to.light.zenith), mix(from.light.horizon, to.light.horizon))
     one.sun = mix((across * SIMD4(from.sun, 0)).xyz, to.sun).normalized
-    (one.water, one.earth) = (mix(from.water, to.water), mix(from.earth, to.earth))
+    one.water = from.water + (to.water - from.water) * share
+    one.earth = mix(from.earth, to.earth)
     (one.haze, one.rain, one.dark) = (mix(from.haze, to.haze), mix(from.rain, to.rain), mix(from.dark, to.dark))
     one.sight = from.sight + (to.sight - from.sight) * share
     one.clouds = from.clouds + (to.clouds - from.clouds) * share

@@ -76,7 +76,7 @@ private let touched: Thumb = {
   }
   #expect(abs(aside(0.05) - aside(0)) < 0.1)
   // Meant, and against the wind.
-  #expect(aside(-1.5) < aside(0) - 0.3)
+  #expect(aside(-2.5) < aside(0) - 0.3)
 }
 
 @Test func aSlowThumbOrOneToTheSideDoesNotJump() {

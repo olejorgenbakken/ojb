@@ -183,8 +183,8 @@ public struct Frame: Sendable {
   /// The mountain is drawn flat, and the sky is tilted instead. This is what is really up.
   public var worldUp: SIMD3<Float>
   public var clock: Float
-  /// What is seen below the edge of the sky, lit as it is now.
-  public var water: SIMD3<Float>
+  /// What is seen below the edge of the sky, lit as it is now, and how much lower that is where the land goes down.
+  public var water: SIMD4<Float>
   /// From 0 in daylight to 1 at night, when what the light falls on has little colour left.
   public var dark: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
@@ -457,9 +457,7 @@ public struct World: Sendable {
         half: camera.half)
       leaving = since < 0.22 ? (tells, since + step) : nil
     }
-    var wanted = Blocks.air(game)
-    // And in a slope, which has a longer view than the rest of the track.
-    wanted.x *= 1 - 0.5 * Float(max(0, game.track.steepness(at: game.car.z)) * 4)
+    let wanted = Blocks.air(game)
     // Before the car is out of a tunnel it is the haze of the place there.
     let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air
@@ -491,12 +489,13 @@ public struct World: Sendable {
     // As bright as the water that is drawn.
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
     let earth = Palette.atNight(palette.cap, dark: moment.dark) * onGround
+    let down = (path.height(at: game.car.z) - path.height(at: game.car.z + 160)) / 160
     // As the road bends ahead, and level with it.
     let (lamp, ahead) = (path.place(game.car + [0, 1.1, 0.5]), path.place(game.car + [0, 1.1, 14]))
     let reach = shot == .driving && moment.dark > 0 ? Float(game.lampReach) : 0
     return Frame(
       camera: shownCamera ?? camera, light: light, sun: towards,
-      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
+      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: SIMD4(water, max(0, down)), dark: moment.dark,
       haze: air.x, sight: air.z, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,

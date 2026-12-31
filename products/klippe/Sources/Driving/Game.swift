@@ -105,9 +105,9 @@ enum Feel {
   static let kickerReach = 5.0
   /// How wide the one is that leads to a secret way, and how often one that could does. Of all kickers it is 3 in 10.
   static let secretKicker = 3.2
-  static let secretShare = 0.5
+  static let secretShare = 0.78
   /// How far a platform slides to each side, also at a choice, and the seconds it takes there and back.
-  static let swayFar = 2.0
+  static let swayFar = 1.7
   static let swayAtChoice = 0.65
   static let swayTime = 5.5...7.5
   /// How much one leans, in radians, and how fast the car slides down it for each metre it is wide, so that a narrow one gives as much time.
@@ -1068,8 +1068,9 @@ public struct Game: Equatable, Sendable {
       // In the air between them it can still land on any of them, or on none.
       if !isOnPlatform, abs(car.x) < Feel.betweenWays { return nil }
     }
-    guard car.y > track.platforms[choice.leftPlatform].top - 1 else { return nil }
-    return car.x < 0 ? .left : .right
+    // One of them can be a step higher than the other.
+    let side: Side = car.x < 0 ? .left : .right
+    return car.y > track.platforms[choice.platform(side)].top - 1 ? side : nil
   }
 
   /// Counts what the driving is paid for.

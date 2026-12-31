@@ -6,6 +6,9 @@ import Testing
 @testable import Driving
 @testable import World
 
+/// A track with enough to pick up.
+private let nutty = (1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { Game(track: $0).mostNuts > 12 }!
+
 private let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
 /// An iPhone, the smallest one, both on their side, an iPad both ways and as narrow as its windows get, and a Mac.
 private let sizes: [SIMD2<Float>] = [[402, 874], [375, 667], [874, 402], [667, 375], [1024, 1366], [1366, 1024], [375, 1024], [320, 1000], [744, 1133], [1280, 800]]
@@ -201,7 +204,7 @@ private func points(_ side: Double) -> Seen {
 @Test(arguments: [sizes[0], [1024, 1366], [1280, 800], [874, 402]]) func nothingHangsInFrontOfTheSigns(size: SIMD2<Float>) {
   let (signs, shape) = (Signs(), size.x / size.y)
   var looks = 0
-  var game = Game(track: Track(seed: 1))
+  var game = Game(track: nutty)
   var pilot = Pilot(takingLeft: true)
   var world = World(track: game.track)
   world.purse = Stand(size: size).purse()
@@ -389,7 +392,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
 /// It is at the very bottom with no nuts, right on the black one, and at the top with all there are. In between it is as far up as the number
 /// is of the most, and it goes there without a jerk.
 @Test(arguments: [false, true]) func theNutIsAsHighAsTheNumberIsOfTheMost(isStill: Bool) {
-  let (size, track) = (sizes[0], Track(seed: 3))
+  let (size, track) = (sizes[0], nutty)
   let camera = camera(size)
   let game = Game(track: track)
   var hanging = Hanging().on(size)

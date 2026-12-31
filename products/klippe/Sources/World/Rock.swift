@@ -98,7 +98,7 @@ struct Rock {
         let sway = track.sways[index]
         for z in [platform.start + platform.size.z * 0.2, platform.end - platform.size.z * 0.2] {
           let half = sway == nil ? held.size.x / 2 : platform.size.x / 2 + sway!.far
-          site.add([platform.centre.x - half, under, z - 0.35], [platform.centre.x + half, under + 0.38, z + 0.35], palette.strata[2])
+          site.put(0, [platform.centre.x, under + 0.19, z], [2 * half, 0.38, 0.7], palette.strata[2])
         }
       }
       setting.carry(Platform(box: held, index: index, under: under, isAside: isAside), on: &site)

@@ -5,7 +5,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- The road goes up and down hills, from gentle climbs to steep drops
+- Some platforms slide from side to side, some lean, and some throw the car far ahead
+- Up to three kinds of road come together on one way, further into a run
+
 ### Better
+
+- The road itself shows what is ahead, and its signs are gone
+- Where the road parts, the two ways turn off more or less sharply
 
 - Plainer texts in the workshop, on the pause page and in the settings
 - The ground under the car goes all the way up to the tracks you choose from

@@ -175,7 +175,11 @@ extension Track {
         for step in 0...count { add(long * 0.9, slack: slack + 0.5, rise: uneven(), width: from + (to - from) * Double(step) / Double(count)) }
       case .islands:
         for _ in 0..<count {
+          // The one before them stands still, since the way to the side is long enough.
+          let kinds = maker.kinds
+          maker.kinds.remove(.moving)
           add(long, slack: slack, rise: uneven(), width: wide + 1.5)
+          maker.kinds = kinds
           let start = maker.platforms.count
           let gap = Feel.jumpLength(rise: 0, faster: maker.faster) - slack - 0.5
           let (z, top) = (maker.z, maker.top)

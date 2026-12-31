@@ -349,6 +349,8 @@ public struct Track: Equatable, Sendable {
 
   /// How far a way that was not taken can be seen.
   public static let seen = 260.0
+  /// How far two ways go on turning away from each other. That is as much of the other as is built, so that nothing on it has to give way.
+  static let apart = 440.0
 
   /// How much the track turns at a place: one divided by the radius.
   public func curvature(at z: Double) -> Double {
@@ -455,10 +457,12 @@ public struct Track: Equatable, Sendable {
         }
         if let forced { (offers.0.kinds, offers.1.kinds) = (forced, forced) } else {
           offers.0.kinds = Self.kinds(with: own.union(offers.0.kinds), most: mostKinds, using: &random)
-          repeat {
-            offers.1.kinds = Self.kinds(with: own.union(offers.1.kinds), most: mostKinds, using: &random)
-          } while offers.1.kinds == offers.0.kinds && mostKinds > own.count
+          let least = own.union(offers.1.kinds)
+          repeat { offers.1.kinds = Self.kinds(with: least, most: mostKinds, using: &random) } while offers.1.kinds == offers.0.kinds && mostKinds > least.count
         }
+        // The rock has room for nothing else.
+        if offers.0.roadType == .tunnel { offers.0.kinds = [] }
+        if offers.1.roadType == .tunnel { offers.1.kinds = [] }
         // There has to be something left to go past. A kicker leads there, and now and then only for this.
         let isSecret = index < count - 1 && (hasShortcut ? index == 0 : kinds.contains(.kicker) && maker.random.happens(Feel.secretShare))
         maker.addChoice(left: offers.0, right: offers.1, isSecret: isSecret)
@@ -494,15 +498,15 @@ public struct Track: Equatable, Sendable {
       let progress = Double(stretches - 1) / Double(count)
       let usual = 0.7 * difficulty + 0.3 * progress
       // Each kind is easier when there are more of them, or three at once could not be driven.
-      let hard = isEasy ? usual * 0.3 : usual * max(0, 1 - Feel.kindsHelp * Double(kinds.count - 1))
+      let hard = isEasy ? usual * (kinds.isEmpty && trait != .easy ? 0.7 : 0.3) : min(1, usual * (1.25 - Feel.kindsHelp * Double(kinds.count - 1)))
       let easier = isEasy ? 1.5 : 0
       maker.isWarm = lucky.contains(.dustdevil) && Phenomenon.dustdevil.fits(weather, in: place, at: daytime)
       maker.kinds = kinds
       // Metres from where a jump can first reach the next platform, to the edge.
       let slack = 9 + easier - 7.1 * hard
       let stretchStart = maker.z
-      // A tunnel is level, and so is the road to it and from it.
-      let isLevel = goal != nil && stretches <= 2
+      // A track begins level, or a fast car would be at the first edge before the thumbs are on the screen. So is a tunnel, and the road from it.
+      let isLevel = stretches == 1 || goal != nil && stretches == 2
       maker.lean(to: isLevel ? 0 : Slope.all.randomElement(using: &random)!)
       // Fewer rests, and a longer way back after a fall.
       let jumps = Int.random(in: kinds.contains(.bends) ? 1...2 : character.jumps, using: &random) + Int(5 * hard)
@@ -739,7 +743,7 @@ public struct Track: Equatable, Sendable {
     /// Gives the land another slope, on the long platform that was put there last. Where the car lands and jumps it is even.
     mutating func lean(to steepness: Double) {
       guard steepness != slopes.last?.steepness ?? 0, let last = platforms.last else { return }
-      slopes.append(Slope(range: (max(last.start, Ends.start) + 8)...(last.end - 6), steepness: steepness))
+      slopes.append(Slope(range: (last.start + 8)...(last.end - 6), steepness: steepness))
       faster = Feel.slopeSpeed * steepness
     }
 
@@ -763,10 +767,11 @@ public struct Track: Equatable, Sendable {
       let far = Feel.jumpLength(rise: rise, faster: faster, from: isKicked ? Feel.kick : Feel.jump) * (isLifted ? Feel.airTime(lift: Feel.warmLift) : 1)
       let gap = max(least, far - slack)
       let long = isNarrow ? max(30, length ?? 0) : length ?? slack + 2.5
+      // Where they slide they are nearly in line, or one that slides away against the wind could not be reached.
       let last = platforms[before].centre.x
-      let isMoving = kinds.contains(.moving)
+      let most = !kinds.contains(.moving) ? 3.5 : isNarrow ? 0 : 1
       add(
-        length: long, gap: gap, rise: rise, x: isMoving ? max(last - 1, min(last + 1, x)) : x, width: isNarrow ? Feel.narrow : width, isLifted: isLifted,
+        length: long, gap: gap, rise: rise, x: max(last - most, min(last + most, x)), width: isNarrow ? Feel.narrow : width, isLifted: isLifted,
         isShort: length == nil && !isNarrow, isKicked: isKicked)
       unsettle(platforms.count - 1, far: Feel.swayFar)
       return gap + long
@@ -848,7 +853,7 @@ public struct Track: Equatable, Sendable {
     /// Not back towards the start, and not towards the way that was not taken while it can be seen.
     mutating func turnsRight(using random: inout SeededRandom) -> Bool {
       let isRight = Bool.random(using: &random)
-      if let parted, z - 80 < parted.z + Track.seen { return parted.side == .right }
+      if let parted, parted.side != .middle, z - 80 < parted.z + Track.apart { return parted.side == .right }
       return abs(heading) > 0.6 ? heading < 0 : isRight
     }
 
