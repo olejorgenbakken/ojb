@@ -34,6 +34,11 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
     `[{"field_id": 52222986, "value": "Low"}]` and the header `X-GitHub-Api-Version: 2026-03-10`. Priority is the repo owner's.
   - what it is about, such as `training`, `food`, `gameplay`, `graphics`, `saved data` or `privacy and law`, and the devices it
     is seen on, such as `iPhone` or `Apple Watch`. `drawing first` when the repo owner sees it before it is built.
+- **Issues that belong together have a parent, and are its sub-issues** (the repo owner, 2026-12-31). A new one is put under the
+  parent it fits: `POST issues/<parent>/sub_issues` with `{"sub_issue_id": <id, not the number>}`. A task that is split
+  gets sub-issues, and the parent is closed when they all are.
+- **An issue says what is decided, what is not, and where** (the repo owner, 2026-12-31), under **Decided**, **Not decided** and
+  **Where**. An answer from the repo owner is written there at once. What a session proposed is not decided.
 - **Above 90 % of the tokens, what the repo owner writes becomes an issue and nothing more,** unless they say that it must be
   fixed at once (the repo owner, 2026-12-31). It has their own words, nobody looks into it, and they get its number back. It
   holds for the limit of the week and for that of five hours. When a session only sees `allowed_warning` in
