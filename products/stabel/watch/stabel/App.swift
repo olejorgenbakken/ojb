@@ -790,6 +790,7 @@ struct SetPage: View {
           if entry.start.isNewCable == true, entry.currentWorking.isEmpty {
             small("New cable. Add weight if it is easy.")
           }
+          if workout.isUnwarmed { small("Lighter reps first") }
           HStack(spacing: 6) {
             if !entry.lift.isPlain { kg(entry.lift) }
             reps

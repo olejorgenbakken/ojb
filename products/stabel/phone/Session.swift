@@ -314,6 +314,10 @@ private struct SetPage: View {
         )
         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
+      if workout.isUnwarmed {
+        Text("A few lighter reps first are advised.")
+          .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      }
       Spacer().frame(height: 12)
       #if OWN
         PainInSet()

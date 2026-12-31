@@ -1173,7 +1173,7 @@ struct Muscle: Identifiable {
     return ready >= Log.isRested
       ? 0 : Int((36 * Foundation.log((1 - ready) / (1 - Log.isRested))).rounded(.up))
   }
-  func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
+  func sets(_ log: Log) -> Double { log.sets(of: parts, from: Log.week(to: .now)) }
   /// What the program gives it in a week, and a little less is still enough.
   func goal(_ log: Log) -> ClosedRange<Int> {
     let planned = log.planned(parts, in: Library.shared.byID)

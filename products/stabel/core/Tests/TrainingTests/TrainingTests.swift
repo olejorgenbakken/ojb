@@ -1216,6 +1216,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     return Workout(
       name: "A", plan: 0, began: date, changed: date, isEasy: isEasy, entries: [entry])
   }
+  @Test func theTimeOfAGainIsDaysAndThenWeeks() {
+    func span(_ days: Double) -> String? {
+      [now - days * day, now].map {
+        Exposure(date: $0, sets: [Done(kg: 60, reps: 8, left: 2, at: $0)])
+      }.span
+    }
+    #expect(span(0.2) == "1 day")
+    #expect(span(3) == "3 days")
+    #expect(span(13) == "13 days")
+    #expect(span(14) == "2 weeks")
+    #expect(span(55) == "8 weeks")
+  }
+  @Test func aSmallGainLooksSmallInTheChart() {
+    func part(_ kilos: [Double]) -> Double {
+      let times = kilos.map {
+        Exposure(date: now, sets: [Done(kg: $0, reps: 0, left: 0, at: now)])
+      }
+      return (kilos.max()! - kilos.min()!) / (times.room.upperBound - times.room.lowerBound)
+    }
+    #expect(part([100, 101]) < 0.15)
+    #expect(part([100, 120]) > 0.6)
+  }
   @Test func progressLeavesOutWhatCannotBeCompared() {
     var log = Log()
     log.workouts = [
@@ -1228,6 +1250,9 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     // Estimated from ten repetitions: 80 and 96.
     #expect(times.gain == 16)
     #expect(Array(times.prefix(1)).gain == nil)
+    // The time is what it was, and not the eight weeks that were looked at.
+    #expect(times.span == "6 weeks")
+    #expect(Array(times.prefix(1)).span == nil)
     // Without a weight it is repetitions, never kilos nobody lifted.
     func pullUp(_ reps: Int, _ days: Double) -> Exposure {
       Exposure(

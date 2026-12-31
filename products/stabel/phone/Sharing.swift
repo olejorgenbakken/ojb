@@ -20,13 +20,8 @@ struct Story {
 
   /// The way from the first time to the last, by the dates it really was.
   var gain: (more: String, time: String)? {
-    guard let gain = times.gain, let first = times.first, let last = times.last else { return nil }
-    let days = max(1, Int((last.date.timeIntervalSince(first.date) / 86_400).rounded()))
-    let weeks = Int((Double(days) / 7).rounded())
-    return (
-      "+\(gain) \(last.body == 0 ? "kg" : gain == 1 ? "rep" : "reps")",
-      days < 14 ? (days == 1 ? "in 1 day" : "in \(days) days") : "in \(weeks) weeks"
-    )
+    guard let gain = times.gain, let span = times.span, let last = times.last else { return nil }
+    return ("+\(gain) \(last.body == 0 ? "kg" : gain == 1 ? "rep" : "reps")", "in \(span)")
   }
 }
 extension Story {
@@ -303,7 +298,6 @@ private struct Poster: View {
         figure(photo == nil ? 210 : 130)
       }
       VStack(spacing: 6) {
-        let all = story.times.map(\.best)
         Chart {
           ForEach(story.times, id: \.date) {
             LineMark(x: .value("Day", $0.date), y: .value("Strength", $0.best))
@@ -316,7 +310,7 @@ private struct Poster: View {
         .foregroundStyle(Color.brand)
         .chartXScale(range: .plotDimension(startPadding: 2, endPadding: 7))
         .chartYScale(
-          domain: (all.min() ?? 0)...(all.max() ?? 1),
+          domain: story.times.room,
           range: .plotDimension(startPadding: 7, endPadding: 7)
         )
         .chartXAxis(.hidden).chartYAxis(.hidden)
