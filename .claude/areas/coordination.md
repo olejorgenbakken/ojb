@@ -24,7 +24,12 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
 - **The place of an issue is its label, and its time is its milestone.** Labels: `area:stabel`, `area:klippe`,
   `area:backrow`, `area:websites`, `area:3d`, `area:ci`, `area:app-store`, `area:quality` or `area:coordination`, and `bug`
   for a fault. Milestones: **Now** (few, chosen by the repo owner), **Next** (chosen after that), **Before others get it**
-  and **Later**. `waits for the repo owner` and `on hold` say why nothing happens.
+  and **Later**. The repo owner wants to see at GitHub what is done now (2026-12-31), so each issue and each
+  pull request also has:
+  - one kind: `bug`, `feature`, `improvement`, `to look at` (on a real device), `release` or `tooling`
+  - its state, when it has one: `building` while a session works on it, `being tried` when somebody else reads it,
+    `waits for the repo owner` or `on hold`. `coordination` changes it when a session starts, hands over or ends.
+  - `small` or `large`, when that is known.
 - **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
   repo owner chooses something else.
 - **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When
