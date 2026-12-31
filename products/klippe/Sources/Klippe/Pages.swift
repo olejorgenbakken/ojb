@@ -82,7 +82,7 @@ struct EndView: View {
   /// What was touched, to be told in words.
   private enum Told: Equatable {
     case nuts, jump, times
-    case change(Change)
+    case upgrade(Upgrade)
   }
 
   private var run: Run { menu.run }
@@ -162,9 +162,9 @@ struct EndView: View {
 
   private var signs: some View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 46 * fit.scale, maximum: 46 * fit.scale), spacing: 6)], alignment: .leading, spacing: 8) {
-      ForEach(run.owned, id: \.self) { change in
-        Button { tell(.change(change)) } label: {
-          SignView(change: change, level: run.level(change), size: 40).padding(3).modifier(Ring(isShown: told == .change(change))).modifier(Face())
+      ForEach(run.owned, id: \.self) { upgrade in
+        Button { tell(.upgrade(upgrade)) } label: {
+          SignView(upgrade: upgrade, level: run.level(upgrade), size: 40).padding(3).modifier(Ring(isShown: told == .upgrade(upgrade))).modifier(Face())
         }
         .buttonStyle(Held())
         .focusable(false)
@@ -179,8 +179,8 @@ struct EndView: View {
     case .nuts: card("Nuts", "All that were earned on the run")
     case .jump: card("Longest jump", "From the last touch of one platform to the first of the next")
     case .times: card("Highest revs", "The nuts from a track are multiplied by the revs")
-    case .change(let change):
-      ChangeCard(change: change, level: run.level(change))
+    case .upgrade(let upgrade):
+      UpgradeCard(upgrade: upgrade, level: run.level(upgrade), isWinged: run.level(.wings) > 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(Chosen(isSelected: false))
     // What the largest of the new plates is for.
@@ -554,8 +554,7 @@ struct SharedPicture: View {
         }
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 8) {
-          // More than these are seldom on the car, and they are for one track only.
-          HStack(spacing: 5) { ForEach(run.owned.prefix(6), id: \.self) { SignView(change: $0, level: run.level($0), size: 28) } }
+          HStack(spacing: 5) { ForEach(run.owned.prefix(6), id: \.self) { SignView(upgrade: $0, level: run.level($0), size: 28) } }
           if let code = run.code { Text(code).displayFont(17).foregroundStyle(.words) }
         }
         Spacer(minLength: 0)

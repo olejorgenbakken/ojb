@@ -135,7 +135,7 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   for side in choice.sides {
     let way = track.taking(side)
     let path = Path(way)
-    for one in way.pickups where one.kind == .nut && one.toll == 0 && one.place.z > choice.end && one.place.z < choice.end + 300 {
+    for one in way.pickups where one.kind == .nut && one.place.z > choice.end && one.place.z < choice.end + 300 {
       #expect(nuts.contains { ($0.transform.w.xyz - path.place(one.place)).length < 0.5 }, "\(side) \(one.place)")
     }
   }

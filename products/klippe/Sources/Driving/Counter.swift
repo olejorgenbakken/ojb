@@ -11,7 +11,7 @@ public enum Good: Hashable, Sendable {
   }
 
   /// What buys it.
-  var option: Run.Option {
+  public var option: Run.Option {
     switch self {
     case .upgrade(let upgrade): .buy(upgrade)
     case .car(let model): .rebuild(model)

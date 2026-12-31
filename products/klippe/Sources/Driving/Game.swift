@@ -170,8 +170,6 @@ enum Feel {
   static let skipBoost = 3.0
   /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
   static let mostAhead = 7.0
-  /// How far a thumb goes in a jump before it is meant to steer, in metres. A flick trembles.
-  static let leastAim = 0.4
   /// How much of its own steering it has left meanwhile, with keys. A thumb has none.
   static let skipSteer = 0.35
 }
@@ -268,9 +266,6 @@ public struct Game: Equatable, Sendable {
   private(set) var aim = 0.0
   /// Metres a second the wind has got the car to, in this jump.
   private var drift = 0.0
-  /// How far the thumb has gone to the right since the car left the platform, in metres, and whether that was meant.
-  private var strayed = 0.0
-  private var hasAimed = false
   private var leanSpeed = 0.0
   /// Seconds since the car was on a platform, or endless after a jump from it.
   private var sincePlatform = 0.0
@@ -674,9 +669,7 @@ public struct Game: Equatable, Sendable {
       aim = car.x
       return false
     }
-    if isOnPlatform { (drift, strayed, hasAimed) = (0, 0, false) } else { drift += (push - drift) * Feel.gripInAir * time }
-    strayed += moved
-    if abs(strayed) > Feel.leastAim { hasAimed = true }
+    if isOnPlatform { drift = 0 } else { drift += (push - drift) * Feel.gripInAir * time }
     aim = max(car.x - Feel.mostAhead, min(car.x + Feel.mostAhead, aim + moved + drift * time))
     return true
   }
@@ -713,8 +706,6 @@ public struct Game: Equatable, Sendable {
       } else if airJumpsLeft > 0 {
         jump(at: Feel.airJump)
         airJumpsLeft -= 1
-        // The touch was for this, and not to brake.
-        wasHeld = true
       }
     }
     sinceTouch += time
@@ -863,6 +854,8 @@ public struct Game: Equatable, Sendable {
     isOnPlatform = false
     sincePlatform = .infinity
     sinceTouch = .infinity
+    // The touch was for this, and not to brake.
+    wasHeld = true
   }
 
   /// Where a pickup is seen. One that will be taken from further away comes to the car.
@@ -1159,6 +1152,7 @@ public struct Game: Equatable, Sendable {
     sincePlatform = 0
     isHelped = false
     airJumpsLeft = airJumps
+    (hold, hasGlided) = (.none, false)
   }
 
   private mutating func putBack() {

@@ -235,7 +235,7 @@ struct Player {
     var isFlick = false
     if index + 1 < path.count, here != game.track.below.last, !isUp || sinceEdge(here, car.z, game) {
       // What is felt before the edge is taken to halve how much it misses in time.
-      let felt = game.level(.rumble) > 0 && isFelt ? 0.5 : 1.0
+      let felt = game.warnsAtEdge && isFelt ? 0.5 : 1.0
       let error = without.contains(.mistimed) ? 0 : (early * much - level.late * human) * felt * game.speed
       let before = forced?.before ?? (isAtEdge ? -0.3 : max(latest, tooFar + 3)) + error
       if !hasFlicked, here.end - car.z < before {

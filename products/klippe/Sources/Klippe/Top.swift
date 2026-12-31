@@ -51,11 +51,6 @@ final class Top {
     AccessibilityNotification.Announcement("New achievement: \(achievement.title). \(achievement.fact.text)").post()
   }
 
-  /// Said and not shown. The car shows what it got.
-  func tellRaised(_ change: Change, to level: Int) {
-    AccessibilityNotification.Announcement("\(change.title) is now level \(level)").post()
-  }
-
   /// Writes only what is different, so that nothing is drawn again for no reason.
   private func set<Value: Equatable>(_ path: ReferenceWritableKeyPath<Top, Value>, _ value: Value) {
     if self[keyPath: path] != value { self[keyPath: path] = value }

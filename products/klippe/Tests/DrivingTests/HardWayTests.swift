@@ -11,11 +11,11 @@ private func entry(_ track: Track) -> String {
 }
 
 /// Jumps from each place near the edge, and once more in the air at each time, and says whether it ever got up.
-private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = false, model: Model = .rally) -> Bool {
+private func canGetUp(_ track: Track, _ levels: [Upgrade: Int], glides: Bool = false, model: Model = .commuter) -> Bool {
   let choice = track.nextChoice!
   for before in stride(from: 0.2, to: 9, by: 0.6) {
-    for again in levels[.airjump] == nil && model != .buggy ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
-      var game = Game(track: track, changes: Set(levels.keys), levels: levels, model: model)
+    for again in model != .buggy ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
+      var game = Game(track: track, upgrades: levels, model: model)
       game.place(on: choice.approach)
       let edge = track.platforms[choice.approach].end
       var ticks = 0
@@ -51,7 +51,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
   for kind in ["high", "far", "narrow"] {
     for track in hardTracks.filter({ entry($0) == kind }).prefix(4) {
       #expect(canGetUp(track, [:]) == (kind == "narrow"), "\(kind)")
-      #expect(canGetUp(track, [.airjump: 1]), "\(kind)")
+      #expect(canGetUp(track, [:], model: .buggy), "\(kind)")
     }
   }
 }
@@ -59,8 +59,8 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
 @Test func thereIsMoreThanOneWayToGetUp() {
   let high = hardTracks.first { entry($0) == "high" }!
   let far = hardTracks.first { entry($0) == "far" }!
-  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]))
-  #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.springs: 3, .turbo: 3]))
+  #expect(canGetUp(high, [.jets: 2]) && canGetUp(high, [:], model: .buggy))
+  #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.jets: 3, .wings: 3], glides: true))
   #expect(!canGetUp(far, [.turbo: 1]) && !canGetUp(high, [.turbo: 3]))
 }
 
@@ -85,7 +85,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
   #expect(game.track.ways.isEmpty && game.tally.isBroke && game.track.platforms[track.nextChoice!.approach].end > game.car.z)
 }
 
-@Test func itGivesNutsAndABetterOffer() {
+@Test func itGivesNuts() {
   func workshop(hard: Bool) -> Run {
     let seed = (1...400 as ClosedRange<UInt64>).first { Track(seed: Run(seed: $0).plan.seed, weather: .clear).nextChoice?.isHard == true }!
     var run = Run(seed: seed)
@@ -99,27 +99,26 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
   }
   let (hard, easy) = (workshop(hard: true), workshop(hard: false))
   #expect(hard.pay.contains { $0.reason == .hard && $0.nuts == Run.hardPay } && !easy.pay.contains { $0.reason == .hard })
-  #expect(hard.offers.count == easy.offers.count && hard.offers.contains { $0.rarity != .common })
 }
 
 /// With two of them, the car reaches just over what is asked, and it does not have to jump after the edge.
 @Test func aCarThatOnlyJustReachesJumpsBeforeTheEdge() {
   let far = hardTracks.filter { entry($0) == "far" }.prefix(12)
-  let cars: [[Change: Int]] = (0...3).flatMap { springs in
-    (0...3).flatMap { turbo in (0...3).map { tripod in [.springs: springs, .turbo: turbo, .tripod: tripod].filter { $0.value > 0 } } }
+  let cars: [[Upgrade: Int]] = (0...3).flatMap { jets in
+    (0...3).map { wings in [.jets: jets, .wings: wings].filter { $0.value > 0 } }
   }
-  let reaches = cars.map { ($0, Game(track: far[far.startIndex], changes: Set($0.keys), levels: $0).reach.across) }
-  let nearest = reaches.filter { $0.1 >= Feel.reachAcross }.sorted { $0.1 < $1.1 }.prefix(4)
+  let reaches = cars.map { ($0, Game(track: far[far.startIndex], upgrades: $0).reach.across) }
+  let nearest = reaches.filter { $0.1 >= Feel.reachAcross }.sorted { $0.1 < $1.1 }.prefix(3)
   #expect(nearest.allSatisfy { $0.1 < Feel.reachAcross + 0.5 })
   for (levels, reach) in nearest {
-    for track in far { #expect(canGetUp(track, levels), "\(levels) reaches \(reach), seed \(track.seed)") }
+    for track in far { #expect(canGetUp(track, levels, glides: levels[.wings] != nil), "\(levels) reaches \(reach), seed \(track.seed)") }
   }
 }
 
 /// A car that is only fast in bad weather could be there in clear weather.
 @Test func weatherDoesNotMakeACarReachFurther() {
   func reach(_ weather: Weather) -> Double {
-    Game(track: Track(seed: 3, weather: weather), changes: [.splash, .sail], levels: [.splash: 3, .sail: 3]).reach.across
+    Game(track: Track(seed: 3, weather: weather), upgrades: [.chains: 3, .spoiler: 3]).reach.across
   }
   #expect(reach([.rain, .windy]) == reach(.clear))
 }
@@ -135,11 +134,11 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
 
 /// Or else a new player falls from something that only looks possible.
 @Test func theCarCanReachTheHardWaysItGets() {
-  for levels: [Change: Int] in [
-    [:], [.airjump: 1], [.springs: 1], [.springs: 2], [.springs: 3], [.tripod: 1], [.wings: 1], [.wings: 2],
-    [.wings: 3], [.turbo: 3], [.springs: 3, .turbo: 3],
+  for levels: [Upgrade: Int] in [
+    [:], [.jets: 1], [.jets: 2], [.jets: 3], [.wings: 1], [.wings: 2],
+    [.wings: 3], [.turbo: 3], [.jets: 3, .turbo: 3], [.jets: 3, .wings: 3],
   ] {
-    let reach = Game(track: hardTracks[0], changes: Set(levels.keys), levels: levels).reach
+    let reach = Game(track: hardTracks[0], upgrades: levels).reach
     var kinds: Set<String> = []
     for kind in ["high", "far"] {
       for track in hardTracks.filter({ entry($0) == kind }).prefix(2) {
@@ -151,6 +150,6 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
       }
     }
     if levels == [:] { #expect(kinds == ["narrow"]) }
-    if levels[.airjump] != nil { #expect(kinds == ["high", "far"]) }
+    if levels.count == 2, levels[.turbo] == nil { #expect(kinds == ["high", "far"]) }
   }
 }

@@ -31,7 +31,7 @@ struct PaidView: View {
       }
       .allowsHitTesting(false)
       .accessibilityElement()
-      .accessibilityLabel(shares.map { "\($0.change.title) gave \($0.words)" }.joined(separator: ", "))
+      .accessibilityLabel(shares.map { "\($0.upgrade.title) gave \($0.words)" }.joined(separator: ", "))
     }
   }
 
@@ -43,7 +43,7 @@ struct PaidView: View {
 
   private func sign(_ share: Game.Share) -> some View {
     VStack(spacing: 5) {
-      SignView(change: share.change, level: game.level(share.change), size: 44)
+      SignView(upgrade: share.upgrade, level: game.level(share.upgrade), size: 44)
       HStack(spacing: 3) {
         if case .nuts = share.gift { NutView(size: 15) } else { PlugView(high: 17) }
         Text(share.number)

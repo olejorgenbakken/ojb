@@ -18,20 +18,20 @@ private let sun: Sun = {
   return sun
 }()
 
-private func place(_ biome: Biome, seed: UInt64 = 11, weather: Weather = [], notices: Set<Item> = [], changes: Set<Change> = [.wings, .springs]) -> Outlook.Place {
-  let track = Track(seed: seed, weather: weather, daytime: notices.contains(.nightfall) ? .night : .midday, biome: biome, notices: notices)
-  return Outlook.Place(Game(track: track, changes: changes), in: World(track: track))
+private func place(_ biome: Biome, seed: UInt64 = 11, weather: Weather = [], isNight: Bool = false, upgrades: [Upgrade: Int] = [.wings: 1, .jets: 1]) -> Outlook.Place {
+  let track = Track(seed: seed, weather: weather, daytime: isNight ? .night : .midday, biome: biome)
+  return Outlook.Place(Game(track: track, upgrades: upgrades), in: World(track: track))
 }
 
 /// At the end of a track in one place, with others to choose from.
-private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], changes: Set<Change> = [.wings, .springs], isRolling: Bool = false) -> Outlook {
+private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], upgrades: [Upgrade: Int] = [.wings: 1, .jets: 1], isRolling: Bool = false) -> Outlook {
   var track = Track(seed: 5, biome: home)
   while track.nextChoice != nil { track = track.taking(.left) }
-  var game = Game(track: track, changes: changes)
+  var game = Game(track: track, upgrades: upgrades)
   var pilot = Pilot(takingLeft: true)
   while !game.isDone { game.advance(by: step, input: pilot.input(for: game)) }
   if !isRolling { game.stop() }
-  return Outlook(home: Outlook.Place(game, in: World(track: track)), places: biomes.map { place($0, weather: weather, changes: changes) })
+  return Outlook(home: Outlook.Place(game, in: World(track: track)), places: biomes.map { place($0, weather: weather, upgrades: upgrades) })
 }
 
 extension Outlook {
@@ -178,7 +178,7 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
   var outlook = outlook(from: .canyon, to: [.roofs, .sea])
   for _ in 0..<60 { _ = outlook.see(1) }
   let day = outlook.see(1)[0].frame
-  outlook.renew(1, place(.sea, notices: [.nightfall]))
+  outlook.renew(1, place(.sea, isNight: true))
   #expect(outlook.isThere, "it is the same place")
   var suns: [Float] = [], lights = [day.light.sun.x]
   for count in 1...80 {
@@ -222,7 +222,7 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
   let cuts = [isCut(to: nil), isCut(to: 1), isCut(to: 1)]
   #expect(cuts == [false, true, false] && outlook.isThere)
   let day = outlook.layers(step: step, sun: sun, on: phone)
-  outlook.renew(1, place(.sea, notices: [.nightfall]))
+  outlook.renew(1, place(.sea, isNight: true))
   let isNightCut = isCut(to: 1)
   #expect(isNightCut)
   let night = outlook.layers(step: step, sun: sun, on: phone)

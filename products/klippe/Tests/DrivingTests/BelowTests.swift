@@ -13,8 +13,8 @@ private func tracks(_ seeds: ClosedRange<UInt64>, _ biome: Biome = .canyon, reac
 }
 
 /// Off the edge above it at top speed, with the thumb towards it or not, and then along the road below.
-private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double = 1, isJumping: Bool = false) -> Game {
-  var game = Game(track: track, changes: Set(levels.keys), levels: levels)
+private func fall(_ track: Track, _ levels: [Upgrade: Int] = [:], towards: Double = 1, isJumping: Bool = false) -> Game {
+  var game = Game(track: track, upgrades: levels)
   let low = track.below[0]
   let edge = track.platforms.lastIndex { $0.end < low.start }!
   let up = track.platforms[(edge + 1)...].first { $0.start > track.below.last!.end }!
@@ -82,12 +82,11 @@ private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double
 
 @Test(arguments: Biome.allCases)
 func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
-  let cars: [[Change: Int]] = [
-    [:], [.turbo: 3], [.springs: 3], [.springs: 3, .airjump: 3], [.wings: 3], [.piston: 3, .turbo: 3],
-    [.homing: 3], [.rocket: 3, .airjump: 1],
+  let cars: [[Upgrade: Int]] = [
+    [:], [.turbo: 3], [.jets: 3], [.wings: 3], [.nitro: 3, .turbo: 3], [.airBrake: 3],
   ]
   for car in cars {
-    let whole = Game(track: Track(seed: 1, biome: biome), changes: Set(car.keys), levels: car)
+    let whole = Game(track: Track(seed: 1, biome: biome), upgrades: car)
     for track in tracks(1...50, biome, reach: whole.reach, room: whole.extraReach) {
       let game = fall(track, car)
       if game.isOnPlatform, game.car.z < track.below.last!.end {

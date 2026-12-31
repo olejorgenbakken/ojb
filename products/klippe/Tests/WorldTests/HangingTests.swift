@@ -167,7 +167,7 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
     #expect(white[first...].drop { !$0 }.allSatisfy { $0 })
     #expect(read(hanging.drawn(camera)).hasSuffix(revs == 4 ? "2" : "1"), "\(read(hanging.drawn(camera)))")
     // A fall that costs nothing leaves no soot.
-    game = Game(track: Track(seed: 3), changes: [.towing])
+    game = Game(track: Track(seed: 3), upgrades: [.spareWheel: 1])
     hanging = Hanging()
     hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: isStill)
     while game.tally.falls == 0 {

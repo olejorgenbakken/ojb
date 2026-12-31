@@ -84,7 +84,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   for (seed, model) in zip(1...7 as ClosedRange<UInt64>, Model.allCases) {
     let track = Track(seed: seed, biome: biome)
     for isDriven in [true, false] {
-      var watch = Watch(track, game: Game(track: track, changes: [.wings, .springs], model: model), shape: shape)
+      var watch = Watch(track, game: Game(track: track, upgrades: [.wings: 1, .jets: 1], model: model), shape: shape)
       for _ in 0..<5 { watch.see(.edge, "\(model) on the edge") }
       watch.game.arrive(rolling: false)
       for frame in 0..<110 {
@@ -100,7 +100,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 @Test(arguments: Biome.allCases, shapes) func theCarIsAlwaysSeenAfterTheFinish(biome: Biome, shape: Float) {
   for (seed, model) in zip(1...7 as ClosedRange<UInt64>, Model.allCases) {
     let track = whole(seed, biome)
-    var game = Game(track: track, changes: [.sail, .towing], model: model)
+    var game = Game(track: track, upgrades: [.wings: 1, .spareWheel: 1], model: model)
     game.place(on: track.platforms.count - 1)
     while !game.isDone { game.advance(by: step, input: Input()) }
     var watch = Watch(track, game: game, shape: shape)
@@ -121,7 +121,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 /// A saved run goes on from the front page, and one that is won goes on as an endless one.
 @Test(arguments: Biome.allCases, shapes) func theCarIsAlwaysSeenBetweenThePages(biome: Biome, shape: Float) {
   let track = whole(4, biome)
-  var game = Game(track: track, changes: [.wings], model: .bus)
+  var game = Game(track: track, upgrades: [.wings: 1], model: .bus)
   var watch = Watch(track, game: game, shape: shape)
   for page in [Shot.workshop, .ledge] {
     watch = Watch(track, game: game, shape: shape)
@@ -140,7 +140,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   for seed in 1...12 as ClosedRange<UInt64> {
     let track = whole(seed, biome)
     var random = SeededRandom(state: seed)
-    var game = Game(track: track, changes: [.springs, .wings])
+    var game = Game(track: track, upgrades: [.jets: 1, .wings: 1])
     game.place(on: Int.random(in: 1..<track.platforms.count - 2, using: &random))
     let (steer, jumps) = (Double.random(in: -1...1, using: &random), Bool.random(using: &random))
     while !game.isDone { game.advance(by: step, input: Input(steer: game.car.z > game.platform.end - 9 ? steer : 0, jump: jumps)) }
@@ -199,7 +199,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   // The smallest that a lump is from its middle.
   let lump = Scenery.meshes[Scenery.bush.mesh - Blocks.scenery].thinnest
   for page in [Shot.edge, .driving, .fall, .leap] {
-    var game = Game(track: first, changes: [.wings], model: .bus)
+    var game = Game(track: first, upgrades: [.wings: 1], model: .bus)
     if page == .fall { game.drop(at: [0, -3, 200]) }
     if page == .leap {
       game.place(on: first.platforms.count - 1)
@@ -246,7 +246,7 @@ extension Mesh {
 /// No window stops the game, also one that is smaller than any page. Where it is not tiny all signs are there.
 @Test func theCarStandsInEveryWindow() {
   let track = Track(seed: 3)
-  let game = Game(track: track, changes: [.wings, .spoiler, .springs, .lamps])
+  let game = Game(track: track, upgrades: [.wings: 1, .spoiler: 1, .jets: 1, .headlights: 1])
   var world = World(track: track)
   // The least that the page tells of itself, and then what is guessed before it has.
   var stands = [Stand(size: [320, 480], across: 0...201, down: 0...121, edge: 1)]

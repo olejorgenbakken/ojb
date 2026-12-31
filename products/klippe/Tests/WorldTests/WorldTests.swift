@@ -126,7 +126,7 @@ func theSledStaysInThePicture(steer: Double) {
 }
 
 /// It looks the same however often it has fallen.
-@Test func changesAreSeenOnTheCarAndFallsAreNot() {
+@Test func upgradesAreSeenOnTheCarAndFallsAreNot() {
   let track = Track(seed: 1, daytime: .evening)
   func drawn(_ game: Game, isOnlyCar: Bool = false) -> [Instance] {
     var world = World(track: track)
@@ -135,8 +135,8 @@ func theSledStaysInThePicture(steer: Double) {
     return batches.filter { !isOnlyCar || Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances)
   }
   let whole = drawn(Game(track: track))
-  for change in Change.allCases {
-    #expect(drawn(Game(track: track, changes: [change])) != whole)
+  for upgrade in Upgrade.allCases {
+    #expect(drawn(Game(track: track, upgrades: [upgrade: 1])) != whole)
   }
   var fallen = Game(track: track, nuts: 9)
   while fallen.tally.falls == 0 { fallen.advance(by: 1.0 / 60, input: Input()) }
@@ -393,13 +393,12 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
-@Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
+@Test func theSignShowsTheWay() {
+  let titles = RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
   for letter in titles.joined() { #expect(Letters.drawn[letter] != nil, "\(letter)") }
-  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil, _ item: Item? = nil) -> Way {
+  func way(_ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
-    (way.raise, way.item) = (nil, item)
-    (way.change, way.roadType, way.weather, way.daytime) = (change, road, weather, daytime)
+    (way.roadType, way.weather, way.daytime) = (road, weather, daytime)
     return way
   }
   let signs = Signs()
@@ -410,28 +409,21 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect(signs.meshes[indices.picture] == picture)
     seen.formUnion([indices.name, indices.picture])
   }
-  for change in Change.allCases {
-    for level in 0...3 {
-      let game = Game(track: Track(seed: 3), changes: level == 0 ? [] : [change], levels: [change: level])
-      check(way(change), game, Pictures.mesh(of: change, level: min(3, level + 1)), change.title)
-    }
-  }
   let game = Game(track: Track(seed: 3))
-  for item in Item.allCases { check(way(nil, .road, nil, nil, item), game, Pictures.mesh(of: item), item.title) }
-  for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
+  for road in RoadType.allCases { check(way(road), game, Pictures.mesh(of: road), road.title) }
   for biome in Biome.allCases {
     let game = Game(track: Track(seed: 3, biome: biome))
     for weather in [.clear] + biome.kinds {
-      check(way(nil, .road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
+      check(way(.road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
     }
   }
-  for daytime in Daytime.allCases { check(way(nil, .road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
-  // All but the boards, the plates and the marker. The levels of an upgrade have one name.
+  for daytime in Daytime.allCases { check(way(.road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
+  // All but the boards, the plates and the marker.
   #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map(\.title) + Item.allCases.map(\.title) + Daytime.allCases.map(\.title) {
+  for title in RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
   }
@@ -463,12 +455,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect((1...400).contains(picture.triangles), "\(name)")
   }
   var way = Track(seed: 3).choices[0].left
-  way.change = nil
-  for item in Item.allCases {
-    way.item = item
-    check(way, Pictures.mesh(of: item), item.title)
-  }
-  way.item = nil
   (way.weather, way.daytime) = (nil, nil)
   for road in RoadType.allCases {
     way.roadType = road
@@ -484,51 +470,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   for daytime in Daytime.allCases {
     way.daytime = daytime
     check(way, Pictures.mesh(of: daytime), daytime.title)
-  }
-}
-
-/// The page can draw it once more between the moment it comes off the car and the next picture of the world.
-@Test func whatHasComeOffTheCarCanStillBeDrawn() {
-  for change in Change.allCases { #expect(Pictures.shapes(of: change, level: 0) == Pictures.shapes(of: change, level: 1), "\(change)") }
-}
-
-@Test func aLevelIsHowManyThereAre() {
-  for change in Change.allCases {
-    var before: Float = 0
-    for level in 1...(change.hasFourthLevel ? 4 : 3) {
-      let shapes = Pictures.shapes(of: change, level: level)
-      let points = shapes.joined()
-      let (across, up) = (points.map(\.x), points.map(\.y))
-      let (wide, high) = (across.max()! - across.min()!, up.max()! - up.min()!)
-      #expect(max(wide, high) < 0.77 && abs(across.max()! + across.min()!) < 0.01 && abs(up.max()! + up.min()!) < 0.01, "\(change) \(level)")
-      var area: Float = 0
-      for shape in shapes {
-        for (from, to) in zip(shape, shape.dropFirst() + shape.prefix(1)) { area += from.x * to.y - from.y * to.x }
-      }
-      #expect(area != before, "\(change) \(level)")
-      before = area
-      #expect((1...500).contains(Pictures.mesh(of: change, level: level).triangles), "\(change) \(level)")
-    }
-  }
-}
-
-@Test func metalTellsHowRareItIsAndNothingElseIsOfIt() {
-  #expect(Alloy(.turbo, level: 3) == nil && Alloy(.wings, level: 1) == .bronze && Alloy(.echo, level: 2) == .silver && Alloy(.homing, level: 1) == .gold)
-  // A fourth level is legendary, whatever it was.
-  #expect(Alloy(.piston, level: 3) == nil && Alloy(.piston, level: 4) == .gold)
-
-  let shines = [-16.0, 3, 20, 50].map { altitude in
-    Alloy.Shine(light: Light(altitude: altitude), sun: SIMD3(-0.4, Float(max(0.1, altitude / 60)), -0.8).normalized, earth: [0.3, 0.12, 0.08])
-  }
-  for shine in shines {
-    let tones = Alloy.allCases.map { metal -> Float in
-      let field = AlloyBoard(metal).shaded(in: shine, glow: 0.4).field
-      return field.reduce(0) { $0 + $1.dot([0.2126, 0.7152, 0.0722]) } / Float(field.count)
-    }
-    // Bronze is the darkest and silver the lightest, also for those who do not see the colours.
-    #expect(tones[0] < tones[2] * 0.85 && tones[2] < tones[1], "\(tones)")
-    // And the dark picture is clear on all of them.
-    #expect((tones[0] + 0.05) / (0.011 + 0.05) > 3, "\(tones)")
   }
 }
 
@@ -679,7 +620,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 @Test func theConditionsOfATrackHavePictures() {
   let all =
     Biome.allCases.map(Pictures.shapes(of:)) + Daytime.allCases.map(Pictures.shapes(of:))
-    + Burden.allCases.map(Pictures.shapes(of:))
   for (index, shapes) in all.enumerated() {
     let points = shapes.joined()
     let (across, up) = (points.map(\.x), points.map(\.y))
@@ -693,23 +633,23 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 @Test func aNewPartComesToTheCar() {
   let track = Track(seed: 3)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-  for change in Change.allCases {
+  for upgrade in Upgrade.allCases {
     var world = World(track: track)
-    func places(_ changes: Set<Change>, step: Double) -> [SIMD4<Float>] {
+    func places(_ upgrades: [Upgrade: Int], step: Double) -> [SIMD4<Float>] {
       // Without the place behind it, where things move all the time.
       let car = Path(track).place(track.before.stand)
-      return world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop)
+      return world.frame(Game(track: track, upgrades: upgrades), step: step, sun: sun, shape: 0.48, shot: .workshop)
         .batches.flatMap { $0.instances.map(\.transform.w) }.filter { ($0.xyz - car).length < 9 }
     }
-    let other: Change = change == .turbo ? .sail : .turbo
-    let before = places([other], step: 0)
-    #expect(places([other], step: 0) == before)
-    let coming = places([other, change], step: 0.05)
-    let there = places([other, change], step: 1)
-    #expect(coming != there, "\(change)")
+    let other: Upgrade = upgrade == .turbo ? .wings : .turbo
+    let before = places([other: 1], step: 0)
+    #expect(places([other: 1], step: 0) == before)
+    let coming = places([other: 1, upgrade: 1], step: 0.05)
+    let there = places([other: 1, upgrade: 1], step: 1)
+    #expect(coming != there, "\(upgrade)")
     // It stays there, and only what turns, drips or burns moves a little.
-    let after = places([other, change], step: 1)
-    #expect(after.count == there.count && zip(after, there).allSatisfy { ($0 - $1).xyz.length < 0.6 }, "\(change)")
+    let after = places([other: 1, upgrade: 1], step: 1)
+    #expect(after.count == there.count && zip(after, there).allSatisfy { ($0 - $1).xyz.length < 0.6 }, "\(upgrade)")
   }
 }
 
@@ -892,7 +832,7 @@ private let pages = [
 @Test func theCarIsInItsRoom() {
   let track = Track(seed: 3)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-  let game = Game(track: track, changes: [.wings, .spoiler])
+  let game = Game(track: track, upgrades: [.wings: 1, .spoiler: 1])
   var world = World(track: track)
   let base = Path(track).place(track.before.stand)
   for page in pages {
@@ -929,18 +869,14 @@ private let pages = [
   for page in pages {
     var (wrong, all) = (0, 0)
     for _ in 0..<8 {
-      var owned: [Change] = []
-      for change in Change.allCases.shuffled(using: &random) where owned.count < 6 {
-        if let place = change.place, owned.contains(where: { $0.place == place }) { continue }
-        owned.append(change)
-      }
+      let owned = Upgrade.allCases.shuffled(using: &random).prefix(6)
       let levels = Dictionary(uniqueKeysWithValues: owned.map { ($0, Int.random(in: 1...3, using: &random)) })
-      let game = Game(track: track, changes: Set(owned), levels: levels)
+      let game = Game(track: track, upgrades: levels)
       for turn in 0..<8 {
         var bench = Bench(stand: page)
         bench.view.yaw = Double(turn) * .pi / 4 + 0.1
         let around = world.around(game, on: bench)
-        #expect(Set(around.signs.map(\.change)) == Set(owned))
+        #expect(Set(around.signs.map(\.upgrade)) == Set(owned))
         #expect(around.signs.allSatisfy { page.room.across.contains($0.at.x) && page.room.down.contains($0.at.y) })
         (wrong, all) = (wrong + (around.problems.count > 0 ? 1 : 0), all + 1)
       }
@@ -967,18 +903,18 @@ private let pages = [
   var world = World(track: track)
   // Else a gust brings more leaves in some of the pictures.
   world.isStill = true
-  func count(_ changes: Set<Change>, _ bench: Bench = Bench(), step: Double = 1) -> Int {
-    world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop, bench: bench)
+  func count(_ upgrades: [Upgrade: Int], _ bench: Bench = Bench(), step: Double = 1) -> Int {
+    world.frame(Game(track: track, upgrades: upgrades), step: step, sun: sun, shape: 0.48, shot: .workshop, bench: bench)
       .batches.reduce(0) { $0 + $1.instances.count }
   }
-  for change in Change.allCases {
+  for upgrade in Upgrade.allCases {
     // What was on it before has to leave first.
-    _ = count([])
-    let without = count([])
-    let framed = count([], Bench(selected: change, wanted: Game(track: track, changes: [change])))
-    #expect(framed > without && (framed - without).isMultiple(of: 12), "\(change)")
-    _ = count([change])
-    #expect(count([change], Bench(selected: change)) > count([change]), "\(change)")
+    _ = count([:])
+    let without = count([:])
+    let framed = count([:], Bench(selected: upgrade, wanted: Game(track: track, upgrades: [upgrade: 1])))
+    #expect(framed > without && (framed - without).isMultiple(of: 12), "\(upgrade)")
+    _ = count([upgrade: 1])
+    #expect(count([upgrade: 1], Bench(selected: upgrade)) > count([upgrade: 1]), "\(upgrade)")
   }
 }
 
@@ -990,7 +926,7 @@ func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) {
   for (index, biome) in Biome.allCases.enumerated() {
     let track = Track(seed: UInt64(index + 1), daytime: .evening, biome: biome)
     // Some of what is largest, and a fall at the end.
-    let game = Game(track: track, changes: [.wings, .springs, .towing])
+    let game = Game(track: track, upgrades: [.wings: 1, .jets: 1, .spareWheel: 1])
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     var world = World(track: track)
     world.isStill = true
@@ -1029,39 +965,9 @@ func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
   }
 }
 
-@Test func whatIsOnTheCarHasAPlaceOfItsOwn() {
-  func places(_ model: Model, _ change: Change) -> [Transform] {
-    var doing = Car.Doing()
-    doing.clock = 0.3
-    return Car(model, levels: [change: 3], doing: doing).pieces.filter { $0.change == change }.map(\.at)
-  }
-  /// The middle of one is inside the box of the other.
-  func isIn(_ one: Transform, _ other: Transform) -> Bool {
-    let from = one.w.xyz - other.w.xyz
-    return [other.x.xyz, other.y.xyz, other.z.xyz].allSatisfy { abs(($0 * from).sum()) < 0.42 * ($0 * $0).sum() }
-  }
-  for model in Model.allCases {
-    // Springs only lift the car.
-    let all = Change.allCases.filter { $0 != .springs && ($0.place.map { model.places($0) > 0 } ?? true) }.map { ($0, places(model, $0)) }
-    for (index, one) in all.enumerated() {
-      for other in all[(index + 1)...] where one.0.place == nil || one.0.place != other.0.place {
-        let both = one.1.reduce(0) { sum, a in sum + other.1.count { isIn(a, $0) || isIn($0, a) } }
-        // Two that share a foot may touch there.
-        #expect(both < 3, "\(model): \(one.0) is in \(other.0), \(both) times")
-      }
-    }
-  }
-}
-
 @Test func theCarIsNotTooHeavy() {
   func triangles(_ car: Car) -> Int { car.pieces.reduce(0) { $0 + Form.meshes[$1.form.rawValue].triangles } }
   for model in Model.allCases { #expect(triangles(Car(model)) < 2400, "\(model)") }
-  // The eight that are the most, with one on the wheels.
-  let most = Change.allCases.map { change in (change, triangles(Car(.rally, levels: [change: 3])) - triangles(Car(.rally))) }.sorted { $0.1 > $1.1 }
-  let eight = most.prefix(8).filter { $0.0.place != .wheels || $0.0 == .steering }.map(\.0)
-  let worst = triangles(Car(.rally, levels: Dictionary(uniqueKeysWithValues: eight.map { ($0, 3) })))
-  print("The heaviest:", eight, worst)
-  #expect(worst < 6500)
 }
 
 private func seen(_ game: Game, altitude: Double = 30) -> Frame {
@@ -1074,7 +980,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 /// The light of the car is only there at night, reaches as far as the game says, and points where the car goes.
 @Test func lampsLightTheRoadAtNight() {
   func game(_ daytime: Daytime, _ level: Int) -> Game {
-    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), upgrades: level == 0 ? [:] : [.headlights: level])
   }
   #expect(seen(game(.midday, 3)).beam.w == 0)
   #expect(seen(game(.night, 0), altitude: -20).beam.w == 0)
@@ -1091,7 +997,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let hidden = track.platforms[try #require(choice.middlePlatform)]
   let place = Path(track).place([hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5])
   func light(_ level: Int) -> Float {
-    var game = Game(track: track, changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+    var game = Game(track: track, upgrades: level == 0 ? [:] : [.headlights: level])
     game.place(on: choice.approach)
     return seen(game).batches.flatMap(\.instances).filter { ($0.transform.w.xyz - place).length < 0.5 }.map(\.look.y).max() ?? -1
   }
@@ -1105,7 +1011,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let track = try #require((1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.isHard == false })
   let choice = try #require(track.nextChoice)
   func size(_ level: Int, from away: Double) -> Float {
-    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    var game = Game(track: track, upgrades: [.headlights: level])
     var pilot = Pilot(takingLeft: true)
     let sign = track.platforms[choice.leftPlatform].start + 3
     while !game.isStopped, game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
@@ -1115,7 +1021,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   #expect(abs(size(3, from: 15) - size(2, from: 15)) < 0.01)
   // Two next to each other never cover each other's name.
   for seed in UInt64(1)...40 {
-    let game = Game(track: Track(seed: seed), changes: [.lamps], levels: [.lamps: 3])
+    let game = Game(track: Track(seed: seed), upgrades: [.headlights: 3])
     let plates = signs.drawn(game, path: Path(game.track)).signs.filter { (Signs.plates..<Signs.plates + Signs.plateWidths.count).contains($0.mesh) }
     for plate in plates { #expect(plate.instances[0].transform.x.xyz.length * Signs.plateWidths[plate.mesh - Signs.plates] < Signs.apart) }
   }
@@ -1128,7 +1034,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let escape = try #require(tracks.first { $0.nextChoice?.isEscape == true })
   let usual = try #require(tracks.first { $0.nextChoice?.middlePlatform == nil })
   func light(_ track: Track, _ level: Int) -> (line: Int, sign: Float) {
-    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    var game = Game(track: track, upgrades: [.headlights: level])
     let choice = track.nextChoice!
     game.place(on: choice.approach)
     let line = seen(game).batches.flatMap(\.instances).count { $0.look.y > 0.6 && $0.look.w == 0 && $0.transform.w.z < Float(track.platforms[choice.approach].end) }

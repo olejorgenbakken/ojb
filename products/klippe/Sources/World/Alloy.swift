@@ -46,12 +46,6 @@ public enum Alloy: Int, CaseIterable, Sendable {
       self.sun = sun
       self.earth = earth
     }
-
-    /// No one sees the difference.
-    public func isLike(_ other: Shine) -> Bool {
-      let away = [light.horizon - other.light.horizon, light.zenith - other.light.zenith, light.sun - other.light.sun, earth - other.earth, sun - other.sun]
-      return away.allSatisfy { max(abs($0.x), abs($0.y), abs($0.z)) < 0.03 }
-    }
   }
 
   /// Alloy has no colour of its own, but gives the colour of what it reflects. Instead of a picture of the place there are

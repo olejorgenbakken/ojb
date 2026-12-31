@@ -50,7 +50,7 @@ struct RevsView: View {
   }
 }
 
-/// What a thing does, with the spark plug in place of the word revs. VoiceOver says the word.
+/// What a thing does, with the spark plug in place of the word rev or revs. VoiceOver says the word.
 struct EffectText: View {
   private let words: String
   @Environment(\.fit) private var fit
@@ -59,11 +59,12 @@ struct EffectText: View {
   init(_ words: String) { self.words = words }
 
   var body: some View {
-    text.textFont(16, .callout).accessibilityLabel(words)
+    // The plug can be the first word, and is said as one.
+    text.textFont(16, .callout).accessibilityLabel(words.prefix(1).uppercased() + words.dropFirst())
   }
 
   private var text: Text {
-    guard let revs = words.range(of: "revs", options: .caseInsensitive), let picture = Self.picture else { return Text(words) }
+    guard let revs = words.range(of: #"\brevs?\b"#, options: [.regularExpression, .caseInsensitive]), let picture = Self.picture else { return Text(words) }
     // As high as the letters with what goes below them.
     let high = 18 * fit.scale * letters
     let plug = Text(Image(decorative: picture, scale: Double(picture.height) / high).renderingMode(.template)).baselineOffset(-0.2 * high)

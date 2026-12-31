@@ -450,15 +450,17 @@ extension Run {
       let old = try decoder.container(keyedBy: OldKeys.self)
       let levels = try old.decode([SavedUpgrade: Int].self, forKey: .levels)
       had = Dictionary(uniqueKeysWithValues: try Set(old.decode([SavedUpgrade].self, forKey: .changes)).map { ($0, levels[$0] ?? 1) })
+      // It was rare before, and has cost less since.
+      nuts += had.filter { $0.key.upgrade == .spoiler }.reduce(0) { $0 + min($1.value, Upgrade.highestLevel) * (Rarity.rare.price - Upgrade.spoiler.price) }
     }
     for (one, level) in had {
       guard let upgrade = one.upgrade else {
-        nuts += level * one.paidBack
+        nuts += min(level, Upgrade.highestLevel) * one.paidBack + max(0, level - Upgrade.highestLevel) * Rarity.legendary.price
         continue
       }
       upgrades[upgrade] = max(upgrades[upgrade] ?? 1, min(upgrade.highestLevel, level))
-      // Some had a level more than they have now.
-      nuts += max(0, level - upgrade.highestLevel) * upgrade.price
+      // Some had a level more than they have now, and each such level was legendary.
+      nuts += max(0, level - upgrade.highestLevel) * Rarity.legendary.price
     }
     plan = try saved.decode(Plan.self, forKey: .plan)
     plans = try saved.decode([Plan].self, forKey: .plans)
