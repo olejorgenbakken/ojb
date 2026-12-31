@@ -16,7 +16,7 @@ Session: none. Each change is tried by a fresh one, which reads this file and th
    damaged files, a lost connection, a stop in the middle, a saved file from the build people have now.
 4. Compare each sentence that people read with the code: `notes.md`, `privacy.md` and the words on the page.
 5. See that the head has not moved, and answer the maker, `ci` and `coordination` with the commit, what was tried
-   and what was not seen. Only what hurts a person, loses data or stops an upload holds a change back.
+   and what was not seen. Only what hurts a person or stops an upload holds a change back, and lost data too when the app is shared.
 
 ## On Linux
 
