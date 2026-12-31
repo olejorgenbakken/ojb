@@ -9,6 +9,7 @@ struct Car {
     var form: Form
     /// The upgrade it is a part of. Nothing for the car itself.
     var change: Change?
+    var upgrade: Upgrade?
     /// It is on another piece, and has no frame in the workshop.
     var isTrim = false
     /// Cloth, glass, rubber and nuts are not of metal, whatever it costs.
@@ -85,7 +86,7 @@ struct Car {
     func fresh(_ change: Change, _ lasts: Float) -> Float { since[change].map { max(0, 1 - $0 / lasts) } ?? 0 }
   }
 
-  let model: Model
+  let model: Shell
   let levels: [Change: Int]
   /// How it moves on its springs, and how what is screwed on moves.
   let stance: Stance
@@ -96,12 +97,16 @@ struct Car {
   let up: Float
   /// What is being drawn now, and how far it still is from its place.
   private var change: Change?
+  private var upgrade: Upgrade?
   private var away = SIMD3<Float>.zero
   var isSprung = true
   /// What the pieces are placed on.
   private var on = Transform(at: .zero)
 
   static let rust = SIMD3<Float>(hex: 0x9E3F33)
+  /// What is painted dark on the car.
+  static let mark = SIMD3<Float>(hex: Brand.deepWater)
+  static let ore = SIMD3<Float>(hex: 0x8A7A96)
   static let glass = SIMD3<Float>(hex: 0x3A4660)
   static let laser = SIMD3<Float>(1, 0.16, 0.12)
   /// What burns in a jet, which is hotter than what comes out of a pipe.
@@ -109,8 +114,8 @@ struct Car {
   static let fire = SIMD3<Float>(1, 0.36, 0.05)
 
   init(_ model: Model, levels: [Change: Int] = [:], stance: Stance = Stance(), doing: Doing = Doing()) {
-    (self.model, self.levels, self.stance, self.doing) = (model, levels, stance, doing)
-    mounts = Mounts(model)
+    (self.model, self.levels, self.stance, self.doing) = (Shell(model), levels, stance, doing)
+    mounts = Mounts(shell: self.model)
     let springs = levels[.springs] ?? 0
     up = 0.16 * Float(springs) * (1 - (stance.parts[.springs]?.left ?? 0)) + stance.heave
       - 0.04 * Float(levels[.tripod] ?? 0) * (1 - (stance.parts[.tripod]?.left ?? 0))
@@ -124,6 +129,20 @@ struct Car {
       nuts()
     }
     drop()
+  }
+
+  /// One of the six cars, with the upgrades that belong to them. It stands still, since nothing in the rules has them yet.
+  init(shell: Shell, upgrades: [Upgrade: Int] = [:]) {
+    (model, levels, stance, doing) = (shell, [:], Stance(), Doing())
+    mounts = Mounts(shell: shell)
+    up = 0
+    body()
+    wheels()
+    for upgrade in Upgrade.allCases {
+      guard let level = upgrades[upgrade] else { continue }
+      self.upgrade = upgrade
+      add(upgrade, level)
+    }
   }
 
   /// The two that hold a part. They are of iron, since brass is what is paid with.
@@ -164,7 +183,7 @@ struct Car {
     moved.w += SIMD4(away, 0)
     // What works shines, but for what is dark on it.
     let shine = own && glow == 0 ? 0 : change.flatMap { stance.parts[$0]?.shine } ?? 0
-    pieces.append(Piece(form: form, change: change, isTrim: trim, hasOwnColour: own, at: moved, colour: colour, glow: max(glow, 0.7 * shine)))
+    pieces.append(Piece(form: form, change: change, upgrade: upgrade, isTrim: trim, hasOwnColour: own, at: moved, colour: colour, glow: max(glow, 0.7 * shine)))
   }
 
   mutating func put(
@@ -289,8 +308,31 @@ struct Car {
         bar([side * 0.69, 0.98, -1.5], [side * 0.67, 0.965, 0.4], 0.035, stone)
       }
       bar([0, 1.03, -1.5], [0, 0.84, 1.68], 0.03, stone)
+    case .commuter:
+      hull(.commuterTub, green); hull(.commuterSkirt, moss); hull(.commuterCab, green); hull(.commuterGlass, Self.glass)
+      put(.box, [0, 0.4, 0], [0.9, 0.1, 2.8], dark)
+      for side in [Float(-1), 1] {
+        // A flash on the door, since it has no engine that is heard.
+        put(.flash, [side * 0.725, 0.8, 0.06], [0.22, 0.32, 0.03], Self.mark, turn: -.pi / 2)
+        // The edge of the doors, and a mirror.
+        put(.box, [side * 0.72, 0.8, 0.42], [0.02, 0.34, 0.025], moss)
+        put(.cut, [side * 0.76, 1.06, 0.78], [0.16, 0.1, 0.1], green)
+      }
+      // Where it is charged.
+      put(.cut, [0.725, 0.84, -1.2], [0.03, 0.14, 0.16], stone)
+    case .cart:
+      hull(.cartTub, green); hull(.cartSkirt, moss)
+      for side in [Float(-1), 1] {
+        // Bands that hold the sheets together, along the side that leans.
+        for (low, high) in [(Float(-0.62), Float(-0.84)), (0, 0), (0.62, 0.84)] { bar([side * 0.55, 0.58, low], [side * 0.735, 1.16, high], 0.07, Self.mark) }
+      }
+      // What it carries, in front, so that there is room behind it.
+      for (at, size, turn) in [
+        (SIMD3<Float>(-0.3, 1.32, 0.9), SIMD3<Float>(0.62, 0.42, 0.6), Float(0.4)), ([0.3, 1.36, 0.72], [0.62, 0.52, 0.66], -0.3),
+        ([-0.18, 1.38, 0.24], [0.74, 0.58, 0.68], 0.9), ([0.36, 1.3, 0.1], [0.5, 0.4, 0.56], 0.2), ([0, 1.28, -0.24], [0.9, 0.3, 0.46], 0.1),
+      ] { put(.hex, at, size, Self.ore, turn: turn, pitch: 0.12, roll: turn * 0.4, own: true) }
     }
-    if [.soapbox, .buggy, .paper].contains(model) { brackets() } else { arches() }
+    if [.soapbox, .buggy, .paper, .cart].contains(model) { brackets() } else { arches() }
     face(at: m.face)
     tail()
   }
@@ -453,13 +495,15 @@ struct Mounts {
   var face: SIMD3<Float> = [0, 0.84, 1.51]
   var lamps: Float = 0.45
 
-  init(_ model: Model) {
+  init(_ model: Model) { self.init(shell: Shell(model)) }
+
+  init(shell model: Shell) {
     func four(_ x: Float, _ z: Float, _ size: Float, _ wide: Float) -> [Wheel] {
       [Wheel(x: -x, z: -z, size: size, wide: wide), Wheel(x: x, z: -z, size: size, wide: wide), Wheel(x: -x, z: z, size: size, wide: wide), Wheel(x: x, z: z, size: size, wide: wide)]
     }
     wheels = four(0.8, 1.02, 0.84, 0.34)
     switch model {
-    case .rally: break
+    case .rally, .commuter, .cart: break
     case .monster:
       wheels = four(1.02, 1.12, 1.44, 0.62)
       (deck, bed, bedWide, bedLong) = (1.46, [0, 1.47, -0.98], 1.2, 0.56)
@@ -507,6 +551,20 @@ struct Mounts {
       (tail, tailLamps, bumper, wide) = ([0, 0.98, -1.5], 0.54, [0, 0.52, -1.52], 1.1)
       (rear, side, front) = ([0.8, 0.9, -1.0], [0.8, 0.88, -0.1], [0.68, 0.88, 0.9])
       (corner, nose, face, lamps) = ([0.72, 0.56, -1.56], [0.3, 0.6, 1.3], [0, 0.72, 1.45], 0.16)
+    }
+    // A row of its own over the boot, and the rest as on the car it replaces.
+    if model == .commuter {
+      (deck, bed, bedLong, poles) = (0.98, [0, 0.98, -1.2], 0.5, -0.94)
+      (roofs, wing, hoop) = ([[0, 1.48, -0.08]], [0.56, 1.36, -0.06], [0.54, 1.47, 0.3])
+      (tail, bumper, face) = ([0, 0.98, -1.5], [0, 0.54, -1.56], [0, 0.8, 1.51])
+    }
+    if model == .cart {
+      wheels = four(0.66, 0.72, 0.8, 0.24)
+      (deck, bed, bedLong, poles) = (1.24, [0, 1.24, -1.08], 0.5, -0.62)
+      (roofs, wing, hoop) = ([[0, 1.62, 0.42]], [0.72, 1.18, 0.5], [0.6, 1.24, 1.38])
+      (tail, tailLamps, bumper, wide) = ([0, 1.2, -1.46], 0.4, [0, 0.5, -1.46], 1.1)
+      (rear, side, front) = ([0.9, 1.1, -0.74], [0.88, 0.9, -0.3], [0.9, 1.1, 0.74])
+      (nose, face, lamps) = ([0.5, 0.5, 1.4], [0, 0.76, 1.4], 0.36)
     }
     bag = model == .soapbox ? -0.46 : poles - 0.24
     // Over the lamps at the ends of the bumper, and out from them, so that they are never hidden.

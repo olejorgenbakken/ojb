@@ -86,6 +86,16 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+## The six cars and the 17 upgrades
+
+What #584 and #587 decide is drawn, and waits for the rules. The game shows none of it yet.
+
+- **`Upgrade` is what `Change` becomes, and `Shell` is how a car is built.** `Shell.six` are the cars that are to be there. `rally`, `soapbox`
+  and `trike` go with the rules, and so do the parts in `Parts.swift` that `Fitted.swift` does not use.
+- **`Badge` is the sign of an upgrade and the board of a car**, as flat layers. The board is made from the model, so it follows it.
+- **To look at them:** `Preview <folder> sheet=1` writes each as an SVG, and `Preview out.png car=cart upgrades=wings:2,turbo` draws a car.
+- `Frame.show` is only for that, and goes when the rules know the cars.
+
 ## The number plates
 
 The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `brand/menus.md`, and its words

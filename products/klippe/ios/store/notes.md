@@ -20,6 +20,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Steering and Satnav no longer cost anything, and Buggy has no drawback
 - The car has no parts to lose any more. Garage, Airbag, Beacon, Weights, Dynamo, Hoarder, Camper and Soapbox are out of the workshop. In a run you are on you get the nuts back for the upgrades
 - The plates that asked for a part, for Soapbox, Camper or Hoarder can no longer be found. The ones you have stay on the wall
+
+## 202612311048
+
+### Better
+
 - Plainer texts in the workshop, on the pause page and in the settings
 - The ground under the car goes all the way up to the tracks you choose from
 

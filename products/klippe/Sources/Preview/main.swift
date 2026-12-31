@@ -1,3 +1,4 @@
+import Driving
 import Foundation
 import Shapes
 import World
@@ -10,13 +11,27 @@ import World
 //     [frames=24] [fine=2]
 //
 // `Scenario` says what most of them do. `orbit` puts the camera at a place from the car, looking at it.
+// `sheet=1` writes the signs of the upgrades and the boards of the cars to a folder instead. `car=cart` and `upgrades=turbo:2,wings`
+// show one of the six cars, which the rules do not know yet.
 // `fine=1` is quicker, with rough edges. `whole=1` leaves nothing out, and must give the same picture.
 
+if CommandLine.arguments.contains("sheet=1") {
+  try Sheet.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+  exit(0)
+}
 let scenario = Scenario(CommandLine.arguments.dropFirst(2))
 let began = Date.now
+var frame = scenario.frame
+if let shell = scenario.options["car"].flatMap(Shell.init) {
+  let upgrades = (scenario.options["upgrades"] ?? "").split(separator: ",").compactMap { one -> (Upgrade, Int)? in
+    let parts = one.split(separator: ":")
+    return Upgrade(rawValue: String(parts[0])).map { ($0, parts.count > 1 ? Int(parts[1]) ?? 1 : 1) }
+  }
+  frame.show(shell, upgrades: Dictionary(uniqueKeysWithValues: upgrades))
+}
 var painter = Painter(
   width: scenario.width, height: scenario.height, fine: Int(scenario.number("fine", 2)),
-  frame: scenario.frame, meshes: World.meshes)
+  frame: frame, meshes: World.meshes)
 if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Float($0) }),
   orbit.count == 3
 {
