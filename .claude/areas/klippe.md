@@ -94,7 +94,8 @@ Sky, Mine, Night city and the Moon are drawn (#572), and no track goes there unt
   tracks for every code, which `ComingTests` says.
 - **A place can have its own hour, light and far things** (`hour`, `light` and `afar` in `Setting`). The Moon has a low sun and a black sky (provisional).
 - **Left for when they come in:** no weather or hour on a sign in the Mine and on the Moon, their shapes behind the finish (`Horizon`), and light words on the
-  black sky of the Moon, where `isNight` is false.
+  black sky of the Moon, where `isNight` is false. `Track.offers` can give a windy way under roadwork in any place, and `Signs.indices` stops
+  the app on it in the Mine and on the Moon, so it must ask `biome.kinds` first.
 
 ## The six cars and the 17 upgrades
 
