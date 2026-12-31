@@ -429,7 +429,6 @@ private struct MuscleSheet: View {
       at.flatMap { at in
         best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
       } ?? best.last!
-    let values = best.map(\.best)
     return VStack(alignment: .leading, spacing: 10) {
       Ends {
         VStack(alignment: .leading, spacing: 1) {
@@ -473,7 +472,7 @@ private struct MuscleSheet: View {
             .foregroundStyle(Color.grey)
         }
       }
-      .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
+      .chartYScale(domain: best.room)
       .chartYAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisGridLine()

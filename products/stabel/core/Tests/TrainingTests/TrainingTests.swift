@@ -1228,6 +1228,16 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(span(14) == "2 weeks")
     #expect(span(55) == "8 weeks")
   }
+  @Test func aSmallGainLooksSmallInTheChart() {
+    func part(_ kilos: [Double]) -> Double {
+      let times = kilos.map {
+        Exposure(date: now, sets: [Done(kg: $0, reps: 0, left: 0, at: now)])
+      }
+      return (kilos.max()! - kilos.min()!) / (times.room.upperBound - times.room.lowerBound)
+    }
+    #expect(part([100, 101]) < 0.15)
+    #expect(part([100, 120]) > 0.6)
+  }
   @Test func progressLeavesOutWhatCannotBeCompared() {
     var log = Log()
     log.workouts = [

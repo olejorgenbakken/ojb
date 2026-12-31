@@ -1321,6 +1321,11 @@ nonisolated extension [Exposure] {
     let weeks = Int((Double(days) / 7).rounded())
     return days == 1 ? "1 day" : days < 14 ? "\(days) days" : "\(weeks) weeks"
   }
+  /// What a chart goes from and to. The room around it keeps one kilo from looking like twenty.
+  var room: ClosedRange<Double> {
+    let all = map(\.best)
+    return ((all.min() ?? 0) * 0.97 - 1)...((all.max() ?? 0) * 1.03 + 1)
+  }
 }
 
 nonisolated struct Month: Hashable, Sendable {

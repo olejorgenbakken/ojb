@@ -298,7 +298,6 @@ private struct Poster: View {
         figure(photo == nil ? 210 : 130)
       }
       VStack(spacing: 6) {
-        let all = story.times.map(\.best)
         Chart {
           ForEach(story.times, id: \.date) {
             LineMark(x: .value("Day", $0.date), y: .value("Strength", $0.best))
@@ -311,7 +310,7 @@ private struct Poster: View {
         .foregroundStyle(Color.brand)
         .chartXScale(range: .plotDimension(startPadding: 2, endPadding: 7))
         .chartYScale(
-          domain: (all.min() ?? 0)...(all.max() ?? 1),
+          domain: story.times.room,
           range: .plotDimension(startPadding: 7, endPadding: 7)
         )
         .chartXAxis(.hidden).chartYAxis(.hidden)
