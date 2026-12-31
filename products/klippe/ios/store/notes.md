@@ -5,6 +5,22 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Revs have taken the place of ×. They start each track at 1 and go up to 4. More revs make the car faster, and the track pays more nuts
+- Each spark plug on the road gives 0.25 revs. A landing right at an edge costs 0.25
+- A fall halves the revs. At 1, it takes all your nuts instead. With no nuts left to take, it ends the run
+- After a fall the engine coughs, and the spark plug is sooty for a moment
+- Towing makes one fall in a run cost nothing
+
+### Better
+
+- The windsock has left the edge of the screen. It stands beside some of the jumps where the wind blows
+- The pause button is in the upper left corner
+- Steering, Satnav and Buggy have no drawbacks any more
+- The car has no parts to lose any more. Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper are gone from the workshop, and Soapbox is no longer sold. If your current run has any of those upgrades, you get the nuts back
+- Plates about car parts, the old car, Soapbox, Camper or Hoarder can no longer be won. Those you have stay on the wall
+
 ## 202612311048
 
 ### Better

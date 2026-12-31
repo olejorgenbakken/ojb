@@ -19,7 +19,7 @@ private func drive(_ game: Game, seconds: Double, isStill: Bool = false, step: D
   }
 }
 
-private func car(_ levels: [Change: Int] = [:]) -> Game { Game(track: Track(seed: 3), changes: Set(levels.keys), levels: levels) }
+private func car(_ levels: [Change: Int] = [:]) -> Game { Game(track: Track(seed: 3), changes: Set(levels.keys), levels: levels, nuts: 1) }
 
 @Test func theSameDriveIsTheSameWithMovement() {
   for isStill in [false, true] {
@@ -136,15 +136,15 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
 }
 
 @Test func aPartIsScrewedOnAndTheOldOneFalls() {
-  let (old, new) = (car([.wings: 2, .turbo: 1]), car([.camper: 1, .turbo: 1]))
+  let (old, new) = (car([.wings: 2, .turbo: 1]), car([.sail: 1, .turbo: 1]))
   let frames = stand(80) { ($0 < 5 ? old : new, Bench()) }
   #expect(frames[..<5].allSatisfy { $0 == Stance() })
-  let away = frames[5...].map { $0.parts[.camper]?.away ?? 0 }
+  let away = frames[5...].map { $0.parts[.sail]?.away ?? 0 }
   #expect(away[0] > 2 && zip(away, away.dropFirst()).allSatisfy { $0 >= $1 })
   let fast = 5 + Int((Motion.fast / step).rounded(.up))
-  #expect(frames[fast - 3].parts[.camper] != nil && frames[fast].parts[.camper] == nil)
+  #expect(frames[fast - 3].parts[.sail] != nil && frames[fast].parts[.sail] == nil)
   // The nuts turn only when it is over its place.
-  #expect(frames[10].parts[.camper]!.screws == 4 * .pi)
+  #expect(frames[10].parts[.sail]!.screws == 4 * .pi)
   // Then the car gives way, and is still soon after.
   #expect(frames[fast...].map(\.heave).min()! < -0.04)
   #expect(frames.last == Stance())
@@ -189,9 +189,9 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
 }
 
 @Test func whatWillComeOffIsLoose() {
-  let (game, wanted) = (car([.wings: 1, .turbo: 1]), car([.camper: 1, .turbo: 1]))
-  let frames = stand(60) { $0 < 5 ? (game, Bench()) : (game, Bench(selected: .camper, wanted: wanted)) }
-  #expect(frames.contains { ($0.parts[.wings]?.give ?? 0) > 0.03 } && !frames.contains { $0.parts[.turbo] != nil || $0.parts[.camper] != nil })
+  let (game, wanted) = (car([.wings: 1, .turbo: 1]), car([.sail: 1, .turbo: 1]))
+  let frames = stand(60) { $0 < 5 ? (game, Bench()) : (game, Bench(selected: .sail, wanted: wanted)) }
+  #expect(frames.contains { ($0.parts[.wings]?.give ?? 0) > 0.03 } && !frames.contains { $0.parts[.turbo] != nil || $0.parts[.sail] != nil })
 }
 
 /// All that is drawn of the car goes where the numbers say, and no part leaves it when it stands still.
@@ -306,16 +306,14 @@ private func fallen(_ levels: [Change: Int], step: Double, isStill: Bool) throws
 
 @Test func whatTookTheFallIsSeen() throws {
   for step in [1.0 / 30, 1.0 / 120] {
-    let bag = try fallen([.priority: 2], step: step, isStill: false)
-    #expect(bag.contains { $0.stance.airbag == 1 } && bag.allSatisfy { $0.stance.hook == nil })
-    #expect(bag.allSatisfy { ($0.stance.airbag > 0) == ($0.since > 0 && $0.since < 0.28 - 1e-6) })
-    #expect(bag[0].stance.parts[.priority] != nil || bag[1].stance.parts[.priority] != nil)
-    let still = try fallen([.priority: 2], step: step, isStill: true)
-    #expect(still.allSatisfy { $0.stance.airbag == 0 && $0.stance.lift == 0 })
-    #expect(still.filter { $0.since < 0.95 }.allSatisfy { $0.stance.parts[.priority]?.shine == 1 })
-    #expect(still.last!.stance.parts[.priority] == nil)
-    // It takes no fall before × is high enough, so nothing hangs in it.
-    #expect(try fallen([.towing: 1], step: step, isStill: false).allSatisfy { $0.stance.hook == nil || $0.game.parts == car().parts })
+    let towed = try fallen([.towing: 1], step: step, isStill: false)
+    #expect(towed.contains { $0.stance.lift > 0 } && towed.contains { $0.stance.hook != nil } && towed.allSatisfy { $0.game.hasTowed })
+    let still = try fallen([.towing: 1], step: step, isStill: true)
+    #expect(still.allSatisfy { $0.stance.lift == 0 && $0.stance.hook == nil })
+    #expect(still.filter { $0.since < 0.95 }.allSatisfy { $0.stance.parts[.towing]?.shine == 1 })
+    #expect(still.last!.stance.parts[.towing] == nil)
+    // Without it nothing on the car tells of the fall.
+    #expect(try fallen([.turbo: 1], step: step, isStill: false).allSatisfy { $0.stance.hook == nil && $0.stance.lift == 0 })
   }
 }
 

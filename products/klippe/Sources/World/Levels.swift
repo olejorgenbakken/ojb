@@ -104,37 +104,6 @@ extension Pictures {
         pen.fill([at(-0.15, 0.62), at(0.15, 0.62), at(0.15, 0.5), at(0.24, 0.3), at(0.4, 0.05), at(-0.4, 0.05), at(-0.24, 0.3), at(-0.15, 0.5)])
         for (x, low) in [(Float(-0.26), Float(-0.38)), (0, -0.66), (0.26, -0.38)] { pen.fill([at(x - 0.1, -0.06), at(x + 0.1, -0.06), at(x, low)]) }
       }
-    case .hoarder:
-      stand(level, wide: 0.72, high: 0.35, in: &pen) { pen, at, size in
-        pen.fill(Pen.arc(at(0, -0.17), [0.37 * size, 0.33 * size], 0, 360))
-        pen.fill([at(-0.33, -0.02), at(0.33, -0.02), at(0.1, 0.27), at(-0.1, 0.27)])
-        pen.fill([at(-0.1, 0.25), at(0.1, 0.25), at(0.24, 0.52), at(0, 0.44), at(-0.24, 0.52)])
-      }
-    case .camper:
-      stand(level, wide: 0.98, high: [0.4, 0.29, 0.255][level - 1], in: &pen) { pen, at, size in
-        for side in [Float(-1), 1] {
-          pen.fill([at(side * 0.5, -0.5), at(side * 0.12, -0.5), at(0, -0.12), at(0, 0.36)])
-          pen.line([at(0, 0.3), at(side * 0.13, 0.56)], width: 0.13 * size)
-        }
-      }
-    case .priority:
-      // Bags of air, over their covers.
-      stand(level, wide: 0.92, high: [0.46, 0.38, 0.3][level - 1], in: &pen) { pen, at, _ in
-        pen.fill([at(-0.36, -0.56), at(0.36, -0.56), at(0.36, -0.38), at(-0.36, -0.38)])
-        let (corner, side): (Float, Float) = (0.44, 0.33)
-        let edge = [(-corner, corner), (0, side), (corner, corner), (side, 0), (corner, -corner), (0, -side), (-corner, -corner), (-side, 0)]
-        for (index, one) in edge.enumerated() {
-          let two = edge[(index + 1) % edge.count]
-          pen.fill([at(0, 0.1), at(one.0, one.1 + 0.1), at(two.0, two.1 + 0.1)])
-        }
-      }
-    case .scrap:
-      // Weights with a ring.
-      stand(level, wide: 0.86, high: [0.42, 0.36, 0.27, 0.22][level - 1], in: &pen) { pen, at, size in
-        pen.fill([at(-0.42, -0.5), at(0.42, -0.5), at(0.27, 0.14), at(-0.27, 0.14)])
-        pen.ring(at(0, 0.3), 0.17 * size, width: 0.1 * size)
-      }
-    // Steps that go up, joined, so that it is a stair.
     case .streak:
       // A landing for each.
       let apart: Float = [0.4, 0.33, 0.25, 0.195][level - 1]
@@ -238,33 +207,6 @@ extension Pictures {
       pen.ring([0, low - 0.23], 0.095, width: 0.08)
       box(-0.055...0.055, (low - 0.15)...low)
       for part in 0..<level { box(-0.24...0.24, (low + 0.15 * Float(part))...(low + 0.15 * Float(part) + 0.115)) }
-    case .garage:
-      // A toolbox with a spanner, a hammer and a saw.
-      box(-0.4...0.4, -0.4...(-0.1))
-      for (tool, at) in row(level, 0.27).enumerated() {
-        box((at.x - 0.04)...(at.x + 0.04), -0.06...0.24)
-        switch tool {
-        case 0:
-          box((at.x - 0.11)...(at.x + 0.11), 0.17...0.25)
-          for side in [Float(-1), 1] { box((at.x + side * 0.08 - 0.03)...(at.x + side * 0.08 + 0.03), 0.25...0.39) }
-        case 1: box((at.x - 0.12)...(at.x + 0.12), 0.24...0.38)
-        default: pen.fill([[at.x - 0.04, 0.06], [at.x - 0.04, 0.39], [at.x + 0.14, 0.39]])
-        }
-      }
-    case .dynamo:
-      pen.fill(from: [[-0.26, 0.3], [0.26, 0.3], [0.26, -0.4], [-0.26, -0.4]], to: [[-0.185, 0.225], [0.185, 0.225], [0.185, -0.325], [-0.185, -0.325]])
-      box(-0.11...0.11, 0.3...0.4)
-      for bar in 0..<level { box(-0.135...0.135, (-0.28 + 0.165 * Float(bar))...(-0.155 + 0.165 * Float(bar))) }
-    case .brink:
-      // Warning lights that shine.
-      stand(level, wide: 0.86, high: [0.42, 0.33, 0.27][level - 1], in: &pen) { pen, at, size in
-        pen.fill([at(-0.4, -0.5), at(0.4, -0.5), at(0.4, -0.34), at(-0.4, -0.34)])
-        pen.fill([at(-0.28, -0.28), at(0.28, -0.28), at(0.28, 0)] + Pen.arc(at(0, 0), [0.28 * size, 0.24 * size], 0, 180) + [at(-0.28, 0)])
-        for ray in [Float(45), 90, 135] {
-          let way = SIMD2<Float>(cos(ray * .pi / 180), sin(ray * .pi / 180))
-          pen.line([at(way.x * 0.42, way.y * 0.4), at(way.x * 0.56, way.y * 0.56)], width: 0.09 * size)
-        }
-      }
     case .towing:
       let low = -0.02 - 0.075 * count
       let middle: SIMD2<Float> = [0, low - 0.15]

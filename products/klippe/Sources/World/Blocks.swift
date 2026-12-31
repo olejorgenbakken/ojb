@@ -10,7 +10,7 @@ struct Blocks: Part {
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ] + signs.meshes + [Nut.mesh, flatStone, rings, corner] + Self.more
-  private static let more: [Mesh] = Form.meshes + Scenery.meshes + Sock.meshes + Nut.pieces
+  private static let more: [Mesh] = Form.meshes + Scenery.meshes + [Sock.sleeve] + Nut.pieces
   /// Where each of the last ones is.
   static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
@@ -21,8 +21,7 @@ struct Blocks: Part {
   static let ofCar = forms..<(forms + Form.allCases.count)
   static let scenery = forms + Form.allCases.count
   static let sock = scenery + Scenery.meshes.count
-  static let rag = sock + 1
-  static let engraved = sock + Sock.meshes.count
+  static let engraved = sock + 1
   static let cylinder = 1
   /// Half a square of the ground, one metre along two of its sides.
   private static let corner: Mesh = {
@@ -278,7 +277,7 @@ struct Blocks: Part {
       .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0), path: path) }
     for way in others {
       left += way.track.pickups.filter { one in
-        [.nut, .times].contains(one.kind) && one.toll <= game.level(.toll) && one.place.z >= way.from && one.place.z < way.from + Self.beyond
+        one.toll <= game.level(.toll) && one.place.z >= way.from && one.place.z < way.from + Self.beyond
           && moment.isNear(one.place.z, ahead: .infinity)
       }.map { ($0.kind, $0.place, way.path) }
     }
@@ -291,93 +290,34 @@ struct Blocks: Part {
         }
       }
     plates.append(Batch(mesh: Self.nut, instances: nuts))
-    for one in left where one.kind == .times { boxes += Self.times(one.path.transform(at: one.place + [0, 0.85, 0])) }
-    var (cloth, rags, old) = ([Instance](), [Instance](), [Piece]())
-    for (index, pickup) in game.track.pickups.enumerated() where ![.nut, .times].contains(pickup.kind) && moment.isNear(pickup.place.z) {
-      // What the car lacks is the next band of its windsock.
-      let isLacking = pickup.kind == .oldCar || game.parts < game.model.parts
-      let hasBand = moment.shot == .driving && isLacking && game.isThere(index)
-      guard pickup.kind == .oldCar || hasBand,
-        let platform = game.track.platforms.first(where: { $0.start < pickup.place.z && $0.end > pickup.place.z && abs(pickup.place.x - $0.centre.x) < $0.size.x / 2 })
-      else { continue }
-      // At the outer edge of an island, and else on the side where it is taken.
-      let glint = moment.glint(at: pickup.place.z, from: 1)
-      let side = pickup.kind == .part ? (pickup.place.x < platform.centre.x ? -1 : 1) : game.track.spot?.side ?? 1
-      let outer = SIMD3(platform.centre.x + side * (platform.size.x / 2 - (pickup.kind == .part ? 0.2 : 1.1)), pickup.place.y, pickup.place.z)
-      var top = path.transform(at: outer + [0, 3.6, 0], scale: .one)
-      if pickup.kind == .oldCar {
-        let car = path.transform(at: outer, turn: -Float(side) * 0.5, roll: Float(side) * 0.07, scale: .one)
-        old += Self.oldCar(at: car, side: Float(side), glow: 0.4 * glint)
-        top = car * Transform(at: [0, 3.6, -1.2], scale: .one)
-        light.append(Instance(car * Transform(at: [0, 2.45, -1.2], scale: [0.09, 2.3, 0.09]), grey: 1, colour: Palette.tyre))
-      } else {
-        light.append(Instance(path.transform(at: outer + [0, 1.8, 0], scale: [0.18, 3.6, 0.18]), grey: 1, colour: Palette.tyre))
-      }
-      if hasBand {
-        let band = Self.band(game.parts, from: top, side: Float(side), past: Float(moment.game.car.z - pickup.place.z), isFaded: pickup.kind == .oldCar, glint, moment)
-        cloth += band.dropLast()
-        rags += band.suffix(1)
+    for one in left where one.kind == .times {
+      plates += Plug.drawn(at: one.path.transform(at: one.place + [0, 0.95, 0], turn: 0.3 * Float(sin(moment.idle * 2.2 + one.place.z)), scale: SIMD3(repeating: 0.85)), dark: moment.dark)
+    }
+    // On all the ways too, for the same reason.
+    var cloth: [Instance] = []
+    for (way, path, from) in [(game, path, -Double.infinity)] + others.map({ (game.on($0.track), $0.path, $0.from) }) {
+      for index in Sock.platforms(of: way) {
+        let here = way.track.platforms[index]
+        guard here.end >= from, from == -.infinity || here.end < from + Self.beyond, moment.isNear(here.end, ahead: .infinity) else { continue }
+        let one = Sock.standing(on: here, wind: way.wind(from: index), path: path, clock: moment.idle, dark: moment.dark)
+        light.append(one.pole)
+        cloth += one.cloth.instances
       }
     }
     if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
     plates += [Batch(mesh: Self.floor, instances: floor, of: .floor), Batch(mesh: Self.ring, instances: rings)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
-    // It is a part of the place.
-    plates += Self.batches(of: old, as: .land)
     plates += [Batch(mesh: 0, instances: ledges.boxes, of: .ledge), Batch(mesh: Scenery.bush.mesh, instances: ledges.patches, of: .ledge)]
     if moment.shot == .workshop {
       boxes += framed(moment, twist).flatMap(Self.frame)
-      let pole = Pole.drawn(at: path.transform(at: game.car, turn: .pi), moment)
-      light += pole.rods
-      plates += pole.cloth
     }
     if let hanging = moment.hanging {
-      if let sign = hanging.sign(from: path.transform(at: game.car + [0, 1.6, 0]).w.xyz, to: moment.camera) { boxes += Self.times(sign) }
-      plates += Self.gathered(hanging.drawn(from: moment.camera, wind: moment.air.wind, clock: moment.idle, dark: moment.dark, roll: moment.roll))
+      if let sign = hanging.sign(from: path.transform(at: game.car + [0, 1.6, 0]).w.xyz, to: moment.camera) { plates += Plug.drawn(at: sign, dark: moment.dark) }
+      plates += Self.gathered(hanging.drawn(from: moment.camera, dark: moment.dark, roll: moment.roll))
     }
-    plates += [Batch(mesh: Self.sock, instances: cloth), Batch(mesh: Self.rag, instances: rags)]
+    plates += [Batch(mesh: Self.sock, instances: cloth)]
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: Self.cylinder, instances: signs.cylinders + light)] + plates + Self.batches(of: pieces)
-  }
-
-  /// A band that was torn off the windsock, and caught on something. It flies with the wind there, and hangs when there is none.
-  /// The car pushes it out from the road when it comes close, or it would hang in front of the eye. `past` is metres it has come past.
-  private static func band(_ number: Int, from top: Transform, side: Float, past: Float, isFaded: Bool, _ glint: Float, _ moment: Moment) -> [Instance] {
-    let colours = number.isMultiple(of: 2) ? [Palette.rock, Palette.stone] : [Palette.stone, Palette.rock]
-    let (wind, clock) = (Float(moment.air.wind), moment.idle)
-    let share = min(1, abs(wind) / 7)
-    let push = max(0, min(1, (past + 16) / 11))
-    var at = SIMD3<Float>.zero
-    return (0..<4).map { piece in
-      let loose = (0.25 + share) * Float(piece + 1) / 4
-      let lift = share.squareRoot() * 1.3 + 0.3 * loose * Float(sin(clock * 7.5 - Double(piece) * 1.2))
-      let swing = 0.4 * loose * Float(sin(clock * 6 - Double(piece)))
-      // Towards the eye a little, so that its round mouth is seen.
-      let free = SIMD3((wind < 0 ? -1 : 1) * sin(lift), -cos(lift), -0.3 + swing)
-      let ahead = (free + (SIMD3(side, 0.15 * swing, 0.3) - free) * push).normalized
-      let across = ahead.cross([0, 0, 1]).normalized
-      let wide = 0.67 * Float(pow(Double(Sock.taper), Double(piece)))
-      let place = Transform(SIMD4(across * wide, 0), SIMD4(ahead.cross(across) * wide, 0), SIMD4(ahead * 0.75, 0), SIMD4(at, 1))
-      at += ahead * 0.75
-      // The last of it is a rag of the band beside.
-      let colour = colours[piece == 3 ? 1 : 0]
-      return Instance(
-        top * place, grey: 1, glow: 0.12 + 0.35 * moment.dark + 0.9 * glint, colour: isFaded ? colour * 0.7 + Palette.metal * 0.3 : colour)
-    }
-  }
-
-  /// A car that somebody left, of the same kind as the first. Its nose is towards the road and a wheel is gone.
-  private static func oldCar(at place: Transform, side: Float, glow: Float) -> [Piece] {
-    let (rust, gone) = (SIMD3<Float>(hex: 0x9A5A3C), Mounts(.rally).wheels.first { $0.z > 0 && $0.x * side < 0 }!)
-    var pieces = Car(.rally).pieces.filter { piece in
-      let at = piece.at.w.xyz
-      return !([.tyre, .slick, .hub, .nut, .drum].contains(piece.form) && (at - [gone.x, gone.size / 2, gone.z]).length < gone.size / 2)
-    }
-    for index in pieces.indices {
-      let colour = pieces[index].colour
-      pieces[index].colour = colour == Palette.lichen ? rust : colour == Palette.moss ? rust * 0.75 : colour * 0.6 + rust * 0.15
-    }
-    return pieces.map { Piece(change: nil, form: $0.form, isTrim: true, block: Instance(place * $0.at, grey: 1, glow: glow, colour: $0.colour)) }
   }
 
   /// The rock where a track begins or ends. Its front can be some metres further out than its place.
@@ -519,16 +459,6 @@ struct Blocks: Part {
   private static func brass(isEdged: Bool, _ place: (_ wider: Float, _ back: Double) -> Transform) -> [Instance] {
     let one = Instance(place(0, 0), grey: 0.6, glow: 0.45, colour: Nut.brass)
     return isEdged ? [Instance(place(0.26, 0.3), grey: 1, colour: SIMD3(hex: Brand.deepWater), castsShadow: false), one] : [one]
-  }
-
-  /// The sign for times on a plate, pale on dark, so that it is told from a nut without its colour.
-  private static func times(_ place: Transform) -> [Instance] {
-    func one(_ own: Transform, _ colour: SIMD3<Float>, glow: Float) -> Instance { Instance(place * own, grey: 1, glow: glow, colour: colour) }
-    let bars = [Float.pi / 4, -.pi / 4].map { one(Transform(at: [0, 0, -0.06], roll: $0, scale: [1.05, 0.24, 0.08]), Palette.stone, glow: 0.6) }
-    return [
-      one(Transform(at: [0, 0, 0.05], scale: [1.72, 1.42, 0.08]), Palette.stone, glow: 0.45),
-      one(Transform(scale: [1.54, 1.24, 0.1]), SIMD3(hex: Brand.deepWater), glow: 0.12),
-    ] + bars
   }
 
   /// A block of the car, and the change it is there for.
