@@ -15,8 +15,9 @@ private func gap(_ x: Double = 0) -> Track {
 }
 
 /// Until it has landed on the second platform, or fallen.
-private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, input: (Game) -> Input) -> Game {
+private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, revs: Double = 1, input: (Game) -> Input) -> Game {
   var game = Game(track: gap(x), changes: changes, levels: [:].merging(changes.map { ($0, level) }) { $1 })
+  game.tally.times = revs
   while game.car.z < 135, game.tally.falls == 0 { game.advance(by: tick, input: input(game)) }
   while !game.isOnPlatform, game.tally.falls == 0 { game.advance(by: tick, input: input(game)) }
   return game
@@ -24,7 +25,7 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
 
 @Test func theCarJumpsWhenThePlayerForgets() {
   #expect(crossing([]) { _ in Input() }.tally.falls == 1)
-  let helped = crossing([.hopper, .piston], level: 3) { _ in Input() }
+  let helped = crossing([.hopper, .piston], level: 3, revs: 1.5) { _ in Input() }
   #expect(helped.tally.falls == 0)
   // It earns nothing.
   #expect(helped.row == 0 && helped.tally.boosts == 0)
@@ -33,18 +34,19 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   #expect(own.row == 1 && own.tally.boosts == 1)
 }
 
-/// It pays for each jump, and stops when nothing can be taken.
-@Test func aJumpItMakesTakesFromTheMultiplier() {
+/// It pays for each jump from the revs, and stops when they are at the lowest.
+@Test func aJumpItMakesTakesFromTheRevs() {
   func jumping(_ level: Int) -> Game {
     var platforms = [Box(centre: [0, -0.5, 60], size: [8, 1, 120])]
     platforms.append(Box(centre: [0, -0.5, 144], size: [8, 1, 30]))
     platforms.append(Box(centre: [0, -0.5, 400], size: [8, 1, 462]))
     var game = Game(track: Track(platforms: platforms, length: 600), changes: [.hopper], levels: [.hopper: level])
+    game.tally.times = 1.5
     while game.car.z < 300, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
     return game
   }
   #expect([1, 2, 3].map { jumping($0).tally.falls } == [1, 1, 0])
-  #expect(jumping(3).tally.times == 0.5)
+  #expect(jumping(3).tally.times == 1)
 }
 
 @Test func theCarSteersOnlyWhenThePlayerDoesNotAndItWouldMiss() {

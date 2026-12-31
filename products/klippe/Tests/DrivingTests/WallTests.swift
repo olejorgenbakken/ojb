@@ -7,8 +7,8 @@ private let tick = 1.0 / 120
 private let day = Date(timeIntervalSince1970: 1_800_000_000)
 
 /// Drives the track to its end.
-private func driven(_ track: Track, _ changes: Set<Change> = [], parts: Int = 4, burden: Burden? = nil, model: Model = .rally, left: Bool = true) -> Game {
-  var game = Game(track: track, changes: changes, parts: parts, burden: burden, model: model)
+private func driven(_ track: Track, _ changes: Set<Change> = [], burden: Burden? = nil, model: Model = .rally, left: Bool = true) -> Game {
+  var game = Game(track: track, changes: changes, nuts: 1, burden: burden, model: model)
   var pilot = Pilot(takingLeft: left)
   while game.status == .driving { game.advance(by: tick, input: pilot.input(for: game)) }
   return game
@@ -126,7 +126,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
 @Test func whatOnlyANewerVersionKnowsTakesNothingElse() throws {
   let files = [
-    #"{"finds":{"later":{"track":8},"goat":{"place":"nowhere","track":3}},"new":["goat"],"lostIn":["nowhere","sea"],"driven":["tank","bus"]}"#,
+    #"{"finds":{"later":{"track":8},"goat":{"place":"moon","track":3}},"new":["goat"],"lostIn":["moon","sea"],"driven":["tank","bus"]}"#,
     #"{"finds":{"later":{"track":8},"goat":{"track":3}},"new":["goat"]}"#,
   ]
   for (index, file) in files.enumerated() {
@@ -174,21 +174,19 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 }
 
 @Test func threeFallsAtOneGapAndThenOver() {
-  var game = Game(track: level(4))
+  var game = Game(track: level(4), nuts: 1)
+  game.tally.times = 4
   while game.tally.falls < 3 { game.advance(by: tick, input: Input()) }
-  #expect(!game.achievements.contains(.stubborn) && game.parts == 1)
+  #expect(!game.achievements.contains(.stubborn) && game.status == .driving)
   while game.lastPlatform == 0 { game.advance(by: tick, input: Input(jump: game.car.z > 58)) }
   #expect(game.achievements.contains(.stubborn))
-  // On to the finish, with three parts gone.
-  while game.status == .driving { game.advance(by: tick, input: Input(jump: [128.0, 198].contains { game.car.z > $0 && game.car.z < $0 + 5 })) }
-  #expect(game.achievements.isSuperset(of: [.confetti, .wreck]))
 }
 
-@Test func theLastPartAtTheLastGap() {
-  var game = Game(track: level(2), parts: 1)
+@Test func theRunEndsAtTheLastGap() {
+  var game = Game(track: level(2))
   while game.status == .driving { game.advance(by: tick, input: Input()) }
   #expect(game.status == .over && game.achievements.contains(.almost))
-  var early = Game(track: level(3), parts: 1)
+  var early = Game(track: level(3))
   while early.status == .driving { early.advance(by: tick, input: Input()) }
   #expect(!early.achievements.contains(.almost))
 }
@@ -213,7 +211,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
         let model = Model.allCases[Int(seed / 6) % 7]
         let (changes, burden): (Set<Change>, Burden?) =
           switch seed % 5 {
-          case 0: ([.camper], .trailer)
+          case 0: ([], .trailer)
           case 1: ([.tripod], nil)
           case 2: ([.wings], nil)
           case 3: ([.monsoon], nil)
@@ -222,8 +220,8 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
         let trait: Driving.Trait? = [nil, .easy, .bends, .long, nil][Int(seed / 7) % 5]
         let track = Track(
           seed: seed, weather: changes.contains(.monsoon) ? [.rain, .windy] : nil, daytime: Daytime.allCases[Int(seed / 5) % 4], trait: trait, biome: biome,
-          tunnel: seed.isMultiple(of: 4) ? Biome.allCases[Int(seed + 1) % 6] : nil, notices: seed % 3 == 0 ? [.viewpoint] : [], hasOldCar: seed % 2 == 0)
-        var game = Game(track: track, changes: changes, parts: seed % 11 == 0 ? 1 : model.parts, burden: burden, model: model)
+          tunnel: seed.isMultiple(of: 4) ? Biome.allCases[Int(seed + 1) % 6] : nil, notices: seed % 3 == 0 ? [.viewpoint] : [])
+        var game = Game(track: track, changes: changes, nuts: seed % 11 == 0 ? 0 : 20, burden: burden, model: model)
         var pilot = Pilot(takingLeft: seed % 2 == 0)
         var had: Set<Achievement> = []
         var found: [(Achievement, Game)] = []
@@ -249,33 +247,10 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
   for (one, game) in all { #expect(places[one]?.contains(game.place) ?? true, "\(one) in \(game.place)") }
   let seen = Set(all.map(\.0))
   let expected: Set<Achievement> = [
-    .bicycle, .soggy, .bubbles, .charter, .caravan, .carsick, .oasis, .camel, .goat, .cat, .wreck, .confetti, .excuse, .chinup, .mole,
-    .april, .squirrel, .scenic, .reunion, .tiptoe, .tightrope,
+    .bicycle, .soggy, .charter, .carsick, .oasis, .camel, .goat, .cat, .excuse, .chinup, .mole,
+    .april, .squirrel, .scenic, .tiptoe, .tightrope,
   ]
   #expect(expected.subtracting(seen).isEmpty, "missing \(expected.subtracting(seen))")
-}
-
-@Test func theOldCarGivesOrIsOnlyVisited() {
-  for (parts, place, one) in [(2, 0.0, Achievement.donor), (4, 0, .polite), (1, 3.5, nil), (2, 3.5, nil)] as [(Int, Double, Achievement?)] {
-    var track = level(1, long: 200)
-    track.pickups = [Pickup(kind: .oldCar, place: [place, 0, 100])]
-    var game = Game(track: track, parts: parts)
-    while game.status == .driving { game.advance(by: tick, input: Input()) }
-    #expect(game.achievements.intersection([.donor, .polite]) == Set([one].compactMap(\.self)), "\(parts) at \(place)")
-  }
-  // Past a real one with the last part, and with two.
-  var past = 0
-  for seed in 1...60 as ClosedRange<UInt64> {
-    for parts in [1, 2] {
-      var game = Game(track: Track(seed: seed, difficulty: 0.3, hasOldCar: true), parts: parts)
-      var pilot = Pilot(takingLeft: true)
-      while game.status == .driving, game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-      let isPast = game.status == .finished && game.track.hasFind && !game.achievements.contains(.donor) && parts == 1
-      #expect(game.achievements.contains(.proud) == isPast)
-      if isPast { past += 1 }
-    }
-  }
-  #expect(past > 5)
 }
 
 @Test func bothOfTheTwoIslands() {
@@ -298,25 +273,20 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
   #expect(both > tried / 2 && both > 5, "\(both) of \(tried)")
 }
 
-@Test func aFallWithMuchToLose() {
-  for (nuts, isMuch) in [(60, true), (0, false)] {
-    var game = Game(track: level(4), changes: [.hoarder, .camper], levels: [.hoarder: 3, .camper: 3], nuts: nuts, places: 6, model: .soapbox)
-    #expect((game.tally.times >= 3) == isMuch)
-    while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
-    #expect(game.achievements.contains(.regret) == isMuch)
-  }
+@Test(arguments: [(3.0, true), (2.75, false)]) func aFallWithMuchToLose(revs: Double, isMuch: Bool) {
+  var game = Game(track: level(4))
+  game.tally.times = revs
+  while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.achievements.contains(.regret) == isMuch)
 }
 
-@Test func aPartIsFoundAndLostAgain() {
-  for (road, isLostAtOnce) in [(level(6), true), (level(6), false)] {
-    var track = road
-    track.pickups = [Pickup(kind: .oldCar, place: [0, 0, 100])]
-    var game = Game(track: track, parts: 2)
-    // Over the first gap, and then over none or two more.
-    let last = isLostAtOnce ? 1 : 3
-    while game.tally.falls == 0 { game.advance(by: tick, input: Input(jump: game.platform.end - game.car.z < 1.5 && game.lastPlatform < last)) }
-    #expect(game.achievements.contains(.typical) == isLostAtOnce && game.achievements.contains(.donor))
-  }
+/// What nobody can find any more is hidden, and what somebody has is still there with its words.
+@Test func whatCannotBeFoundIsHidden() throws {
+  let gone: [Achievement] = [.wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist]
+  #expect(gone.allSatisfy { $0.fact.before == .hidden })
+  let file = #"{"finds":{"wreck":{"track":3},"donor":{"track":2}},"new":["donor"],"lostIn":["sea"],"driven":["soapbox"]}"#
+  let wall = try JSONDecoder().decode(Wall.self, from: Data(file.utf8))
+  #expect(wall.count == 2 && wall[.wreck]?.track == 3 && wall.fresh == [.donor])
 }
 
 // MARK: The run
@@ -379,8 +349,7 @@ private func whole(_ code: String, wall: inout Wall, buying: (inout Run) -> Void
     json["tool"] = tool?.rawValue
     return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: json))
   }
-  #expect(try run(0, [.hoarder: 1]).achievements(choosing: .tracks) == [.optimist])
-  #expect(try run(0).achievements(choosing: .tracks).isEmpty && run(3, [.hoarder: 1]).achievements(choosing: .tracks).isEmpty)
+  #expect(try run(0).achievements(choosing: .tracks).isEmpty)
 
   var rich = try run(80, [.turbo: 1], shelf: [.turbo])
   #expect(rich.achievements(choosing: .tracks) == [.dragon])
@@ -416,19 +385,11 @@ private func whole(_ code: String, wall: inout Wall, buying: (inout Run) -> Void
 @Test func theCountOverAllRuns() throws {
   var (wall, run) = (Wall(), Run(seed: 3))
   run.choose(.go)
-  for model in Model.allCases {
+  for model in Model.forSale + [.rally] {
     #expect(wall[.fleet] == nil)
     _ = wall.follow(run, driven(level(2, gap: 0.1), model: model), on: day)
   }
   #expect(wall[.fleet] != nil)
-  for biome in Biome.allCases {
-    #expect(wall[.souvenir] == nil)
-    var game = Game(track: Track(seed: 3, weather: .windy, biome: biome))
-    while game.tally.falls == 0 { game.advance(by: tick, input: Input(steer: 1)) }
-    _ = wall.follow(run, game, on: day)
-  }
-  #expect(wall[.souvenir]?.place == Biome.allCases.last)
-
   // Who has all the weather from before gets the last one as soon as something is driven.
   let store = temporary()
   store.set(Phenomenon.allCases.map(\.rawValue), forKey: "phenomena")

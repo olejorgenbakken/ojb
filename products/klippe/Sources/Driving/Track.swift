@@ -53,12 +53,8 @@ public enum RoadType: String, Named, CaseIterable, Sendable {
 public struct Pickup: Equatable, Sendable {
   public enum Kind: Sendable {
     case nut
-    /// Half a time more for all that the track pays.
+    /// A spark plug, which gives revs.
     case times
-    /// A place beside the line where a part lies when a fall further back on the track took it.
-    case part
-    /// A car that somebody left, with one part that still fits.
-    case oldCar
   }
   public let kind: Kind
   public let place: SIMD3<Double>
@@ -253,18 +249,6 @@ public struct Track: Equatable, Sendable {
   public private(set) var difficulty = 0.0
   /// What the player has put up at it.
   public private(set) var notices: Set<Item> = []
-  /// An island beside the road with room for something to find. It is there whether something is or not, so that a seed
-  /// gives the same road to every car.
-  public struct Spot: Equatable, Sendable {
-    public let platform: Int
-    /// -1 when it is to the left of the road beside it.
-    public let side: Double
-  }
-  public private(set) var spot: Spot?
-  /// An old car stands on it, which only the run knows.
-  private var hasOldCar = false
-  var hasFind: Bool { spot != nil && hasOldCar }
-
   public init(platforms: [Box], length: Double) {
     self.platforms = platforms
     self.length = length
@@ -305,7 +289,7 @@ public struct Track: Equatable, Sendable {
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
     var next = Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, tunnel: goal, room: room,
-      reach: reach, rides: rides, difficulty: difficulty, notices: notices, hasOldCar: hasOldCar)
+      reach: reach, rides: rides, difficulty: difficulty, notices: notices)
     next.horizon = horizon
     return next
   }
@@ -314,7 +298,7 @@ public struct Track: Equatable, Sendable {
   func fitting(_ ride: Ride) -> Track {
     guard !ways.isEmpty, ride.isMore(than: rides[ways.count - 1] ?? rides.max { $0.key < $1.key }?.value ?? reach.ride) else { return self }
     var next = Track(seed: seed, ways: ways, weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, tunnel: goal, room: room,
-      reach: reach, rides: rides.merging([ways.count - 1: ride]) { $1 }, difficulty: difficulty, notices: notices, hasOldCar: hasOldCar)
+      reach: reach, rides: rides.merging([ways.count - 1: ride]) { $1 }, difficulty: difficulty, notices: notices)
     next.horizon = horizon
     return next
   }
@@ -324,7 +308,7 @@ public struct Track: Equatable, Sendable {
     Track(
       seed: track.seed, ways: Array(track.ways.prefix(choice)),
       weather: track.firstWeather, daytime: track.firstDaytime, trait: track.trait, biome: track.biome, tunnel: track.goal, room: track.room,
-      reach: track.reach, rides: track.rides.filter { $0.key < choice }, difficulty: track.difficulty, notices: track.notices, hasOldCar: track.hasOldCar)
+      reach: track.reach, rides: track.rides.filter { $0.key < choice }, difficulty: track.difficulty, notices: track.notices)
   }
 
   /// A track of its own for each seed and the ways taken, and always the same one for the same. It gets harder
@@ -336,7 +320,7 @@ public struct Track: Equatable, Sendable {
   public init(
     seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil, daytime firstDaytime: Daytime = .midday,
     trait: Trait? = nil, biome: Biome = .canyon, tunnel goal: Biome? = nil, room: Double = 0, reach: Reach = Reach(), rides: [Int: Ride] = [:],
-    difficulty: Double = 0, notices: Set<Item> = [], hasOldCar: Bool = false
+    difficulty: Double = 0, notices: Set<Item> = []
   ) {
     var random = SeededRandom(state: seed)
     // One direction all the way down, and a strength that rises or falls slowly.
@@ -442,7 +426,7 @@ public struct Track: Equatable, Sendable {
       let first = maker.platforms.count
       if isWritten {
         writer.write(count, on: &maker, hard: hard, easier: easier, isBumps: roadType == .bumps, isFirst: stretches == 1,
-          hasSpot: hasSpot && stretches >= firstSpot && maker.spot == nil)
+          hasSpot: hasSpot && stretches >= firstSpot && !maker.hasSpot)
       }
       for jump in 0..<count {
         let sway = Double.random(in: -character.sway...character.sway, using: &random)
@@ -457,7 +441,7 @@ public struct Track: Equatable, Sendable {
         } else if isNarrow {
           maker.add(length: 30, gap: gap, x: x, width: 2.5, isLifted: isLifted)
         } else {
-          // Never so short that a car that loses parts or is raised on the way jumps past it.
+          // Never so short that a car that is raised on the way jumps past it.
           maker.add(
             length: 24 - 10 * hard + Double.random(in: -2...2, using: &random), gap: gap,
             rise: rise, x: x, width: 6 + easier - 3 * hard, faster: faster, isLifted: isLifted)
@@ -507,18 +491,16 @@ public struct Track: Equatable, Sendable {
     choices = maker.choices
     self.hardEnd = hardEnd
     (self.reach, self.rides) = (reach, rides)
-    (phrases, aside, spot, self.hasOldCar) = (maker.phrases, maker.aside, maker.spot, hasOldCar)
+    (phrases, aside) = (maker.phrases, maker.aside)
     (self.below, self.hasMarks) = (maker.below, hasMarks && !maker.below.isEmpty)
-    let island = spot.map { platforms[$0.platform] }
-    let finds = hasOldCar ? island.map { [Pickup(kind: .oldCar, place: [$0.centre.x, $0.top, $0.centre.z])] } ?? [] : []
-    pickups = (Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside, spot: hasOldCar ? spot?.platform : nil) + Self.nuts(on: maker.below) + finds)
+    pickups = (Self.pickups(on: platforms, choices: choices, seed: seed, aside: aside) + Self.nuts(on: maker.below))
       .enumerated().sorted { ($0.element.place.z, $0.offset) < ($1.element.place.z, $1.offset) }.map(\.element)
     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
   }
 
-  /// Nuts over the gaps, and now and then one more time for them: at the very end of a platform, for a car that
+  /// Nuts over the gaps, and now and then a spark plug: at the very end of a platform, for a car that
   /// jumps late, or at the side that is furthest from the next one.
-  private static func pickups(on platforms: [Box], choices: [Choice], seed: UInt64, aside: Set<Int>, spot: Int?) -> [Pickup] {
+  private static func pickups(on platforms: [Box], choices: [Choice], seed: UInt64, aside: Set<Int>) -> [Pickup] {
     // Nothing between a choice and its ways.
     let skipped = Set(choices.flatMap { $0.approach...($0.middlePlatform ?? $0.rightPlatform) })
     var all: [Pickup] = []
@@ -527,8 +509,6 @@ public struct Track: Equatable, Sendable {
       if aside.contains(index) {
         let (here, next) = (platforms[index], platforms[index + 1])
         if aside.contains(index + 1), next.start > here.end {
-          // Nothing in front of what there is to find.
-          if index + 1 == spot { continue }
           all.append(Pickup(kind: .nut, place: [here.centre.x, here.top + 1.6, (here.end + next.start) / 2]))
           all.append(Pickup(kind: index.isMultiple(of: 2) ? .times : .nut, place: [next.centre.x, next.top + (index.isMultiple(of: 2) ? 0 : 1), next.end - 1]))
         }
@@ -551,13 +531,6 @@ public struct Track: Equatable, Sendable {
               ? [here.centre.x, here.top, here.end - 0.5]
               : [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.1],
             toll: max(0, Int(((share - Feel.timesShare) / Feel.tollShare).rounded(.up)))))
-      }
-      // With a random of its own, so that the rest is the same without it.
-      var other = SeededRandom(state: seed ^ 0xFA57 ^ (UInt64(index) &* 0x9E37_79B9))
-      if here.size.x >= 4, here.size.z > 16 {
-        // Out at one side, so that it has to be driven to.
-        let aside = (other.happens(0.5) ? -1 : 1) * (here.size.x / 2 - 0.9)
-        all.append(Pickup(kind: .part, place: [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.2]))
       }
       if random.happens(0.25) {
         all.append(
@@ -680,8 +653,7 @@ public struct Track: Equatable, Sendable {
       case 0..<4:
         // It comes on top of what is there, and two kinds are the most.
         let more = weather.isPair ? [] : biome.weathers.filter { !weather.contains($0) }
-        // Some places have no weather.
-        if let next = (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random) { return Way(weather: next) }
+        return Way(weather: (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random)!)
       case 4..<6: return Way(daytime: Daytime.allCases.filter { $0 != daytime }.randomElement(using: &random)!)
       default: break
       }
@@ -699,7 +671,8 @@ public struct Track: Equatable, Sendable {
 
   struct Maker {
     var phrases: [Int: Phrase] = [:]
-    var spot: Spot?
+    /// One island has more room beside it, so that a seed gives the same road as when an old car stood there.
+    var hasSpot = false
     var aside: Set<Int> = []
     var ride = Ride()
     /// Metres a second over its top speed the car can have at the end of the last platform.

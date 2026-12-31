@@ -45,7 +45,7 @@ public struct Around: Equatable, Sendable {
   public let outline: ClosedRange<Float>
 
   /// What belongs over the car, and what belongs under it.
-  static let top: Set<Change> = [.wings, .sail, .camper, .lamps]
+  static let top: Set<Change> = [.wings, .sail, .lamps]
   static let under: Set<Change> = [.steering, .springs, .splash, .tripod]
 
   init(_ owned: [Change], on blocks: [Block], seen by: View, in room: Room) {

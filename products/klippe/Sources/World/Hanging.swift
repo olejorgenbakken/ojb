@@ -2,16 +2,18 @@ import Driving
 import Foundation
 import Shapes
 
-/// What hangs from the upper edge of the screen while driving. At the left the windsock. At the right a thread with two nuts on it: the
-/// brass one has the number of nuts this track has given, and is as far up as that is of the most there is to get. The black one has
-/// the `×`, and is at the lower end. Each is on a plate that the edge cuts through, so that they belong to the edge and not to the car.
+/// What hangs from the upper edge of the screen while driving: at the right a thread with a nut and a spark plug on it. The brass nut has the
+/// number of nuts this track has given, and is as far up as that is of the most there is to get. The plug has the revs in its black body, and
+/// is at the lower end. They are on a plate that the edge cuts through, so that they belong to the edge and not to the car.
 ///
 /// The thread is right above the place the brass nut has in the workshop, as `Stand` says. At the finish the black one pushes it up, and
 /// then it goes down, off the end, and straight down to its place, where it is for as long as the workshop is seen.
 struct Hanging: Sendable {
-  /// Seconds the sign for times takes from the road to the thread, and from it is lost until it is off, and until a new one is on.
+  /// Seconds a spark plug takes from the road to the thread, and from it is lost until it is off, and until a new one is on.
   static let flying = 0.24
   static let (off, new) = (0.34, 0.62)
+  /// How long the plug is sooty after a fall that cost something.
+  static let sooty = 2.0
   /// After the car has stopped at the finish, until the nuts are counted.
   static let wait = 0.7
   /// The nuts as counted, seconds after that began: when they are multiplied, and when each leaves.
@@ -26,14 +28,16 @@ struct Hanging: Sendable {
   /// Metres to the signs of a choice where all of it begins to make room, and where it has done so.
   static let room = (from: 150.0, to: 95.0)
 
-  private(set) var sock = Sock()
   /// The number that is cut in the front, or that comes there.
   private(set) var count = 0
   private(set) var times = 1.0
-  /// How far the sign for times is on its way up, from 0 to 1.
+  /// How far the plug from the road is on its way up, from 0 to 1.
   private(set) var flight: Double?
-  /// Seconds since `×` was lost.
+  /// Seconds since a fall took revs, and the last plug fell off.
   private(set) var lost: Double?
+  /// Seconds since a fall that cost something, for as long as the plug is sooty.
+  private(set) var soot: Double?
+  private var (falls, hasTowed, isTorn) = (0, false, false)
   /// How much it makes room for the signs, from 0 to 1.
   private(set) var isAside: Float = 0
   /// Seconds since the nuts began to be counted at the finish. Below 0 it waits for that.
@@ -59,8 +63,7 @@ struct Hanging: Sendable {
   private var isStill = false
   /// How far down from the edge they have come, from 0 to 1.
   private var isThere = 0.0
-  private var isSockGone = 0.0
-  /// What `times` is going to be, which is not cut before the sign is there.
+  /// What `times` is going to be, which is not cut before the plug is there.
   private var due = 1.0
   /// In sides of each nut, and what is cut in each side.
   // Not in one line: Swift 6.4.4 stops with "Broken module found" in a debug build when a `Spring` is beside an `Int`.
@@ -71,10 +74,8 @@ struct Hanging: Sendable {
   private var otherGoal = 0
   private var others: [Int: String] = [:]
   /// How far up the thread the black one is, and the brass one. 1 is all the nuts there are, and `Self.top` as far as it can be pushed.
-  /// Below 0 the black one hangs loose.
+  /// `loose` is how it shakes when it is turned.
   private var (climb, carried, loose, knock) = (Spring(), Spring(), Spring(), Spring())
-  /// Which way the windsock points, from -1 to 1. It goes around its pin, and never turns over.
-  private var (swing, side) = (Spring(at: 1), Float(1))
   /// What is felt of the drive: a little to the side, and down when the car lands.
   private var (sway, dip) = (Spring(), Spring())
   private var (lastCar, speed): (SIMD3<Double>?, SIMD3<Double>) = (nil, .zero)
@@ -102,23 +103,20 @@ struct Hanging: Sendable {
     (self.isStill, hit) = (isStill, nil)
     if !isDriving { return settle(hasPlace: hasPlace, isOpen: isOpen, step: step) }
     if !hasBegun || (paid == nil && paying != nil) {
-      let sock = sock
       self = Hanging()
       // It is there already in a picture that has no time before it.
-      (self.sock, hasBegun, self.isStill, isThere) = (sock, true, isStill, step == 0 ? 1 : 0)
+      (hasBegun, self.isStill, isThere) = (true, isStill, step == 0 ? 1 : 0)
       (count, times, due) = (game.tally.earned, game.tally.times, game.tally.times)
       most = max(1, game.mostNuts)
       (faces, others) = ([0: "\(count)"], [0: Nut.times(times)])
-      (climb, carried) = (Spring(at: times < 1 ? -0.5 : 0), Spring(at: share))
-      if abs(game.wind) > 0.3 { side = game.wind < 0 ? -1 : 1 }
-      swing = Spring(at: side)
+      (falls, hasTowed) = (game.tally.falls, game.hasTowed)
+      carried = Spring(at: share)
     }
     isThere = isStill ? 1 : min(1, isThere + step / 0.7)
     if let paid { pay(paid, step: step) } else { set(game.tally.earned) }
-    sock.follow(game, step: step, isStill: isStill)
     makeRoom(for: game, step: step)
     feel(game.car, step: step)
-    multiply(game.tally.times, step: step)
+    multiply(game, step: step)
     move(step)
   }
 
@@ -200,10 +198,6 @@ struct Hanging: Sendable {
     let near = max(0, min(1, (Self.room.from - signs) / (Self.room.from - Self.room.to)))
     // With Reduce Motion it is never larger, so that it stays where it is.
     isAside = isStill ? 1 : isAside + (Float(near * near * (3 - 2 * near)) - isAside) * Float(1 - exp(-2.5 * step))
-    // Past the last jump there is no wind to know of.
-    let isOver = !game.track.platforms.contains { $0.start > game.car.z }
-    isSockGone = isStill ? (isOver ? 1 : 0) : max(0, min(1, isSockGone + (isOver ? step : -step) / 0.5))
-    if abs(game.wind) > 0.3 { side = game.wind < 0 ? -1 : 1 }
   }
 
   private mutating func feel(_ car: SIMD3<Double>, step: Double) {
@@ -220,7 +214,15 @@ struct Hanging: Sendable {
     dip.pull(to: 0, Spring.Kind(pace: 17, rest: 0.4), within: -0.05...0.05, step: step)
   }
 
-  private mutating func multiply(_ now: Double, step: Double) {
+  private mutating func multiply(_ game: Game, step: Double) {
+    let now = game.tally.times
+    if let since = soot {
+      soot = since + step < Self.sooty ? since + step : nil
+      // It shakes the last of it off.
+      if soot == nil { loose.speed += 5 }
+    }
+    if game.tally.falls > falls, game.status == .driving, game.hasTowed == hasTowed { (soot, isTorn) = (0, now < times) }
+    (falls, hasTowed) = (game.tally.falls, game.hasTowed)
     if now > due, !isStill { flight = 0 }
     due = now
     flight = flight.map { $0 + step / Self.flying }
@@ -235,8 +237,8 @@ struct Hanging: Sendable {
       if since > Self.tightened { lost = nil }
     }
     guard now != times, flight == nil, lost == nil else { return }
-    if now > times || isStill {
-      otherGoal += 1
+    if !isTorn || now > times || isStill {
+      otherGoal += now > times ? 1 : -1
       loose.speed += 5
       others[otherGoal] = Nut.times(now)
       others = others.filter { abs($0.key - otherGoal) < 3 }
@@ -247,14 +249,14 @@ struct Hanging: Sendable {
       others = [otherGoal: last, otherGoal + 5: last]
       lostText = last
     }
-    times = now
+    (times, isTorn) = (now, false)
   }
   /// When the new one is all the way up.
   private static let tightened = 1.1
   private var lostText = ""
   private(set) var left: Loose?
 
-  /// The black one when a fall has taken it off the thread: a loose thing on the track, with the speed of the car. It is as far away as the car, and as
+  /// The plug when a fall has taken it off the thread: a loose thing on the track, with the speed of the car. It is as far away as the car, and as
   /// large as it was seen on the thread.
   struct Loose: Sendable {
     let words: String
@@ -266,7 +268,7 @@ struct Hanging: Sendable {
     var tip = 0.0, spin = 8.0
 
     /// From its middle down to its lowest point.
-    var low: Double { size * (abs(sin(tip)) / 2 + abs(cos(tip)) * Double(Nut.Body.times.high) / 2) }
+    var low: Double { size * (abs(sin(tip)) / 2 + abs(cos(tip)) * (Double(Nut.Body.times.high) / 2 + (cos(tip) > 0 ? 0.63 : 0))) }
 
     mutating func fall(on platforms: [Box], step: Double) {
       let was = place.y - low
@@ -280,8 +282,8 @@ struct Hanging: Sendable {
       let hold = min(1, 0.3 + 4 * step)
       speed = [speed.x * (1 - hold), speed.y < -2 ? -0.42 * speed.y : 0, speed.z * (1 - hold)]
       spin = min(14, speed.z / size)
-      // It lies on one of its ends.
-      if speed.y == 0, speed.z < 1 { (tip, spin) = ((tip / .pi).rounded() * .pi, 0) }
+      // It lies on its side.
+      if speed.y == 0, speed.z < 1 { (tip, spin) = ((tip / .pi - 0.5).rounded() * .pi + .pi / 2, 0) }
     }
   }
 
@@ -304,16 +306,15 @@ struct Hanging: Sendable {
 
   private mutating func move(_ step: Double) {
     let isPaying = (paying ?? -1) > Self.multiplying.from - 0.05
-    let up = isPaying ? Self.top : times < 1 ? -0.5 : 0
+    let up = isPaying ? Self.top : 0
     guard !isStill else {
-      (turn, other, swing) = (Spring(at: Float(goal)), Spring(at: Float(otherGoal)), Spring(at: side))
+      (turn, other) = (Spring(at: Float(goal)), Spring(at: Float(otherGoal)))
       if paying == nil { carried = Spring(at: share) }
-      (climb, loose) = (Spring(at: up), Spring(at: times < 1 ? 1 : 0))
+      (climb, loose) = (Spring(at: up), Spring())
       if isPaying { carried = climb }
       (knock, sway, dip, lost) = (Spring(), Spring(), Spring(), nil)
       return
     }
-    swing.pull(to: side, Spring.Kind(pace: 5, rest: 0.85), step: step)
     turn.pull(to: Float(goal), Spring.Kind(pace: 25, rest: 0.5), step: step)
     other.pull(to: Float(otherGoal), Spring.Kind(pace: lost == nil ? 15 : 13, rest: lost == nil ? 0.6 : 0.9), step: step)
     climb.pull(to: up, Spring.Kind(pace: isPaying ? 8 : 15, rest: isPaying ? 1 : 0.65), step: step)
@@ -324,7 +325,7 @@ struct Hanging: Sendable {
       carried = climb
     }
     let was = loose.x
-    loose.pull(to: times < 1 ? 1 : 0, Spring.Kind(pace: 13, rest: 0.75), step: step)
+    loose.pull(to: 0, Spring.Kind(pace: 13, rest: 0.75), step: step)
     if loose.x < 0 {
       if was > 0.02 { knock.speed -= 0.8 }
       loose = Spring()
@@ -358,9 +359,6 @@ struct Hanging: Sendable {
       let shape = half.x / half.y
       return shape < 1 ? min(0.4 * half.y, 0.87 * half.x) : half.y * (shape > 1.9 ? 0.68 : 0.42)
     }
-
-    /// The pin of the windsock.
-    func pin(isHigh: Bool) -> Float { left + (isHigh ? 0.7 : 0.9) * size }
   }
   /// How far the plate of the thread and the nuts reach to the side, in sizes. The place in the workshop is never nearer to the edge. A wide
   /// view stretches what is far to the side.
@@ -372,7 +370,7 @@ struct Hanging: Sendable {
       SIMD4(camera.right, 0), SIMD4(camera.up, 0), SIMD4(camera.forward, 0), SIMD4(camera.eye + camera.forward * away, 1))
   }
 
-  /// The sign for times on its way from the car to the thread, or nothing.
+  /// The plug on its way from the car to the thread, or nothing.
   func sign(from start: SIMD3<Float>, to camera: Camera) -> Transform? {
     guard let flight, !isInWorkshop else { return nil }
     let (share, layout) = (Float(flight), Layout(camera, nut: purse.x, isAside: isAside))
@@ -423,7 +421,7 @@ struct Hanging: Sendable {
 
   /// It is right before the eye, so that nothing in the world is in front of it. `roll` is how far the nut is turned around its hole in the
   /// workshop, in degrees.
-  func drawn(from camera: Camera, wind: Double, clock: Double, dark: Float, roll: Double = 0) -> [Batch] {
+  func drawn(from camera: Camera, dark: Float, roll: Double = 0) -> [Batch] {
     func ease(_ value: Double) -> Float {
       let share = Float(max(0, min(1, value)))
       return share * share * (3 - 2 * share)
@@ -456,7 +454,7 @@ struct Hanging: Sendable {
     let brassAt = rests + run * (long - rests) + sag
     let rise = climb.x
     let ends = Self.running.black + 0.3
-    var blackAt: Float? = low - rise * (rise >= 0 ? travel : 0.12 * k)
+    var blackAt: Float? = low - rise * travel
     if pays > Self.running.black, let at = blackAt { blackAt = at + ease((pays - Self.running.black) / 0.3) * (long - at) }
     /// Seconds since the black one came off its end.
     var thrown: Double?
@@ -474,7 +472,8 @@ struct Hanging: Sendable {
     var covered = [-pull...0]
     if tumble == nil { covered.append(brassAt - high / 2...brassAt + high / 2) }
     if let blackAt { covered.append(blackAt + sag - otherHigh / 2...blackAt + sag + otherHigh / 2) }
-    batches += Self.thread(hold, long: long, wide: 0.335 * k, under: covered, size: k, dark: dark)
+    // It is the thread of the plug, so it ends in it.
+    batches += Self.thread(hold, long: blackAt.map { min(long, $0 + sag + otherHigh / 2 + 0.1 * k) } ?? long, wide: 0.335 * k, under: covered, size: k, dark: dark)
     if tumble != nil {
       let place = view * dropped(from: top - long, x: x, wide: wide, half: camera.half, roll: roll)
       batches += Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
@@ -483,12 +482,10 @@ struct Hanging: Sendable {
       batches += Nut.drawn(faces, at: place, size: wide, turn: turn.x, goal: goal, dark: dark)
     }
     if let blackAt {
-      // It is never quite level when it is loose.
-      let tilt = loose.x * 0.05 + sway.x * (rise < 0 ? 1.5 : 0)
       batches += Nut.times(
-        others, at: hold * Transform(at: [0, -blackAt - sag - comes * (long - blackAt), 0], roll: tilt) * front
+        others, at: hold * Transform(at: [0, -blackAt - sag - comes * (long - blackAt), 0], roll: loose.x * 0.05) * front
           * round(ease((pays - Self.multiplying.from) / 0.6) + comes),
-        size: other, turn: self.other.x, goal: otherGoal, dark: dark)
+        size: other, turn: self.other.x, goal: otherGoal, isSooty: soot != nil && lost ?? Self.off >= Self.off, dark: dark)
     }
     if let thrown {
       let time = Float(thrown)
@@ -497,35 +494,7 @@ struct Hanging: Sendable {
         roll: 2 * time)
       batches += Nut.times([0: others[otherGoal] ?? ""], at: view * place * front, size: other, dark: dark)
     }
-    return batches + drawnSock(layout, view, isHigh: camera.half.x < camera.half.y, pull: pull, wind: wind, clock: clock, dark: dark)
-  }
-
-  /// In the other corner, as far away and in the same scale.
-  private func drawnSock(
-    _ layout: Layout, _ view: Transform, isHigh: Bool, pull: Float, wind: Double, clock: Double, dark: Float
-  ) -> [Batch] {
-    guard isSockGone < 1 else { return [] }
-    let (k, sways) = (layout.size, sway.x)
-    let share = Float(isSockGone)
-    let up = max(pull, share * share * 1.8 * k)
-    let at = SIMD3<Float>(layout.pin(isHigh: isHigh), layout.top + up, 0)
-    // Further aside than the rest, since it is what is nearest to the signs.
-    let size = k * (1 - 0.32 * isAside)
-    // On a phone it is all of it below the island.
-    let pin = at - [0, (isHigh ? 0.15 : 0.05) * k + 0.12 * size, 0]
-    func rod(from high: Float, to low: Float, wide: Float) -> Instance {
-      let place = Transform(at: [at.x, (high + low) / 2, 0], scale: [wide, high - low, wide])
-      return Nut.metal(view * place, Nut.steel * 1.1, rough: 0.5, glow: 0.12, dark: dark)
-    }
-    let rods = [rod(from: at.y + 0.03 * k, to: pin.y, wide: 0.065 * size), rod(from: pin.y + 0.02 * size, to: pin.y - 0.05 * size, wide: 0.13 * size)]
-    // To the side as it is seen from here, or it would only point away at the edge of a wide screen.
-    let angle = Float.pi / 2 - 0.7 * swing.x - atan2(at.x, Self.away)
-    let radius = 0.23 * size
-    let cloth = sock.hung(
-      from: pin - [sways * radius * 2, 0.04 * size + radius, 0], ahead: [cos(angle), 0, sin(angle)], radius: radius, long: 0.95 * size,
-      wind: wind, clock: clock, dark: dark, in: view)
-    let plate = Self.plate(view * Transform(at: at) * Transform(scale: [0.72, 0.8, 0.8]), size: k, dark: dark)
-    return plate + [Batch(mesh: Blocks.cylinder, instances: rods)] + cloth
+    return batches
   }
 
   /// On the edge of the screen, which cuts through it, and a welded ring around what goes through it.

@@ -99,7 +99,7 @@ public struct Signs: Sendable {
   static let pictures = metals + Alloy.allCases.count
   private static let items = Change.allCases.count * Change.highestLevel
   private static let roads = items + Item.allCases.count
-  private static let weathers = (Biome.allCases + Biome.coming).flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
+  private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
   private static let names = pictures + roads + RoadType.allCases.count + weathers.count + Daytime.allCases.count
   private static let itemNames = names + Change.allCases.count
   private static let roadNames = itemNames + Item.allCases.count

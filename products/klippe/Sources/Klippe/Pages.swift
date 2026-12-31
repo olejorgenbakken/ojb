@@ -155,7 +155,7 @@ struct EndView: View {
         Text("\(Int(record.jump)) m")
       }
       PlateButton(act: { tell(.times) }) {
-        Text("×\(record.times.formatted())").accessibilityLabel("Highest ×, \(record.times.formatted())")
+        RevsView(revs: record.times).accessibilityElement().accessibilityLabel("Highest revs, \(record.times.formatted())")
       }
     }
   }
@@ -178,7 +178,7 @@ struct EndView: View {
     switch told {
     case .nuts: card("Nuts", "All that were earned on the run")
     case .jump: card("Longest jump", "From the last touch of one platform to the first of the next")
-    case .times: card("Highest ×", "What the nuts from the way were multiplied by")
+    case .times: card("Highest revs", "The nuts from a track are multiplied by the revs")
     case .change(let change):
       ChangeCard(change: change, level: run.level(change))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -437,7 +437,7 @@ private struct Veil: View {
     case .canyon where !isFront && fit.isWide: 0.48
     // And the ribs when it is on the edge.
     case .desert where isFront: 0.38
-    case .canyon, .desert, .peaks, .sea, .roofs, .sky, .mine, .nightCity, .moon: 0.24
+    case .canyon, .desert, .peaks, .sea, .roofs: 0.24
     case nil: 0.4
     }
   }
@@ -546,7 +546,7 @@ struct SharedPicture: View {
                 Text("\(Int(run.record.jump)) m")
               }
               .plate()
-              Text("×\(run.record.times.formatted())").plate()
+              RevsView(revs: run.record.times).plate()
             }
             .displayFont(13)
           }

@@ -144,14 +144,6 @@ struct Site {
     loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret))
   }
 
-  /// One thin thing from one place to another.
-  mutating func rod(_ from: SIMD3<Double>, _ to: SIMD3<Double>, _ thick: Double, _ colour: SIMD3<Float>, glow: Float = 0, mesh: Int = 0) {
-    let along = to - from
-    let across = hypot(along.x, along.z)
-    put(
-      mesh, (from + to) / 2, [thick, thick, hypot(across, along.y)], colour, turn: atan2(along.x, along.z), glow: glow, pitch: -atan2(along.y, across))
-  }
-
   /// Three thin rings on the water around what stands in it.
   mutating func ring(_ x: Double, _ z: Double, _ radius: Double) {
     put(Blocks.ring, [x, floor(x, z) + 0.1, z], [radius, 1, radius], palette.ring, casts: false)

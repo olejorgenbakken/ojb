@@ -57,10 +57,6 @@ extension Mixer {
       case .peaks: 5
       case .sea: -4
       case .roofs: 2
-      case .sky: 4
-      case .mine: -5
-      case .nightCity: 1
-      case .moon: -3
       }
     return biome - (cue.weather.contains(.dust) ? 2 : 0) - (cue.weather.contains(.rain) ? 1 : 0)
   }

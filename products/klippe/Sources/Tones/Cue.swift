@@ -51,7 +51,6 @@ public struct Cue: Equatable, Sendable {
   package var bend: Float = 0
   /// Metres below the road it has missed.
   package var depth: Float = 0
-  package var parts = 0
   /// Landings since the last fall that the car did not help with.
   package var row = 0
   package var weather = Weather.clear
@@ -79,11 +78,12 @@ public struct Cue: Equatable, Sendable {
   package var boost: Float = 0
   package var times = 1
   package var chain = 0
-  /// Falls that took no part.
+  /// Falls that cost nothing, and those that took something and made the engine cough.
   package var shields: UInt8 = 0
+  package var misfires: UInt8 = 0
   /// Nuts that were picked up, and what they are multiplied by.
   package var nuts: UInt8 = 0
-  /// How many times it has gone up since the first.
+  /// How many quarters the revs are above the first.
   package var multiplier = 0
   /// Choices that came close, and the rarity on each sign. 0 is another road or weather.
   package var signs: UInt8 = 0
@@ -109,7 +109,7 @@ public struct Cue: Equatable, Sendable {
   private var distance = 1000.0
   private var fallsSoFar = 0
   private var boostsSoFar = 0
-  private var found = 0
+  private var hadTowed = false
   private var boostedAt = -1000.0
   private var ways = 0
   private var items = 0
@@ -136,17 +136,13 @@ public struct Cue: Equatable, Sendable {
     if landed { land(game) }
     if game.tally.falls > fallsSoFar {
       falls &+= 1
-      if game.parts == parts { shields &+= 1 }
+      if game.hasTowed != hadTowed { shields &+= 1 } else if game.status == .driving { misfires &+= 1 }
       row = 0
       chain = 0
       isHelped = false
     }
     if game.tally.boosts > boostsSoFar, game.hasBegun { followBoost(game) }
-    if game.tally.found > found {
-      gifts &+= 1
-      (gift, rarity) = (.safety, 0)
-    }
-    found = game.tally.found
+    hadTowed = game.hasTowed
     followChoices(game)
 
     stage =
@@ -159,9 +155,8 @@ public struct Cue: Equatable, Sendable {
     lean = Float(game.lean)
     wind = Float(game.wind)
     isInAir = !game.isOnPlatform
-    parts = game.parts
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
-    multiplier = Int(game.tally.times * 2) - 1
+    multiplier = Int(game.tally.times * 4) - 4
     weather = game.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
     biome = game.place
@@ -184,7 +179,7 @@ public struct Cue: Equatable, Sendable {
     isHelped = false
     (climb, impact, fullSpeed) = (0, 0, game.speed)
     (fallsSoFar, boostsSoFar, ways, signsSeen) = (0, 0, 0, 0)
-    boostedAt = -1000
+    (boostedAt, hadTowed) = (-1000, game.hasTowed)
     isInAir = false
     road = game.track.platforms.first ?? road
   }

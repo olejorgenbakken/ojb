@@ -16,7 +16,7 @@ extension Land {
   fileprivate var begun: Int { gusts.count { $0.since == 0 } + (fish?.since == 0 ? 1 : 0) + (isSwitching ? 1 : 0) }
 }
 
-@Test(arguments: Biome.allCases + Biome.coming) func atMostTwoThingsLive(biome: Biome) {
+@Test(arguments: Biome.allCases) func atMostTwoThingsLive(biome: Biome) {
   var (gusts, birds, fish, windows) = (0, 0, 0, 0)
   for seed in UInt64(1)...4 {
     for step in [1.0 / 30, 1.0 / 60, 1.0 / 120] {
@@ -41,7 +41,7 @@ extension Land {
       }
     }
   }
-  #expect((gusts > 0 || biome.kinds.isEmpty) && birds > 0)
+  #expect(gusts > 0 && birds > 0)
   #expect((fish > 0) == (biome == .sea) && (windows > 0) == (biome == .roofs))
 }
 
@@ -73,7 +73,7 @@ extension Land {
 }
 
 /// What lives beside the road, what grows on it and the stones that come loose cost no more than was said.
-@Test(arguments: Biome.allCases + Biome.coming) func whatLivesIsCheap(biome: Biome) throws {
+@Test(arguments: Biome.allCases) func whatLivesIsCheap(biome: Biome) throws {
   let track = Track(seed: 5, biome: biome)
   var (game, world, pilot, most) = (Game(track: track), World(track: track), Pilot(takingLeft: true), 0)
   var still = world

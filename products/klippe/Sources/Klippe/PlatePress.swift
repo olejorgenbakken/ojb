@@ -333,10 +333,6 @@ final class PlatePress {
     case .peaks: 0xEEF3F6
     case .sea: 0xE4E6DC
     case .roofs: 0x37323E
-    case .sky: 0xE6DCE6
-    case .mine: 0x3A2C2A
-    case .nightCity: 0x2A2836
-    case .moon: 0x7C7A82
     case nil: 0x6E6470
     }
   }

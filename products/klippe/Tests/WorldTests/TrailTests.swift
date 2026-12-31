@@ -25,7 +25,7 @@ import Testing
   }
 }
 
-@Test(arguments: Biome.allCases + Biome.coming) func theStonesLieAtTheEdgeOfTheRoad(biome: Biome) {
+@Test(arguments: Biome.allCases) func theStonesLieAtTheEdgeOfTheRoad(biome: Biome) {
   for seed in UInt64(0)..<12 {
     let track = Track(seed: seed, biome: biome)
     let all = Blocks.kerbs(Stretch(track: track, path: Path(track), from: -.infinity, to: .infinity, biome: biome))
