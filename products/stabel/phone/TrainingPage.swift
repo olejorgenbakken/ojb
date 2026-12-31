@@ -394,10 +394,10 @@ private struct MuscleSheet: View {
     let sets = most > least ? "\(least)–\(most) sets" : count(least)
     return Facts {
       Fact(.symbol("repeat", .brand), "\(Int(muscle.sets(log)))", "of \(sets)")
-      if let more = best.gain {
+      if let more = best.gain, let span = best.span {
         Fact(
           .symbol("chart.line.uptrend.xyaxis", .brand),
-          "\(more > 0 ? "+" : "")\(more) \(unit(best))", "8 weeks")
+          "\(more > 0 ? "+" : "")\(more) \(unit(best))", span)
       }
       Fact(
         .symbol("bed.double.fill", .recovery), hours == 0 ? "Rested" : "\(hours) h",
@@ -429,7 +429,6 @@ private struct MuscleSheet: View {
       at.flatMap { at in
         best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
       } ?? best.last!
-    let values = best.map(\.best)
     return VStack(alignment: .leading, spacing: 10) {
       Ends {
         VStack(alignment: .leading, spacing: 1) {
@@ -473,7 +472,7 @@ private struct MuscleSheet: View {
             .foregroundStyle(Color.grey)
         }
       }
-      .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
+      .chartYScale(domain: best.room)
       .chartYAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisGridLine()

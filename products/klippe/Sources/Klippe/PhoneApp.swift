@@ -35,7 +35,11 @@ final class PhoneController: UIViewController {
     do {
       drive = try Drive(view: world, menu: menu)
     } catch {
-      let text = Text("The game cannot be drawn on this device: \(String(describing: error))").padding()
+      let text = VStack(spacing: 8) {
+        Text("Klippe does not work on this device.")
+        Text(String(describing: error)).font(.footnote)
+      }
+      .padding()
       return cover(with: UIHostingController(rootView: AnyView(text)))
     }
     // On a Mac there is only a pointer, which cannot hold two places at once, so it is driven with keys there.

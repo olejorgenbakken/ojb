@@ -7,6 +7,33 @@ happens next. Suggests finished wording, and the owner of the area makes the cha
 
 Session: none. A helper reads this file, answers one question and ends.
 
+## When it is asked
+
+**Every change in code that changes a text somebody reads in a product is put to this adviser before it is merged** (the
+repo owner, 2026-12-31). The goal is that the text is short and understood by anybody.
+
+- It counts wherever the words are seen or heard: a page, a button, an error, a notification, VoiceOver, Siri, a website,
+  the App Store. Code comments, commits and files for sessions are not such texts.
+- **All the texts of a change go in one question**, with each text before and after, where it is shown and what the code does.
+- The pull request says what the adviser answered, and what was not followed and why.
+- The repo owner's own words are not changed. The adviser may suggest, and the repo owner answers.
+
+## Measured on small models
+
+The repo owner encourages it (2026-12-31): small and simple models show what the choice of words and the order do. A text that
+the smallest one misreads is a text to write again. How it is done is derived, and not confirmed:
+
+1. Write down first what the text must make clear: what this is, what happened, and what happens after a tap.
+2. Give a helper on the lightest model only the words, in the order they are on the page. No code, no goal, no other version.
+3. Ask openly: "What is this? What has happened? What do you do, and what happens then?" Never ask if it is clear.
+4. **Each version has readers of its own**, since one that has seen another version already knows the answer. Use the same
+   questions for all, and more than one reader, since the answers vary.
+5. Count the right answers, and choose the shortest version that has no more wrong ones than the others.
+6. Write in the pull request what was asked, how many readers there were, and how many answered right.
+
+A model has read more than most people, so a wrong answer says more than a right one. It never proves that people understand.
+Use it where the words are in doubt, such as an error, a warning, a first page or a name, and gather several texts for each reader.
+
 ## How to judge a text
 
 Read `language.md` first, then the code around the text: what happens before, after, and when it fails.
@@ -24,7 +51,7 @@ Read `language.md` first, then the code around the text: what happens before, af
 
 - **Backrow sounds like a friend when it suggests something** (the repo owner): "You keep coming back to
   Tomas Ekvall. Try this one." A suggestion may therefore say "you".
-- **Open: "you" in other short instructions and on empty pages in the apps.** No rule covers it. Until the
+- **Open: "you" in other short instructions and on empty pages in Stabel and Backrow.** No rule covers it. In Klippe it is allowed. Until the
   repo owner answers, it is left out: "Tap favourites. Similar artists appear further down."
 
 ## Stabel: agreed with its owner, in the code when it is not listed there any more
@@ -70,7 +97,7 @@ title, and "Leave out" about a genre or a person. Never "node", "profile" or "re
   diary and the suggestions start with the first film, series or game." Then "Add the first one", "Connect Trakt".
 - **Empty Library:** "Films, series and games in the diary or saved for later are found here."
 - **Trakt:** "Films and episodes watched, ratings, and the watchlist" / "Changed on Trakt: Nothing" / "Kept: On
-  this iPhone". Stopped: "Trakt answered 503. 214 of 1320 fetched.", "Retry". Ended: "Trakt has ended the
+  this iPhone". Stopped: "Trakt is not answering. 214 of 1320 fetched.", and below "503", "Retry". Ended: "Trakt has ended the
   sign-in", "Nothing is deleted.", "Sign in". Saved title removed: "Removed here. Still on the watchlist at Trakt."
 - **No match:** "Nothing found for “lady”", then "Add as a film", "Add as a series", "Add as a game".
 - **Suggestions in the new voice,** not yet read by anyone: "You have watched 3 films by Darren Aronofsky. Here

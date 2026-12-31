@@ -45,6 +45,14 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   var isOver: Bool { entries.allSatisfy(\.isDone) }
   var current: Entry { entries[at] }
+  /// Warm-up sets are off, and this is the first exercise in the session that would have had them.
+  var isUnwarmed: Bool {
+    func isHeavy(_ entry: Entry) -> Bool {
+      !Coach.warmup(entry.lift, to: entry.start.kg).isEmpty
+    }
+    return options?.warmsUp == false && current.done.isEmpty && isHeavy(current)
+      && !entries.contains { !$0.done.isEmpty && isHeavy($0) }
+  }
 
   /// The set to do now, ready to be confirmed.
   var target: Target {

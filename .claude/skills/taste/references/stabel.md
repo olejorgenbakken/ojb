@@ -5,24 +5,23 @@ here is stated by him unless it says otherwise. `stabel-website.md` applies only
 to `products/stabel/web`; all other files apply to the app. It is the only
 product with these exceptions, and nothing here applies to Media.
 
-The colours and the logo come from the voice `stabel` in `packages/tokens`, and `voices.md` says what
-each one means. The icons are in `shared/Icons.swift`.
+The colours and the logo are in `products/stabel/brand`, which says what each one means. The icons are in `shared/Icons.swift`.
 
 ## Which file to read
 
-| About                                                                       | File                 |
-| --------------------------------------------------------------------------- | -------------------- |
-| The brand, the name, the logo, the font and the words                       | `stabel-brand.md`    |
-| Plan, the card of the next session and less time                            | `stabel-plan.md`     |
-| The session: sets, weights, repetitions left, rest, pain and what is undone | `stabel-session.md`  |
-| Places, equipment, machines and swaps                                       | `stabel-places.md`   |
-| The watch, and how it and the phone agree                                   | `stabel-watch.md`    |
-| Food, water and weight                                                      | `stabel-food.md`     |
-| The 3D body, its room and the plates                                        | `stabel-body.md`     |
-| The first launch, and what can be turned off                                | `stabel-settings.md` |
-| Sharing a session, widgets, Siri and the Lock Screen                        | `stabel-outside.md`  |
-| Apple's rules, signing, the price and what a plan rests on                  | `stabel-store.md`    |
-| The website                                                                 | `stabel-website.md`  |
+| About                                                                       | File                    |
+| --------------------------------------------------------------------------- | ----------------------- |
+| The brand, the name, the logo, the font and the words                       | `products/stabel/brand` |
+| Plan, the card of the next session and less time                            | `stabel-plan.md`        |
+| The session: sets, weights, repetitions left, rest, pain and what is undone | `stabel-session.md`     |
+| Places, equipment, machines and swaps                                       | `stabel-places.md`      |
+| The watch, and how it and the phone agree                                   | `stabel-watch.md`       |
+| Food, water and weight                                                      | `stabel-food.md`        |
+| The 3D body, its room and the plates                                        | `stabel-body.md`        |
+| The first launch, and what can be turned off                                | `stabel-settings.md`    |
+| Sharing a session, widgets, Siri and the Lock Screen                        | `stabel-outside.md`     |
+| Apple's rules, signing, the price and what a plan rests on                  | `stabel-store.md`       |
+| The website                                                                 | `stabel-website.md`     |
 
 A new decision goes into the file it is about, and not here.
 

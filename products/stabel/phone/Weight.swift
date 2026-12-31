@@ -6,29 +6,33 @@ struct Balance: View {
   var eaten: Int, burned: Int
   /// Kilos a week.
   var pace: Double
+  /// Said under each figure that is not known yet.
+  var isBurnedEstimate = false, isPaceEstimate = false
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    Facts {
-      Fact(.topic(.food), eaten.formatted(), "Eaten")
+    let hasMark = isBurnedEstimate || isPaceEstimate
+    func note(_ isEstimate: Bool) -> String? { hasMark ? isEstimate ? "Estimate" : "" : nil }
+    return Facts {
+      Fact(.topic(.food), eaten.formatted(), "Eaten", note: note(false))
       if !size.isAccessibilitySize { Sign("minus") }
-      Fact(.topic(.burned), burned.formatted(), "Burned")
+      Fact(.topic(.burned), burned.formatted(), "Burned", note: note(isBurnedEstimate))
       if !size.isAccessibilitySize { Sign("arrow.right") }
       Fact(
         .topic(.weight), "\(pace.signed) kg", "A week",
-        abs(pace) < 0.05 ? nil : pace < 0 ? .less : .more)
+        abs(pace) < 0.05 ? nil : pace < 0 ? .less : .more, note: note(isPaceEstimate))
     }.padding(.vertical, 4)
   }
 }
-/// The balance as it has been. It is not there until enough food is written down to know it.
+/// The balance as it has been. Each figure says that it is an estimate until it is known.
 struct KnownBalance: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    if Shown.calories.isOn, let plan = kitchen.plan,
-      let eaten = kitchen.diary.average(at: .now)?.kcal
+    if Shown.calories.isOn, kitchen.plan != nil,
+      let known = kitchen.diary.balance(kitchen.activity(Store.shared.log), at: .now)
     {
       Balance(
-        eaten: Int(eaten), burned: plan.burned,
-        pace: (eaten - Double(plan.burned)) * 7 / FoodPlan.perKg)
+        eaten: known.eaten, burned: known.burned, pace: known.pace,
+        isBurnedEstimate: !known.isBurnedKnown, isPaceEstimate: !known.isPaceMeasured)
     }
   }
 }

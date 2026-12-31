@@ -15,8 +15,9 @@
  * See `.claude/skills/taste/references/voices.md`.
  */
 
+import { BACKROW_PALETTE } from "../../../../products/backrow/brand/colours.ts";
+import { STABEL_PALETTE } from "../../../../products/stabel/brand/colours.ts";
 import type { ColourToken } from "../colour/index.ts";
-import { STABEL_PALETTE } from "./stabel.ts";
 
 /**
  * How long something takes and how it gets there, as a CSS shorthand fragment:
@@ -66,35 +67,6 @@ export interface Voice {
 
 /** No movement at all, which is what `0s` has to say in a shorthand. */
 export const STILL: Motion = { duration: "0s", easing: "linear" };
-
-/**
- * What only Backrow has: its coral, and what is read on it and beside it. The
- * greys are the shared ones. Coral is 2.6:1 on white, so it is a fill and never
- * text, and white never stands on it.
- */
-export const BACKROW_PALETTE = [
-  {
-    kind: "literal",
-    name: "brand",
-    light: { l: 0.727, c: 0.171, h: 36 },
-    dark: { l: 0.727, c: 0.171, h: 36 },
-    note: "Coral, the same in both modes. A fill, never text.",
-  },
-  {
-    kind: "literal",
-    name: "on-brand",
-    light: { l: 0.18, c: 0, h: 0 },
-    dark: { l: 0.18, c: 0, h: 0 },
-    note: "What stands on --brand.",
-  },
-  {
-    kind: "grey",
-    name: "brand-text",
-    anchor: "fg",
-    offset: 0,
-    note: "The text colour, since coral that can be read by night is almost the red of --danger.",
-  },
-] as const satisfies ReadonlyArray<ColourToken>;
 
 /**
  * Every voice.

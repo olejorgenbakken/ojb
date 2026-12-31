@@ -218,7 +218,8 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0C00000000000000000000B0 /* brand */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = brand;
+			name = brand;
+			path = brand/swift;
 			sourceTree = "<group>";
 		};
 		0C0000000000000000000017 /* core */ = {

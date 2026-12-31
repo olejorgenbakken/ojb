@@ -313,6 +313,18 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     #expect(state(log(10, hours: 100)) == .done)
     #expect(state(log(10, hours: 170)) == .ready)
   }
+  @Test func theSetsAreFromTheDaysTheWeekShows() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    // Nine in the morning, and the first of the seven days began 153 hours ago.
+    let nine = calendar.startOfDay(for: now) + 9 * 3600
+    func state(_ hours: Double) -> MuscleState {
+      log(10, hours: hours + now.timeIntervalSince(nine) / 3600)
+        .state(of: ["chest"], goal: 10, at: nine, calendar)
+    }
+    #expect(state(152) == .done)
+    #expect(state(154) == .ready)
+  }
   @Test func restComesBeforeDone() {
     #expect(state(log(10, hours: 10)) == .resting)
   }

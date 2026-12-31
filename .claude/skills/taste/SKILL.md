@@ -24,8 +24,8 @@ without discussion. The specific places they will disagree:
 | Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)    |
 | Motion gives feedback and continuity          | The voice decides, and `quiet` does not move            |
 | Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills               |
-| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                  |
-| Translate errors into plain language          | Exact cause, error code, stack trace                    |
+| Write friendly, reassuring microcopy          | Impersonal, short, no pleasantries                      |
+| Hide the technical cause of an error          | Plain words first, exact cause and code below           |
 | Use colour to separate chart series           | Pattern or shape always, colour where it helps          |
 
 ## The four laws
@@ -123,7 +123,7 @@ unavoidable, is in `references/global-first.md`.
 | Loading         | Still shapes where the content will be. No spinner, no motion      |
 | Empty           | One sentence, a main action, and secondary ones when relevant      |
 | Language        | English, in everything written                                     |
-| Voice           | Impersonal, technical. "You" only where it makes text clearer      |
+| Voice           | Impersonal, short, plain. "You" only where it makes text clearer   |
 | UI punctuation  | No middle dot between facts, no em dash                            |
 | Browser support | Bleeding edge, no fallbacks                                        |
 | Defaults        | The platform's own are the root; override a stated difference only |
@@ -159,6 +159,7 @@ unavoidable, is in `references/global-first.md`.
 Read the relevant one before working — the table above is a reminder, not the
 reasoning.
 
+- `products/<app>/brand/BRAND.md` — the brand of Stabel, Backrow and Klippe. Read it before anything is drawn or written for one
 - `references/voices.md` — what a product owns, the closed set, and why not a range
 - `references/least-code.md` — the three questions asked before a new file, and the traps they catch
 - `references/platforms.md` — the six platforms, form-follows-platform, where an absolute is scoped
@@ -175,7 +176,7 @@ reasoning.
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
-- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, and the list of its eleven `stabel-*.md`: which to read for what
+- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, and the list of its `stabel-*.md`: which to read for what
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
 
 ## Enforcement

@@ -70,6 +70,31 @@ private func session(_ log: Log) -> Workout {
     log.choose(Options(), at: now + 1)
     #expect(log.active?.entries.map(\.start.warmups) == warmups)
   }
+  @Test func lighterRepsAreAdvisedOnceBeforeTheFirstHeavyLift() throws {
+    var log = strong()
+    var usual = session(log)
+    for at in usual.entries.indices {
+      usual.at = at
+      #expect(!usual.isUnwarmed)
+    }
+    let plan = session(log).plan
+    log.choose(Options(warmsUp: false), at: now)
+    var workout = log.session(plan, in: byID, now: now)
+    let heavy = try #require(
+      workout.entries.firstIndex { !Coach.warmup($0.lift, to: $0.start.kg).isEmpty })
+    workout.at = heavy
+    #expect(workout.isUnwarmed)
+    workout.log(kg: workout.target.kg, reps: workout.target.reps, left: 2, at: now)
+    for at in workout.entries.indices {
+      workout.at = at
+      #expect(!workout.isUnwarmed)
+    }
+    // A light one says nothing.
+    var light = log.session(plan, in: byID, now: now)
+    light.at = heavy
+    light.entries[heavy].start.kg = light.entries[heavy].lift.lightest
+    #expect(!light.isUnwarmed)
+  }
   @Test func anExerciseThatHasBegunKeepsItsWarmUp() throws {
     var log = strong()
     var workout = session(log)

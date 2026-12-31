@@ -345,7 +345,7 @@ struct TracksView: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
       } else if hand.count == Run.held, crossing.track == nil {
-        Text("Room for two").textFont(15, .subheadline).plate().comes(from: .leading).transition(AnyTransition(Away())).allowsHitTesting(false)
+        Text("You can keep two signs").textFont(15, .subheadline).plate().comes(from: .leading).transition(AnyTransition(Away())).allowsHitTesting(false)
       }
       if !hand.isEmpty {
         HStack(spacing: 14) { ForEach(hand.indices, id: \.self) { held($0, on: page) } }.frame(minHeight: 60)
@@ -386,7 +386,7 @@ struct TracksView: View {
     .accessibilityElement()
     .accessibilityLabel("\(one.item.title), sign for a track")
     .accessibilityValue(one.at.map { "Stands at \(run.plans[$0].biome.title)" } ?? "")
-    .accessibilityHint(one.at == nil ? one.item.effect : "Takes it back")
+    .accessibilityHint(one.at == nil ? one.item.effect : "Takes the sign back")
     .accessibilityAddTraits(isWaiting ? [.isButton, .isSelected] : .isButton)
     .accessibilityAction { menu.touch(sign: index) }
     .accessibilitySortPriority(2)

@@ -13,9 +13,9 @@
  * is not platform-specific.
  */
 
+import { BACKROW_PALETTE } from "../../../../products/backrow/brand/colours.ts";
 import type { ColourToken } from "../colour/index.ts";
 import { COLOUR_TOKENS } from "../colour/index.ts";
-import { BACKROW_PALETTE } from "../voice/index.ts";
 import type { GeneratedFile } from "./file.ts";
 import type { ResolvedColour } from "./resolved.ts";
 import { resolveColour } from "./resolved.ts";

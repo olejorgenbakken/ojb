@@ -16,6 +16,8 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
   triceps 10.1080/17461391.2022.2100279, 14 to 21 people each. Across all exercises it is trivial, 10.1055/a-2615-4935.
 - **Shoulders**, 10.2478/hukin-2020-0033: a bench press hardly works the side and the back. 13 men, activity and
   not growth. That a plan needs two direct sets, and that abs only count as the main muscle, is judgement.
+- **Rest:** over a minute may give a little more growth, 10.3389/fspor.2024.1429789. The shares for shorter and
+  longer rest, and the floors of 60 and 90 seconds, are judgement.
 - Schoenfeld 2019, Ingram, Alizadeh, Bosquet, the three on muscle length, incline bench 82 %, WHO, Huang.
 - **3.5 METs** is for 8 to 15 repetitions. Heavy squats and deadlifts are 5.0, so the lowest energy in a plan
   is a little too low for heavy lifting. Left as it is, together with `adviser-nutrition`.
@@ -30,6 +32,9 @@ lifts, and `supine-press` and `trap-press`, which have no text and so no warning
 a fixed post, but its name still says doorframe.
 
 ## Approved words
+
+With warm-up sets off, only before the first set of the first lift that would have had them: "A few lighter reps
+first are advised." and on the watch "Lighter reps first". Judgement.
 
 On stabel.app: "Say where it hurts. The exercises it affects get lighter or are left out for up to seven days."
 "See which muscles are rested, estimated from the sets you logged." Keep "estimated". "Stabel suggests weight and

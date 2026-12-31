@@ -604,10 +604,10 @@ struct MenuView: View {
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
       .environment(\.page, space.frame(in: .global).outset(by: space.safeAreaInsets))
     }
-    .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
-      Button("Give up", role: .destructive) { menu.restart() }
+    .confirmationDialog("End this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
+      Button("End run", role: .destructive) { menu.restart() }
     } message: {
-      Text("The nuts and all that is on the car are lost.")
+      Text("You lose your nuts and upgrades.")
     }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
@@ -641,13 +641,13 @@ private struct PauseView: View {
     return VStack(alignment: .leading, spacing: 10) {
       Text("Paused").displayFont(22, .title2)
       Text(run.title)
-      WideButton(isMain: true, act: menu.resume) { Worded("Drive on", symbol: "play.fill") }
+      WideButton(isMain: true, act: menu.resume) { Worded("Continue", symbol: "play.fill") }
       ViewThatFits(in: .vertical) {
         details
         ScrollView { details }
       }
       InARow(spacing: 16) { _ in
-        link("Give up this run", symbol: "xmark", act: menu.askForNewRun)
+        link("End this run", symbol: "xmark", act: menu.askForNewRun)
         link("Settings", symbol: "gearshape.fill", act: menu.showSettings)
       }
       .buttonStyle(.plain)
@@ -1025,7 +1025,7 @@ extension Run {
   var reached: String { isEndless ? "\(number)" : "\(number)/\(Self.tracks)" }
   var ending: String { "\(title), track \(number)" + (isEndless ? "" : " of \(Self.tracks)") }
 
-  var loss: String { "The run on track \([.ready, .driving].contains(stage) ? number : number + 1) is lost" }
+  var loss: String { "You lose the run you are on, at track \([.ready, .driving].contains(stage) ? number : number + 1)" }
 
   var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
 }

@@ -47,7 +47,7 @@ does one task and ends.
 
 ## Open
 
-- What is left before the release of Stabel is in the issues with `area:app-store`. The list for Backrow was
+- What is left before the release of Stabel is in the issues with `app-store`. The list for Backrow was
   sent to `coordination` on 2026-12-29, since nothing with its name is made public before a yes.
 - Counting, sync and the widgets have not been tried on a real iPhone and Apple Watch, so the texts rest on
   the code.

@@ -138,7 +138,7 @@ His condition: all of it is gone through and verified, with domain, app icon, fa
 and everything else that carries the brand, and is not only a wordmark, and not sloppy.
 
 Go through the list with him before the brand ships. Write the result of each row, and
-the date, under the product's name in its reference file. A row that is not checked is
+the date, in `BRAND.md` in the product's `brand` folder. A row that is not checked is
 written as open, never as done. He named the domain, the app icon and the favicon. The
 other rows and the ways to check are derived from "everything".
 
