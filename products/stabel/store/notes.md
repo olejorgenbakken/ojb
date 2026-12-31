@@ -5,15 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
-## 202612310010
-
-### New
-
-- Music on Apple Watch: swipe left from the exercise in a session to change the song, pause or turn it up
-
 ### Better
 
-- The field in Search is always at the top, with Scan beside it. Tap Search once more to write in it
 - With Warm-up sets off, the first heavy lift of a session says that a few lighter reps first are advised
 
 ### Fixed
@@ -26,10 +19,23 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
+1. Turn Warm-up sets off, and start a session with a heavy lift on iPhone and Apple Watch. Is there room for the advice?
+2. Open Weight. Does A week fit with the line above it, and is there room for the words under the figures?
+
+## 202612310010
+
+### New
+
+- Music on Apple Watch: swipe left from the exercise in a session to change the song, pause or turn it up
+
+### Better
+
+- The field in Search is always at the top, with Scan beside it. Tap Search once more to write in it
+
+### Try first
+
 1. Play music, start a session on Apple Watch, and swipe left. Turn the volume and swipe back. Are the weight and repetitions the same?
 2. Let a rest end while the music is open. Is it felt once, and does the music go on?
-3. Turn Warm-up sets off, and start a session with a heavy lift on iPhone and Apple Watch. Is there room for the advice?
-4. Open Weight. Does A week fit with the line above it, and is there room for the words under the figures?
 
 ## 202612301950
 
