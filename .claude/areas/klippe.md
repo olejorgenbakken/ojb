@@ -71,6 +71,16 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+## Places that are coming
+
+Sky, Mine, Night city and the Moon are drawn (#572), and no track goes there until the repo owner has said yes to the pictures.
+
+- **`Biome.allCases` is where a track can go, and `Biome.coming` is what is only drawn.** A place that is moved from one to the other gives other
+  tracks for every code, which `ComingTests` says.
+- **A place can have its own hour, light and far things** (`hour`, `light` and `afar` in `Setting`). The Moon has a low sun and a black sky (provisional).
+- **Left for when they come in:** no weather or hour on a sign in the Mine and on the Moon, their shapes behind the finish (`Horizon`), and light words on the
+  black sky of the Moon, where `isNight` is false.
+
 ## The number plates
 
 The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `brand/menus.md`, and its words

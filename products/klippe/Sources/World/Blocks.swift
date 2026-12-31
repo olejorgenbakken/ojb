@@ -192,6 +192,7 @@ struct Blocks: Part {
         still[one.mesh, default: []].append(block)
       }
     }
+    for far in game.place.setting.afar(moment.camera) { still[far.mesh, default: []].append(far.block) }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
     let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: .infinity) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
@@ -438,6 +439,9 @@ struct Blocks: Part {
     case .canyon: return (patches(34, 0.03, [base * 0.9, palette.cap, base * 1.08]), [])
     case .forest: return ([], patches(46, 0.05, [palette.cap, palette.cap * 0.8, base * 0.88]))
     case .peaks: return ([], patches(40, 0.05, [palette.cap, palette.cap * 1.25, base * 0.88]))
+    case .sky, .moon: return ([], patches(44, 0.05, [palette.cap, palette.cap * 0.88, base * 0.9]))
+    case .mine: return (rows(0.7, 0.8, 4...9, 0.8...1.04), [])
+    case .nightCity: return (rows(1.7, 0.94, 1.7...1.9, 0.9...1.05), [])
     }
   }
 

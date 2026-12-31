@@ -171,6 +171,13 @@ struct Mixer {
     case .sea: (0.9, 0.7, 0.6, 1.2, 1100, 420)
     // Tiles, and houses close by.
     case .roofs: (1.05, 1.25, 1.25, 0.95, 1350, 1700)
+    // Soft, and nothing to answer.
+    case .sky: (0.5, 0.8, 0.3, 1, 1400, 2400)
+    // As in a tunnel, and larger.
+    case .mine: (1.3, 0.85, 1.9, 0.85, 1400, 2100)
+    case .nightCity: (1.1, 1.1, 1.4, 0.95, 1350, 1500)
+    // Only what comes up through the car.
+    case .moon: (0.6, 0.5, 0.2, 1.1, 1400, 2100)
     }
   }
 

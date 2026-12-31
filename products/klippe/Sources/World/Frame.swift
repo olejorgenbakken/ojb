@@ -372,7 +372,7 @@ public struct World: Sendable {
       weather?.enter(game)
     }
     clock += step
-    let sun = moved(sun, in: game.track, step: step)
+    let sun = moved(sun, in: game.track, at: game.place, step: step)
     let fog = sea(game, step: step)
     camera.isLively = !isStill
     let hold = see(&game, as: shot, on: bench, step: step, shape: shape)
@@ -396,7 +396,7 @@ public struct World: Sendable {
     moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized
     moment.hour = game.track.hasOwnDaytime ? sun.azimuth / 15 : hour
     land.follow(
-      game, step: step, shot: shot, isDay: sun.altitude > 3, areLampsLit: moment.lamps > 0, untouched: untouched, isHeld: isHeld,
+      game, step: step, shot: shot, isDay: sun.altitude > 3 && game.place.setting.hour == nil, areLampsLit: moment.lamps > 0, untouched: untouched, isHeld: isHeld,
       isStill: isStill)
     if land.isSwitching, let window = parts.lazy.compactMap({ $0 as? Blocks }).first?.window(near: game) { land.turn(window) }
     moment.land = land
@@ -457,7 +457,7 @@ public struct World: Sendable {
     self.air = air
     // The sun is out where there is a rainbow.
     let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
-    var light = Light(altitude: sun.altitude)
+    var light = game.place.setting.light ?? Light(altitude: sun.altitude)
     light.sun *= air.y
     let palette = Palette(game.place)
     let towards = Self.onSlope(sun)
@@ -620,7 +620,7 @@ public struct World: Sendable {
   }
 
   /// The real sun, or where it is at the time that a way led into.
-  private mutating func moved(_ real: Sun, in track: Track, step: Double) -> Sun {
+  private mutating func moved(_ real: Sun, in track: Track, at place: Biome, step: Double) -> Sun {
     var goal = (altitude: real.altitude, azimuth: real.azimuth)
     if track.hasOwnDaytime {
       goal =
@@ -631,6 +631,7 @@ public struct World: Sendable {
         case .evening: (7, 258)
         }
     }
+    if let hour = place.setting.hour { goal = hour }
     if let lowered { goal = lowered }
     let share = sun == nil || lowered != nil ? 1 : min(1, step * 1.2)
     let from = sun ?? goal

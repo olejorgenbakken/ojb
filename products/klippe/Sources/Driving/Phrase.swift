@@ -67,6 +67,10 @@ extension Biome {
     case .peaks: [.climb, .drops]
     case .sea: [.hops, .islands]
     case .roofs: [.hops, .climb]
+    case .sky: [.hops, .islands]
+    case .mine: [.taper, .drops]
+    case .nightCity: [.hops, .leap]
+    case .moon: [.leap, .climb]
     }
   }
 }

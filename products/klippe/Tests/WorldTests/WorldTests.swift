@@ -37,7 +37,7 @@ extension Frame {
 }
 
 /// Drives a whole track and looks at every tenth frame.
-@Test(arguments: Biome.allCases)
+@Test(arguments: Biome.allCases + Biome.coming)
 func everyFrameCanBeDrawn(biome: Biome) {
   let seed = UInt64(biome.title.count)
   let track = Track(seed: seed, biome: biome)
@@ -180,7 +180,7 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
   }
 }
 
-@Test(arguments: Biome.allCases) func nothingFloats(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func nothingFloats(biome: Biome) {
   for seed in UInt64(1)...6 {
     for track in tracks(seed, biome) {
       let blocks = Blocks(track: track, path: Path(track))
@@ -207,7 +207,7 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
 }
 
 /// It is held up as all other road is, and what holds the road above it leaves room for the car.
-@Test(arguments: Biome.allCases)
+@Test(arguments: Biome.allCases + Biome.coming)
 func theRoadBelowIsHeldAndOpen(biome: Biome) throws {
   for seed in 1...200 as ClosedRange<UInt64> {
     let track = Track(seed: seed, biome: biome, difficulty: 0.5).taking(.left)
@@ -247,7 +247,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 /// Also where the rock of one way stands close to another.
-@Test(arguments: Biome.allCases) func nothingStandsInTheWay(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func nothingStandsInTheWay(biome: Biome) {
   for seed in Array(UInt64(1)...6) + [107, 145, 149, 161, 169] + Array(201...206) {
     for track in tracks(seed, biome) {
       let path = Path(track)
@@ -274,7 +274,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
               let up = away.y - across * block.x.y - along * block.z.y
               guard abs(across) < 0.5, abs(along) < 0.5, abs(up) < block.y.y / 2 else { return false }
               // A box and a trunk fill their place. A mountain is narrow where the road is.
-              return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce].map(\.mesh).contains(mesh)
+              return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce, .puff].map(\.mesh).contains(mesh)
                 || isUnder(Blocks.meshes[mesh], [across, up / block.y.y, along])
             }
             #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
@@ -302,7 +302,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 /// The road in the shade is brighter than the sky, the fog and all rock in the sun, at every hour and in every weather.
-@Test(arguments: Biome.allCases) func nothingLargeIsAsPaleAsTheRoad(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func nothingLargeIsAsPaleAsTheRoad(biome: Biome) {
   let palette = Palette(biome)
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   for weather in [Weather.clear, .rain, .dust, .windy, [.rain, .windy], [.rain, .dust]] {
@@ -416,7 +416,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   let game = Game(track: Track(seed: 3))
   for item in Item.allCases { check(way(nil, .road, nil, nil, item), game, Pictures.mesh(of: item), item.title) }
   for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
-  for biome in Biome.allCases {
+  for biome in Biome.allCases + Biome.coming {
     let game = Game(track: Track(seed: 3, biome: biome))
     for weather in [.clear] + biome.kinds {
       check(way(nil, .road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
@@ -547,7 +547,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 /// Rain, snow, dust and wind are seen over the way that has them before the sign can be read, and on the right side.
-@Test(arguments: Biome.allCases) func theWeatherOfTheNextWaysIsSeenFromAfar(biome: Biome) throws {
+@Test(arguments: Biome.allCases + Biome.coming) func theWeatherOfTheNextWaysIsSeenFromAfar(biome: Biome) throws {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   var checked = 0
   for seed in UInt64(1)...20 {
@@ -575,7 +575,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect(onItsSide * 10 > drops.count * 6, "seed \(seed)")
     checked += 1
   }
-  #expect(checked > 0)
+  #expect(checked > 0 || biome.kinds.isEmpty)
 }
 
 @Test func weatherComesOverSomeSecondsAndTheRoadIsWetThen() throws {
@@ -947,7 +947,7 @@ private let pages = [
 }
 
 /// Pale words are right on the side of the stone, in all places.
-@Test(arguments: Biome.allCases) func theStoneIsDarkUnderWords(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func theStoneIsDarkUnderWords(biome: Biome) {
   let track = Track(seed: 3, biome: biome)
   var world = World(track: track)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
