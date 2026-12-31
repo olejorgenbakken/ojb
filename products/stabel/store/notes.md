@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612310212
+
 ### Fixed
 
 - After an update, training could stop syncing between iPhone and Apple Watch until the app was opened again, with a long file path at the top of Plan
