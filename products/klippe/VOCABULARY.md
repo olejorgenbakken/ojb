@@ -290,10 +290,10 @@ They last the rest of the run. What they work on is speed, height, boosts, nuts,
 | `Springs`  | Springs under the car.                                                                                                                                                                                                                                                                   | Jumps higher                                     | Common   | `springs`  |
 | `Airjump`  | Bottles of air at the back, one for each level, for a jump without a road under it.                                                                                                                                                                                                      | One more jump in the air for each level          | Uncommon | `airjump`  |
 | `Wings`    | Wings that make the car glide. On the roof.                                                                                                                                                                                                                                              | Glides while jump is held                        | Uncommon | `wings`    |
-| `Spoiler`  | A spoiler that holds the car down in bends.                                                                                                                                                                                                                                              | Bends give more speed, for longer                | Rare     | `spoiler`  |
+| `Spoiler`  | A spoiler that holds the car down in bends.                                                                                                                                                                                                                                              | More speed out of bends                          | Rare     | `spoiler`  |
 | `Splash`   | Tyres for bad weather, which never slide. 1, 2 or 3 nuts for each kind of weather. On the wheels.                                                                                                                                                                                        | Speed and nuts in all weather except clear       | Common   | `splash`   |
 | `Lamps`    | Lamps on the car. The road is lit in the dark, dust and fog hide less, and finds beside the road glint from afar. All of it reaches further at each level. Level 2 lights the way in to something secret, and with level 3 the signs at a choice are larger far away. No track needs it. | Lights up what is hard to see                    | Common   | `lamps`    |
-| `Rumble`   | Strips on the road before each edge, closer and closer: 0.3, 0.45 and 0.6 seconds before it at top speed. They shine when the car reaches them, and the hand feels them.                                                                                                                 | The edge is felt just before it comes            | Common   | `rumble`   |
+| `Rumble`   | Strips on the road before each edge, closer and closer: 0.3, 0.45 and 0.6 seconds before it at top speed. They shine when the car reaches them, and the hand feels them.                                                                                                                 | Warns just before an edge                        | Common   | `rumble`   |
 | `Sail`     | A sail that catches the wind from the side. On the roof.                                                                                                                                                                                                                                 | Side wind gives speed, a strong one pushes less  | Uncommon | `sail`     |
 | `Camper`   | A tent on the roof: 0.25 more for each fourth, third or second new place.                                                                                                                                                                                                                | Higher × after new places                        | Uncommon | `camper`   |
 
@@ -338,33 +338,33 @@ count in the row. Most of these take from `×`, and those that take when they wo
 
 ## Items
 
-| Sign        | What it is                                                                          | Effect line                               | Swift name  |
-| ----------- | ----------------------------------------------------------------------------------- | ----------------------------------------- | ----------- |
-| `Roadwork`  | Notice. Each choice has a hazard.                                                   | More hazards, and they pay twice          | `roadwork`  |
-| `Quarry`    | Notice.                                                                             | Each nut counts twice                     | `quarry`    |
-| `Viewpoint` | Notice.                                                                             | Each × counts twice                       | `viewpoint` |
-| `Market`    | Notice. It holds when the track is finished.                                        | Something rare in the next workshop       | `market`    |
-| `Detour`    | Notice. In a place that no other track to choose from is in.                        | Another track in place of this one        | `detour`    |
-| `Shortcut`  | Notice. The way is an escape.                                                       | A secret way for sure                     | `shortcut`  |
-| `Forecast`  | Notice. Only weather that there can be in that place.                               | Other weather                             | `forecast`  |
-| `Nightfall` | Notice.                                                                             | Night, and 3 nuts more at the finish      | `nightfall` |
-| `Weld`      | Tool, 14 nuts. Up to level 3.                                                       | One is lost, and another rises two levels | `weld`      |
-| `Swap`      | Tool, 14 nuts. The new one has the same level, and is not chosen.                   | One becomes another, one rarity higher    | `swap`      |
-| `Copy`      | Tool. Any upgrade on the car, up to level 3, for 4 nuts more than its rarity costs. | One rises a level                         | `copy`      |
+| Sign        | What it is                                                                          | Effect line                                   | Swift name  |
+| ----------- | ----------------------------------------------------------------------------------- | --------------------------------------------- | ----------- |
+| `Roadwork`  | Notice. Each choice has a hazard.                                                   | More hazards, and they pay twice              | `roadwork`  |
+| `Quarry`    | Notice.                                                                             | Each nut counts twice                         | `quarry`    |
+| `Viewpoint` | Notice.                                                                             | Each × counts twice                           | `viewpoint` |
+| `Market`    | Notice. It holds when the track is finished.                                        | Something rare in the next workshop           | `market`    |
+| `Detour`    | Notice. In a place that no other track to choose from is in.                        | Swaps this track for another                  | `detour`    |
+| `Shortcut`  | Notice. The way is an escape.                                                       | Adds a secret way to the track                | `shortcut`  |
+| `Forecast`  | Notice. Only weather that there can be in that place.                               | Changes the weather on a track                | `forecast`  |
+| `Nightfall` | Notice.                                                                             | Night, and 3 nuts more at the finish          | `nightfall` |
+| `Weld`      | Tool, 14 nuts. Up to level 3.                                                       | Give up one upgrade, raise another two levels | `weld`      |
+| `Swap`      | Tool, 14 nuts. The new one has the same level, and is not chosen.                   | One becomes another, one rarity higher        | `swap`      |
+| `Copy`      | Tool. Any upgrade on the car, up to level 3, for 4 nuts more than its rarity costs. | One rises a level                             | `copy`      |
 
 ## Cars
 
 Upgrades stay when the car is rebuilt, but what the new car has no place for comes off. The run starts with `Rally`.
 
-| Name      | What it is                                                                    | Effect line                                 | Swift name |
-| --------- | ----------------------------------------------------------------------------- | ------------------------------------------- | ---------- |
-| `Rally`   | The small car every run starts with.                                          | The car every run starts with               | `rally`    |
-| `Monster` | A monster truck. It lands 0.6 metres past the side.                           | Lands past the side, no place on the wheels | `monster`  |
-| `Soapbox` | A soapbox.                                                                    | × starts 0.5 higher, no place on the roof   | `soapbox`  |
-| `Trike`   | A car with three wheels.                                                      | Two on the wheels, one slot less            | `trike`    |
-| `Buggy`   | A buggy, with one part less.                                                  | One more jump in the air, one part less     | `buggy`    |
-| `Bus`     | A bus.                                                                        | Two on the roof, turns worse                | `bus`      |
-| `Paper`   | A car of paper. It glides as with `Wings`, and speeds up three times as fast. | Glides and speeds up fast, more wind        | `paper`    |
+| Name      | What it is                                                                    | Effect line                               | Swift name |
+| --------- | ----------------------------------------------------------------------------- | ----------------------------------------- | ---------- |
+| `Rally`   | The small car every run starts with.                                          | The car every run starts with             | `rally`    |
+| `Monster` | A monster truck. It lands 0.6 metres past the side.                           | Can land past the side. No wheel upgrades | `monster`  |
+| `Soapbox` | A soapbox.                                                                    | × starts 0.5 higher, no place on the roof | `soapbox`  |
+| `Trike`   | A car with three wheels.                                                      | Two wheel upgrades, but one slot less     | `trike`    |
+| `Buggy`   | A buggy, with one part less.                                                  | One more jump in the air, one part less   | `buggy`    |
+| `Bus`     | A bus.                                                                        | Two roof upgrades, turns worse            | `bus`      |
+| `Paper`   | A car of paper. It glides as with `Wings`, and speeds up three times as fast. | Glides and speeds up fast, more wind      | `paper`    |
 
 ## Road types
 

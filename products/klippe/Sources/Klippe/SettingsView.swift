@@ -53,7 +53,7 @@ struct SettingsView: View {
 
   @ViewBuilder private var controls: some View {
     let cards = Group {
-      card(.twoThumbs, "Two thumbs", "The first one down steers. Tap anywhere with the other to jump, and hold to glide")
+      card(.twoThumbs, "Two thumbs", "Steer with one. Tap with the other to jump, hold it to glide")
       card(.oneThumb, "One thumb", "Drag to steer, flick up to jump, and hold to glide")
     }
     if fit.isWide { HStack(spacing: 12) { cards }.fixedSize(horizontal: false, vertical: true) } else { VStack(spacing: 12) { cards } }
@@ -112,7 +112,7 @@ struct SettingsView: View {
     Toggle(isOn: $menu.settings.isEdged) {
       VStack(alignment: .leading, spacing: 4) {
         Text("Dark edges on nuts")
-        Text("For colour blindness. Always on with Differentiate Without Colour in the settings of the system").textFont(16, .callout)
+        Text("Makes nuts easier to see without colour. Always on with Differentiate Without Color").textFont(16, .callout)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
