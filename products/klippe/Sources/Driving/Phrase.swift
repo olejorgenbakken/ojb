@@ -32,28 +32,22 @@ public enum Phrase: String, CaseIterable, Sendable {
   }
 }
 
-/// How fast and how far one car goes. What it can lose on the track is counted, so that nothing is too short for it then.
+/// How fast and how far one car goes.
 public struct Ride: Equatable, Sendable {
   public init() {}
   var top = Feel.revved(Feel.topSpeed, at: Feel.mostTimes) + 2
-  var jump = Feel.jump + 1.2
+  var jump = Feel.jump
   var glide = 1.0
   var bend = Feel.bendSpeed
   var loss = Feel.bendLoss
-  /// What a landing gives, and whether each one does.
-  var landing = 0.0
-  var isEach = false
 
-  func isMore(than other: Ride) -> Bool {
-    top > other.top + 0.01 || jump > other.jump + 0.01 || glide > other.glide + 0.01 || landing > other.landing + 0.01 || (isEach && !other.isEach)
-  }
   func reach(rise: Double, fast: Double) -> Double {
     (top + fast) * (jump + max(0, jump * jump - 2 * Feel.gravity * rise).squareRoot()) / Feel.gravity * glide
   }
   func after(_ fast: Double, seconds: Double) -> Double {
     // It loses speed in the air too.
     let left = max(0, fast - loss * 0.7)
-    return max(0, min(Feel.mostBoost, isEach ? left + landing : max(left, landing)) - loss * max(0, seconds - 0.7))
+    return max(0, min(Feel.mostBoost, left) - loss * max(0, seconds - 0.7))
   }
 }
 
@@ -197,7 +191,7 @@ extension Track {
           let gap = Feel.jumpLength(rise: 0) - slack - 0.5
           let (z, top) = (maker.z, maker.top)
           // The two small ones say how long the one beside them is.
-          let small = max(slack + 3, maker.ride.reach(rise: 0, fast: max(maker.fast, maker.ride.landing)) * heat - gap + 1)
+          let small = max(slack + 3, maker.ride.reach(rise: 0, fast: maker.fast) * heat - gap + 1)
           let across = max(2.8, wide - 1.8)
           for step in [0.0, 1.0] {
             // Room beside the car for what stands there.

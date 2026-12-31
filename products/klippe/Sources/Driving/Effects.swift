@@ -1,96 +1,43 @@
-extension Change {
-  /// What it does, for the list after a track, where there is time to read. The page shows a spark plug for the word revs.
-  public var effect: String {
+extension Upgrade {
+  /// What it does at that level, for the workshop, where there is time to read. The page shows a spark plug for the word revs.
+  /// `withWings` is for a car that glides, where the brake comes after it.
+  public func effect(at level: Int, withWings: Bool = false) -> String {
+    func each(_ words: String...) -> String { words[max(1, min(level, words.count)) - 1] }
     switch self {
-    case .turbo: "Higher top speed"
-    case .steering: "Turns better"
-    case .springs: "Jumps higher"
-    case .airjump: "One more jump in the air for each level"
-    case .wings: "Glides while jump is held"
-    case .tripod: "Jumps higher, turns worse"
-    case .spoiler: "More speed out of bends"
-    case .splash: "Speed and nuts in all weather except clear"
-    case .lamps: "Lights up what is hard to see"
-    case .sail: "Side wind gives speed, strong wind pushes less"
-    case .rumble: "Warns just before an edge"
-    case .magnet: "Pulls nuts and revs to the car"
-    case .junction: "Always three tracks to choose from"
-    case .piston: "Landings in a row are boosts"
-    case .rocket: "Each air jump is a boost"
-    case .streak: "Landings in a row raise revs"
-    case .echo: "Each boost counts more than once"
-    case .radar: "Nuts for boosts at high speed"
-    case .toll: "More revs on the way"
-    case .monsoon: "Rain and wind on every track, more nuts"
-    case .hopper: "Jumps when you forget, costs revs and your row"
-    case .homing: "Steers in the air"
-    case .towing: "One fall in a run costs nothing"
-    }
-  }
-
-  /// Most only do more of the same at a higher level.
-  public func effect(at level: Int) -> String {
-    switch (self, level) {
-    case (.piston, 1): "Each 5th landing is a boost"
-    case (.piston, 2): "Each 3rd landing is a boost"
-    case (.piston, 3): "Each landing is a boost"
-    case (.piston, _): "The boost never ends"
-    case (.streak, 4): "A fall does not end the row"
-    case (.spoiler, 4): "All of a bend counts as the inside"
-    case (.junction, 2...): "Three tracks to choose from, and more nuts"
-    case (.toll, 4): "Revs on the way count twice"
-    case (.rumble, 1): "Warns 0.3 s before an edge"
-    case (.rumble, 2): "Warns 0.45 s before an edge"
-    case (.rumble, _): "Warns 0.6 s before an edge"
-    case (.radar, 1): "A nut for each 12th boost at high speed"
-    case (.radar, 2): "A nut for each 10th boost at high speed"
-    case (.radar, _): "A nut for each 8th boost at high speed"
-    default: effect
-    }
-  }
-}
-
-extension Change.Rarity {
-  public var title: String {
-    switch self {
-    case .common: "Common"
-    case .uncommon: "Uncommon"
-    case .rare: "Rare"
-    case .legendary: "Legendary"
-    }
-  }
-}
-
-extension Item {
-  /// What it does to the track it is put up at, or to the car.
-  public var effect: String {
-    switch self {
-    case .roadwork: "More hazards, and they pay twice"
-    case .quarry: "Each nut counts twice"
-    case .viewpoint: "Revs on the way count twice"
-    case .market: "Something rare in the next workshop"
-    case .detour: "Swaps a track for another"
-    case .shortcut: "Adds a secret way to a track"
-    case .forecast: "Changes the weather on a track"
-    case .nightfall: "Night, and 3 nuts more at the finish"
-    case .weld: "Give up one upgrade, raise another two levels"
-    case .swap: "One becomes another, one rarity higher"
-    case .copy: "One rises a level"
+    case .turbo: return "Each revs gives \(each("6", "7", "8")) % more speed"
+    case .nitro: return each("Gains speed 30 % faster", "Gains speed 60 % faster", "Gains speed twice as fast")
+    case .gearbox:
+      return each("Loses only half as much speed uphill", "Loses only a quarter as much speed uphill", "Loses no speed uphill")
+    case .tuneUp: return "Each spark plug gives \(each("0.3", "0.4", "0.5")) revs"
+    case .hydraulics: return each("A bad landing costs only 0.15 revs", "A bad landing costs only 0.1 revs", "A bad landing costs no revs")
+    case .noLimit: return "revs can go up to \(each("5", "6", "7"))"
+    case .jets: return "Jumps \(each("18", "31", "44")) % higher"
+    case .wings: return each("Hold to glide and fall 40 % slower", "Hold to glide and fall half as fast", "Hold to glide and fall 58 % slower")
+    case .airBrake:
+      return withWings ? "Let go and hold again to come down \(each("fast", "faster", "fastest"))" : "Hold in the air to come down \(each("fast", "faster", "fastest"))"
+    case .chains: return "Turns \(each("30", "45", "60")) % better in rain, snow and dust"
+    case .headlights: return "Lights up what is hard to see, \(each("48", "62", "80")) metres ahead"
+    case .spoiler: return "The wind pushes \(each("30", "50", "70")) % less"
+    case .gps:
+      return each("Always three tracks to choose from", "Three tracks to choose from, and 2 more nuts at the finish", "Three tracks to choose from, and 4 more nuts at the finish")
+    case .spareWheel: return "One fall in a run costs nothing"
+    case .magnet: return "Pulls in nuts and spark plugs from \(each("1 metre", "2 metres", "3 metres")) further"
+    case .taximeter: return "A nut every \(each("300", "220", "150")) metres"
+    case .satnav: return "Rare places show up more often"
     }
   }
 }
 
 extension Model {
-  /// The door it opens, and the one it shuts.
+  /// What is good about it, what is bad, and its places for upgrades besides the six that all have.
   public var effect: String {
     switch self {
-    case .rally: "The car every run starts with"
-    case .monster: "Lands a bit past the side. No wheel upgrades"
-    case .soapbox: "No place on the roof"
-    case .trike: "Two wheel upgrades, but one slot less"
-    case .buggy: "One more jump in the air"
-    case .bus: "Two roof upgrades, turns worse"
-    case .paper: "Glides and speeds up fast, more wind"
+    case .commuter: "Turns faster. No extra slot"
+    case .cart: "Fast downhill and grips on a tilt. Slow uphill. +1 Air. No Speed"
+    case .monster: "Can land a bit off the side. Jumps 10 % shorter. +1 Nuts. No Safety"
+    case .paper: "Glides. Wind and slopes move it more. No gliding in rain. +1 Speed. No Air"
+    case .bus: "Long, and rolls over steps. Turns worse. +2 Safety. No Nuts"
+    case .buggy: "Jumps once more in the air. +1 any"
     }
   }
 }

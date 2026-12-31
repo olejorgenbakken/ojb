@@ -84,12 +84,9 @@ extension Game {
       .goat: place == .peaks && weather.contains(.windy) && isWhole,
       .cat: place == .roofs && track.daytime == .night && isWhole,
       .camel: isIn(.desert) && track.trait == .long,
-      .oasis: isIn(.desert) && changes.contains(.monsoon),
-      .bicycle: model == .trike && changes.contains(.tripod),
       .carsick: model == .bus && (track.trait == .bends || deeds.roads.contains(.bends)),
       .soggy: model == .paper && weather.contains(.rain),
-      .charter: model == .bus && changes.contains(.wings),
-      .scenic: track.notices.contains(.viewpoint) && track.began.contains(.dust),
+      .charter: model == .bus && level(.wings) > 0,
     ]
     deeds.done.formUnion(reached.filter(\.value).keys)
   }

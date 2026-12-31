@@ -33,13 +33,10 @@ public enum Pictures {
   }
 
   /// To be filled together, as one path. Up is up.
-  public static func shapes(of item: Item) -> [[SIMD2<Float>]] { drawing(of: item).shapes }
   public static func shapes(of road: RoadType) -> [[SIMD2<Float>]] { drawing(of: road).shapes }
   public static func shapes(of weather: Weather, in biome: Biome) -> [[SIMD2<Float>]] { drawing(of: weather, in: biome).shapes }
   public static func shapes(of daytime: Daytime) -> [[SIMD2<Float>]] { drawing(of: daytime).shapes }
   public static func shapes(of biome: Biome) -> [[SIMD2<Float>]] { drawing(of: biome).shapes }
-  public static func shapes(of burden: Burden) -> [[SIMD2<Float>]] { drawing(of: burden).shapes }
-  static func mesh(of item: Item) -> Mesh { drawing(of: item).mesh }
   static func mesh(of road: RoadType) -> Mesh { drawing(of: road).mesh }
   static func mesh(of weather: Weather, in biome: Biome) -> Mesh { drawing(of: weather, in: biome).mesh }
   static func mesh(of daytime: Daytime) -> Mesh { drawing(of: daytime).mesh }
@@ -101,100 +98,6 @@ public enum Pictures {
     (0...24).map { index in
       let along = Float(index) / 24
       return [along * 0.76 - 0.38, up + 0.065 * sin(along * 5 * .pi)]
-    }
-  }
-
-  private static func drawing(of burden: Burden) -> Pen {
-    centred { pen in
-      switch burden {
-      // One axle, and a bar to the car.
-      case .trailer:
-        pen.fill([[-0.36, -0.12], [0.2, -0.12], [0.2, 0.26], [-0.36, 0.26]])
-        pen.line([[0.2, -0.09], [0.38, -0.09], [0.38, -0.2]], width: 0.06)
-        pen.ring([-0.08, -0.22], 0.09, width: 0.07)
-      // A glass, as on a box that must not be dropped.
-      case .fragile:
-        pen.trace(["-210 380 -190 130 -130 40 -35 0 -35 -290 -170 -330 -170 -380 170 -380 170 -330 35 -290 35 0 130 40 190 130 210 380 80 380 20 270 80 190 -30 90 10 200 -50 270 0 380"])
-      // Two arrows from the side, against a car seen from behind.
-      case .crosswind:
-        for up in [Float(0.16), -0.16] {
-          pen.fill([[-0.4, up - 0.045], [-0.1, up - 0.045], [-0.1, up + 0.045], [-0.4, up + 0.045]])
-          pen.fill([[-0.12, up - 0.13], [0.06, up], [-0.12, up + 0.13]])
-        }
-        pen.fill([[0.14, -0.3], [0.3, -0.3], [0.3, 0.3], [0.14, 0.3]])
-      }
-    }
-  }
-
-  private static func drawing(of item: Item) -> Pen {
-    centred { pen in
-      switch item {
-      // A cone with two bands.
-      case .roadwork:
-        func across(_ up: Float) -> Float { 0.05 + (0.36 - up) * 0.3 }
-        for (low, high) in [(Float(0.2), Float(0.38)), (-0.02, 0.13), (-0.28, -0.09)] {
-          pen.fill([[-across(low), low], [across(low), low], [across(high), high], [-across(high), high]])
-        }
-        pen.fill([[-0.38, -0.38], [0.38, -0.38], [0.38, -0.3], [-0.38, -0.3]])
-      // Two hammers that cross, as on a map.
-      case .quarry:
-        for way in [Float(-1), 1] {
-          let along = SIMD2<Float>(way * 0.7071, 0.7071)
-          let across = SIMD2(-along.y, along.x)
-          func at(_ up: Float, _ out: Float) -> SIMD2<Float> { along * up + across * out }
-          pen.fill([at(-0.42, -0.035), at(-0.42, 0.035), at(0.24, 0.035), at(0.24, -0.035)])
-          pen.fill([at(0.24, -0.17), at(0.24, 0.17), at(0.42, 0.17), at(0.42, -0.17)])
-        }
-      case .viewpoint: pen.trace(Emoji.telescope)
-      // A stall with an awning.
-      case .market:
-        for stripe in 0..<4 {
-          let left = -0.4 + 0.2 * Float(stripe)
-          pen.fill([[left * 0.85, 0.36], [(left + 0.2) * 0.85, 0.36], [left + 0.2, 0.12], [left, 0.12]])
-          if stripe.isMultiple(of: 2) { pen.fill([[left, 0.12], [left + 0.2, 0.12], [left + 0.2, 0.02], [left, 0.02]]) }
-        }
-        for side in [Float(-0.35), 0.35] { pen.line([[side, 0.02], [side, -0.36]], width: 0.05) }
-        pen.fill([[-0.4, -0.2], [0.4, -0.2], [0.4, -0.12], [-0.4, -0.12]])
-      // Out to the side, along, and back in again.
-      case .detour:
-        pen.line([[-0.16, -0.4], [-0.16, -0.26], [0.26, -0.14], [0.26, 0.02], [-0.16, 0.14], [-0.16, 0.2]], width: 0.09)
-        pen.fill([[-0.33, 0.2], [0.01, 0.2], [-0.16, 0.42]])
-        pen.fill([[-0.34, -0.1], [0.08, -0.1], [0.08, 0], [-0.34, 0]])
-      // Straight ahead, where the road goes from side to side.
-      case .shortcut:
-        pen.fill([[-0.055, -0.4], [0.055, -0.4], [0.055, 0.18], [-0.055, 0.18]])
-        pen.fill([[-0.18, 0.18], [0.18, 0.18], [0, 0.42]])
-        for side in [Float(-1), 1] {
-          pen.line([[side * 0.14, -0.34], [side * 0.34, -0.22], [side * 0.34, -0.06], [side * 0.14, 0.06]], width: 0.06)
-        }
-      // An umbrella.
-      case .forecast:
-        pen.fill(Pen.arc([0, 0], [0.42, 0.36], 0, 180))
-        pen.line([[0, 0.34], [0, 0.42]], width: 0.05)
-        pen.line([[0, 0.05], [0, -0.3], [0.07, -0.37], [0.15, -0.3]], width: 0.055)
-      // The moon, and two stars.
-      case .nightfall:
-        var moon = Pen(width: 0)
-        moon.trace(Emoji.moon)
-        for shape in moon.shapes { pen.fill(shape.map { $0 * 0.85 + [-0.06, -0.04] }) }
-        for (at, size) in [(SIMD2<Float>(-0.12, 0.2), Float(0.15)), ([-0.34, 0.06], 0.1)] { pen.spark(at, size, points: 4) }
-      // Two plates, a seam and a spark.
-      case .weld:
-        pen.fill([[-0.42, -0.36], [-0.03, -0.36], [-0.11, -0.12], [-0.42, -0.12]])
-        pen.fill([[0.42, -0.36], [0.03, -0.36], [0.11, -0.12], [0.42, -0.12]])
-        pen.spark([0, 0.14], 0.3, points: 8)
-      // One arrow each way.
-      case .swap:
-        for way in [Float(-1), 1] {
-          pen.fill([[-0.38, 0.13], [0.1, 0.13], [0.1, 0.23], [-0.38, 0.23]].map { $0 * way })
-          pen.fill([[0.1, 0.02], [0.4, 0.18], [0.1, 0.34]].map { $0 * way })
-        }
-      // A sheet on top of another.
-      case .copy:
-        pen.fill([[-0.34, -0.2], [-0.25, -0.2], [-0.25, 0.4], [-0.34, 0.4]])
-        pen.fill([[-0.25, 0.31], [0.14, 0.31], [0.14, 0.4], [-0.25, 0.4]])
-        pen.fill([[-0.18, -0.4], [0.3, -0.4], [0.3, 0.24], [-0.18, 0.24]])
-      }
     }
   }
 

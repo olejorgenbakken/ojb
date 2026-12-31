@@ -380,7 +380,6 @@ public struct World: Sendable {
     case .edge, .leap, .fall: motion.wait(isReady: false, step: step, isStill: isStill)
     }
     moment.stance = motion.stance
-    if moment.stance.lift > 0 { moment.game.put(at: moment.game.car + [0, Double(moment.stance.lift), 0]) }
     if shot == .driving { trail.follow(game, step: step, isStill: isStill) } else { trail = Trail() }
     moment.trail = trail
     moment.bench = bench
@@ -495,8 +494,7 @@ public struct World: Sendable {
     if game.status != .finished { game.stand(on: game.track.before) }
     camera.stand(before: path.place(game.car), heading: path.heading(at: game.car.z), on: bench)
     let blocks = Blocks(track: game.track, path: path).standing(game, on: bench)
-    let owned = Change.allCases.filter(game.changes.contains)
-    return Around(owned, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
+    return Around(Upgrade.allCases.filter { game.level($0) > 0 }, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
   /// Puts the car where the shot has it, and the eye where it sees it, or on its way there from the last shot.

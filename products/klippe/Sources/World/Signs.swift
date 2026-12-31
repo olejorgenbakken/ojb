@@ -3,21 +3,15 @@ import Foundation
 import Shapes
 
 /// The road signs. One for each of the two ways ahead stands on the rock between them, and has the shape
-/// and colours of a sign that is known from real roads: a triangle warns, a blue square is a service, a brown
-/// one is an attraction, and a green one shows the way. It is a sheet of metal with its line at the very edge,
-/// on two posts with a footing. Under it is a white plate, as wide as the name needs. What an upgrade is made of tells how
-/// seldom it is, and its picture tells the level.
+/// and colours of a sign that is known from real roads: a triangle warns, a blue square is a service, and a green one shows the way. It is a sheet of metal with its line at the very edge,
+/// on two posts with a footing. Under it is a white plate, as wide as the name needs.
 public struct Signs: Sendable {
   /// What a sign is about, each with a shape and colours of its own.
   public enum Look: Int, CaseIterable, Sendable {
-    case upgrade, loss, service, attraction, warning, guide
+    case service, warning, guide
 
     init(_ way: Way, in biome: Biome) {
-      if let change = way.change {
-        self = Look(change)
-      } else if let item = way.item {
-        self = Look(item)
-      } else if let weather = way.weather {
+      if let weather = way.weather {
         self = weather.isEmpty ? .guide : .warning
       } else if way.daytime != nil {
         self = .guide
@@ -26,17 +20,11 @@ public struct Signs: Sendable {
       }
     }
 
-    public init(_ change: Change) {
-      self = change.isLoss ? .loss : .upgrade
-    }
-
-    public init(_ item: Item) { self = item.kind == .tool ? .service : .attraction }
-
     /// About one metre across. The corners, the line around and what is inside it are as on the Finnish signs,
     /// which are in the public domain.
     public var outline: [SIMD2<Float>] {
       switch self {
-      case .upgrade, .loss, .service, .attraction, .guide: Pen.rounded(size, radius: 0.113)
+      case .service, .guide: Pen.rounded(size, radius: 0.113)
       case .warning: Self.triangle(0.749, round: 0.04)
       }
     }
@@ -44,8 +32,7 @@ public struct Signs: Sendable {
     /// What is inside the line.
     public var panel: [SIMD2<Float>] {
       switch self {
-      case .upgrade, .service, .attraction, .guide: Pen.rounded(size - 0.114, radius: 0.056)
-      case .loss: Pen.rounded(size - 0.16, radius: 0.033)
+      case .service, .guide: Pen.rounded(size - 0.114, radius: 0.056)
       // Its corners are sharp.
       case .warning: Self.triangle(0.606, round: 0.004)
       }
@@ -63,10 +50,8 @@ public struct Signs: Sendable {
     /// Colours are linear, not sRGB. These are deep, as on real signs, so that white is clear on them.
     public var board: SIMD3<Float> {
       switch self {
-      case .upgrade: [0.005, 0.14, 0.13]
-      case .loss, .warning: [0.95, 0.93, 0.9]
+      case .warning: [0.95, 0.93, 0.9]
       case .service: [0.005, 0.1, 0.42]
-      case .attraction: [0.17, 0.065, 0.02]
       case .guide: [0.005, 0.15, 0.055]
       }
     }
@@ -74,35 +59,25 @@ public struct Signs: Sendable {
     /// The line around.
     public var edge: SIMD3<Float> { self == .warning ? [0.62, 0.015, 0.02] : ink }
 
-    /// The picture on all that is of metal.
-    public static let metalInk: SIMD3<Float> = [0.002, 0.014, 0.013]
-
     /// The picture.
     public var ink: SIMD3<Float> {
       switch self {
-      case .upgrade, .service, .attraction, .guide: [0.98, 0.97, 0.94]
-      case .loss: [0.55, 0.015, 0.02]
+      case .service, .guide: [0.98, 0.97, 0.94]
       case .warning: [0.02, 0.018, 0.018]
       }
     }
   }
 
-  /// For each look a board and its panel, the plates, a marker for a bend and its arrow, a board of each metal, the
-  /// pictures, and then the names. There is one of both for each change, each item, each kind of road, the weather in each biome, and the
-  /// times of the day, and a picture for each level of a change.
+  /// For each look a board and its panel, the plates, a marker for a bend and its arrow, the pictures, and then the
+  /// names. There is one of both for each kind of road, the weather in each biome, and the times of the day.
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
   private let plateOf: [Int]
   static let plates = Look.allCases.count * 2
   private static let marker = plates + plateWidths.count
-  private static let metals = marker + 2
-  static let pictures = metals + Alloy.allCases.count
-  private static let items = Change.allCases.count * Change.highestLevel
-  private static let roads = items + Item.allCases.count
+  static let pictures = marker + 2
   private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
-  private static let names = pictures + roads + RoadType.allCases.count + weathers.count + Daytime.allCases.count
-  private static let itemNames = names + Change.allCases.count
-  private static let roadNames = itemNames + Item.allCases.count
+  private static let names = pictures + RoadType.allCases.count + weathers.count + Daytime.allCases.count
 
   /// As with real plates there are a few sizes.
   /// Metres from the middle of one sign to that of the next.
@@ -126,18 +101,14 @@ public struct Signs: Sendable {
     let others: [Mesh] = [
       Pen.sheet(Pen.rounded([0.9, 1.1], radius: 0.06), thick: 0.05), arrow.mesh,
     ]
-    let metals: [Mesh] = Alloy.allCases.map { AlloyBoard($0).mesh }
-    let levels = Change.allCases.flatMap { change in (1...Change.highestLevel).map { (change, $0) } }
     let pictures: [Mesh] =
-      levels.map { Pictures.mesh(of: $0.0, level: $0.1) } + Item.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
+      RoadType.allCases.map { Pictures.mesh(of: $0) }
       + Self.weathers.map { Pictures.mesh(of: $0.1, in: $0.0) }
       + Daytime.allCases.map { Pictures.mesh(of: $0) }
-    let changeNames: [Mesh] = Change.allCases.map { Letters.mesh($0.title) }
-    let otherNames: [Mesh] =
-      Item.allCases.map { Letters.mesh($0.title) } + RoadType.allCases.map { Letters.mesh($0.title) } + Self.weathers.map { Letters.mesh($0.1.title(in: $0.0)) }
-      + Daytime.allCases.map { Letters.mesh($0.title) }
-    meshes = boards + plates + others + metals + pictures + changeNames + otherNames
-    plateOf = (changeNames + otherNames).map { name in
+    let titles = RoadType.allCases.map(\.title) + Self.weathers.map { $0.1.title(in: $0.0) } + Daytime.allCases.map(\.title)
+    let names: [Mesh] = titles.map { Letters.mesh($0) }
+    meshes = boards + plates + others + pictures + names
+    plateOf = names.map { name in
       let half = name.vertices.map(\.position.x).max() ?? 0
       return Self.plateWidths.firstIndex { half * 2 * Self.letters < $0 - 0.4 } ?? Self.plateWidths.count - 1
     }
@@ -145,20 +116,12 @@ public struct Signs: Sendable {
 
   /// Which picture and which name.
   static func indices(of way: Way, in game: Game) -> (picture: Int, name: Int) {
-    if let change = way.change {
-      let index = Change.allCases.firstIndex(of: change)!
-      return (pictures + index * Change.highestLevel + game.nextLevel(change) - 1, names + index)
-    }
-    if let item = way.item {
-      let index = Item.allCases.firstIndex(of: item)!
-      return (pictures + items + index, itemNames + index)
-    }
     let index =
       way.daytime.map { RoadType.allCases.count + weathers.count + Daytime.allCases.firstIndex(of: $0)! }
       ?? way.weather.map { weather in
         RoadType.allCases.count + weathers.firstIndex { $0 == (game.track.place(at: game.track.nextChoice?.z ?? game.car.z), weather) }!
       } ?? RoadType.allCases.firstIndex(of: way.roadType)!
-    return (pictures + roads + index, roadNames + index)
+    return (pictures + index, names + index)
   }
 
   private static let size: Float = 3.2
@@ -206,7 +169,7 @@ public struct Signs: Sendable {
     let up = Float(max(0, min(1, (game.car.z - z) / Self.swings.metres)))
     let swing = hasCrossbar ? up * up * (3 - 2 * up) * Self.swings.angle : 0
     for (way, x) in places {
-      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasCrossbar ? nil : base, size: game.signSize(at: z), swing: swing, dark: dark, to: &drawn)
+      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasCrossbar ? nil : base, swing: swing, dark: dark, to: &drawn)
     }
     // A small one, down where the escape begins. Whoever sees it can go there.
     addEscape(choice)
@@ -223,7 +186,6 @@ public struct Signs: Sendable {
     _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, swing: Float = 0, dark: Float,
     glint: Float = 0, to drawn: inout Drawn
   ) {
-    let way = game.given(by: way)
     let look = Look(way, in: game.track.place(at: game.track.nextChoice?.z ?? game.car.z))
     let indices = Self.indices(of: way, in: game)
     let plate = Self.plates + plateOf[indices.name - Self.names]
@@ -239,18 +201,9 @@ public struct Signs: Sendable {
         at: hung([right * size, up * size, -layer * 0.06]), pitch: -.pi / 2 - swing, scale: SIMD3(repeating: scale * Float(size)))
       drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark, glint: glint)]))
     }
-    if let change = way.change, let metal = Alloy(change, level: game.nextLevel(change)) {
-      add(Self.metals + metal.rawValue - Alloy.bronze.rawValue, layer: 0, scale: Self.size, metal.colour)
-      let last = drawn.signs.count - 1
-      let place = drawn.signs[last].instances[0].transform
-      // With more light of its own at night, as the others.
-      drawn.signs[last].instances = [Instance(place, metal: metal, glow: 0.22 + 0.38 * dark + glint)]
-      add(indices.picture, layer: 2, scale: Self.size * AlloyBoard(metal).share, Look.metalInk)
-    } else {
-      add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
-      add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
-      add(indices.picture, layer: 2, scale: Self.size, look.ink)
-    }
+    add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
+    add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
+    add(indices.picture, layer: 2, scale: Self.size, look.ink)
     // One that is larger far away has a name that does not reach over the next one.
     let room = min(1, (Self.apart - 0.1) / (Self.plateWidths[plate - Self.plates] * Float(size)))
     add(plate, up: name, layer: 0, scale: room, Self.white)

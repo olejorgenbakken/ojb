@@ -53,7 +53,7 @@ public struct Outlook: Sendable {
       (self.game, self.world, self.pay) = (game, world, (pay, pay, .infinity))
       if hasNight { night.share = 1 }
     }
-    fileprivate var hasNight: Bool { game.track.notices.contains(.nightfall) }
+    fileprivate var hasNight: Bool { game.track.hasOwnDaytime }
   }
 
   public static let lasts = 0.85

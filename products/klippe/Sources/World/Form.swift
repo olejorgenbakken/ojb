@@ -6,10 +6,7 @@ import Shapes
 enum Form: Int, CaseIterable, Sendable {
   case box, cut, drum, hex, cone, gable, ramp, ring, arc, arch, tyre, slick, hub, nut, blade, feather, drop, flame, sack, pillow, bell
   // Those of one car only. They have a size of their own.
-  case rallyTub, rallySkirt, rallyCab, rallyGlass
   case monsterTub, monsterSkirt, monsterCab, monsterGlass
-  case soapboxTub, soapboxSkirt
-  case trikeTub, trikeSkirt, trikeCab, trikeGlass
   case buggyTub, buggySkirt
   case busTub, busSkirt, busCab, busGlass
   case paperTub, paperSkirt, paperCab, paperGlass
@@ -64,15 +61,6 @@ enum Form: Int, CaseIterable, Sendable {
     // The mouth is down.
     case .bell: .spun([[0.5, -0.5], [0.36, -0.12], [0.27, 0.5]], sides: 4, isOpen: true)
 
-    case .rallyTub:
-      .loft([
-        Section(-1.5, 0.74, 0.96, 0.68), Section(-1.42, 0.7, 1, 0.72), Section(0.5, 0.7, 1, 0.72), Section(1.3, 0.7, 1.02, 0.72),
-        Section(1.5, 0.74, 0.96, 0.62),
-      ])
-    case .rallySkirt: .loft([Section(-1.46, 0.5, 0.72, 0.6), Section(1.42, 0.5, 0.72, 0.6)], cut: 0.03)
-    case .rallyCab: .roof(Self.rally)
-    case .rallyGlass: .glass(Self.rally, sides: 1)
-
     case .monsterTub:
       .loft([
         Section(-1.45, 1.12, 1.4, 0.66), Section(-1.36, 1.08, 1.46, 0.7), Section(0.8, 1.08, 1.46, 0.7), Section(1.36, 1.1, 1.44, 0.68),
@@ -81,19 +69,6 @@ enum Form: Int, CaseIterable, Sendable {
     case .monsterSkirt: .loft([Section(-1.3, 0.92, 1.1, 0.55), Section(1.32, 0.92, 1.1, 0.55)], cut: 0.03)
     case .monsterCab: .roof(Self.monster)
     case .monsterGlass: .glass(Self.monster, sides: 1)
-
-    case .soapboxTub:
-      .loft([Section(-1.5, 0.5, 0.94, 0.5), Section(0.1, 0.46, 0.98, 0.54), Section(0.62, 0.46, 0.98, 0.5), Section(1.62, 0.48, 0.64, 0.3)], cut: 0.05)
-    case .soapboxSkirt: .loft([Section(-1.44, 0.38, 0.5, 0.42), Section(1.4, 0.38, 0.5, 0.26)], cut: 0.02)
-
-    case .trikeTub:
-      .loft([
-        Section(-1.5, 0.74, 0.96, 0.68), Section(-1.42, 0.7, 1, 0.72), Section(0.35, 0.7, 1, 0.7), Section(0.9, 0.72, 1, 0.42),
-        Section(1.44, 0.78, 0.96, 0.22),
-      ])
-    case .trikeSkirt: .loft([Section(-1.46, 0.5, 0.72, 0.6), Section(0.35, 0.5, 0.72, 0.58), Section(0.74, 0.54, 0.74, 0.36)], cut: 0.03)
-    case .trikeCab: .roof(Self.trike)
-    case .trikeGlass: .glass(Self.trike, sides: 1)
 
     case .buggyTub:
       .loft([
@@ -136,9 +111,7 @@ enum Form: Int, CaseIterable, Sendable {
   }
 
   // The cabs: how far out and from where to where they are, below and above.
-  private static let rally = Hood(low: 0.98, high: 1.4, below: [0.66, 0.42, 1.44], above: [0.58, 0.62, 1.32])
   private static let monster = Hood(low: 1.44, high: 1.92, below: [0.64, -0.2, 0.92], above: [0.54, -0.1, 0.62])
-  private static let trike = Hood(low: 0.98, high: 1.4, below: [0.64, -0.05, 0.86], above: [0.54, 0.08, 0.62])
   private static let bus = Hood(low: 1.08, high: 1.72, below: [0.74, -1.68, 1.66], above: [0.7, -1.62, 1.54])
   private static let commuter = Hood(low: 0.97, high: 1.42, below: [0.67, -0.86, 1.02], above: [0.56, -0.5, 0.34])
   private static let paper = Hood(low: 0.96, high: 1.42, below: [0.62, -0.2, 1.0], above: [0.36, 0.0, 0.5], cut: 0.01)

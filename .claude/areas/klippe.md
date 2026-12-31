@@ -88,13 +88,18 @@ the pictures for the App Store (#491).
 
 ## The six cars and the 17 upgrades
 
-What #584 and #587 decide is drawn, and waits for the rules. The game shows none of it yet.
+Decided in #584 and #587. The rules, the drawing and the sound have them on `claude/klippe-upgrades`, and the app itself does not yet.
 
-- **`Upgrade` is what `Change` becomes, and `Shell` is how a car is built.** `Shell.six` are the cars that are to be there. `rally`, `soapbox`
-  and `trike` go with the rules, and so do the parts in `Parts.swift` that `Fitted.swift` does not use.
+- **What is on the car is `upgrades: [Upgrade: Int]`** in `Run` and `Game`, and nothing on a track changes it. `Change`, the tools, the special signs, the
+  burdens and what a way gave are gone.
+- **`Model.holds` is the rule for slots**: six for any kind, more for one kind, and one kind the car cannot have. When it is full, one is removed by hand.
+- **A car is not for sale before its place is there**: `Model.home` is nothing until then. Only Monster has one now.
+- **`Game.follow(isHeld:)` is the hold in the air.** A touch that was a jump can glide, and never brakes.
+- **Satnav counts from the next track** (`Run.searching`), since the next places are seen behind the finish.
+- **Provisional**: what is gone in a saved run is paid back, and so is what the car has no room for then. The numbers for Commuter, Mine cart, Paper plane,
+  Air brake and Satnav, and that Chains also hold better on a wet road.
 - **`Badge` is the sign of an upgrade and the board of a car**, as flat layers. The board is made from the model, so it follows it.
 - **To look at them:** `Preview <folder> sheet=1` writes each as an SVG, and `Preview out.png car=cart upgrades=wings:2,turbo` draws a car.
-- `Frame.show` is only for that, and goes when the rules know the cars.
 
 ## The number plates
 

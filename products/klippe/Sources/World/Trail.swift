@@ -2,7 +2,7 @@ import Driving
 import Foundation
 import Shapes
 
-/// What is on the road because of the car: the painted stones of a bend that shine, those that come loose at an edge, and a chain. It reads the game
+/// What is on the road because of the car: the painted stones of a bend that shine, and those that come loose at an edge. It reads the game
 /// and never changes it.
 struct Trail: Sendable {
   /// The wheels at an edge. The nearer it was, the more comes loose.
@@ -111,16 +111,6 @@ extension Blocks {
         let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: loose.shape * size)
         return Instance(place, grey: 1, glow: 0.2 * moment.dark, colour: loose.colours[index % loose.colours.count])
       }
-    }
-  }
-
-  /// The one that Towing let the car down in, from the hook of the car and up out of the picture. Every other link is turned a quarter,
-  /// and all of them an eighth, so that each is seen as a ring.
-  static func chain(from hook: SIMD3<Float>) -> [Instance] {
-    (0..<22).map { link in
-      let place = Transform(
-        at: hook + [0, 0.14 + 0.31 * Float(link), 0], turn: link.isMultiple(of: 2) ? .pi / 4 : -.pi / 4, scale: [0.26, 0.42, 0.09])
-      return Instance(place, metal: .gold, glow: 0.2)
     }
   }
 

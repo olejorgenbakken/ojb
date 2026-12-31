@@ -5,7 +5,7 @@ import Shapes
 /// line to its own part. In points from the top left.
 public struct Around: Equatable, Sendable {
   public struct Sign: Equatable, Sendable {
-    public let change: Change
+    public let upgrade: Upgrade
     /// The middle of the sign.
     public var at: SIMD2<Float>
     /// Where the line ends.
@@ -15,9 +15,9 @@ public struct Around: Equatable, Sendable {
     public let isUnder: Bool
   }
 
-  /// A block of the car as it stands, and the change it is there for.
+  /// A block of the car as it stands, and the upgrade it is there for.
   struct Block: Sendable {
-    let change: Change?
+    let upgrade: Upgrade?
     let transform: Transform
   }
 
@@ -45,10 +45,10 @@ public struct Around: Equatable, Sendable {
   public let outline: ClosedRange<Float>
 
   /// What belongs over the car, and what belongs under it.
-  static let top: Set<Change> = [.wings, .sail, .lamps]
-  static let under: Set<Change> = [.steering, .springs, .splash, .tripod]
+  static let top: Set<Upgrade> = [.wings, .airBrake, .headlights]
+  static let under: Set<Upgrade> = [.chains, .hydraulics, .jets]
 
-  init(_ owned: [Change], on blocks: [Block], seen by: View, in room: Room) {
+  init(_ owned: [Upgrade], on blocks: [Block], seen by: View, in room: Room) {
     let columns = 0...Int(room.across.upperBound) + 4
     var over = [Float](repeating: .infinity, count: columns.count), below = [Float](repeating: -.infinity, count: columns.count)
     for block in blocks {
@@ -72,28 +72,28 @@ public struct Around: Equatable, Sendable {
     size = room.sign
     car = columns.map { [over[$0], below[$0]] }
 
-    let ends = owned.map { change -> End in
-      let own = blocks.filter { $0.change == change }
+    let ends = owned.map { upgrade -> End in
+      let own = blocks.filter { $0.upgrade == upgrade }
       let places = own.flatMap { block in Self.grid.map { block.transform.point($0) } }
-      let others = blocks.filter { $0.change != change }
+      let others = blocks.filter { $0.upgrade != upgrade }
       let inside = places.map { ($0, by.point($0)) }.filter { room.across.contains($0.1.x) && room.down.contains($0.1.y) }
       let open = inside.filter { place in !others.contains { $0.transform.blocks(from: by.eye, to: place.0) } }.map(\.1)
       // What is under the car is told by the gap, also when a wheel is before it.
-      let isSeen = !open.isEmpty || change == .springs
+      let isSeen = !open.isEmpty || Self.under.contains(upgrade)
       let all = open.isEmpty ? (inside.isEmpty ? places.map { by.point($0) } : inside.map(\.1)) : open
-      guard !all.isEmpty else { return End(change: change, part: [0, highest], isSeen: false) }
+      guard !all.isEmpty else { return End(upgrade: upgrade, part: [0, highest], isSeen: false) }
       let middle = all.reduce(.zero, +) / Float(all.count)
       // A wing is wide, and is told at its end, away from the other signs. The nearest of the two is the easiest to see.
-      if change == .wings, isSeen {
+      if upgrade == .wings, isSeen {
         let (left, right) = (room.across.lowerBound + half, room.across.upperBound - half)
         for wing in own.sorted(by: { ($0.transform.w.xyz - by.eye).length < ($1.transform.w.xyz - by.eye).length }) {
           let reach = Self.grid.map { wing.transform.point($0) }.filter { place in !others.contains { $0.transform.blocks(from: by.eye, to: place) } }
             .map(by.point).filter { $0.x > left && $0.x < right && room.down.contains($0.y) }
           let far = reach.max { min($0.x - left, right - $0.x) > min($1.x - left, right - $1.x) }
-          if let far { return End(change: change, part: far, isSeen: true) }
+          if let far { return End(upgrade: upgrade, part: far, isSeen: true) }
         }
       }
-      return End(change: change, part: all.min { Self.away($0, middle) < Self.away($1, middle) }!, isSeen: isSeen)
+      return End(upgrade: upgrade, part: all.min { Self.away($0, middle) < Self.away($1, middle) }!, isSeen: isSeen)
     }
 
     /// The outline over and under a sign with its middle there.
@@ -141,7 +141,7 @@ public struct Around: Equatable, Sendable {
           let outline = (isUnder ? below : over)[Int(xs[i])]
           part = [xs[i], outline.isFinite ? outline : part.y]
         }
-        return Sign(change: those[i].change, at: [xs[i], y], part: part, isSeen: those[i].isSeen, isUnder: isUnder)
+        return Sign(upgrade: those[i].upgrade, at: [xs[i], y], part: part, isSeen: those[i].isSeen, isUnder: isUnder)
       }
     }
     func wrong(_ signs: [Sign]) -> Problems {
@@ -151,7 +151,7 @@ public struct Around: Equatable, Sendable {
       }.count
       var close = 0, hidden = 0
       for a in signs {
-        for b in signs where a.change != b.change {
+        for b in signs where a.upgrade != b.upgrade {
           if max(abs(a.at.x - b.at.x), abs(a.at.y - b.at.y)) < room.sign + 4 { close += 1 }
           if Self.cuts(a.at, a.part, b.at, half) { hidden += 1 }
         }
@@ -169,7 +169,7 @@ public struct Around: Equatable, Sendable {
         let signs = [0, 1].flatMap { those[$0].isEmpty ? [] : row(those[$0], isUnder: $0 == 1, isBeside: way & 1 == 1, isClear: way & 2 == 2) }
         let found = wrong(signs)
         // A wheel and what is under the car belong below, also when the way over is a little shorter.
-        let above = signs.filter { ($0.isUnder ? Self.top : Self.under).contains($0.change) }.count
+        let above: Int = signs.filter { (sign: Sign) -> Bool in (sign.isUnder ? Self.top : Self.under).contains(sign.upgrade) }.count
         let cost = signs.reduce(Float(found.count) * 1000 + Float(above) * 200) { $0 + Self.away($1.at, $1.part).squareRoot() }
         if cost < best.cost { best = (signs, found, cost) }
       }
@@ -198,7 +198,7 @@ public struct Around: Equatable, Sendable {
   }
   public let problems: Problems
 
-  private struct End { let change: Change; let part: SIMD2<Float>; let isSeen: Bool }
+  private struct End { let upgrade: Upgrade; let part: SIMD2<Float>; let isSeen: Bool }
 
   private static func cuts(_ from: SIMD2<Float>, _ to: SIMD2<Float>, _ sign: SIMD2<Float>, _ half: Float) -> Bool {
     (0...24).contains { step in
