@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612310010
+
 ### New
 
 - Music on Apple Watch: swipe left from the exercise in a session to change the song, pause or turn it up

@@ -26,5 +26,5 @@ Actions and nothing is seen on a screen here.
   `README.md` and in `stabel-plan.md` and `stabel-food.md`. Do not loosen one without a new yes from the adviser.
 - **Swift that only fails at Apple**: a function of the main actor as a value in a `static let`, a long `body`, `.sheet` on a row in
   a `ForEach`, a property of the view read in `visualEffect`, and `a?.x = f(a)` on something observed.
-- **What is left** is in the issues with `area:stabel`, and what can wait from the last reviews is gathered in
+- **What is left** is in the issues with `stabel`, and what can wait from the last reviews is gathered in
   https://github.com/olejorgenbakken/ojb/issues/379.

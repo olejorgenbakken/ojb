@@ -21,15 +21,17 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
   - What is to be done is an issue: one thing in each, a title that says it without the name of the app, and the repo
     owner's own words when they asked for it.
   - What runs at this moment, and what each session waits for, is in the issue "Handover between coordinators" alone.
-- **The place of an issue is its label, and its time is its milestone.** Labels: `area:stabel`, `area:klippe`,
-  `area:backrow`, `area:websites`, `area:3d`, `area:ci`, `area:app-store`, `area:quality` or `area:coordination`, and `bug`
-  for a fault. Milestones: **Now** (few, chosen by the repo owner), **Next** (chosen after that), **Before others get it**
+- **The place of an issue is its label, and its time is its milestone.** Labels: `stabel`, `klippe`,
+  `backrow`, `websites`, `3d`, `ci`, `app-store`, `quality` or `coordination`. Milestones: **Now** (few, chosen by the repo owner), **Next** (chosen after that), **Before others get it**
   and **Later**. The repo owner wants to see at GitHub what is done now (2026-12-31), so each issue and each
   pull request also has:
-  - one kind: `bug`, `feature`, `improvement`, `to look at` (on a real device), `release` or `tooling`
+  - a type from GitHub: **Bug**, **Feature** for what is new or better, or **Task**, with `to look at` (on a real device),
+    `release` or `tooling` beside it. A pull request has no type, and its title says `feat` or `fix`.
   - its state, when it has one: `building` while a session works on it, `being tried` when somebody else reads it,
     `waits for the repo owner` or `on hold`. `coordination` changes it when a session starts, hands over or ends.
   - `small` or `large`, when that is known.
+  - what it is about, such as `training`, `food`, `gameplay`, `graphics`, `saved data` or `privacy and law`, and the devices it
+    is seen on, such as `iPhone` or `Apple Watch`. `drawing first` when the repo owner sees it before it is built.
 - **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
   repo owner chooses something else.
 - **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When

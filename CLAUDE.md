@@ -285,12 +285,12 @@ messages cost the most (the repo owner, 2026-12-28).
 ### Messages
 
 Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
-not be done now is an issue with the label `area:<file name>`, so that it is not forgotten.
+not be done now is an issue with the label `<file name>`, so that it is not forgotten.
 
 - **The issues of an area**, here for `stabel`:
 
   ```sh
-  gh api 'repos/olejorgenbakken/ojb/issues?labels=area:stabel&state=open'
+  gh api 'repos/olejorgenbakken/ojb/issues?labels=stabel&state=open'
   ```
 
 - **Write what the receiver needs to act without asking**: what is wrong, where, the source, the

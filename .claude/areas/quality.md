@@ -50,4 +50,4 @@ The programs from the first session were made for one change each, and are not k
 - **My own mistakes:** a fault told before it was tried in the real code, a number not counted twice, and a yes that was
   said to hold for a later change. A correction is sent at once.
 
-What only a real device can show is in the issues with the label `area:quality`.
+What only a real device can show is in the issues with the label `quality`.
