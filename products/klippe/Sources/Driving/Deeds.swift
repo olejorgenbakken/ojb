@@ -4,8 +4,8 @@ struct Deeds: Equatable, Sendable {
   var done: Set<Achievement> = []
   var daytimes: Set<Daytime> = []
   var weathers: Set<Weather> = []
-  /// The kinds of ways it took.
-  var roads: Set<RoadType> = []
+  /// What the ways it took were like.
+  var kinds: Set<Kind> = []
   /// The places where a fall took a part, and how many were taken.
   private(set) var lostIn: Set<Biome> = []
   private(set) var partsLost = 0
@@ -42,7 +42,6 @@ extension Game {
     if tally.skips > 0 { all.insert(.skipstone) }
     if tally.bounces > 0 { all.insert(.duck) }
     if tally.isEscaped { all.insert(.escape) }
-    if tally.isHardDone { all.insert(.uphill) }
     if phenomena.isSuperset(of: [.rainbow, .thunder]) { all.insert(.moody) }
     if deeds.weathers.count > 2 { all.insert(.april) }
     return all
@@ -60,7 +59,7 @@ extension Game {
     guard deeds.hazards < track.hazards.count, car.z >= track.hazards[deeds.hazards].end else { return }
     let hazard = track.hazards[deeds.hazards]
     deeds.hazards += 1
-    guard hazard.roadType == .narrow else { return }
+    guard hazard.isNarrow else { return }
     if model == .monster { deeds.done.insert(.tiptoe) }
     if tally.falls == 0, weather.contains(.windy) { deeds.done.insert(.tightrope) }
   }
@@ -98,8 +97,10 @@ extension Game {
     let (place, weather, isWhole) = (place, track.weather(at: car.z), tally.falls == 0)
     /// All of it goes through the same place.
     func isIn(_ biome: Biome) -> Bool { track.biome == biome && place == biome }
+    let hops = track.platforms.indices.count { track.phrases[$0] == .hops && track.phrases[$0 - 1] != .hops }
     let nuts = track.pickups.indices.filter { track.pickups[$0].kind == .nut }
     let reached: [Achievement: Bool] = [
+      .uphill: track.slopes.contains { $0.steepness == Slope.all[0] } && hops > 1,
       .wreck: parts == 1,
       .confetti: deeds.partsLost > 2,
       .squirrel: isIn(.forest) && nuts.count > 3 && taken.isSuperset(of: nuts),
@@ -108,7 +109,7 @@ extension Game {
       .camel: isIn(.desert) && track.trait == .long,
       .oasis: isIn(.desert) && changes.contains(.monsoon),
       .bicycle: model == .trike && changes.contains(.tripod),
-      .carsick: model == .bus && (track.trait == .bends || deeds.roads.contains(.bends)),
+      .carsick: model == .bus && (track.trait == .bends || deeds.kinds.contains(.bends)),
       .soggy: model == .paper && weather.contains(.rain),
       .bubbles: model == .soapbox && weather.contains(.rain),
       .charter: model == .bus && changes.contains(.wings),

@@ -72,6 +72,8 @@ struct Air: Sendable {
   var (snow, dirt, lean) = (0.0, 0.0, 0.0)
   /// How much the sky or the sea shines by itself, from 0 to 1.
   var glow = 0.0
+  /// How far it leans with the road, in radians, how far its nose is up, and how high its stone is there over the top of the platform.
+  var (tilt, nose, lift) = (0.0, 0.0, 0.0)
   /// How high the road is. What falls does not jump with the car from one platform to the next.
   var ground = 0.0
 
@@ -93,6 +95,12 @@ struct Air: Sendable {
     if !isStill { blown += wind * step }
     ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
+    let (car, on) = (game.car, game.lastPlatform)
+    let isOn = game.isOnPlatform && !game.isBelow
+    func stone(_ ahead: Double) -> Double { isOn ? game.track.lift(on: on, x: car.x, z: car.z + ahead) : 0 }
+    ease(&tilt, to: isOn ? game.track.tilts[on] ?? 0 : 0, over: 0.05)
+    ease(&nose, to: atan2(stone(1.2) - stone(-1.2), 2.4), over: 0.05)
+    ease(&lift, to: stone(0), over: 0.03)
     ease(&ground, to: game.road.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
     ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
@@ -451,7 +459,7 @@ public struct World: Sendable {
     }
     var wanted = Blocks.air(game)
     // And in a slope, which has a longer view than the rest of the track.
-    wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
+    wanted.x *= 1 - 0.5 * Float(max(0, game.track.steepness(at: game.car.z)) * 4)
     // Before the car is out of a tunnel it is the haze of the place there.
     let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air

@@ -96,7 +96,26 @@ enum Feel {
   /// How far down into the fog a way goes, and how much of the road it hides.
   static let fogDepth = 4.0
   static let fogHides = 0.9
-  static let slopeSpeed = 4.0
+  /// Metres a second for each metre down in one ahead, so that the steepest gives 4.
+  static let slopeSpeed = 16.0
+  /// How fast a kicker throws a car up, how long and high the part that bends is, and how far over it a car can be and still be thrown.
+  static let kick = 24.0
+  static let kickerLong = 4.0
+  static let kickerHigh = 1.1
+  static let kickerReach = 5.0
+  /// How wide the one is that leads to a secret way, and how often one that could does. Of all kickers it is 3 in 10.
+  static let secretKicker = 3.2
+  static let secretShare = 0.5
+  /// How far a platform slides to each side, also at a choice, and the seconds it takes there and back.
+  static let swayFar = 2.0
+  static let swayAtChoice = 0.65
+  static let swayTime = 5.5...7.5
+  /// How much one leans, in radians, and how fast the car slides down it for each metre it is wide, so that a narrow one gives as much time.
+  static let tilt = 0.14
+  static let tiltPush = 0.35
+  static let narrow = 2.5
+  /// How much less of the rest of what makes a track hard there is for each kind after the first.
+  static let kindsHelp = 0.1
   static let trailerTurning = 0.8
   static let crosswind = 1.6
   /// Seconds in a phenomenon before it counts as seen.
@@ -108,22 +127,13 @@ enum Feel {
   static func airTime(lift: Double) -> Double { 0.56 + 0.44 / (1 - lift).squareRoot() }
 
   /// How far a jump at top speed goes with a new car, to a platform that is so much higher.
-  static func jumpLength(rise: Double, faster: Double = 0) -> Double {
+  static func jumpLength(rise: Double, faster: Double = 0, from jump: Double = jump) -> Double {
     (topSpeed + faster) * (jump + (jump * jump - 2 * gravity * rise).squareRoot()) / gravity
   }
 
-  /// How high up a hard way begins, or how far away. Both are more than a new car can do.
-  static let hardRise = 5.0
-  static let hardGap = 24.0
-  /// What a car has to do for them, in metres. It can climb the last two of the front of a platform. Across is what it
-  /// takes to jump before the edge, since the moment after it is for those who are late.
-  static let reachUp = 3.2
-  static let reachAcross = 22.5
   /// How far from the side of a platform the thumb aims at least, right after a landing.
   static let landedAside = 1.0
-  /// An escape begins this far after the edge, and this far below it. A new car gets there only when it jumps at the
-  /// last moment.
-  static let escapeGap = 21.0
+  /// How far below the choice an escape is.
   static let escapeDrop = 4.0
   /// What the pay for a track is multiplied by at first, what each pickup adds, the most, and the least that what
   /// keeps the car safe can take it down to.
@@ -256,8 +266,6 @@ public struct Tally: Equatable, Sendable {
   public var found = 0
   /// It got onto an escape.
   public var isEscaped = false
-  /// A hard way was driven to its end.
-  public var isHardDone = false
   /// Nuts from hazards that were driven to their end.
   public var hazards = 0
   /// How many times it skipped as a stone does.
@@ -266,7 +274,7 @@ public struct Tally: Equatable, Sendable {
   public var bounces = 0
 
   /// All that came on the way, before it is multiplied. It is the player's when the track is finished.
-  public var earned: Int { nuts + (isHardDone ? Run.hardPay : 0) + hazards }
+  public var earned: Int { nuts + hazards }
 
   /// What an upgrade gave on the way, where it can be told apart: nuts from Radar, and `×` from Streak and Toll. A fall takes the
   /// `×` back.
@@ -297,6 +305,8 @@ public struct Game: Equatable, Sendable {
   /// Metres a second upwards.
   public private(set) var climb = 0.0
   public private(set) var isOnPlatform = true
+  /// Seconds it has been driven on this track, which is where the platforms that slide are.
+  public private(set) var clock = 0.0
   /// How far it leans into a turn: from -1, left, to 1, right.
   public private(set) var lean = 0.0
   /// How hard it landed, in metres a second, and falling to 0 in about half a second after.
@@ -421,6 +431,7 @@ public struct Game: Equatable, Sendable {
     car = [0, 0, track.start]
     // It has not jumped there, also when it does not leap down from the ledge.
     leftAt = car.z
+    self.track.slide(to: 0)
   }
 
   /// Puts it on a ledge, at rest.
@@ -585,7 +596,9 @@ public struct Game: Equatable, Sendable {
   /// Where on a platform the strips are, the first one first. None where there is nothing to jump over. They are as far from
   /// the edge as the car goes at its own speed, so that a boost or a slope does not move them.
   public func strips(on platform: Box) -> [Double] {
-    guard level(.rumble) > 0, track.platforms.contains(where: { $0.start > platform.end }) else { return [] }
+    // One that throws the car is not jumped from.
+    guard level(.rumble) > 0, track.platforms.contains(where: { $0.start > platform.end }), !track.kickers.contains(where: { track.platforms[$0.key] == platform && $0.value == platform.size.x })
+    else { return [] }
     return Feel.rumbleStrips.map { platform.end - $0 * value(.rumble, Feel.rumbleTime, without: 0) * ownSpeed }
   }
 
@@ -613,7 +626,7 @@ public struct Game: Equatable, Sendable {
   private var lost: Double { Double(max(0, model.parts - parts)) }
   /// Without what a bend or a boost gives.
   public var topSpeed: Double {
-    ownSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
+    ownSpeed + Feel.slopeSpeed * track.steepness(at: car.z) + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
       + (weather.isEmpty ? 0 : value(.splash, Feel.splashSpeed, without: 0))
   }
   /// The part of it that is the same all the way, in all weather.
@@ -642,7 +655,11 @@ public struct Game: Equatable, Sendable {
   /// How much of the road is hidden, from 0 to 1.
   public var dust: Double { max(dust(on: nil), isInFog ? Feel.fogHides * value(.lamps, Feel.lampsDust, without: 1) : 0) }
   public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
-  public var isOnSlope: Bool { track.slopes.contains { $0.contains(car.z) } }
+  /// How fast the platform it is on pushes it to the right.
+  var tilting: Double {
+    guard isOnPlatform, !isBelow, let tilt = track.tilts[lastPlatform] else { return 0 }
+    return (tilt > 0 ? 1 : -1) * Feel.tiltPush * track.platforms[lastPlatform].size.x
+  }
   /// The side in the morning shade is icy, on a platform with room to drive beside it.
   public var isOnIce: Bool {
     let platform = track.platforms[lastPlatform]
@@ -756,9 +773,8 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// What it can do for a hard way, with all its jumps and as it is now. Weather can change before it gets there.
+  /// What the platforms have to be long enough for. Weather can change before it gets there.
   var reach: Track.Reach {
-    let again = Double(airJumps) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
     let glide = canGlide ? glide : 1
     var ride = Ride()
     // Faster and higher than it is, for what it can get or lose on the way.
@@ -767,9 +783,7 @@ public struct Game: Equatable, Sendable {
     ride.glide = Feel.airTime(lift: 1 - glide)
     if level(.piston) > 0, !isBest(.piston) { (ride.landing, ride.isEach) = (Feel.pistonBoost, Feel.pistonLandings[level(.piston) - 1] == 1) }
     if level(.rocket) > 0 { ride.landing = max(ride.landing, value(.rocket, Feel.rocketBoost, without: 0) / 2) }
-    var reach = Track.Reach(
-      up: jumpHeight + again * again / (2 * Feel.gravity) / max(1, Double(airJumps)),
-      across: ownSpeed * (jumpSpeed + again) * 2 / Feel.gravity * Feel.airTime(lift: 1 - glide))
+    var reach = Track.Reach()
     reach.ride = ride
     return reach
   }
@@ -839,12 +853,12 @@ public struct Game: Equatable, Sendable {
   /// Where the car steers by itself when it would land too near a side, and whether it would have missed.
   private var homing: (steer: Double, isRescue: Bool)? {
     let ahead = road.filter { $0.start > platform.start && $0.end > car.z }
-    // Beside each other at a choice: the nearest to the side, also when the hard one begins further away.
+    // Beside each other at a choice: the nearest to the side, also when the secret one begins further away.
     let nearest = ahead.map(\.start).min()
-    let hard = track.nextChoice?.middlePlatform.map { track.platforms[$0] }
+    let secret = track.nextChoice?.middlePlatform.map { track.platforms[$0] }
     let isAtChoice = track.nextChoice.map { track.platforms[$0.leftPlatform].start == nearest } ?? false
     guard !isOnPlatform, changes.contains(.homing),
-      let next = ahead.filter({ $0.start == nearest || (isAtChoice && $0 == hard) }).min(by: { abs($0.centre.x - car.x) < abs($1.centre.x - car.x) })
+      let next = ahead.filter({ $0.start == nearest || (isAtChoice && $0 == secret) }).min(by: { abs($0.centre.x - car.x) < abs($1.centre.x - car.x) })
     else { return nil }
     let room = next.size.x / 2 - 0.5
     let slidesTo = car.x + slide / Feel.gripInAir
@@ -864,7 +878,7 @@ public struct Game: Equatable, Sendable {
     if isOnPlatform { (drift, strayed, hasAimed) = (0, 0, false) } else { drift += (push - drift) * Feel.gripInAir * time }
     strayed += moved
     if abs(strayed) > Feel.leastAim { hasAimed = true }
-    aim = max(car.x - Feel.mostAhead, min(car.x + Feel.mostAhead, aim + moved + drift * time))
+    aim = max(car.x - Feel.mostAhead, min(car.x + Feel.mostAhead, aim + moved + (isOnPlatform ? tilting : drift) * time))
     return true
   }
 
@@ -875,6 +889,14 @@ public struct Game: Equatable, Sendable {
   private mutating func step(_ input: Input) {
     let time = Self.step
 
+    if let sway = track.sways[lastPlatform], isOnPlatform, !isBelow {
+      // It takes the car along.
+      let moved = sway.aside(at: clock + time) - sway.aside(at: clock)
+      car.x += moved
+      aim += moved
+    }
+    clock += time
+    track.slide(to: clock)
     if input.jump, !jumpWasHeld { sinceTouch = 0 }
     jumpWasHeld = input.jump
     if pause > 0 {
@@ -944,7 +966,7 @@ public struct Game: Equatable, Sendable {
     lean = max(-1, min(1, lean + leanSpeed * time))
 
     // Outwards in a bend, and with the wind in the air.
-    let pushed = isOnPlatform ? -Feel.pull * curvature * speed : push
+    let pushed = isOnPlatform ? tilting - Feel.pull * curvature * speed : push
     slide +=
       (steer * Feel.sideSpeed * turning + pushed - slide)
       * (isOnPlatform ? grip : Feel.gripInAir) * time
@@ -966,6 +988,7 @@ public struct Game: Equatable, Sendable {
     pull(for: time)
     pickUp(from: start)
     ramp(from: start)
+    kick(from: start)
     bounce()
     // It is not a fall while the sea throws it up again, which can be from further down when the road ahead is lower.
     // Nor right above the road below, which can be further down than that from a high platform.
@@ -982,7 +1005,6 @@ public struct Game: Equatable, Sendable {
     look()
 
     if isOnPlatform { tally.hazards = max(tally.hazards, track.hazards.reduce(0) { $0 + (car.z >= $1.end ? $1.nuts : 0) }) }
-    if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
     if let choice = track.nextChoice, let side = sideTaken(at: choice) {
       // The other way is gone, so a fall must not lead back to the choice.
       checkpoint = choice.platform(side)
@@ -1001,15 +1023,16 @@ public struct Game: Equatable, Sendable {
     track = track.taking(side)
     let way = given(by: choice[side])
     if way.roadType == .escape { tally.isEscaped = true }
-    deeds.roads.insert(way.roadType)
+    deeds.kinds.formUnion(way.kinds)
     raised = way.change
     if let raised { levels[raised] = nextLevel(raised) }
     if let item = way.item, items.count < itemRoom { items.append(item) }
     // A way that makes the car faster also makes room for it further on.
     track = track.fitting(reach.ride)
+    track.slide(to: clock)
   }
 
-  /// The most nuts this car can get on the way, whichever ways it takes: every nut on the road and beside it, a hard way and each
+  /// The most nuts this car can get on the way, whichever ways it takes: every nut on the road and beside it, each
   /// hazard that is done, and what Radar gives when every platform is a boost. A car that has lost parts gets other platforms after
   /// a choice, so it is tried with as many as it can lose. Nothing that happens on the track changes it.
   public var mostNuts: Int { (1...model.parts).map { mostNuts(with: $0) }.max() ?? 0 }
@@ -1017,7 +1040,7 @@ public struct Game: Equatable, Sendable {
   private func mostNuts(with parts: Int) -> Int {
     guard let choice = track.nextChoice else {
       let onRoad = track.pickups.count { $0.kind == .nut } * (track.notices.contains(.quarry) ? 2 : 1)
-      return onRoad + track.hazards.reduce(0) { $0 + $1.nuts } + (track.hardEnd == nil ? 0 : Run.hardPay) + mostFromRadar
+      return onRoad + track.hazards.reduce(0) { $0 + $1.nuts } + mostFromRadar
     }
     return choice.sides.map { side in
       var next = self
@@ -1315,6 +1338,16 @@ public struct Game: Equatable, Sendable {
     // And long enough to get over it from the side, for a car that turns slowly in the air, also against the wind.
     let far = (abs(up.centre.x - car.x) - up.size.x / 2 + 1) / max(3, Feel.sideSpeed * turning - abs(wind)) + 0.15
     while climb < 45, airTime(climbing: climb, rise: up.top - car.y) < far { climb += 0.5 }
+  }
+
+  /// Where a platform bends up at its end it throws the car, also one that has jumped a little too early.
+  private mutating func kick(from before: Double) {
+    guard !isBelow, skippingTo == nil, let wide = track.kickers[lastPlatform] else { return }
+    let (box, up) = (track.platforms[lastPlatform], car.y - track.platforms[lastPlatform].top)
+    let edge = box.end - 0.3
+    guard before < edge, car.z >= edge, up > -0.1, up < Feel.kickerReach, abs(car.x - box.centre.x) < wide / 2 + 0.3 else { return }
+    leftBefore = 0
+    jump(at: Feel.kick)
   }
 
   /// Seconds until it is down on something so much higher.

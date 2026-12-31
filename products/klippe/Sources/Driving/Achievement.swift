@@ -33,7 +33,7 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
   /// hidden until there is a daily run, and `open` from then on, since nobody can do what it says before that.
   public var fact: Fact {
     switch self {
-    case .uphill: Fact(.common, .open, "Drive a hard way to its end")
+    case .uphill: Fact(.common, .open, "Finish a track with the steepest climb there is and two rows of hops")
     case .wreck: Fact(.common, .open, "Finish a track with one part left")
     case .squirrel: Fact(.common, .open, "Take every nut on a Forest track with four nuts or more, and finish it")
     case .goat: Fact(.common, .open, "Reach the finish in the Peaks in wind, without a fall on the track")

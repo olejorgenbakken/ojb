@@ -16,7 +16,12 @@ struct Rock {
   }
   /// `mesh` is which of the meshes of `Blocks` it is drawn with, and `life` what it does by itself. What `isSecret`
   /// glints for good lamps.
-  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?, isSecret: Bool)
+  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?, isSecret: Bool, slide: Slide?)
+  /// How what lies on a platform that slides does it, and which way that is in the world.
+  struct Slide {
+    let sway: Sway
+    let side: SIMD4<Float>
+  }
   let solids: [Solid]
   let still: [Still]
 
@@ -46,10 +51,15 @@ struct Rock {
     for (index, platform, isJumped) in roads where platform.end > stretch.from && platform.start < last && platform.start < stretch.roadEnds {
       let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
       let turns = track.bends.contains { $0.start < platform.end && $0.end > platform.start }
-        || track.slopes.contains { $0.overlaps(platform.start...platform.end) }
+        || track.slopes.contains { $0.range.overlaps(platform.start...platform.end) }
       // The stone that is driven on is just as large as the platform of the rules, and what is under it casts its shadow.
       // Where it turns it is in short pieces.
       let thick = 0.45
+      let (kicker, isLoose) = (isJumped && index < track.platforms.count ? track.kickers[index] : nil, track.sways[index] != nil || track.tilts[index] != nil)
+      // On what the car goes over, `solids` has all that stands still.
+      func pave(_ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, casts: Bool = false, isSecret: Bool = false) {
+        if isLoose { site.lay(low, high, colour, on: index, casts: casts) } else { site.add(low, high, colour, casts: casts, isSecret: isSecret) }
+      }
       let count = max(1, Int((platform.size.z / (turns ? 3 : 24)).rounded(.up)))
       let length = platform.size.z / Double(count)
       for piece in 0..<count {
@@ -59,10 +69,10 @@ struct Rock {
         let isInside = track.tunnel?.range.contains((from + to) / 2) ?? false
         let (low, high): (SIMD3, SIMD3) = ([left, platform.top - thick, from], [right, platform.top, to])
         // One and a half centimetres between two that are not equally lit, or they flicker where they meet.
-        if isInside { Mountain.pave(low, high + [0, piece.isMultiple(of: 2) ? 0 : 0.015, 0], in: track.tunnel!, on: &site) } else { site.add(low, high, palette.road, casts: false) }
+        if isInside { Mountain.pave(low, high + [0, piece.isMultiple(of: 2) ? 0 : 0.015, 0], in: track.tunnel!, on: &site) } else { pave(low, high, palette.road) }
         // Thin, on the side in the shade. The edge where to jump lies over it.
         if track.isIcy(platform) {
-          site.add([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4), casts: false)
+          pave([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4))
         }
       }
       for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) {
@@ -70,7 +80,7 @@ struct Rock {
         if let tunnel = track.tunnel, tunnel.range.contains(z) {
           Mountain.pave(low, high, isLine: true, in: tunnel, on: &site)
         } else {
-          site.add(low, high, palette.strata[0], casts: false, isSecret: platform == track.below.first)
+          pave(low, high, palette.strata[0], isSecret: platform == track.below.first)
         }
       }
       // Above another road it stands on the half that is not over it.
@@ -79,15 +89,38 @@ struct Rock {
         held.centre.x += (low.centre.x > platform.centre.x ? -0.25 : 0.25) * platform.size.x
         held.size.x /= 2
       }
-      setting.carry(Platform(box: held, index: index, under: platform.top - thick, isAside: held != platform), on: &site)
+      let isAside = held != platform
+      var under = platform.top - thick
+      if isLoose {
+        // What carries it is narrower, so that it is seen that it leans over that or slides past it.
+        held.size.x *= track.tilts[index] == nil ? 0.7 : 0.45
+        under -= 0.4
+        let sway = track.sways[index]
+        for z in [platform.start + platform.size.z * 0.2, platform.end - platform.size.z * 0.2] {
+          let half = sway == nil ? held.size.x / 2 : platform.size.x / 2 + sway!.far
+          site.add([platform.centre.x - half, under, z - 0.35], [platform.centre.x + half, under + 0.38, z + 0.35], palette.strata[2])
+        }
+      }
+      setting.carry(Platform(box: held, index: index, under: under, isAside: isAside), on: &site)
       // The last metre is dark: this is where to jump.
-      if isJumped {
-        site.add(
-          [left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge, casts: false)
+      if isJumped, kicker != platform.size.x {
+        pave([left, platform.top - 0.1, platform.end - 1], [right, platform.top + 0.03, platform.end + 0.02], palette.edge)
+      }
+      // Where it throws the car it bends up, dark and pale in turn.
+      if let kicker {
+        let (steps, long) = (6, Track.kickerLong / 6)
+        for step in 0..<steps {
+          let from = platform.end - Double(steps - step) * long
+          let (low, high) = (Track.bend(from - platform.end), Track.bend(from + long - platform.end))
+          site.lay(
+            [platform.centre.x - kicker / 2, platform.top + (low + high) / 2 - 0.35, from - 0.04],
+            [platform.centre.x + kicker / 2, platform.top + (low + high) / 2 + 0.03, from + long + 0.04],
+            step.isMultiple(of: 2) ? palette.strata[0] : palette.edge, on: index, up: (high - low) / long, casts: true)
+        }
       }
       if platform == track.below.last { Self.ramp(at: platform, on: &site) }
       for x in [left, right] {
-        site.add([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], palette.road)
+        pave([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], palette.road, casts: true)
       }
     }
 
@@ -120,14 +153,7 @@ struct Rock {
 
     // Between two ways, for the signs to stand on.
     for choice in track.choices where choice.end > stretch.from && choice.end <= min(last, stretch.roadEnds) {
-      // Three hang from a crossbar over the road, on a post at each side.
-      if choice.isHard {
-        let approach = track.platforms[choice.approach]
-        let (z, up) = (approach.end - Signs.crossbar.back, approach.top + Signs.crossbar.up)
-        for x in [-Signs.crossbar.half, Signs.crossbar.half - 0.35] { site.pole(x...(x + 0.35), z...(z + 0.35), top: up, Palette.metal) }
-        site.add([-Signs.crossbar.half, up, z], [Signs.crossbar.half, up + 0.4, z + 0.35], Palette.metal)
-        continue
-      }
+      guard choice.left.hasSign || choice.right.hasSign else { continue }
       let platform = track.platforms[choice.leftPlatform]
       var random = site.random(platform.start, 5)
       let under = site.bands(&random, 1.2...2.4, out: -0.1...0.3)

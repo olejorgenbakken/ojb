@@ -58,7 +58,7 @@ private func taking(_ side: Side, of track: Track, with levels: [Change: Int]) -
 }
 
 @Test func anEscapeRaisesNothing() {
-  let escapes = (1...300 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice!.isEscape }
+  let escapes = (1...30 as ClosedRange<UInt64>).map { Track(seed: $0, notices: [.shortcut]) }
   #expect(escapes.count > 5)
   for track in escapes {
     let game = taking(.middle, of: track, with: car)
@@ -72,11 +72,12 @@ func aRaisedCarStillFinishes(_ side: Side) {
   let levels: [Change: Int] = [.turbo: 1, .springs: 1, .piston: 2, .hoarder: 2]
   var (count, falls) = (0, 0)
   for seed in 1...200 as ClosedRange<UInt64> {
-    let track = Track(seed: seed)
+    let notices: Set<Item> = side == .middle ? [.shortcut] : []
+    let track = Track(seed: seed, notices: notices)
     let choice = track.nextChoice!
     guard side == .middle ? choice.isEscape : choice[side].raise != nil else { continue }
     func start(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
-      Game(track: Track(seed: seed, room: room, reach: reach), changes: Set(levels.keys), levels: levels, nuts: 30)
+      Game(track: Track(seed: seed, room: room, reach: reach, notices: notices), changes: Set(levels.keys), levels: levels, nuts: 30)
     }
     let first = start(room: 0)
     var game = start(room: first.extraReach, reach: first.reach)

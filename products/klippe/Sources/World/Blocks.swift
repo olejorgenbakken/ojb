@@ -167,7 +167,7 @@ struct Blocks: Part {
     }
     // The way in to an escape is in the gap where the line along the road ends, and lower than the road. So its last metres are lit.
     let line = Palette(game.place).strata[0]
-    let escape = game.track.nextChoice.flatMap { $0.isEscape ? game.track.platforms[$0.approach].end : nil }
+    let escape = game.track.nextChoice.flatMap { $0.middlePlatform == nil ? nil : game.track.platforms[$0.approach].end }
     var still: [Int: [Instance]] = [:]
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
@@ -177,6 +177,8 @@ struct Blocks: Part {
       for one in rock.still {
         guard moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : .infinity) else { continue }
         var living = one.block
+        // One that slides is where the rules have it, on all the ways.
+        if let slide = one.slide { living.transform.w += slide.side * Float(slide.sway.aside(at: game.clock)) }
         if let life = one.life { live(&living, life, one.z, moment) }
         var block = beside(living)
         block.colour.w = dust
@@ -445,9 +447,10 @@ struct Blocks: Part {
   private static func dark(_ colour: SIMD3<Float>) -> SIMD3<Float> { colour * min(1, 0.12 / colour.brightness) }
 
   /// Where the car is, with its own middle at the origin.
-  private func held(_ game: Game, _ twist: Twist, lean: Float = 0) -> Transform {
+  private func held(_ game: Game, _ twist: Twist, in air: Air = Air()) -> Transform {
     let turn = Float.pi / 180
-    return path.transform(at: game.car, turn: twist.turn * turn, pitch: twist.tip * turn, roll: twist.lean * turn + lean)
+    return path.transform(
+      at: game.car + [0, air.lift, 0], turn: twist.turn * turn, pitch: twist.tip * turn - Float(air.nose), roll: twist.lean * turn + Float(air.lean - air.tilt))
   }
 
   /// The car as it stands in the workshop.
@@ -621,7 +624,7 @@ struct Blocks: Part {
   private func car(
     _ game: Game, _ twist: Twist, _ stance: Stance = Stance(), dark: Float = 0, air: Air = Air(), doing: Car.Doing = .init()
   ) -> [Piece] {
-    let place = held(game, twist, lean: Float(air.lean)) * Transform(turn: stance.yaw)
+    let place = held(game, twist, in: air) * Transform(turn: stance.yaw)
     var stance = stance
     stance.heave -= twist.sink
     let levels = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })

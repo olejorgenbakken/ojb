@@ -82,7 +82,7 @@ private func workshop(_ other: Model, on model: Model = .rally, _ levels: [Chang
     var run = Run(seed: seed)
     run.choose(.go)
     var game = run.game()
-    var pilot = Pilot(taking: game.track.nextChoice?.isEscape == true ? .middle : .left)
+    var pilot = Pilot(taking: .middle)
     while !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     run.end(game)
     guard run.stage == .workshop else { continue }

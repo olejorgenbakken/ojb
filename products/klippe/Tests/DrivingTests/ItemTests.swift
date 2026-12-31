@@ -135,7 +135,7 @@ private func whole(_ track: Track) -> Track {
       var track = Track(seed: seed, notices: notices)
       while let choice = track.nextChoice {
         let left = choice.left
-        track = track.taking(left.roadType == .slope || left.roadType == .narrow || left.weather == .windy ? .left : .right)
+        track = track.taking(left.kinds.contains(.narrow) || left.weather == .windy ? .left : .right)
       }
       return track.hazards.reduce(0) { $0 + $1.nuts }
     }

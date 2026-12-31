@@ -153,8 +153,8 @@ struct Land: Sendable {
     let ways = track.choices.flatMap { [$0.approach, $0.leftPlatform, $0.rightPlatform, $0.middlePlatform].compactMap { $0 } }
     let all = track.platforms.indices.dropFirst(2).filter { index in
       let platform = track.platforms[index], from = platform.start...min(platform.end, platform.start + 26)
-      return platform.start > game.car.z + 90 && platform.size.x >= 5 && platform.size.z > 26 && !ways.contains(index)
-        && !(track.bends.map { $0.start...$0.end } + track.fog + track.slopes + [track.tunnel?.range].compactMap { $0 }).contains { $0.overlaps(from) }
+      return platform.start > game.car.z + 90 && platform.size.x >= 5 && platform.size.z > 26 && !ways.contains(index) && track.sways[index] == nil && track.tilts[index] == nil
+        && !(track.bends.map { $0.start...$0.end } + track.fog + track.slopes.map(\.range) + [track.tunnel?.range].compactMap { $0 }).contains { $0.overlaps(from) }
         && !track.pickups.contains { from.contains($0.place.z) }
     }
     guard let index = all.randomElement(using: &random) else { return }

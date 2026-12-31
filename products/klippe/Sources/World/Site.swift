@@ -81,7 +81,7 @@ struct Site {
     loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
-      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, look.isSecret)
+      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, look.isSecret, nil)
     }
   }
 
@@ -141,7 +141,18 @@ struct Site {
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
     let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(at.y - floor(at.x, at.z))) : nil)
-    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret))
+    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret, nil))
+  }
+
+  /// A piece of a platform that leans or slides. `low` and `high` are as if it lay flat, and `up` is how much higher it is where it is
+  /// further ahead, for each metre.
+  mutating func lay(_ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, on index: Int, up: Double = 0, casts: Bool) {
+    let (platform, tilt, middle) = (track.platforms[index], track.tilts[index] ?? 0, (low + high) / 2)
+    let off = middle - [platform.centre.x, platform.top, middle.z]
+    let at = SIMD3(platform.centre.x + off.x * cos(tilt) + off.y * sin(tilt), platform.top - off.x * sin(tilt) + off.y * cos(tilt), middle.z)
+    let place = path.transform(at: at, pitch: Float(-atan(up)), roll: Float(-tilt), scale: SIMD3<Float>(high - low))
+    let slide = track.sways[index].map { Rock.Slide(sway: $0, side: SIMD4(path.transform(at: at).x.xyz, 0)) }
+    loose.append((at.z, 0, Instance(place, grey: 1, colour: colour, castsShadow: casts), nil, false, slide))
   }
 
   /// Three thin rings on the water around what stands in it.

@@ -4,8 +4,6 @@ public struct Run: Codable, Equatable, Sendable {
   public static let tracks = 8
   /// What each part costs to put back, and what new offers cost the first time in a workshop.
   public static let newOffersPrice = 3
-  /// For a hard way.
-  public static let hardPay = 8
   /// How often a fourth level is among the offers, for a car that has the third.
   static let fourthLevelShare = 0.12
   /// How often a track has a burden.
@@ -474,7 +472,7 @@ public struct Run: Codable, Equatable, Sendable {
     // It has been there too.
     if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
     pay = pay(for: game)
-    hasBetterOffer = game.tally.isHardDone
+    hasBetterOffer = false
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
     hasMarket = plan.notices.contains(.market)
@@ -524,7 +522,6 @@ public struct Run: Codable, Equatable, Sendable {
   private func onTheWay(_ game: Game) -> [Pay] {
     [
       Pay(reason: .nuts, nuts: game.tally.nuts),
-      Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
       Pay(reason: .hazards, nuts: game.tally.hazards),
     ]
   }

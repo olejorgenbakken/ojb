@@ -57,7 +57,7 @@ public struct Camera: Equatable, Sendable {
 
     let y = onTrack.y
     // Higher up in a slope, to see further down the road.
-    let slope = game.track.steepness(at: car.z) * 10
+    let slope = max(0, game.track.steepness(at: car.z)) * 4
     // As much further back as the view is narrower, so that the car is as large on every screen.
     let away = Double(Self.narrowing(shape) - 1)
     var eye = SIMD3(onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away)

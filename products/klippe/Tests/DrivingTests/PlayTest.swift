@@ -107,11 +107,11 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       let entry = track.nextChoice.flatMap { choice -> String? in
         guard choice.approach == one.player.path[one.player.index] else { return nil }
         guard one.to == choice.middlePlatform else { return "side" }
-        return choice.isEscape ? "escape" : to.top > from.top + 1 ? "high" : to.size.x < 2 ? "slim" : "far"
+        return "escape"
       }
       let way = Array(zip(track.choices, track.ways)).last.map { $0[$1] }
-      let type = way.map { $0.weather?.contains(.windy) == true ? "windy" : $0.roadType.rawValue } ?? "road"
-      let road = type == "road" ? (plan.trait?.roadType ?? .road).rawValue : type
+      let type = way.map { $0.weather?.contains(.windy) == true ? "windy" : $0.roadType == .road ? $0.kinds.map(\.rawValue).sorted().joined(separator: "+") : $0.roadType.rawValue } ?? ""
+      let road = type.isEmpty ? (plan.trait?.roadType ?? .road).rawValue : type
       let isAfterBend = track.bends.contains { $0.end < from.end && $0.end > from.end - 20 }
       var (shape, cause, isPossible) = ("", "", "1")
       if end == .fell {

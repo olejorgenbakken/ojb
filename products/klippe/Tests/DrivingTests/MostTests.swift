@@ -44,7 +44,7 @@ import Testing
   for seed in 1...20 as ClosedRange<UInt64> {
     func best(_ track: Track) -> Int {
       guard let choice = track.nextChoice else {
-        return track.pickups.count { $0.kind == .nut } + track.hazards.reduce(0) { $0 + $1.nuts } + (track.hardEnd == nil ? 0 : Run.hardPay)
+        return track.pickups.count { $0.kind == .nut } + track.hazards.reduce(0) { $0 + $1.nuts }
       }
       return choice.sides.map { best(track.taking($0)) }.max()!
     }
@@ -52,7 +52,8 @@ import Testing
     let game = Game(track: track)
     #expect(game.mostNuts >= best(track))
     let doubled = Track(seed: seed, notices: [.quarry])
-    #expect(Game(track: doubled).mostNuts > Game(track: track).mostNuts)
+    let (more, plain) = (Game(track: doubled).mostNuts, Game(track: track).mostNuts)
+    #expect(plain == 0 ? more == 0 : more > plain)
   }
 }
 

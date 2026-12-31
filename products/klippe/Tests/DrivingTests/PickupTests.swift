@@ -115,27 +115,25 @@ private func road(_ count: Int, _ levels: [Change: Int] = [:]) -> Game {
   #expect(2 * counts[3] > 3 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
 }
 
-private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isEscape == true }
+private let escapes = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, notices: [.shortcut]) }
 
-/// Jumps from the middle as late as it can.
-private func going(into track: Track, _ levels: [Change: Int] = [:], before: Double) -> Game {
-  let choice = track.nextChoice!
-  var game = Game(track: track, changes: Set(levels.keys), levels: levels)
-  game.place(on: choice.approach)
-  let edge = track.platforms[choice.approach].end
-  while game.tally.falls == 0, game.track.ways.isEmpty {
-    let steer = max(-1, min(1, -game.car.x * 3 - game.slide * 0.3 - (game.isOnPlatform ? 0 : game.wind / 10)))
-    game.advance(by: 1.0 / 120, input: Input(steer: steer, jump: game.car.z > edge - before))
-  }
-  return game
-}
-
-@Test func anEscapeNeedsALateJumpOrABetterCar() {
-  #expect(escapes.count > 20)
+/// Straight ahead over the middle, with a jump so far before the edge or none, is all it takes.
+@Test func aKickerThrowsAnyCarToTheSecretWay() {
+  let cars: [[Change: Int]] = [[:], [.springs: 3], [.tripod: 3, .turbo: 3], [.wings: 3]]
   for track in escapes.prefix(20) {
-    #expect(going(into: track, before: -0.8).track.ways == [.middle], "seed \(track.seed)")
-    #expect(going(into: track, before: 4).track.ways.isEmpty, "seed \(track.seed)")
-    #expect(going(into: track, [.springs: 3], before: 3).track.ways == [.middle], "seed \(track.seed)")
+    for levels in cars {
+      for before in [nil, 3.0, 8] {
+        let choice = track.nextChoice!
+        var game = Game(track: track, changes: Set(levels.keys), levels: levels)
+        game.place(on: choice.approach)
+        let edge = track.platforms[choice.approach].end
+        while game.tally.falls == 0, game.car.z < choice.end - 1 {
+          let steer = max(-1, min(1, -game.car.x * 3 - game.slide * 0.3 - (game.isOnPlatform ? 0 : game.wind / 10)))
+          game.advance(by: 1.0 / 120, input: Input(steer: steer, jump: before.map { game.car.z > edge - $0 && game.car.z < edge } ?? false))
+        }
+        #expect(game.track.ways == [.middle] && game.tally.falls == 0, "seed \(track.seed), \(levels), \(before ?? 0)")
+      }
+    }
   }
 }
 

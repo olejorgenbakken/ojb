@@ -4,30 +4,24 @@ public enum Phrase: String, CaseIterable, Sendable {
   case plain
   /// Many short ones in a row.
   case hops
-  /// Long, short, long, short.
-  case limp
   /// A long run-up, a long way down, and a wide place to land.
   case leap
   /// From side to side.
   case weave
-  /// Steps up, and then far down.
-  case climb
   /// Steps down.
   case drops
   /// Narrower and narrower.
   case taper
   /// Two small ones with nuts, beside a long one without.
   case islands
-  /// Not written: the ways that have a rhythm of their own.
-  case narrow, slope
 
-  static let written: [Phrase] = [.hops, .limp, .leap, .weave, .climb, .drops, .taper, .islands]
+  static let written: [Phrase] = [.hops, .leap, .weave, .drops, .taper, .islands]
   /// How much it asks of the player. After a 2 comes something calmer.
   var tension: Int {
     switch self {
-    case .plain, .leap, .limp: 0
-    case .islands, .climb, .drops: 1
-    case .weave, .hops, .taper, .narrow, .slope: 2
+    case .plain, .leap: 0
+    case .islands, .drops: 1
+    case .weave, .hops, .taper: 2
     }
   }
 }
@@ -47,8 +41,10 @@ public struct Ride: Equatable, Sendable {
   func isMore(than other: Ride) -> Bool {
     top > other.top + 0.01 || jump > other.jump + 0.01 || glide > other.glide + 0.01 || landing > other.landing + 0.01 || (isEach && !other.isEach)
   }
-  func reach(rise: Double, fast: Double) -> Double {
-    (top + fast) * (jump + max(0, jump * jump - 2 * Feel.gravity * rise).squareRoot()) / Feel.gravity * glide
+  /// `from` is how fast a kicker throws it up, which is the same for all cars.
+  func reach(rise: Double, fast: Double, from kick: Double? = nil) -> Double {
+    let jump = kick ?? jump
+    return (top + fast) * (jump + max(0, jump * jump - 2 * Feel.gravity * rise).squareRoot()) / Feel.gravity * glide
   }
   func after(_ fast: Double, seconds: Double) -> Double {
     // It loses speed in the air too.
@@ -61,12 +57,12 @@ extension Biome {
   /// What a place has more of than others.
   var phrases: [Phrase] {
     switch self {
-    case .canyon: [.leap, .limp]
+    case .canyon: [.leap, .taper]
     case .desert: [.leap, .drops]
     case .forest: [.weave, .taper]
-    case .peaks: [.climb, .drops]
+    case .peaks: [.drops, .weave]
     case .sea: [.hops, .islands]
-    case .roofs: [.hops, .climb]
+    case .roofs: [.hops, .drops]
     }
   }
 }
@@ -96,7 +92,7 @@ extension Track {
     mutating func turn(_ side: Side) { random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : side == .right ? 0xF00D : 0xBEEF)) }
 
     /// As many metres as so many jumps take today.
-    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isBumps: Bool, isFirst: Bool, hasSpot: Bool) {
+    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isFirst: Bool, hasSpot: Bool) {
       left += Double(jumps) * (31.8 - 2.9 * hard) * 0.9
       if hasSpot {
         way = -way
@@ -105,7 +101,8 @@ extension Track {
         guard left > 45 else { return }
       }
       repeat {
-        let phrase = next(isBumps: isBumps, isFirst: isFirst && maker.phrases.isEmpty)
+        // What is hardly wider than the car has no room for more.
+        let phrase = maker.kinds.contains(.narrow) ? .plain : next(isFirst: isFirst && maker.phrases.isEmpty)
         // Too little room for it: some of the plain road, or nothing.
         if left < 45, !maker.phrases.isEmpty {
           if left > 20 { left -= Self.add(.plain, count: 1, on: &maker, hard: hard, easier: easier, way: way, using: &random) }
@@ -121,8 +118,7 @@ extension Track {
       } while left > 45
     }
 
-    private mutating func next(isBumps: Bool, isFirst: Bool) -> Phrase {
-      if isBumps { return last == .climb ? .drops : .climb }
+    private mutating func next(isFirst: Bool) -> Phrase {
       if isFirst { return theme }
       let isTense = last.tension == 2
       let pool = ([theme, theme, theme, answer, answer, .plain] + Phrase.written).filter { $0 != last && !(isTense && $0.tension == 2) }
@@ -133,9 +129,8 @@ extension Track {
       switch phrase {
       case .plain: 2
       case .hops, .weave: 4
-      case .limp, .leap, .islands: 1
-      case .climb, .drops, .taper: 3
-      case .narrow, .slope: 0
+      case .leap, .islands: 1
+      case .drops, .taper: 3
       }
     }
 
@@ -151,18 +146,14 @@ extension Track {
       // It stays on a line of its own, one jump closer to the middle of the road than the last one.
       let before = maker.platforms.last?.centre.x ?? 0
       let line = before - max(-3.5, min(3.5, before))
-      /// `length` is nothing for the shortest that can be landed on and left again.
       func add(_ length: Double?, slack: Double, rise: Double = 0, x: Double = 0, width: Double) {
-        // Shorter than this, a car that does not jump gets up by the front of the next one.
-        let gap = max(7.6 + Feel.topSpeed * (max(0, -rise) / 20).squareRoot(), Feel.jumpLength(rise: rise) - slack)
         maker.phrases[maker.platforms.count] = phrase
-        maker.add(length: length ?? slack + 2.5, gap: gap, rise: rise, x: line + x, width: width, isShort: length == nil)
-        used += gap + (length ?? slack + 2.5)
+        used += maker.step(length, slack: slack, rise: rise, x: line + x, width: width)
       }
       // Pieces of a broken road are never quite level.
       func uneven() -> Double { .random(in: -0.8...0.7, using: &random) }
       switch phrase {
-      case .plain, .narrow, .slope:
+      case .plain:
         for _ in 0..<count {
           add(long + .random(in: -2...2, using: &random), slack: slack, rise: .random(in: -1...0.8, using: &random), x: .random(in: -2...2, using: &random), width: wide)
         }
@@ -170,20 +161,12 @@ extension Track {
         // Short and straight, with more room to jump than elsewhere, since they come so fast.
         for _ in 0..<count { add(nil, slack: max(5.5, slack - 1), rise: uneven() / 2, width: wide + 1.4) }
         add(long, slack: slack, width: wide + 1)
-      case .limp:
-        for _ in 0...count {
-          add(34, slack: slack, rise: uneven(), x: way * 1.5, width: wide)
-          add(nil, slack: max(5, slack - 0.5), x: -way * 0.5, width: wide + 0.8)
-        }
       case .leap:
         add(38 + 4 * Double(count), slack: slack + 1, rise: uneven(), width: wide + 1)
         // Lower than this, the edge of the run-up hides it.
         add(long + 8, slack: slack + 0.5, rise: -2.4, width: wide + 1)
       case .weave:
         for step in 0..<count { add(long * 0.85, slack: slack + 0.5, rise: uneven(), x: (step.isMultiple(of: 2) ? way : -way) * (1.2 + 0.55 * min(1, 2 * hard)), width: wide + 0.3) }
-      case .climb:
-        for _ in 0..<count { add(long * 0.7, slack: slack, rise: 1.2, width: wide) }
-        add(long + 2, slack: slack, rise: -1.2 * Double(count), width: wide + 1)
       case .drops:
         for step in 0..<count { add(long * 0.7, slack: slack + 0.7, rise: -1.2, x: way * Double(step) * 0.8, width: wide) }
       case .taper:
@@ -194,7 +177,7 @@ extension Track {
         for _ in 0..<count {
           add(long, slack: slack, rise: uneven(), width: wide + 1.5)
           let start = maker.platforms.count
-          let gap = Feel.jumpLength(rise: 0) - slack - 0.5
+          let gap = Feel.jumpLength(rise: 0, faster: maker.faster) - slack - 0.5
           let (z, top) = (maker.z, maker.top)
           // The two small ones say how long the one beside them is.
           let small = max(slack + 3, maker.ride.reach(rise: 0, fast: max(maker.fast, maker.ride.landing)) * heat - gap + 1)
