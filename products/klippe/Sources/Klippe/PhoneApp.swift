@@ -101,14 +101,17 @@ final class PhoneController: UIViewController {
     drive.prepareKnock = { [unowned self] in self.knocker($0).prepare() }
     menu.wrote = { [unowned self] in self.becomeFirstResponder() }
     world.drive = drive
-    NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
+    let centre = NotificationCenter.default
+    centre.addObserver(self, selector: #selector(leave), name: UIApplication.willResignActiveNotification, object: nil)
+    centre.addObserver(self, selector: #selector(comeBack), name: UIApplication.didBecomeActiveNotification, object: nil)
   }
 
-  @objc private func rest() { drive?.rest() }
+  @objc private func leave() { drive?.leave() }
+  @objc private func comeBack() { drive?.comeBack() }
 
   override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
     super.viewWillTransition(to: size, with: coordinator)
-    rest()
+    drive?.rest()
   }
 
   override func viewDidLayoutSubviews() {

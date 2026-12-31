@@ -8,6 +8,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Plainer texts in the workshop, on the pause page and in the settings
+- The ground under the car goes all the way up to the tracks you choose from
+
+### Fixed
+
+- The phone no longer freezes when you switch to another app
 
 ## 202612310109
 
