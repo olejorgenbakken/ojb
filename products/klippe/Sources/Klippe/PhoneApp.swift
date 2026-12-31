@@ -17,7 +17,6 @@ struct Phone: UIViewControllerRepresentable {
 final class PhoneController: UIViewController {
   private let menu: Menu
   private var drive: Drive?
-  private var pauseTop: NSLayoutConstraint?
   private let silence = Silence()
   private var knockers: [Knock.Weight: UIImpactFeedbackGenerator] = [:]
 
@@ -114,12 +113,7 @@ final class PhoneController: UIViewController {
     drive?.rest()
   }
 
-  override func viewDidLayoutSubviews() {
-    super.viewDidLayoutSubviews()
-    pauseTop?.constant = World.pause(width: view.bounds.width, height: view.bounds.height)
-  }
-
-  /// At the edge, below the windsock, and on the other side from the thread, where the nut falls.
+  /// In the upper corner, on the other side from the thread, where the nut falls.
   private func pauseButton() -> UIButton {
     var look = UIButton.Configuration.filled()
     look.image = UIImage(systemName: "pause.fill")
@@ -135,13 +129,11 @@ final class PhoneController: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(button)
     let safe = view.safeAreaLayoutGuide
-    let pauseTop = button.topAnchor.constraint(equalTo: view.topAnchor)
-    self.pauseTop = pauseTop
     NSLayoutConstraint.activate([
       button.widthAnchor.constraint(equalToConstant: 44),
       button.heightAnchor.constraint(equalToConstant: 44),
       button.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12),
-      pauseTop,
+      button.topAnchor.constraint(equalTo: safe.topAnchor, constant: 12),
     ])
     return button
   }

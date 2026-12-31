@@ -333,7 +333,7 @@ struct TracksView: View {
       if let told = crossing.told {
         VStack(alignment: .leading, spacing: 2) {
           Text(told.title).displayFont(17)
-          Text(told.effect).textFont(16, .callout)
+          EffectText(told.effect)
         }
         .foregroundStyle(Color.deepWater)
         .padding(.horizontal, 14)

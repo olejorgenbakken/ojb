@@ -47,13 +47,12 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 **The game**
 
-- While driving there are only a windsock at the upper left and two nuts at the upper right, fastened to the edge of the
-  screen and never to the car. The black nut has ×. The brass one has the nuts of the track. It starts at the bottom of its thread, and
-  how far up it is, is that number of the most this car can get on the chosen track (`mostNuts` in `Game.swift`). The windsock
-  has a band for each part. The pause button shows when no thumb is down.
-- At the finish the same nut counts, and what paid stands beside it. The black one pushes it up, and then it goes down and off the
-  thread. In the workshop the windsock is on a pole.
-- **The × nut that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road or falls past it, and is
+- While driving there is only a thread at the upper right, fastened to the edge of the screen and never to the car. The spark plug at its end has
+  the revs in its black body, and the brass nut the nuts of the track. The nut starts at the bottom of its thread, and how far up it is, is that
+  number of the most this car can get on the chosen track (`mostNuts` in `Game.swift`). The pause button is in the upper left corner when no
+  thumb is down.
+- At the finish the same nut counts, and what paid stands beside it. The plug pushes it up, and then it goes down and off the thread.
+- **The plug that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road or falls past it, and is
   left behind (the repo owner, 2026-12-30).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
@@ -65,8 +64,24 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
   bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
-- Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
+- The shop is wholly random.
 - Lamps lights what is hard to see.
+
+## Revs and lives (the repo owner, 2026-12-31, #580 and #587)
+
+- **Revs** took the place of ×. They start at 1 on each track, are never under 1 and have 4 as the top. A spark plug on the road gives 0.25, and a bad
+  landing takes 0.25. Each rev above 1 gives 5 % more speed, and the revs multiply all that a track pays.
+- **Nuts are the lives.** A fall halves the revs. With the revs at 1 it takes all the nuts, also those from the tracks before. With no nuts it ends
+  the run. A run begins with none.
+- **The misfire is only seen and heard**: a cough, and a sooty plug for two seconds. The car looks the same after a fall.
+- **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen or in the workshop.
+- **The parts of the car, the lost parts on the road and the old car are gone**, and so are the upgrades that did nothing without them or without a
+  start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A saved run gets back what they cost. Soapbox is no longer for sale,
+  and Fragile is on no new track. Towing takes one fall in a run.
+- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, half of the revs is rounded to the nearest quarter, the plug is
+  sooty for two seconds, and one in three of the jumps with 1.5 metres a second or more has a windsock.
+- **What is left** is package 2, the 17 upgrades, the slots and the cars, and package 3, slope, kinds of road and signs (#482 has the order). The
+  numbers are set after package 3. `PlayTest.swift` measures them, and `UPGRADES.md` has what it said.
 
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
@@ -81,7 +96,8 @@ in `VOCABULARY.md`.
   which the versions up to 202612302314 saved. `Tests/DrivingTests/Saved` has a file as 202612302254 writes it.
 - **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
 - **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
-  They hang there as hidden until they can be found (the repo owner, 2026-12-30). Once becomes `open` when there is a daily run.
+  They hang there as hidden until they can be found (the repo owner, 2026-12-30). So do twelve that ask for what is gone: Wreck, Confetti, Typical,
+  Souvenir, Reunion, Puzzle, Donor, Polite, Proud, Bubbles, Caravan and Optimist. Who has one keeps it. New plates are #588. Once becomes `open` when there is a daily run.
 - **The way to the wall is a button on the front page and one in the settings** (the repo owner, 2026-12-30). On the front page it is only a
   picture beside the gear.
 - **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.

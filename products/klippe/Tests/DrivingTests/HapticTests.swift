@@ -65,9 +65,9 @@ private let every: [Haptic] = [
 }
 
 /// Two platforms with a gap, and what is felt on the way.
-private func drive(jumpAt edge: Double?, levels: [Change: Int] = [:], parts: Int = 4, step: Double = 1.0 / 60) -> (all: [Knock], game: Game) {
+private func drive(jumpAt edge: Double?, levels: [Change: Int] = [:], step: Double = 1.0 / 60) -> (all: [Knock], game: Game) {
   let road = [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, -0.5, 243], size: [8, 1, 200])]
-  var game = Game(track: Track(platforms: road, length: 260), changes: Set(levels.keys), levels: levels, parts: parts)
+  var game = Game(track: Track(platforms: road, length: 260), changes: Set(levels.keys), levels: levels)
   var (palm, all): (Palm, [Knock]) = (Palm(), [])
   for _ in 0..<Int(20 / step) where game.status == .driving {
     game.advance(by: step, input: Input(jump: edge.map { game.car.z > $0 } ?? false))
@@ -79,10 +79,10 @@ private func drive(jumpAt edge: Double?, levels: [Change: Int] = [:], parts: Int
 
 @Test func aFallIsFeltOnceAndASavedOneSoftly() {
   for step in [1.0 / 120, 1.0 / 30] {
-    let lost = drive(jumpAt: nil, parts: 1, step: step)
+    let lost = drive(jumpAt: nil, step: step)
     #expect(lost.game.status == .over && lost.all == [Haptic.fell.knocks()[0]])
     // Rumble takes the place of all but the fall.
-    let felt = drive(jumpAt: nil, levels: [.rumble: 1], parts: 1, step: step).all
+    let felt = drive(jumpAt: nil, levels: [.rumble: 1], step: step).all
     #expect(felt.count == 4 && felt.last == Haptic.fell.knocks()[0] && felt.dropLast().allSatisfy { $0.weight == .rigid })
   }
 }

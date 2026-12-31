@@ -35,7 +35,7 @@ public enum Phrase: String, CaseIterable, Sendable {
 /// How fast and how far one car goes. What it can lose on the track is counted, so that nothing is too short for it then.
 public struct Ride: Equatable, Sendable {
   public init() {}
-  var top = Feel.topSpeed + 2
+  var top = Feel.revved(Feel.topSpeed, at: Feel.mostTimes) + 2
   var jump = Feel.jump + 1.2
   var glide = 1.0
   var bend = Feel.bendSpeed
@@ -204,7 +204,7 @@ extension Track {
             let more = hasSpot && step == 1 ? 2.0 : 0
             maker.platforms.append(
               Box(centre: [line + way * (2.9 + more / 2), top - 0.5, z + gap + step * (small + gap) + small / 2], size: [across + more, 1, small]))
-            if more > 0 { maker.spot = Track.Spot(platform: maker.platforms.count - 1, side: way) }
+            if more > 0 { maker.hasSpot = true }
             maker.phrases[maker.platforms.count - 1] = phrase
             maker.aside.insert(maker.platforms.count - 1)
           }

@@ -20,14 +20,14 @@ private let sun: Sun = {
 
 private func place(_ biome: Biome, seed: UInt64 = 11, weather: Weather = [], notices: Set<Item> = [], changes: Set<Change> = [.wings, .springs]) -> Outlook.Place {
   let track = Track(seed: seed, weather: weather, daytime: notices.contains(.nightfall) ? .night : .midday, biome: biome, notices: notices)
-  return Outlook.Place(Game(track: track, changes: changes, parts: 2), in: World(track: track))
+  return Outlook.Place(Game(track: track, changes: changes), in: World(track: track))
 }
 
 /// At the end of a track in one place, with others to choose from.
 private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], changes: Set<Change> = [.wings, .springs], isRolling: Bool = false) -> Outlook {
   var track = Track(seed: 5, biome: home)
   while track.nextChoice != nil { track = track.taking(.left) }
-  var game = Game(track: track, changes: changes, parts: 2)
+  var game = Game(track: track, changes: changes)
   var pilot = Pilot(takingLeft: true)
   while !game.isDone { game.advance(by: step, input: pilot.input(for: game)) }
   if !isRolling { game.stop() }
@@ -275,7 +275,7 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
       let tells = Tells(page: page, index: index, count: count, area: area, wind: wind, pay: (12, 12, 1))
       let all = tells.drawn(on: Tells.Hold(here, of: page), open: isOpen ? 1 : 0, clock: 3, dark: 0, half: here.half)
       let room = isOpen ? Area(low: .zero, high: [1, Outlook.foot]) : area
-      let sock = corners(all.filter { [Blocks.sock, Blocks.sock + 1].contains($0.mesh) }, through: here)
+      let sock = corners(all.filter { $0.mesh == Blocks.sock }, through: here)
       let nut = corners(all.filter { $0.mesh == Blocks.engraved }, through: here)
       for (name, points) in [("nut", nut), ("sock", sock)] {
         let (low, high) = (points.reduce(SIMD2(repeating: 9)) { pointwiseMin($0, $1) }, points.reduce(SIMD2(repeating: -9)) { pointwiseMax($0, $1) })

@@ -40,7 +40,7 @@ extension Mixer {
     }
     if new.boosts != old.boosts { boost(new) }
     if new.falls != old.falls { fall(hadRow: old.row) }
-    if new.parts < old.parts, new.stage != .waiting { tearOff() }
+    if new.misfires != old.misfires { cough() }
     if new.shields != old.shields {
       duck = 1
       hit(.bucket, 520, 0.55)
@@ -54,7 +54,7 @@ extension Mixer {
     }
     if new.multiplier > old.multiplier {
       duck = max(duck, 0.6)
-      for step in 0..<3 { ring(2 * step + min(new.multiplier + 1, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
+      for step in 0..<3 { ring(2 * step + min(new.multiplier, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
     }
     if new.signs != old.signs {
       sign(new.left, side: -0.8, wait: 0)
@@ -94,7 +94,7 @@ extension Mixer {
     }
     duck = max(duck, 0.45)
     hit(kit.thud, 165 - 25 * cue.landing, 0.62 * cue.landing, octaves: -1.2)
-    // The closer it was to missing, the less it rings, and the more stones and loose parts are heard.
+    // The closer it was to missing, the less it rings, and the more stones are heard.
     let poor = 1 - cue.clean
     if poor > 0.35 {
       hit(.scrape, 0, 0.42 * poor, side: 0.2)
@@ -134,7 +134,17 @@ extension Mixer {
     for step in 0..<3 { ring(top * (2 - step) / 2, 0.2 - 0.04 * Float(step), wait: 0.1 + 0.11 * Float(step)) }
   }
 
-  /// A part comes loose, and bounces away behind to one side.
+  /// The engine misses three turns: dull and uneven, each one weaker.
+  private mutating func cough() {
+    for (index, wait) in ([0.16, 0.27, 0.48] as [Float]).enumerated() {
+      let share = 1 - 0.2 * Float(index)
+      hit(kit.thud, 150 + 20 * chance(), 0.6 * share, wait: wait, octaves: -1)
+      hit(.bucket, 270 + 30 * chance(), 0.45 * share, wait: wait, octaves: -1)
+    }
+    hit(.scrape, 0, 0.5, wait: 0.16)
+  }
+
+  /// What was loose bounces away behind to one side, at the end of a run.
   private mutating func tearOff() {
     duck = 1
     hit(.scrape, 0, 0.7)

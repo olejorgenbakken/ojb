@@ -5,7 +5,7 @@ import Shapes
 /// on top, with walls down to a floor, so that the light in it changes as it turns. It is one high from its foot, x to the right,
 /// y up and z into the metal.
 enum Digits {
-  static let signs = Array("0123456789×.")
+  static let signs = Array("0123456789.")
   static let line: Float = 0.17
   /// Between two signs, and above and below one.
   static let gap: Float = 0.17
@@ -18,7 +18,6 @@ enum Digits {
     switch sign {
     case "1": 0.29
     case ".": 0.15
-    case "×": 0.52
     case "4": 0.55
     case "7": 0.5
     default: 0.545
@@ -127,7 +126,6 @@ enum Digits {
     case "7": return min(bar(p, [0, high], [0.5, high]), max(bar(p, [0.43, high], [0.15, -0.03]), -p.y, p.x - 0.5))
     case "8": return min(arc(p, [0.2725, 0.735], 0.1925), arc(p, [0.2725, 0.2975], 0.225))
     case "9": return away("6", [0.545 - p.x, 1 - p.y])
-    case "×": return min(bar(p, [0.05, 0.21], [0.47, 0.71]), bar(p, [0.05, 0.71], [0.47, 0.21]))
     default: return max(abs(p.x - low), abs(p.y - low)) - low
     }
   }

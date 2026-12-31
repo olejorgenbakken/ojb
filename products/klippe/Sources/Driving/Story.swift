@@ -8,12 +8,11 @@ struct Story: Codable, Equatable, Sendable {
   /// Where a track was finished.
   var places: Set<Biome> = []
   var falls = 0
-  /// Parts of its own that were found.
-  var ownParts = 0
   var hasHadUpgrade = false
   /// One that is not common, or a fourth level.
   var hasHadBetter = false
-  var removed: Set<Change> = []
+  /// By name, so that one that is gone from the game stops nothing.
+  var removed: Set<String> = []
   /// Something was taken or paid for in this workshop. Some of it is free.
   var hasTaken = false
   /// What was seen far ahead on the last track.
@@ -26,7 +25,6 @@ struct Story: Codable, Equatable, Sendable {
     daytimes.formUnion(game.deeds.daytimes)
     places.insert(game.place)
     falls += game.tally.falls
-    ownParts += game.deeds.ownParts
     horizon = game.track.horizon
   }
 }
@@ -37,7 +35,6 @@ extension Run {
     var all = game.achievements
     if number == 1, game.deeds.hasFallenFirst { all.insert(.gravity) }
     if story.daytimes.union(game.deeds.daytimes).count == Daytime.allCases.count { all.insert(.jetlag) }
-    if story.ownParts + game.deeds.ownParts > 2 { all.insert(.puzzle) }
     guard game.status != .driving else { return all }
     let isFinished = game.status == .finished
     let paid = isFinished ? pay(for: game).reduce(0) { $0 + $1.nuts } : 0
@@ -69,9 +66,8 @@ extension Run {
     guard canChoose(option) else { return [] }
     switch option {
     case .tracks:
-      if nuts == 0 { return changes.contains(.hoarder) ? [.optimist] : [] }
       return nuts >= 60 && !story.hasTaken ? [.dragon] : []
-    case .buy(let change): return story.removed.contains(change) ? [.boomerang] : []
+    case .buy(let change): return story.removed.contains(change.rawValue) ? [.boomerang] : []
     case .copy(.echo): return [.parrot]
     case .weld(let change, let lost):
       return lost.rarity(at: level(lost)) == .legendary && change.rarity == .common ? [.bargain] : []
