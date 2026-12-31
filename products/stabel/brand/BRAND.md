@@ -5,14 +5,14 @@ folder is used and changed is in `.claude/areas/adviser-brand.md`. Everything he
 
 <img src="../../../packages/tokens/src/voice/stabel-icon.svg" alt="Three slanted plates in near black on yellow" width="96">
 
-**An app for building muscle, precise and calm.** One sharp yellow on black and white.
+**An app for building muscle.** One yellow on black and white, calm motion, and words that are exact, down to earth and calm.
 
 - **Three pillars: training, food and recovery.** Training gives the signal and comes first. Food and
   recovery support it. They are never added up to one score.
 - **What was lifted last is shown in the set**, where the next one is decided.
 - **A finished session is the logo with one line for each pillar**: what was lifted, what to eat, and
   when the muscles are rested. No trophies and no records.
-- **Calm motion.** Things settle into place, and nothing bounces.
+- **Calm motion.** Nothing bounces.
 
 Derived, and not confirmed by him:
 

@@ -16,7 +16,7 @@ removed — the same subtraction that governs the visual system.
   until then. First what happened and what can be done, then the cause, so that the fault can still be found.
 - **Impersonal.** Labels, buttons and errors have no pronouns.
 - **"You" and "your" are allowed where they make the text clearer**: in exercise
-  instructions, on websites, in the App Store and in what Siri says. Stated. "We" is
+  instructions, on websites, in the App Store and in what Siri says, and in short texts in the game Klippe (2026-12-31). Stated. "We" is
   never used.
 - **Backrow sounds like a friend when it suggests something:** "You keep coming back to
   Tomas Ekvall. Try this one." Stated on 2026-12-28. The reason is true and comes from what is
