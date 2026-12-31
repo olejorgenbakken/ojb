@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 app=build/Viewer.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources" ../moves ../phone/kit
 cp -f body.bin bones.txt muscles.bin muscles.txt swell.bin "$app/Resources/"
-swiftc -O -enable-bare-slash-regex -swift-version 5 -default-isolation MainActor -parse-as-library ../core/Sources/Training/*.swift ../brand/Stabel.swift ../shared/{Body,Finish,Kits,Machine,MachineMoves,Moves,Patterns*,Fine,Focus,Marks,Platform,Snore,Space,Theatre}.swift grain.swift things.swift view.swift -o "$app/MacOS/Viewer"
+swiftc -O -enable-bare-slash-regex -swift-version 5 -default-isolation MainActor -parse-as-library ../core/Sources/Training/*.swift ../brand/swift/Stabel.swift ../shared/{Body,Finish,Kits,Machine,MachineMoves,Moves,Patterns*,Fine,Focus,Marks,Platform,Snore,Space,Theatre}.swift grain.swift things.swift view.swift -o "$app/MacOS/Viewer"
 if [ "${1:-}" = all ]; then
   rm -f ../moves/*.heic
   "$app/MacOS/Viewer" -kit

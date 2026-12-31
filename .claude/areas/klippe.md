@@ -31,7 +31,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   pale as the road. Water stays in the background, since the game is not calm.
 - **The colours of the menus**: `#2C2440` deep water, `#F3E7D6` pale stone, `#F0C3AE` evening, `#C9D24A` lichen.
 
-**`products/klippe/BRAND.md` has the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
+**`products/klippe/brand/BRAND.md` leads to the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
 
 ## What the repo owner chose on 2026-12-30
 
@@ -73,7 +73,7 @@ the pictures for the App Store (#491).
 
 ## The number plates
 
-The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `BRAND.md`, and its words
+The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `brand/menus.md`, and its words
 in `VOCABULARY.md`.
 
 - **The order on the wall never changes**, and the name in the code is what is saved. Hopscotch is `bicycle` there.

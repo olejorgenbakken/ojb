@@ -8,5 +8,5 @@ cd "$(dirname "$0")"
 app=build/Film.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources"
 cp -f body.bin bones.txt muscles.bin muscles.txt swell.bin "$app/Resources/"
-swiftc -O -enable-bare-slash-regex -swift-version 5 -default-isolation MainActor -parse-as-library ../core/Sources/Training/*.swift ../brand/Stabel.swift ../shared/{Body,Finish,Kits,Machine,MachineMoves,Moves,Patterns*,Fine,Focus,Marks,Platform,Snore,Space,Theatre}.swift film.swift -o "$app/MacOS/Film"
+swiftc -O -enable-bare-slash-regex -swift-version 5 -default-isolation MainActor -parse-as-library ../core/Sources/Training/*.swift ../brand/swift/Stabel.swift ../shared/{Body,Finish,Kits,Machine,MachineMoves,Moves,Patterns*,Fine,Focus,Marks,Platform,Snore,Space,Theatre}.swift film.swift -o "$app/MacOS/Film"
 "$app/MacOS/Film" "$@"

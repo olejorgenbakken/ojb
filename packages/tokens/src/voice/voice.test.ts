@@ -12,12 +12,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { BACKROW_PALETTE } from "../../../../products/backrow/brand/colours.ts";
 import type { ColourToken, Mode } from "../colour/index.ts";
 import { COLOUR_TOKENS, resolve } from "../colour/index.ts";
 import { emitVoices } from "../emit/index.ts";
 import type { Rgb8 } from "../oklch/index.ts";
 import { AAA_TEXT, contrastRatio, toRgb8 } from "../oklch/index.ts";
-import { BACKROW_PALETTE, VOICES } from "./index.ts";
+import { VOICES } from "./index.ts";
 
 /** Every `--property:` a stylesheet declares, as a sorted list. */
 function declaredProperties(css: string): Array<string> {
