@@ -156,9 +156,9 @@ extension Crossing {
     game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 60))
     while game.status == .driving { game.advance(by: 1.0 / 60, input: Input()) }
   }
-  let car = game.car
+  let (car, parts) = (game.car, game.parts)
   for _ in 0..<1200 { game.roll(by: 1.0 / 60) }
-  #expect(game.tally.falls == 0 && game.car.y >= car.y - 0.01)
+  #expect(game.parts == parts && game.tally.falls == 0 && game.car.y >= car.y - 0.01)
   #expect(isOpenedThere ? game.car == car && !game.hasBegun : game.isStopped)
 }
 

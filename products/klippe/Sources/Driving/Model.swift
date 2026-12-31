@@ -5,11 +5,11 @@ public enum Model: String, Named, CaseIterable, Codable, Sendable {
   case rally
   /// Lands also when it misses a side, and has no place on the wheels.
   case monster
-  /// It has no place on the roof. The revs started higher in it, so it is no longer for sale, and is only in a run that was saved with it.
+  /// The multiplier starts higher, and there is no place on the roof.
   case soapbox
   /// Two places on the wheels, and one slot less.
   case trike
-  /// One more jump in the air.
+  /// One more jump in the air, and one part less.
   case buggy
   /// Two places on the roof, and it turns worse.
   case bus
@@ -18,8 +18,7 @@ public enum Model: String, Named, CaseIterable, Codable, Sendable {
 
   static let price = 22
 
-  /// Every run starts with a rally.
-  static let forSale = allCases.filter { ![.rally, .soapbox].contains($0) }
+  public var parts: Int { self == .buggy ? Feel.parts - 1 : Feel.parts }
 
   /// How many upgrades there is room for in all.
   public var slots: Int { self == .trike ? Run.slots - 1 : Run.slots }

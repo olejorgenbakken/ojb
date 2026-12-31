@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [workshop=1] [adding=spoiler] [selecting=wings] [edged=1] [page=leap] [horizon=sea,peaks] [below=1] [tunnel=sea] [off=300]
+///   [workshop=1] [adding=spoiler] [selecting=wings] [edged=1] [page=leap] [parts=2] [horizon=sea,peaks] [below=1] [tunnel=sea] [find=oldCar] [off=300]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -48,9 +48,9 @@ struct Scenario {
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon,
       tunnel: options["tunnel"].flatMap(Biome.init),
-      difficulty: number("difficulty", 0))
+      difficulty: number("difficulty", 0), hasOldCar: options["find"] == "oldCar")
     track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
-    var game = Game(track: track, changes: changes, levels: levels)
+    var game = Game(track: track, changes: changes, levels: levels, parts: Int(number("parts", 4)))
     let isLeft = options["tunnel"] != nil ? track.choices.first?.left.roadType == .tunnel : number("left", 1) == 1
     var pilot = Pilot(takingLeft: isLeft)
     var world = World(track: track)
@@ -85,7 +85,7 @@ struct Scenario {
       }
     }
     // The car stands at the start in the workshop, as in the game.
-    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels) }
+    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels, parts: Int(number("parts", 4))) }
     var home = Orbit.home
     home.yaw += number("turn", 0) * .pi / 180
     if options["workshop"] != nil {
@@ -106,7 +106,7 @@ struct Scenario {
       frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: home, stand: stand))
     }
     if let shot = ["edge": Shot.edge, "ledge": .ledge, "leap": .leap, "fall": .fall][options["page"] ?? ""] {
-      let car = Game(track: game.track, changes: changes, levels: levels)
+      let car = Game(track: game.track, changes: changes, levels: levels, parts: Int(number("parts", shot == .fall ? 0 : 4)))
       frame = world.frame(car, step: 0, sun: sun, shape: shape, shot: shot)
     }
     // The ground and the car as they are under the pictures of the tracks, which are left out.
@@ -130,7 +130,8 @@ struct Scenario {
     let instances = drawn.reduce(0) { $0 + $1.instances.count }
     let triangles = drawn.reduce(0) { $0 + ($1.instances.count - $1.seen) * World.meshes[$1.mesh].triangles }
     let below = (game.track.below.first.map { "below \(Int($0.start)), " } ?? "") + (game.track.tunnel.map { "tunnel \(Int($0.range.lowerBound)), " } ?? "")
-    return below + "z \(Int(game.car.z)), revs \(game.tally.times), batches \(frame.batches.count), "
+    let spot = game.track.spot.map { "spot \(Int(game.track.platforms[$0.platform].start)), " } ?? ""
+    return below + spot + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
       + "instances \(instances), triangles \(triangles)"
   }
 

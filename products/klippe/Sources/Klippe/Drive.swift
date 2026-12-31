@@ -66,7 +66,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private var passing: (game: Game, shot: Shot)?
 
   private struct Placed: Equatable {
-    let levels: [Change: Int], model: Model, view: Orbit.View, stand: Stand
+    let levels: [Change: Int], model: Model, parts: Int, view: Orbit.View, stand: Stand
   }
 
   /// The real time of the day where the player is.
@@ -386,7 +386,7 @@ final class Drive: NSObject, MTKViewDelegate {
       if placed != nil { (menu.around, placed) = (nil, nil) }
     } else {
       // Where they stand is only worked out when something has changed.
-      let now = Placed(levels: run.levels, model: run.model, view: bench.view, stand: bench.stand)
+      let now = Placed(levels: run.levels, model: run.model, parts: run.parts, view: bench.view, stand: bench.stand)
       if now != placed { (menu.around, placed) = (world.around(standing, on: bench), now) }
     }
     if let wanted = menu.counter.wanted { bench.wanted = run.shown(with: wanted, on: game.track) }

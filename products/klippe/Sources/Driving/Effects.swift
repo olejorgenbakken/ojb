@@ -1,9 +1,9 @@
 extension Change {
-  /// What it does, for the list after a track, where there is time to read. The page shows a spark plug for the word revs.
+  /// What it does, for the list after a track, where there is time to read.
   public var effect: String {
     switch self {
     case .turbo: "Higher top speed"
-    case .steering: "Turns better"
+    case .steering: "Turns better. × starts 0.25 lower, at most 2"
     case .springs: "Jumps higher"
     case .airjump: "One more jump in the air for each level"
     case .wings: "Glides while jump is held"
@@ -13,18 +13,25 @@ extension Change {
     case .lamps: "Lights up what is hard to see"
     case .sail: "Side wind gives speed, strong wind pushes less"
     case .rumble: "Warns just before an edge"
-    case .magnet: "Pulls nuts and revs to the car"
+    case .camper: "Higher × after new places"
+    case .magnet: "Pulls nuts and × to the car"
+    case .priority: "Keeps some × after a fall"
     case .junction: "Always three tracks to choose from"
     case .piston: "Landings in a row are boosts"
     case .rocket: "Each air jump is a boost"
-    case .streak: "Landings in a row raise revs"
+    case .scrap: "Wind pushes less for each lost part"
+    case .streak: "Landings in a row raise ×"
+    case .dynamo: "Boosts put a part back, twice a track"
     case .echo: "Each boost counts more than once"
     case .radar: "Nuts for boosts at high speed"
-    case .toll: "More revs on the way"
+    case .toll: "More × on the way"
+    case .hoarder: "Higher × for unspent nuts, up to 30"
+    case .brink: "Higher × for each lost part"
     case .monsoon: "Rain and wind on every track, more nuts"
-    case .hopper: "Jumps when you forget, costs revs and your row"
-    case .homing: "Steers in the air"
-    case .towing: "One fall in a run costs nothing"
+    case .hopper: "Jumps when you forget, costs × and your row"
+    case .homing: "Steers in the air, × starts 0.25 lower"
+    case .towing: "A fall takes × in place of a part"
+    case .garage: "Puts a part back after a track"
     }
   }
 
@@ -37,11 +44,14 @@ extension Change {
     case (.piston, _): "The boost never ends"
     case (.streak, 4): "A fall does not end the row"
     case (.spoiler, 4): "All of a bend counts as the inside"
+    case (.scrap, 4): "Wind pushes as little as with one part left"
     case (.junction, 2...): "Three tracks to choose from, and more nuts"
-    case (.toll, 4): "Revs on the way count twice"
+    case (.toll, 4): "Each × counts twice"
     case (.rumble, 1): "Warns 0.3 s before an edge"
     case (.rumble, 2): "Warns 0.45 s before an edge"
     case (.rumble, _): "Warns 0.6 s before an edge"
+    case (.towing, 1): "At ×2 a fall takes × and not a part"
+    case (.towing, 2): "At ×1.5 a fall takes × and not a part"
     case (.radar, 1): "A nut for each 12th boost at high speed"
     case (.radar, 2): "A nut for each 10th boost at high speed"
     case (.radar, _): "A nut for each 8th boost at high speed"
@@ -67,7 +77,7 @@ extension Item {
     switch self {
     case .roadwork: "More hazards, and they pay twice"
     case .quarry: "Each nut counts twice"
-    case .viewpoint: "Revs on the way count twice"
+    case .viewpoint: "Each × counts twice"
     case .market: "Something rare in the next workshop"
     case .detour: "Swaps a track for another"
     case .shortcut: "Adds a secret way to a track"
@@ -86,9 +96,9 @@ extension Model {
     switch self {
     case .rally: "The car every run starts with"
     case .monster: "Lands a bit past the side. No wheel upgrades"
-    case .soapbox: "No place on the roof"
+    case .soapbox: "× starts 0.5 higher, no place on the roof"
     case .trike: "Two wheel upgrades, but one slot less"
-    case .buggy: "One more jump in the air"
+    case .buggy: "One more jump in the air, one part less"
     case .bus: "Two roof upgrades, turns worse"
     case .paper: "Glides and speeds up fast, more wind"
     }

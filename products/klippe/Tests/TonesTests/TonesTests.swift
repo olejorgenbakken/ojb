@@ -1,4 +1,4 @@
-@testable import Driving
+import Driving
 import Foundation
 import Testing
 
@@ -153,7 +153,7 @@ private struct Fact {
 
 /// A careful player for most of the way, who then lets go: every kind of thing happens.
 private func run(_ style: Style, seed: UInt64, letsGoAt far: Double) -> (take: Take, facts: [Fact]) {
-  var game = Game(track: Track(seed: seed), changes: [.piston, .echo], nuts: 1)
+  var game = Game(track: Track(seed: seed), changes: [.piston, .echo])
   var pilot = Pilot(takingLeft: seed % 2 == 0)
   let band = Band(style: style)
   var cue = Cue()
@@ -168,7 +168,7 @@ private func run(_ style: Style, seed: UInt64, letsGoAt far: Double) -> (take: T
     let time = Double(take.left.count) / Band.rate
     for (happened, text) in [
       (cue.jumps != old.jumps, "jump"), (cue.landings != old.landings, "land"), (cue.boosts != old.boosts, "boost"),
-      (cue.falls != old.falls, "fall"), (cue.misfires != old.misfires, "cough"), (cue.stage == .over && old.stage != .over, "over"),
+      (cue.falls != old.falls, "fall"), (cue.parts < old.parts, "torn"), (cue.stage == .over && old.stage != .over, "over"),
     ] where happened { facts.append(Fact(time: time, text: text)) }
     band.play(cue, into: &take)
     if game.status != .driving { after += 1 }
@@ -184,6 +184,7 @@ private func driving(
   cue.speed = speed
   cue.wind = wind
   cue.isInAir = isInAir
+  cue.parts = 4
   return cue
 }
 
@@ -197,7 +198,7 @@ private func driving(
   #expect(Double(limited) < 0.005 * Double(all.count))
   #expect(abs(all.reduce(0, +) / Float(all.count)) < 0.001)
   #expect(
-    ["jump", "land", "boost", "fall", "cough", "over"].allSatisfy { text in facts.contains { $0.text == text } })
+    ["jump", "land", "boost", "fall", "torn", "over"].allSatisfy { text in facts.contains { $0.text == text } })
   // Little is lost on a phone, or when both sides are played as one.
   #expect(take.onPhone.level > 0.6 * take.level)
   #expect(take.inMono.level > 0.85 * take.level)
@@ -276,7 +277,7 @@ private func driving(
     ("poor landing", { $0.landings &+= 1; $0.landing = 1; $0.clean = 0 }),
     ("boost", { $0.boosts &+= 1; $0.boost = 0.5 }), ("fall", { $0.falls &+= 1 }),
     ("missing", { $0.isInAir = true; $0.depth = 3 }),
-    ("cough", { $0.misfires &+= 1 }), ("shield", { $0.shields &+= 1 }), ("over", { $0.stage = .over }),
+    ("part", { $0.parts -= 1 }), ("shield", { $0.shields &+= 1 }), ("over", { $0.stage = .over }),
   ]
   for (name, change) in changes {
     let (before, after) = hear(style, change)
@@ -311,11 +312,11 @@ private func driving(
 /// What is always there is heard for a whole track, and a note that stands still in it is a hum that tires.
 @Test(arguments: Biome.allCases) func nothingHums(biome: Biome) {
   for weather in [.clear] + biome.kinds + [[.rain, .windy], [.dust, .windy]] {
-    for (speed, wind) in [(1, 7), (1, -7), (0.6, 1.5), (1, 1.5)] as [(Float, Float)] {
+    for (speed, wind, parts) in [(1, 7, 4), (1, -7, 4), (0.6, 1.5, 4), (1, 1.5, 1)] as [(Float, Float, Int)] {
       var cue = driving(speed, wind: wind)
-      (cue.biome, cue.weather, cue.strength, cue.hasMusic) = (biome, weather, 1, false)
+      (cue.biome, cue.weather, cue.strength, cue.hasMusic, cue.parts) = (biome, weather, 1, false, parts)
       let hum = Band(style: .toybox).play(cue, seconds: 5).part(1, 5).hum
-      #expect(hum.share < 1, "\(weather) at \(speed) in a wind of \(wind): \(hum.share) at \(hum.hertz)")
+      #expect(hum.share < 1, "\(weather) at \(speed) in a wind of \(wind) with \(parts) parts: \(hum.share) at \(hum.hertz)")
     }
   }
 }
@@ -423,7 +424,7 @@ private func driving(
       cue.boosts &+= 1
     }
     if frame % 42 == 1 { cue.jumps &+= 1 }
-    if frame % 240 == 0 { cue.misfires &+= 1 }
+    if frame % 240 == 0 { cue.parts -= 1 }
     if frame == 721 {
       cue.gifts &+= 1
       (cue.gift, cue.rarity) = (.nuts, 4)
@@ -454,7 +455,7 @@ private func plainTrack() -> Track {
 }
 
 @Test func theEdgeAndTheRowAreFollowed() {
-  var game = Game(track: plainTrack(), nuts: 1)
+  var game = Game(track: plainTrack())
   var cue = Cue()
   cue.follow(game)
   #expect(cue.stage == .waiting)
@@ -480,10 +481,7 @@ private func plainTrack() -> Track {
 }
 
 @Test func whatTheHopperDoesIsHelped() {
-  // It takes from the revs, so there must be some.
-  var track = plainTrack()
-  track.pickups = [Pickup(kind: .times, place: [0, 0, 10]), Pickup(kind: .times, place: [0, 0, 15])]
-  var game = Game(track: track, changes: [.hopper])
+  var game = Game(track: plainTrack(), changes: [.hopper])
   var cue = Cue()
   drive(&game, &cue, while: { $0.car.z < 64 }) { _ in Input() }
   #expect(cue.jumps == 1)
@@ -510,7 +508,7 @@ private func plainTrack() -> Track {
   drive(&game, &cue, while: { !$0.isStopped }) { pilot.input(for: $0) }
   #expect(cue.stage == .workshop)
   let old = cue
-  cue.follow(Game(track: plainTrack()))
+  cue.follow(Game(track: plainTrack(), parts: 3))
   #expect(cue.stage == .waiting)
   #expect(cue.row == 0)
   #expect(
@@ -590,8 +588,13 @@ private func plainTrack() -> Track {
   #expect(road > 0.001 && abs(air / road - 1) < 0.1, "\(road) \(air)")
 }
 
-/// The car hums evenly under all the rest.
-@Test func theCarRunsEvenly() {
+/// The car hums evenly under all the rest, and is heard to be damaged when it has lost parts.
+@Test func theCarRunsEvenlyAndSoundsDamaged() {
+  func car(parts: Int) -> Take {
+    var cue = driving()
+    (cue.parts, cue.hasMusic) = (parts, false)
+    return Band(style: .toybox).play(cue, seconds: 3).part(1, 3)
+  }
   func unevenness(_ take: Take) -> Float {
     let size = 1200
     let windows = stride(from: 0, to: take.left.count - size, by: size).map { start -> Float in
@@ -599,9 +602,10 @@ private func plainTrack() -> Track {
     }
     return (windows.max() ?? 0) / max(1e-9, windows.min() ?? 0)
   }
-  var cue = driving()
-  cue.hasMusic = false
-  let whole = Band(style: .toybox).play(cue, seconds: 3).part(1, 3)
+  let whole = car(parts: 4)
   #expect(unevenness(whole) < 1.8, "\(unevenness(whole))")
   #expect(whole.level < 0.04, "\(whole.level)")
+  let damaged = car(parts: 1)
+  #expect(unevenness(damaged) < 1.8, "\(unevenness(damaged))")
+  #expect(damaged.level < 1.3 * whole.level && damaged.level > 0.6 * whole.level, "\(damaged.level) \(whole.level)")
 }

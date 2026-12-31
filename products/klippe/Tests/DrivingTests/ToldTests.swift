@@ -2,9 +2,9 @@ import Testing
 
 @testable import Driving
 
-/// Each jump with another wind is told of on the platform before it, once, and so is what a fall takes.
-@Test(arguments: 1...3 as ClosedRange<UInt64>) func theWindIsToldOfOnce(seed: UInt64) {
-  var game = Game(track: Track(seed: seed, weather: .windy), nuts: 1)
+/// Each jump with another wind is told of on the platform before it, once, and so is each part that is lost.
+@Test(arguments: 1...3 as ClosedRange<UInt64>) func theWindAndThePartsAreToldOfOnce(seed: UInt64) {
+  var game = Game(track: Track(seed: seed, weather: .windy))
   var pilot = Pilot(takingLeft: true)
   var told = Told()
   var (heard, last, areInTheAir) = ([String](), 0, false)
@@ -25,17 +25,16 @@ import Testing
 }
 
 @Test func aFallTellsWhatIsLeft() {
-  var game = Game(track: Track(seed: 3), nuts: 5)
-  game.tally.times = 4
+  var game = Game(track: Track(seed: 3))
   var told = Told()
+  #expect(!told.follow(game).contains { $0.contains("art") })
   var heard: [String] = []
   // Nobody jumps, so the car falls until nothing is left.
   while !game.isStopped {
-    heard += told.follow(game).filter { !$0.contains("ind") }
     game.advance(by: 1.0 / 60, input: Input())
+    heard += told.follow(game).filter { $0.contains("art") }
   }
-  heard += told.follow(game)
-  #expect(heard == ["Revs 2", "Revs 1", "No nuts left", "The run is over"])
+  #expect(heard == ["3 parts left", "2 parts left", "Last part", "No parts left"])
 }
 
 @Test func theWindIsSaidWithItsWay() {

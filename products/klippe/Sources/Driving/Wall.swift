@@ -19,6 +19,7 @@ public struct Wall: Codable, Equatable, Sendable {
   private var finds: [String: Find] = [:]
   /// What was found for the first time in this run, in order.
   private var new: [String] = []
+  private var lostIn: Set<Biome> = []
   private var driven: Set<Model> = []
 
   public init() {}
@@ -36,10 +37,12 @@ public struct Wall: Codable, Equatable, Sendable {
 
   /// In each frame of a track, and gives what was found for the first time. `isPaused` is when the car stands still in the middle of it.
   public mutating func follow(_ run: Run, _ game: Game, isPaused: Bool = false, on day: Date = .now) -> [Achievement] {
+    lostIn.formUnion(game.deeds.lostIn)
     if game.status == .finished { driven.insert(game.model) }
     var all = run.achievements(in: game)
     if isPaused, game.isInAir { all.insert(.hover) }
-    if driven.isSuperset(of: Model.forSale + [.rally]) { all.insert(.fleet) }
+    if lostIn.count == Biome.allCases.count { all.insert(.souvenir) }
+    if driven.count == Model.allCases.count { all.insert(.fleet) }
     if Phenomenon.allCases.allSatisfy({ self[Achievement($0)] != nil || all.contains(Achievement($0)) }) { all.insert(.almanac) }
     let isWet = game.track.weather(at: game.car.z).contains(.rain)
     return add(all, Find(place: game.place, day: day, track: run.number, code: run.code, isWet: isWet))
@@ -73,6 +76,7 @@ extension Wall {
     func names(_ key: CodingKeys) -> [String] { (try? saved.decode([String].self, forKey: key)) ?? [] }
     finds = try saved.decode([String: Find].self, forKey: .finds)
     new = names(.new)
+    lostIn = Set(names(.lostIn).compactMap(Biome.init))
     driven = Set(names(.driven).compactMap(Model.init))
   }
 }

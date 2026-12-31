@@ -11,7 +11,7 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
-  cut in metal, or pale stone on a plate of deep water, as the revs on the spark plug.
+  cut in metal, or pale stone on a plate of deep water, as the `×` on the road.
 - An empty place in the shop is only empty, and nothing moves up.
 - There are at most three things for sale, and nothing in front of the road while driving.
 

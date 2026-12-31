@@ -11,11 +11,11 @@ private func entry(_ track: Track) -> String {
 }
 
 /// Jumps from each place near the edge, and once more in the air at each time, and says whether it ever got up.
-private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = false, model: Model = .rally) -> Bool {
+private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, glides: Bool = false, model: Model = .rally) -> Bool {
   let choice = track.nextChoice!
   for before in stride(from: 0.2, to: 9, by: 0.6) {
     for again in levels[.airjump] == nil && model != .buggy ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
-      var game = Game(track: track, changes: Set(levels.keys), levels: levels, model: model)
+      var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: parts, model: model)
       game.place(on: choice.approach)
       let edge = track.platforms[choice.approach].end
       var ticks = 0
@@ -60,6 +60,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
   let high = hardTracks.first { entry($0) == "high" }!
   let far = hardTracks.first { entry($0) == "far" }!
   #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]))
+  #expect(canGetUp(high, [:], parts: 2))
   #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.springs: 3, .turbo: 3]))
   #expect(!canGetUp(far, [.turbo: 1]) && !canGetUp(high, [.turbo: 3]))
 }
@@ -78,11 +79,11 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], glides: Bool = fa
 
 @Test func missingItLeadsBackToTheChoice() {
   let track = hardTracks.first { entry($0) == "high" }!
-  var game = Game(track: track, nuts: 1)
+  var game = Game(track: track)
   game.place(on: track.nextChoice!.approach)
   while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input(steer: max(-1, min(1, -game.car.x)))) }
   game.advance(by: 1, input: Input())
-  #expect(game.track.ways.isEmpty && game.tally.isBroke && game.track.platforms[track.nextChoice!.approach].end > game.car.z)
+  #expect(game.track.ways.isEmpty && game.parts == 3 && game.track.platforms[track.nextChoice!.approach].end > game.car.z)
 }
 
 @Test func itGivesNutsAndABetterOffer() {

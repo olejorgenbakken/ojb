@@ -69,7 +69,7 @@ private func taking(_ side: Side, of track: Track, with levels: [Change: Int]) -
 /// The platforms are as long as the car needed at the start, and it still gets to the finish.
 @Test(arguments: [Side.left, .right, .middle])
 func aRaisedCarStillFinishes(_ side: Side) {
-  let levels: [Change: Int] = [.turbo: 1, .springs: 1, .piston: 2, .streak: 2]
+  let levels: [Change: Int] = [.turbo: 1, .springs: 1, .piston: 2, .hoarder: 2]
   var (count, falls) = (0, 0)
   for seed in 1...200 as ClosedRange<UInt64> {
     let track = Track(seed: seed)

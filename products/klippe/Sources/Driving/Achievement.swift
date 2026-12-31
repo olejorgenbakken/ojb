@@ -29,14 +29,12 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
     fileprivate init(_ rarity: Change.Rarity, _ before: Before, _ text: String) { (self.rarity, self.before, self.text) = (rarity, before, text) }
   }
 
-  /// Nothing in the game gives `courier`, `sorry`, `monday`, `once` and `oh` yet: there is no crate, no daily run and no traces. Nor those
-  /// that ask for a part, for a car that is not for sale or for an upgrade that is gone: `wreck`, `confetti`, `typical`, `souvenir`, `reunion`,
-  /// `puzzle`, `donor`, `polite`, `proud`, `bubbles`, `caravan` and `optimist`. They are hidden, and stay on the wall of who has them. `once` is
+  /// Nothing in the game gives `courier`, `sorry`, `monday`, `once` and `oh` yet: there is no crate, no daily run and no traces. `once` is
   /// hidden until there is a daily run, and `open` from then on, since nobody can do what it says before that.
   public var fact: Fact {
     switch self {
     case .uphill: Fact(.common, .open, "Drive a hard way to its end")
-    case .wreck: Fact(.common, .hidden, "Finish a track with one part left")
+    case .wreck: Fact(.common, .open, "Finish a track with one part left")
     case .squirrel: Fact(.common, .open, "Take every nut on a Forest track with four nuts or more, and finish it")
     case .goat: Fact(.common, .open, "Reach the finish in the Peaks in wind, without a fall on the track")
     case .downhill: Fact(.uncommon, .open, "Finish track 8")
@@ -50,19 +48,19 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
     case .gravity: Fact(.rare, .hidden, "Fall at the first gap of a run")
     case .typical: Fact(.rare, .hidden, "Get a part back, and fall again before the car has landed on two more platforms")
     case .excuse: Fact(.common, .hidden, "Fall on an easy road in clear weather")
-    case .regret: Fact(.rare, .hidden, "Fall with revs at 3 or more")
-    case .almost: Fact(.rare, .hidden, "End a run at the last gap before the finish")
+    case .regret: Fact(.rare, .hidden, "Fall with × at 3 or more")
+    case .almost: Fact(.rare, .hidden, "Lose the last part of the car at the last gap before the finish")
     case .souvenir: Fact(.common, .hidden, "Lose a part in each of the six places, in any number of runs")
     case .escape: Fact(.common, .hint("Some ways have no sign"), "Take a way without a sign, further on and lower down than the others")
     case .tourist: Fact(.uncommon, .open, "Finish a track in all six places in one run")
     case .jetlag: Fact(.rare, .open, "Drive in the morning, at midday, in the evening and at night in one run")
-    case .basement: Fact(.uncommon, .hidden, "Fall, and land on the road below")
+    case .basement: Fact(.uncommon, .hidden, "Fall, and land on the road below without losing a part")
     case .castaway: Fact(.common, .hidden, "Land on both of two small islands beside the road")
     case .mole: Fact(.uncommon, .hidden, "Drive through the tunnel to another place")
     case .reunion: Fact(.common, .hidden, "Pick up a part that the car has lost")
-    case .puzzle: Fact(.rare, .hidden, "Pick up three parts that the car has lost, in one run")
+    case .puzzle: Fact(.rare, .hint("A lost part can be found again"), "Pick up three parts that the car has lost, in one run")
     case .donor: Fact(.uncommon, .hidden, "Get a part from the old car beside the road")
-    case .polite: Fact(.uncommon, .hidden, "Drive up to the old car with no part missing")
+    case .polite: Fact(.uncommon, .hint("There is an old car beside the road"), "Drive up to the old car with no part missing")
     case .proud: Fact(.rare, .hidden, "Finish a track with one part left, past the old car and without a stop there")
     case .courier: Fact(.uncommon, .hidden, "Bring the crate all the way to the house")
     case .sorry: Fact(.common, .hidden, "Fall with the crate on the car")
@@ -72,11 +70,11 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
     case .carsick: Fact(.rare, .hint("Not all roads suit a Bus"), "Drive through bend after bend in a Bus, and finish the track")
     case .soggy: Fact(.rare, .hint("Not all weather suits a Paper car"), "Reach the finish in a Paper car in rain or snow")
     case .tiptoe: Fact(.legendary, .hint("Not all ways suit a Monster"), "Drive a narrow way to its end in a Monster")
-    case .bubbles: Fact(.uncommon, .hidden, "Reach the finish in a Soapbox in rain or snow")
+    case .bubbles: Fact(.uncommon, .hint("One kind of weather suits a Soapbox"), "Reach the finish in a Soapbox in rain or snow")
     case .charter: Fact(.legendary, .hint("A Bus has room on its roof"), "Finish a track in a Bus with Wings on it")
-    case .caravan: Fact(.rare, .hidden, "Finish a track with Camper on the roof and a Trailer behind")
+    case .caravan: Fact(.rare, .hint("There is also room for something behind the car"), "Finish a track with Camper on the roof and a Trailer behind")
     case .oasis: Fact(.rare, .hint("It can also rain in the Desert"), "Finish a track in the Desert with Chaser on the car")
-    case .fleet: Fact(.legendary, .open, "Finish a track in each of the six cars, in any number of runs")
+    case .fleet: Fact(.legendary, .open, "Finish a track in each of the seven cars, in any number of runs")
     case .thunder: Fact(.common, .hidden, "Drive for five seconds in thunder, in rain and wind")
     case .rainbow: Fact(.common, .hidden, "Drive for five seconds with a rainbow over the Forest, on a rainy morning or evening")
     case .moody: Fact(.rare, .hidden, "Drive for five seconds in a rainbow and in thunder, on one Forest track")

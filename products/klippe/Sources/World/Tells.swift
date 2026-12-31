@@ -3,7 +3,7 @@ import Foundation
 import Shapes
 
 /// What a track tells of itself where it is chosen: the nuts it pays, cut in a nut on a thread, and the wind on a windsock. Both hang from
-/// the upper edge of its picture, and go with it to the top of the page.
+/// the upper edge of its picture as they do from the edge of the screen while driving, and go with it to the top of the page.
 struct Tells: Sendable {
   let page: Outlook.Page
   let index: Int
@@ -80,12 +80,13 @@ struct Tells: Sendable {
     let rod = Transform(at: (at(pin, edge) + at(pin, down)) / 2, scale: [0.075 * long * point, (down - edge) * point, 0.075 * long * point])
     batches.append(Batch(mesh: Blocks.cylinder, instances: [Nut.metal(hold.place * rod, Nut.steel * 1.1, rough: 0.5, glow: 0.12, dark: dark)]))
     let angle = Float.pi / 2 - 1.2 * side - aside(pin)
-    return batches + [
-      Sock.hung(
+    return batches
+      + Sock(parts: Self.bands, of: Self.bands).hung(
         from: at(pin, down + radius), ahead: [cos(angle), 0, sin(angle)], radius: radius * point, long: long * point, wind: wind,
         clock: clock, dark: dark, in: hold.place)
-    ]
   }
+  /// All of them, since this one is about the wind and not about the parts.
+  private static let bands = 4
 }
 
 extension Outlook {

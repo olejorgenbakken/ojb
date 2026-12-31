@@ -18,7 +18,7 @@ import Testing
     // Made as `Run` makes it, with room for the car.
     func made(room: Double, reach: Track.Reach) -> Game {
       let track = Track(seed: seed, trait: trait, biome: biome, room: room, reach: reach, difficulty: difficulty, notices: notices)
-      return Game(track: track, changes: changes, levels: levels, nuts: 30, model: model)
+      return Game(track: track, changes: changes, levels: levels, parts: model.parts, model: model)
     }
     let plain = made(room: 0, reach: Track.Reach())
     var game = made(room: plain.extraReach, reach: plain.reach)

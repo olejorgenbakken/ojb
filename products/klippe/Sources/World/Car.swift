@@ -28,15 +28,19 @@ struct Car {
     var isInAir = false
     /// Metres a second up, and to the right for the wind.
     var (climb, wind): (Float, Float) = (0, 0)
-    /// How much there is of what is needed for the next boost or revs. All of it in the workshop.
+    /// How much there is of what is needed for the next boost, `×` or part. All of it in the workshop.
     var shares: [Change: Float] = [:]
     var airJumpsLeft: Int?
     /// How many strips before the edge it has reached.
     var strips = 0
-    /// Whether a fall now would cost nothing.
+    /// Whether a fall now would take the multiplier and not a part.
     var isTowed = true
     /// A bend is driven on the inside.
     var isInside = false
+    /// Whether a part is lost. How many is told by the windsock, and never by the car.
+    var isHurt = false
+    /// Nuts that are not spent, up to what counts.
+    var saved: Float = 0.4
     /// Rain, dust or wind.
     var isWeather = false
     /// Seconds since each last did something.
@@ -57,9 +61,10 @@ struct Car {
       ease(&boost, to: game.boosted, over: 0.12)
       ease(&landing, to: 0, over: 0.12)
       (isInAir, climb, wind) = (!game.isOnPlatform, Float(game.climb), Float(game.wind))
-      shares = [.piston: Float(game.share(of: .piston)), .streak: Float(game.share(of: .streak))]
+      shares = [.piston: Float(game.share(of: .piston)), .streak: Float(game.share(of: .streak)), .dynamo: Float(game.share(of: .dynamo))]
       airJumpsLeft = game.level(.airjump) == 0 ? nil : game.isOnPlatform ? game.level(.airjump) : min(game.level(.airjump), game.airJumpsLeft)
       (strips, isTowed, isInside) = (game.rumble, game.isTowed, game.inside > 0)
+      (isHurt, saved) = (game.parts < game.model.parts, Float(min(1, Double(game.tally.nuts) / 30)))
       isWeather = !game.weather.isEmpty
       let tally = game.tally
       defer { last = (tally, game.row, game.isOnPlatform, game.impact, game.airJumpsLeft, game.share(of: .streak)) }
@@ -77,9 +82,11 @@ struct Car {
         since[.rocket] = 0
       }
       if tally.nuts > last.tally.nuts { since[.magnet] = 0 }
+      if tally.mended > last.tally.mended { since[.dynamo] = 0 }
       if tally.times > last.tally.times, game.row == last.row { since[.toll] = 0 }
       if game.row > last.row, tally.times > last.tally.times { since[.streak] = 0 }
       if !game.isOnPlatform, tally.times < last.tally.times, tally.falls == last.tally.falls { since[.hopper] = 0 }
+      if tally.falls > last.tally.falls { since[.priority] = 0 }
     }
 
     /// 1 right when it works, and gone after `lasts` seconds.
@@ -108,6 +115,8 @@ struct Car {
   static let mark = SIMD3<Float>(hex: Brand.deepWater)
   static let ore = SIMD3<Float>(hex: 0x8A7A96)
   static let glass = SIMD3<Float>(hex: 0x3A4660)
+  static let sackcloth = SIMD3<Float>(hex: 0xCDA878)
+  static let amber = SIMD3<Float>(hex: 0xE07A1E)
   static let laser = SIMD3<Float>(1, 0.16, 0.12)
   /// What burns in a jet, which is hotter than what comes out of a pipe.
   static let jet = SIMD3<Float>(0.56, 0.86, 1)
@@ -159,11 +168,11 @@ struct Car {
   /// From where a part comes in the workshop: the side it belongs to.
   private static func side(_ change: Change) -> SIMD3<Float> {
     switch change {
-    case .wings, .sail, .homing, .junction, .magnet, .monsoon: [0, 1, 0]
+    case .wings, .sail, .camper, .homing, .junction, .magnet, .garage, .scrap, .hoarder, .monsoon, .priority: [0, 1, 0]
     case .lamps, .rumble: [0, 0.25, 1]
     case .piston, .radar, .toll, .steering, .echo: [1, 0.1, 0]
-    case .airjump, .hopper, .splash, .tripod: [-1, 0.1, 0]
-    case .turbo, .spoiler, .streak, .towing, .rocket: [0, 0.25, -1]
+    case .airjump, .hopper, .brink, .splash, .tripod: [-1, 0.1, 0]
+    case .turbo, .spoiler, .streak, .dynamo, .towing, .rocket: [0, 0.25, -1]
     case .springs: .zero
     }
   }
@@ -218,6 +227,9 @@ struct Car {
     let more = (share - Motion.lamp) / (1 - Motion.lamp)
     return more < 0 ? Palette.lamp * max(0.35, 1 + more) : Palette.lamp + SIMD3(0.5, 0.08, 0.03) * more
   }
+
+  /// How full of air the bags are, from 0 to 1. This is the one place that says when.
+  var full: Float { stance.airbag }
 
   /// Pieces that move together.
   mutating func group(_ at: Transform, _ body: (inout Car) -> Void) {
@@ -370,9 +382,9 @@ struct Car {
   private mutating func brackets() {
     for (change, place, side) in [
       (Change.airjump, mounts.rear, Float(-1)), (.echo, mounts.front, 1), (.hopper, mounts.front, -1),
-      (.piston, mounts.side, 1),
+      (.piston, mounts.side, 1), (.brink, mounts.side, -1),
     ] where levels[change] != nil && stance.parts[change]?.away ?? 0 == 0 {
-      let isBeside = change == .piston
+      let isBeside = change == .piston || change == .brink
       let y = place.y - (isBeside ? 0.12 : 0.02)
       if !isBeside { put(.box, [side * place.x, y, place.z], [0.34, 0.05, 0.36], Self.metal) }
       for end in [Float(-1), 1] {
@@ -588,15 +600,21 @@ struct Mounts {
     case .echo: return (front, false, 0.14)
     case .hopper: return (front * left, false, 0.14)
     case .piston: return (side, false, 0.1)
+    case .brink: return (side * left, false, 0.1)
+    case .hoarder: return (slot(0), false, 0.13)
     case .magnet: return (slot(1), false, 0.13)
+    case .garage: return (slot(2), false, 0.13)
+    case .scrap: return (slot(3), false, 0.13)
     case .junction: return ([-bedWide * 0.4, deck, poles], false, 0.11)
     case .homing: return ([0, deck, poles], false, 0.11)
     case .monsoon: return ([bedWide * 0.4, deck, poles], false, 0.11)
-    case .sail: return roofs.first.map { ($0, false, 0.2) }
+    case .sail, .camper: return roofs.first.map { ($0, false, 0.2) }
     case .wings: return (wing * [0, 1, 1], false, wing.x)
     case .lamps: return (hoop * [0, 1, 1], false, hoop.x * 0.9)
     case .spoiler: return (tail + [0, 0.02, 0.16], false, 0.36)
     case .streak: return (tail + [0, -0.13, -0.075], true, 0)
+    case .dynamo: return ([0.1 - wide / 2, bumper.y + 0.065, bumper.z], false, 0.055)
+    case .priority: return ([0, deck + 0.02, bag - 0.17], false, 0.2)
     case .turbo: return (bumper + [-0.36, 0.065, 0], false, 0.1)
     case .towing: return (bumper + [wide / 2 - 0.1, 0.065, 0], false, 0.05)
     case .rumble: return (bumper + [0, 0.065, 0], false, wide * 0.44)

@@ -3,7 +3,7 @@
 public enum Change: String, Named, CaseIterable, Codable, Sendable {
   /// A little more top speed.
   case turbo
-  /// Turns better, and the wind pushes less.
+  /// Turns better, and the wind pushes less. What multiplies the pay starts lower and stops early.
   case steering
   /// Jumps higher.
   case springs
@@ -23,41 +23,59 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   case sail
   /// The edge coming near is felt, in strips on the road before it.
   case rumble
+  /// The multiplier starts higher for the places it has been to in the run.
+  case camper
 
   // Those that work on what others do. A boost is a short burst of speed.
   /// Landings are boosts: each fifth, each third, and then all.
   case piston
   /// Each jump in the air is a boost.
   case rocket
-  /// Landings in a row without a fall raise the revs.
+  /// The wind pushes less for each part that is lost.
+  case scrap
+  /// Landings in a row without a fall raise the multiplier.
   case streak
+  /// So many boosts put a part back.
+  case dynamo
   /// Each boost counts as more than one.
   case echo
   /// So many boosts past the speed of a radar give a nut.
   case radar
-  /// More spark plugs lie on the way.
+  /// More of what multiplies the pay lies on the way.
   case toll
-  /// Nuts and spark plugs come to the car from further away.
+  /// Nuts and what multiplies them come to the car from further away.
   case magnet
+  /// Keeps some of what multiplies the pay after a fall.
+  case priority
   /// Always three tracks to choose from, and from the second level more nuts for them.
   case junction
+  /// The multiplier starts higher for nuts that are not spent.
+  case hoarder
+  /// The multiplier is higher for each part that is lost.
+  case brink
   /// Rain and wind on every track, and more nuts for it.
   case monsoon
 
   // Those that keep the car safe. What the car does for the player earns nothing: such a jump or landing is no boost,
-  // and does not count in the row.
-  /// Jumps by itself when the player has not. It takes from the revs, and ends the row.
+  // and does not count in the row. Most of them take from what multiplies the pay, and do nothing when there is
+  // nothing left to take.
+  /// Jumps by itself when the player has not, and ends the row.
   case hopper
   /// Steers towards the next platform in the air, while the player does not steer.
   case homing
-  /// One fall in a run costs nothing.
+  /// A fall takes the multiplier and not a part.
   case towing
+  /// Puts parts back after a track: one after each second track, one after each, and then two.
+  case garage
 
   /// The name on its sign. What is saved keeps the first one it had.
   public var title: String {
     switch self {
     case .tripod: "Lowrider"
     case .rocket: "Jets"
+    case .scrap: "Weights"
+    case .priority: "Airbag"
+    case .brink: "Beacon"
     case .monsoon: "Chaser"
     case .hopper: "Autopilot"
     case .homing: "Satnav"
@@ -71,7 +89,7 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
   public var place: Place? {
     switch self {
     case .steering, .splash, .tripod: .wheels
-    case .wings, .sail: .roof
+    case .wings, .sail, .camper: .roof
     default: nil
     }
   }
@@ -95,9 +113,9 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
 
   public var rarity: Rarity {
     switch self {
-    case .turbo, .steering, .springs, .splash, .lamps, .rumble, .piston, .magnet: .common
-    case .airjump, .wings, .tripod, .sail, .rocket, .radar, .toll, .monsoon, .junction: .uncommon
-    case .spoiler, .streak, .echo: .rare
+    case .turbo, .steering, .springs, .splash, .lamps, .rumble, .piston, .magnet, .hoarder: .common
+    case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .radar, .toll, .monsoon, .camper, .junction: .uncommon
+    case .spoiler, .priority, .streak, .dynamo, .brink, .echo: .rare
     case .towing, .hopper, .homing: .legendary
     }
   }
@@ -107,10 +125,8 @@ public enum Change: String, Named, CaseIterable, Codable, Sendable {
 
   /// Taking the same one again raises it by one, up to here.
   public static let highestLevel = 3
-  /// There is nothing more to get of one that works once.
-  public var highestLevel: Int { self == .towing ? 1 : Self.highestLevel }
   /// Some have one more level, which is seldom offered and is legendary.
-  public var hasFourthLevel: Bool { [.piston, .streak, .spoiler, .toll].contains(self) }
+  public var hasFourthLevel: Bool { [.piston, .streak, .spoiler, .scrap, .toll].contains(self) }
 
   public var isLoss: Bool { self == .tripod }
 

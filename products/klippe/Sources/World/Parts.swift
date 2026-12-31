@@ -105,6 +105,18 @@ extension Car {
           car.put(.box, [side * (wide / 2 + 0.03), -0.02, 0], [wide, 0.05, 0.06], metal)
         }
       }
+    case .camper:
+      let at = (roof(.camper) ?? m.hoop) + [0, 0, -0.12]
+      let wide = [0.8, 0.54, 0.4][min(level, 3) - 1] as Float
+      put(.box, at + [0, 0.03, 0], [1.1, 0.05, 0.54], metal)
+      for tent in 0..<level {
+        let x = (Float(tent) - (count - 1) / 2) * (wide - 0.02)
+        let high = 0.24 + wide * 0.3
+        put(.gable, at + [x, 0.05 + high / 2, 0], [wide, high, 0.52], Self.sackcloth, own: true)
+        put(.gable, at + [x, 0.05 + high * 0.33, -0.262], [wide * 0.36, high * 0.62, 0.02], Palette.light, own: true, trim: true, glow: 0.5)
+        put(.box, at + [x, 0.05 + high, 0], [0.05, 0.05, 0.6], metal)
+      }
+
     // MARK: Behind
     case .turbo:
       // Pipes under the bumper, with fire in them, each lower than the last. Two at one height would be eyes.
@@ -141,6 +153,33 @@ extension Car {
         let x = (Float(arrow) - (count - 1) / 2) * apart
         put(.gable, at + [x, -0.02, -0.035], [apart * 0.72, 0.1, 0.03], isLit ? Palette.light : metal, roll: .pi, own: isLit, trim: true, glow: isLit ? 1.2 : 0)
         put(.box, at + [x, 0.065, -0.035], [apart * 0.26, 0.08, 0.03], isLit ? Palette.light : metal, own: isLit, trim: true, glow: isLit ? 1.2 : 0)
+      }
+    case .dynamo:
+      // A battery, with a bar for each level that fills.
+      let at = m.corner * [-1, 1, 1] + [0, 0.24, 0]
+      arm(-1)
+      put(.cut, at, [0.36, 0.3, 0.24], dark, own: true)
+      put(.cut, at + [0, 0.15, 0], [0.38, 0.06, 0.26], metal)
+      // One behind the other, so that they are not two eyes.
+      for side in [Float(-1), 1] { put(.box, at + [-0.08, 0.21, side * 0.08], [0.09, 0.07, 0.07], side < 0 ? Palette.lamp : metal, own: side < 0, trim: true) }
+      let fresh = doing.fresh(.dynamo, 1)
+      for bar in 0..<level {
+        let isFull = max(doing.share(.dynamo), fresh > 0 ? 1 : 0) * count > Float(bar) + 0.02
+        put(
+          .box, at + [(Float(bar) - (count - 1) / 2) * 0.1, -0.02, -0.125], [0.07, 0.17, 0.03], isFull ? Palette.lichen : metal, own: isFull,
+          trim: true, glow: isFull ? 0.7 + fresh : 0)
+      }
+    case .priority:
+      // Bags that lie folded in their covers behind the cab. At a fall they are full of air in a moment, and go down again.
+      let apart = min(0.42, m.bedWide / 3)
+      for one in 0..<level {
+        let at = SIMD3<Float>((Float(one) - (count - 1) / 2) * apart, m.deck, m.bag)
+        put(.cut, at + [0, 0.08, 0], [apart - 0.05, 0.16, 0.24], stone)
+        put(.box, at + [0, 0.165, 0], [0.05, 0.02, 0.25], dark, own: true, trim: true)
+        guard full > 0.02 else { continue }
+        // With a seam around it, as in a pillow.
+        let (wide, high) = ((apart + 0.03) * (0.6 + 0.4 * full), 0.56 * full)
+        put(.pillow, at + [0, 0.15 + high / 2, 0], [wide, high, 0.32], Palette.stone, own: true, trim: true, glow: 0.35)
       }
     case .towing:
       // A chain with a hook behind the car. It is taut as long as it can take a fall.
@@ -236,6 +275,19 @@ extension Car {
         put(.drum, at + [0, high + 0.07, z], [0.21, 0.15, 0.21], stone, glow: 0.6 * shot)
         put(.drum, at + [0, high + 0.08, z], [0.22, 0.03, 0.22], dark, own: true, trim: true)
       }
+    case .brink:
+      // Warning lights, as on a car that is in the way. They are dark, and turn as long as a part is lost, which is when they work.
+      let at = m.side * [-1, 1, 1] - [0.02, 0, 0]
+      let apart: Float = 0.27
+      put(.box, at + [0, 0.22, 0], [0.16, 0.06, apart * count], metal)
+      for end in level == 1 ? [Float(0)] : [Float(-1), 1] { put(.box, at + [0.02, 0.06, end * apart * (count - 1) / 2], [0.07, 0.3, 0.07], metal) }
+      for lamp in 0..<level {
+        let z = (Float(lamp) - (count - 1) / 2) * apart
+        let turn = clock * 5 + Float(lamp) * 1.6
+        put(.drum, at + [0, 0.27, z], [0.23, 0.06, 0.23], dark, own: true, trim: true)
+        put(.drum, at + [0, 0.38, z], [0.2, 0.18, 0.2], Self.amber, own: true, glow: doing.isHurt ? 0.5 + 0.9 * max(0, sin(turn)) : 0)
+        put(.cone, at + [0, 0.5, z], [0.2, 0.07, 0.2], Self.amber, own: true, trim: true, glow: doing.isHurt ? 0.5 : 0)
+      }
     case .hopper:
       // It looks at the road for you: a drum on a foot for each level, with a window all around, where what is lit is where it
       // looks. When the car jumps by itself, all of it is lit, and a beam points at where it had to.
@@ -275,6 +327,50 @@ extension Car {
         }
         put(.nut, place + [0, 0.4 + 0.12 * fresh, 0], [0.15, 0.15, 0.06], Nut.brass, turn: 0.3 + clock * 1.5, own: true, trim: true, glow: 0.3 + fresh)
       }
+    case .garage:
+      // A toolbox with its lid off, and a tool for each level.
+      let at = mounts.slot(2)
+      let fresh = doing.fresh(.garage, 1.2)
+      put(.cut, at + [0, 0.1, 0], [0.28, 0.2, 0.42], Self.rust, own: true)
+      put(.box, at + [0, 0.205, 0], [0.29, 0.03, 0.43], metal)
+      // A spanner, then a hammer, then a saw.
+      let up = 0.22 * sin(fresh * .pi)
+      for tool in 0..<level {
+        group(Transform(at: at + [(Float(tool) - (count - 1) / 2) * 0.07, 0.12 + up, (Float(tool) - (count - 1) / 2) * -0.06], roll: (Float(tool) - (count - 1) / 2) * -0.13)) { car in
+          car.put(.box, [0, 0.19, 0], [0.05, 0.36, 0.045], stone)
+          switch tool {
+          case 0:
+            for side in [Float(-1), 1] { car.put(.box, [side * 0.06, 0.45, 0], [0.05, 0.12, 0.05], stone, trim: true) }
+            car.put(.box, [0, 0.37, 0], [0.17, 0.07, 0.05], stone, trim: true)
+          case 1: car.put(.cut, [0.02, 0.4, 0], [0.24, 0.1, 0.1], stone, trim: true)
+          default: car.put(.ramp, [0.05, 0.32, 0], [0.16, 0.3, 0.03], stone, roll: .pi, trim: true)
+          }
+        }
+      }
+    case .hoarder:
+      // Sacks with a nut on them. They are full when there is much in them.
+      let at = mounts.slot(0)
+      let full = 0.85 + 0.2 * min(1, doing.saved)
+      for sack in 0..<level {
+        let place = at + (sack < 2 ? [0, 0, (Float(sack) - (min(2, count) - 1) / 2) * -0.27] : [0, 0.26, 0])
+        let high = 0.33 * full
+        put(.sack, place + [0, high / 2, 0], [0.27 * full, high, 0.27 * full], Self.sackcloth, own: true)
+        put(.drum, place + [0, high * 0.79, 0], [0.12, 0.04, 0.12], metal)
+        put(.nut, place + [0, high * 0.4, -0.13 * full], [0.12, 0.12, 0.04], Nut.brass, own: true, trim: true)
+      }
+    case .scrap:
+      // Weights of iron, that hold the car down. They glow as long as a part is lost, which is when they work.
+      let at = mounts.slot(3) + [0.03, 0, 0]
+      for one in 0..<level {
+        let spot: SIMD2<Float> = level == 1 ? .zero : [0, (Float(one) - (count - 1) / 2) * -0.24]
+        let size: Float = level == 1 ? 1.35 : 1
+        let place = at + [spot.x, 0.05 * doing.landing, spot.y]
+        for (step, wide) in [Float(0.27), 0.22, 0.16].enumerated() {
+          put(.cut, place + [0, (0.045 + 0.075 * Float(step)) * size, 0], [wide * size, 0.09 * size, wide * 0.8 * size], stone, trim: step > 0, glow: doing.isHurt ? 0.4 : 0)
+        }
+        put(.arch, place + [0, 0.265 * size, 0], [0.13 * size, 0.1 * size, 0.05 * size], metal, trim: true)
+      }
+
     // MARK: On poles
     case .junction:
       // A signpost.

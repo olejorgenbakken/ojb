@@ -133,11 +133,11 @@ struct Land: Sendable {
     }
   }
 
-  /// The next landing is on a choice or a narrow road, or with nothing left to pay for a fall, and is close.
+  /// The next landing is on a choice or a narrow road, or with the last part, and is close.
   func matters(_ game: Game, _ shot: Shot) -> Bool {
     guard shot == .driving, game.status == .driving, let next = game.road.first(where: { $0.start > game.car.z }) else { return false }
     let isChoice = game.track.nextChoice.map { game.track.platforms[$0.leftPlatform].start <= next.start } ?? false
-    guard isChoice || next.size.x < 5 || !game.canPay else { return false }
+    guard isChoice || next.size.x < 5 || game.parts == 1 else { return false }
     return (next.start - game.car.z) / max(game.speed, 10) < Self.quiet
   }
 

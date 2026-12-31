@@ -1,8 +1,8 @@
-/// All tracks from the first until a fall cannot be paid, or until the last one is finished. It is plain data,
+/// All tracks from the first until no parts are left, or until the last one is finished. It is plain data,
 /// so that saving it is writing it down. A track that is not finished starts again from its start.
 public struct Run: Codable, Equatable, Sendable {
   public static let tracks = 8
-  /// What new offers cost the first time in a workshop.
+  /// What each part costs to put back, and what new offers cost the first time in a workshop.
   public static let newOffersPrice = 3
   /// For a hard way.
   public static let hardPay = 8
@@ -57,7 +57,7 @@ public struct Run: Codable, Equatable, Sendable {
     case swap(Change)
     case copy(Change)
     case newRun
-    /// Goes on after the last track, until a fall cannot be paid.
+    /// Goes on after the last track, for as long as there are parts left.
     case endless
   }
 
@@ -74,18 +74,19 @@ public struct Run: Codable, Equatable, Sendable {
   public struct Record: Codable, Equatable, Sendable {
     /// The longest jump, in metres.
     public var jump = 0.0
-    /// The highest revs.
+    /// The highest ×.
     public var times = Feel.firstTimes
     /// All nuts that were earned, also those that are spent.
     public var nuts = 0
   }
 
   public private(set) var stage = Stage.ready
-  /// It went on after the last track. Then it only ends with a fall that cannot be paid.
+  /// It went on after the last track. Then it only ends when no parts are left.
   public private(set) var isEndless = false
   /// The track it is on or has just finished, from 1.
   public private(set) var number = 1
   public private(set) var nuts = 0
+  public private(set) var parts = Feel.parts
   public private(set) var changes: Set<Change> = []
   public private(set) var levels: [Change: Int] = [:]
   public private(set) var model = Model.rally
@@ -103,6 +104,8 @@ public struct Run: Codable, Equatable, Sendable {
   public var offers: [Change] { shelf.compactMap { $0 } }
   /// How many things are for sale, and never more. A car or a tool takes one of the places.
   static let places = 3
+  /// How many of the tracks from the third on have an old car.
+  private static let oldCarShare = 0.25
   public private(set) var pay: [Pay] = []
   private(set) var timesRenewed = 0
   /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
@@ -122,9 +125,6 @@ public struct Run: Codable, Equatable, Sendable {
   public var record: Record { counted ?? Record() }
   /// Workshops in a row with nothing but common offers.
   private var commonWorkshops: Int?
-  /// The one fall in the run that `towing` takes is used. Nothing for a run that was saved before there was such a rule.
-  private var towed: Bool?
-  public var hasTowed: Bool { towed ?? false }
   private(set) var story = Story()
 
   /// With some changes from the start, to try them.
@@ -188,11 +188,12 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
       var track = Track(
         seed: plan.seed, weather: weather(of: plan), daytime: plan.notices.contains(.nightfall) ? .night : daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room,
-        reach: reach, difficulty: difficulty, notices: plan.notices)
+        reach: reach, difficulty: difficulty, notices: plan.notices, hasOldCar: hasOldCar)
       track.horizon = horizon
       return Game(
         track: track,
-        changes: changes, levels: levels, nuts: nuts, hasTowed: hasTowed, burden: plan.burden, model: model, room: Self.held - items.count)
+        changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden,
+        places: Set(places ?? [plan.biome]).count, model: model, room: Self.held - items.count)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
@@ -208,6 +209,11 @@ public struct Run: Codable, Equatable, Sendable {
     return Biome.allCases.filter { $0 != plan.biome && !horizon.contains($0) }.randomElement(using: &random)
   }
 
+  private var hasOldCar: Bool {
+    var random = SeededRandom(state: plan.seed ^ 0x01DC)
+    return number > 2 && random.happens(Self.oldCarShare)
+  }
+
   /// One of the tracks to choose from, as it will be when it is chosen.
   public func preview(of index: Int, at daytime: Daytime = .midday) -> Game {
     var next = self
@@ -218,7 +224,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// How hard the track is, from 0 on the first to 1 on the last, and no harder after it.
   var difficulty: Double { min(1, Double(number - 1) / Double(Self.tracks - 1)) }
 
-  private var highest: Set<Change> { changes.filter { level($0) >= $0.highestLevel } }
+  private var highest: Set<Change> { changes.filter { level($0) >= Change.highestLevel } }
 
   /// What is on the car, in the same order each time. A loss takes a slot too.
   public var owned: [Change] { Change.allCases.filter(changes.contains) }
@@ -242,13 +248,13 @@ public struct Run: Codable, Equatable, Sendable {
   /// Whether this car has such a place at all.
   private func fits(_ change: Change) -> Bool { change.place.map { model.places($0) > 0 } ?? true }
 
-  /// Whether it can do anything on this car. The one fall that `towing` takes is once in a run.
-  private func isUseful(_ change: Change) -> Bool { fits(change) && !(change == .towing && hasTowed) }
-
   /// Nothing more is needed for one it has, or for one that takes the place of another.
   public func hasRoom(for change: Change) -> Bool {
     changes.contains(change) || replaced(by: change) != nil || fits(change) && changes.count < model.slots
   }
+
+  /// How many parts the car can have.
+  public var mostParts: Int { model.parts }
 
   /// What a track is like for this car.
   public func weather(of plan: Plan) -> Weather {
@@ -261,7 +267,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// The level it gets when it is bought.
   public func nextLevel(_ change: Change) -> Int {
-    min(change.levels, level(change) + 1)
+    min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), level(change) + 1)
   }
 
   /// How seldom it is at the level it gets. A fourth level is legendary, whatever the change is.
@@ -299,7 +305,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// What a tool can be used on. None of them gives a fourth level.
   private func uses(of tool: Item) -> [Option] {
-    let raisable = owned.filter { level($0) < $0.highestLevel }
+    let raisable = owned.filter { level($0) < Change.highestLevel }
     return switch tool {
     case .weld: raisable.flatMap { one in owned.filter { $0 != one }.map { .weld(one, losing: $0) } }
     case .swap: owned.filter { !swaps(for: $0).isEmpty }.map { .swap($0) }
@@ -311,19 +317,18 @@ public struct Run: Codable, Equatable, Sendable {
   /// What it can become: one that is a rarity higher, and not on the car, and with room in its place.
   private func swaps(for change: Change) -> [Change] {
     Change.allCases.filter {
-      $0.rarity.rawValue == change.rarity.rawValue + 1 && !changes.contains($0) && isUseful($0) && [nil, change].contains(replaced(by: $0))
+      $0.rarity.rawValue == change.rarity.rawValue + 1 && !changes.contains($0) && fits($0) && [nil, change].contains(replaced(by: $0))
     }
   }
 
   /// Whether it makes anything harder for the car as it is now. Or else it would be luck for nothing.
   private func isFelt(_ burden: Burden) -> Bool {
     func turning(_ burden: Burden?) -> Double {
-      Game(track: Self.standing, changes: changes, levels: levels, burden: burden, model: model).turning
+      Game(track: Self.standing, changes: changes, levels: levels, parts: parts, burden: burden, model: model).turning
     }
     return switch burden {
     case .trailer: turning(.trailer) < turning(nil)
-    // It took one more part in a fall, and there are no parts now.
-    case .fragile: false
+    case .fragile: parts > 1
     case .crosswind: true
     }
   }
@@ -377,11 +382,12 @@ public struct Run: Codable, Equatable, Sendable {
       renewOffers()
     case .remove(let change):
       remove(change)
-      story.removed.insert(change.rawValue)
+      story.removed.insert(change)
     case .rebuild(let other):
       story.hasTaken = true
       lost(in: other).forEach { remove($0) }
       (model, otherModel) = (other, nil)
+      parts = min(parts, mostParts)
       shelf = shelf.map { $0.map(fits) == false ? nil : $0 }
     case .putUp(let item, let index):
       // One that is up somewhere else is moved, when there is not another one.
@@ -395,13 +401,13 @@ public struct Run: Codable, Equatable, Sendable {
     case .weld(let change, let lost):
       tool = nil
       remove(lost)
-      put(change, at: min(change.highestLevel, level(change) + 2))
+      put(change, at: min(Change.highestLevel, level(change) + 2))
     case .swap(let change):
       tool = nil
       var random = random(for: .swap, time: Int(change.rarity.rawValue))
-      let (new, level) = (swaps(for: change).randomElement(using: &random)!, level(change))
+      let (new, level) = (swaps(for: change).randomElement(using: &random)!, min(Change.highestLevel, level(change)))
       remove(change)
-      put(new, at: min(new.highestLevel, level))
+      put(new, at: level)
     case .copy(let change):
       tool = nil
       put(change, at: nextLevel(change))
@@ -422,12 +428,13 @@ public struct Run: Codable, Equatable, Sendable {
     // The same tracks, and one more.
     if change == .junction { drawPlans() }
     // It is on the car, and not for sale twice.
-    if level >= change.highestLevel { shelf = shelf.map { $0 == change ? nil : $0 } }
+    if level >= Change.highestLevel { shelf = shelf.map { $0 == change ? nil : $0 } }
   }
 
   private mutating func remove(_ change: Change) {
     changes.remove(change)
     levels[change] = nil
+    parts = min(parts, mostParts)
     if change == .junction { drawPlans() }
   }
 
@@ -452,8 +459,7 @@ public struct Run: Codable, Equatable, Sendable {
   public mutating func end(_ game: Game) {
     guard stage == .driving, game.status != .driving else { return }
     levels = game.levels
-    towed = game.hasTowed
-    if game.tally.isBroke { nuts = 0 }
+    parts = game.parts
     pay = []
     var best = record
     best.jump = max(best.jump, game.tally.jump)
@@ -487,10 +493,17 @@ public struct Run: Codable, Equatable, Sendable {
     story.hasTaken = false
     timesRenewed = 0
     var random = random(for: .model)
-    otherModel = isEscaped || random.happens(Self.modelShare) ? Model.forSale.filter { $0 != model }.randomElement(using: &random) : nil
+    otherModel = isEscaped || random.happens(Self.modelShare) ? Model.allCases.filter { $0 != model && $0 != .rally }.randomElement(using: &random) : nil
     drawTool()
     renewOffers()
+    parts = min(mostParts, parts + mended)
     stage = .workshop
+  }
+
+  /// How many parts a garage puts back after this track.
+  private var mended: Int {
+    let level = level(.garage)
+    return level == 0 || (level == 1 && !number.isMultiple(of: 2)) ? 0 : max(1, level - 1)
   }
 
   /// Only one there is something to use on, and none beside a car.
@@ -511,7 +524,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func onTheWay(_ game: Game) -> [Pay] {
     [
       Pay(reason: .nuts, nuts: game.tally.nuts),
-      Pay(reason: .hard, nuts: game.tally.hard),
+      Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
       Pay(reason: .hazards, nuts: game.tally.hazards),
     ]
   }
@@ -573,7 +586,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// Three that can still get better.
   private mutating func renewOffers() {
-    var pool = Change.allCases.filter { !highest.contains($0) && isUseful($0) }
+    var pool = Change.allCases.filter { !highest.contains($0) && fits($0) }
     var random = random(for: .offers, time: timesRenewed)
     let better = 1 + (commonWorkshops ?? 0)
     shelf = []
@@ -618,25 +631,22 @@ extension Change {
 private struct SavedChange: Decodable, Hashable {
   let name: String
   var change: Change? { Change(rawValue: ["nomad": "splash", "scout": "lamps"][name] ?? name) }
-  /// What each level of those that did nothing more without parts cost.
-  var paidBack: Int { ["garage": 14, "scrap": 14, "camper": 14, "hoarder": 8, "priority": 22, "brink": 22, "dynamo": 22][name] ?? 0 }
 
   init(from decoder: any Decoder) throws { name = try decoder.singleValueContainer().decode(String.self) }
 }
 
 extension Run {
-  /// A run that was saved by an older version goes on with what there still is, and what is gone is paid back.
+  /// A run that was saved by an older version goes on with what there still is.
   public init(from decoder: any Decoder) throws {
     let saved = try decoder.container(keyedBy: CodingKeys.self)
     stage = try saved.decode(Stage.self, forKey: .stage)
     isEndless = try saved.decode(Bool.self, forKey: .isEndless)
     number = try saved.decode(Int.self, forKey: .number)
     nuts = try saved.decode(Int.self, forKey: .nuts)
-    let had = Set(try saved.decode([SavedChange].self, forKey: .changes))
-    changes = Set(had.compactMap(\.change))
+    parts = try saved.decode(Int.self, forKey: .parts)
+    changes = Set(try saved.decode([SavedChange].self, forKey: .changes).compactMap(\.change))
     for (one, level) in try saved.decode([SavedChange: Int].self, forKey: .levels) {
-      if let change = one.change, changes.contains(change) { levels[change] = min(change.levels, max(level, levels[change] ?? 1)) }
-      if had.contains(one) { nuts += level * one.paidBack }
+      if let change = one.change, changes.contains(change) { levels[change] = max(level, levels[change] ?? 1) }
     }
     plan = try saved.decode(Plan.self, forKey: .plan)
     plans = try saved.decode([Plan].self, forKey: .plans)
@@ -656,7 +666,6 @@ extension Run {
     places = try saved.decodeIfPresent([Biome].self, forKey: .places)
     counted = try saved.decodeIfPresent(Record.self, forKey: .counted)
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
-    towed = try saved.decodeIfPresent(Bool.self, forKey: .towed)
     story = (try? saved.decodeIfPresent(Story.self, forKey: .story)) ?? .unknown
     // There is only room for one in each place now.
     lost(in: model).forEach { remove($0) }

@@ -47,7 +47,7 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - It moves or lights up when it works, so that what happened is seen on the car.
 - The car never has a face (the repo owner, 2026-12-30). So two round things are never side by side at the same height, and a
   nozzle goes dark all at once.
-- Only what is bought is on the roof. The car looks the same after a fall (the repo owner, 2026-12-31).
+- Only what is bought is on the roof. The parts that are left are on the windsock (the repo owner, 2026-12-30).
 
 ## The nut
 
@@ -55,19 +55,18 @@ One model, the same on the road, at the top, in prices and in the workshop.
 
 - While driving it is on a thread at the upper edge of the screen, right above its place in the workshop, with the nuts of this track
   cut into its side. It starts at the bottom, and is as far up as its number is of the most there is to get (the repo owner,
-  2026-12-30). At the lower end is a spark plug with a black and square body that has the revs cut in,
-  pale, and a white end below (the repo owner, 2026-12-31, for the plug). In a fall that takes revs it comes off, and a new one comes on, sooty for
-  a moment. The thread is a part of the plug, and ends in it.
+  2026-12-30). At the lower end is a black and square one that has `×` cut in, pale. In a fall that runs off, and a new one comes on.
 - A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
 - It turns when the number changes, and is quite still when nothing happens.
-- It hangs from a plate of steel that the edge cuts through, and nothing is fastened to the car.
-- At the finish the nut itself shows what the track paid. The plug pushes it up, and then it goes down and off the thread when
+- It hangs from a plate of steel that the edge cuts through, as the windsock does. Nothing is fastened to the car.
+- At the finish the nut itself shows what the track paid. The black one pushes it up, and then it goes down and off the thread when
   what is in the workshop comes into view. It hits the stone as a real one does: an edge first, a bounce that is lower than the last,
   and rest on one of its sides. It is the same nut all the way (the repo owner, 2026-12-30). There is no board.
 
 ## Signs and windsock
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
-- The windsock has bands of rock and pale stone. It stands on a pole beside some of the jumps where
-  the wind is felt, on the side it blows to, and it is on the tracks to choose from (the repo owner, 2026-12-31).
-- It is a thing in the world with the light of the hour. It hangs quite still when there is no wind.
+- The windsock has bands of rock and pale stone. While driving it is at the left edge of the screen, and it is on the tracks
+  to choose from.
+- While driving it is a thing in the world with the light of the hour, and has one band for each part that is left. A fall
+  tears one off. It hangs quite still when there is no wind.

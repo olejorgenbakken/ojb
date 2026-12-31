@@ -5,7 +5,7 @@ public enum Item: String, Named, CaseIterable, Codable, Sendable {
   case roadwork
   /// Each nut on the way counts twice.
   case quarry
-  /// Each spark plug on the way counts twice.
+  /// Each multiplier on the way counts twice.
   case viewpoint
   /// One of the offers after the track is rare, or better.
   case market

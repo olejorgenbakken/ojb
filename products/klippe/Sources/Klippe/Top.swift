@@ -3,14 +3,15 @@ import Observation
 import SwiftUI
 import World
 
-/// What is said while driving, the thumbs that are missing, and what paid at the finish. The nuts and the revs are in the world, as `Hanging`.
+/// What is said while driving, the thumbs that are missing, and what paid at the finish. The nuts, `×` and the windsock are in the world, as `Hanging`.
 @MainActor @Observable
 final class Top {
   /// In whole metres a second, to the right.
   private(set) var wind = 0
+  private(set) var parts = 0
   private(set) var nuts = 0
   private(set) var collected = 0
-  /// The revs, which the collected nuts are multiplied by.
+  /// What the collected nuts are multiplied by.
   private(set) var times = 1.0
   /// The thumbs the car waits for, the first times. Later the lamps at the back of the car say it alone.
   private(set) var missing = Hands.Missing()
@@ -28,6 +29,7 @@ final class Top {
     self.game = paying == nil ? nil : game
     set(\.paying, paying)
     set(\.wind, Int(game.wind.rounded()))
+    set(\.parts, game.parts)
     set(\.nuts, run.nuts)
 
     set(\.collected, isDriving || run.stage == .ready ? run.collected(in: game) : 0)
@@ -68,7 +70,7 @@ struct TopView: View {
       let fit = Fit(width: space.size.width, height: space.size.height)
       Group {
         HStack(spacing: 0) {
-          wind
+          sock
           nuts
         }
         .frame(width: space.size.width, height: space.size.height / 4)
@@ -97,14 +99,14 @@ struct TopView: View {
   private var nuts: some View {
     Color.clear
       .accessibilityElement()
-      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, \(Told.words(revs: top.times).lowercased())")
+      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, times \(top.times.formatted())")
   }
 
-  /// Some of the jumps have a windsock beside them.
-  private var wind: some View {
+  private var sock: some View {
     Color.clear
       .accessibilityElement()
-      .accessibilityLabel(Told.words(wind: top.wind))
+      .accessibilityLabel("Windsock")
+      .accessibilityValue("\(Told.words(wind: top.wind)), \(Told.words(parts: top.parts))")
   }
 }
 

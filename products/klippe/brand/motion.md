@@ -22,7 +22,7 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - **(proposed)** Nothing in the menus moves by itself except the windsock, the place behind the car, and the car on the front page
   and the end page.
 - **Haptics are only for what means something** (chosen by the repo owner on 2026-12-30). On the road: a fall, which is the
-  strongest of all, a softer one when something on the car took it, a spark plug that is screwed tight, a landing less than 1.5 metres
+  strongest of all, a softer one when something on the car took it, `×` that is screwed tight, a landing less than 1.5 metres
   from the edge, and a thumb that the car waits for. In the menus: the nuts of a part that is bought, Weld, too few nuts,
   something legendary, a track chosen, a sign tapped down, a new plate, and haptics turned on. Two within 0.1 seconds are
   one, the strongest, and nothing else is felt for 0.4 seconds after a fall. A car with Rumble feels only its strips and falls.

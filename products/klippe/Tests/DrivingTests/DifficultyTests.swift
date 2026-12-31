@@ -20,7 +20,7 @@ private struct Result {
 
 /// What helps nearly any car, the best first.
 let useful: [Change] = [
-  .airjump, .steering, .rumble, .springs, .towing, .hopper, .homing, .wings, .turbo, .spoiler,
+  .airjump, .steering, .rumble, .springs, .towing, .hopper, .homing, .garage, .wings, .turbo, .spoiler,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
@@ -71,16 +71,13 @@ func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendable (UInt
   }
 }
 
-/// Falls on tracks of one number, for a car without changes that can always pay for them, up to four.
+/// Falls on tracks of one number, for a car without changes.
 private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Double {
   let all = await inParallel(count) { seed in
     let track = Track(seed: seed, difficulty: Double(number - 1) / Double(Run.tracks - 1))
     var game = Game(track: track)
     var pilot = Pilot(taking: seed.isMultiple(of: 2) ? .left : .right, skill: skill, seed: seed)
-    while game.status == .driving, game.tally.falls < 4 {
-      if !game.canPay { game.give(1) }
-      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-    }
+    while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     return Double(game.tally.falls)
   }
   return all.reduce(0, +) / Double(count)
@@ -104,9 +101,8 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
   }
   let (new, poor) = (await runs(.new, .nothing, count: 400), await runs(.middling, .nothing, count: 400))
   let (middling, good) = (await runs(.middling, .sensible), await runs(.good, .sensible))
-  // The first two tracks let most middling drivers through, and some of the new ones. Since a fall takes nuts and not one of four parts,
-  // fewer get that far than before. The numbers are set again when slope and the kinds of road are there.
-  #expect(new.third > 0.35 && poor.third > 0.75, "\(new) \(poor)")
+  // The first two tracks let a middling driver through, and half of the new ones.
+  #expect(new.third > 0.4 && poor.third > 0.9, "\(new) \(poor)")
   #expect(poor.won < 0.25 && middling.won > poor.won + 0.1 && middling.won < 0.75, "\(poor) \(middling)")
   #expect(good.won > 0.8, "\(good)")
 }

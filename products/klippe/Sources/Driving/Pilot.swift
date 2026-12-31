@@ -22,7 +22,7 @@ public struct Pilot: Sendable {
   private var before = 0.0
   /// Whether it drags a thumb over the screen, or holds keys.
   var isDragging = false
-  /// Whether it goes for spark plugs, also when that is dangerous.
+  /// Whether it goes for what multiplies the nuts, also when that is dangerous.
   var isGreedy = false
 
   public init(takingLeft: Bool) { self.init(taking: takingLeft ? .left : .right) }
@@ -74,8 +74,13 @@ public struct Pilot: Sendable {
           platforms.remove(at: other)
         }
       }
-      // Past the islands.
-      let islands = Set(game.track.aside.map { game.track.platforms[$0].centre })
+      // Past the islands, but over those with a part that a driver has lost.
+      var skipped = game.track.aside
+      if skill != nil, game.parts < game.model.parts, game.track.hasFind, let spot = game.track.spot?.platform {
+        skipped.subtract([spot - 1, spot])
+        skipped.insert(spot + 1)
+      }
+      let islands = Set(skipped.map { game.track.platforms[$0].centre })
       platforms.removeAll { islands.contains($0.centre) }
     }
     let platforms = game.isBelow ? game.road : platforms
@@ -122,7 +127,7 @@ public struct Pilot: Sendable {
       if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
     }
     let wanted = game.track.pickups.enumerated().first {
-      isGreedy && $1.kind == .times && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end && abs($1.place.x - here.centre.x) < here.size.x / 2
+      ($1.kind == .part && skill != nil || isGreedy && $1.kind == .times) && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end && abs($1.place.x - here.centre.x) < here.size.x / 2
     }
     if !isUp, let place = wanted?.element.place {
       lane = place.x

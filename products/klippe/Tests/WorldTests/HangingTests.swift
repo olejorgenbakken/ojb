@@ -10,13 +10,12 @@ private let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude:
 /// An iPhone, the smallest one, both on their side, an iPad both ways and as narrow as its windows get, and a Mac.
 private let sizes: [SIMD2<Float>] = [[402, 874], [375, 667], [874, 402], [667, 375], [1024, 1366], [1366, 1024], [375, 1024], [320, 1000], [744, 1133], [1280, 800]]
 
-/// Driven until it has fallen so many times, and what hangs there then.
-private func driven(falling count: Int = 0, from revs: Double = 1, isStill: Bool = false) -> (hanging: Hanging, game: Game) {
-  var game = Game(track: Track(seed: 3), nuts: 1)
-  game.tally.times = revs
+/// Driven until a number of parts are lost, and what hangs there then.
+private func driven(losing count: Int, isStill: Bool = false) -> (hanging: Hanging, game: Game) {
+  var game = Game(track: Track(seed: 3))
   var hanging = Hanging()
   hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: isStill)
-  while game.tally.falls < count {
+  while game.parts > 4 - count {
     game.advance(by: 1.0 / 60, input: Input())
     hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill)
   }
@@ -70,15 +69,15 @@ private struct Seen {
 }
 
 extension [Batch] {
+  /// The windsock without what holds it.
+  fileprivate var sock: [Batch] { filter { $0.mesh == Blocks.sock || $0.mesh == Blocks.sock + 1 } }
   /// What is cut in metal, and the nuts it is cut in, without the plates and the thread.
   fileprivate var nuts: [Batch] {
     let first = Blocks.engraved
-    return filter { [first + Nut.Piece.times.rawValue, first + Nut.Piece.plain.rawValue, first + Nut.Piece.ceramic.rawValue].contains($0.mesh) || $0.mesh >= first + Nut.Piece.allCases.count }
+    return filter { [first + Nut.Piece.times.rawValue, first + Nut.Piece.plain.rawValue].contains($0.mesh) || $0.mesh >= first + Nut.Piece.allCases.count }
   }
   /// Where each thing of it is.
   fileprivate func pieces(from camera: Camera) -> [Seen] { flatMap { batch in batch.instances.map { Seen([(meshes[batch.mesh], $0)], from: camera) } } }
-  /// The white end of the plug.
-  fileprivate var ceramic: [Instance] { filter { $0.mesh == Blocks.engraved + Nut.Piece.ceramic.rawValue }.flatMap(\.instances) }
   fileprivate func count(_ mesh: Int) -> Int { filter { $0.mesh == mesh }.reduce(0) { $0 + $1.instances.count } }
 }
 
@@ -89,110 +88,113 @@ extension Hanging {
     new.aim(at: Stand(size: size).purse(), half: camera(size).half)
     return new
   }
-  fileprivate func drawn(_ camera: Camera) -> [Batch] { drawn(from: camera, dark: 0) }
+  fileprivate func drawn(_ camera: Camera, wind: Double = 4, clock: Double = 0) -> [Batch] { drawn(from: camera, wind: wind, clock: clock, dark: 0) }
 }
 
 // MARK: The windsock
 
-private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
-  Sock.hung(from: .zero, ahead: [wind < 0 ? -1 : 1, 0, 0], radius: 0.2, long: 1, wind: wind, clock: clock, dark: 0)
-}
-
-/// Pale and dark by turns, so that it is seen without colours.
-@Test func theSockHasFourBands() {
-  let cloth = sock(4).instances.map(\.colour.xyz).filter { $0 == Palette.rock || $0 == Palette.stone }
-  #expect(cloth.reduce(into: [SIMD3<Float>]()) { if $0.last != $1 { $0.append($1) } }.count == 4)
+/// One band for each part, pale and dark by turns, so that they can be counted without seeing colours.
+@Test func theSockHasABandForEachPart() {
+  let camera = camera()
+  for lost in 0...3 {
+    let cloth = driven(losing: lost).hanging.drawn(camera).filter { $0.mesh == Blocks.sock }.flatMap(\.instances).map(\.colour.xyz)
+    let bands = cloth.filter { $0 == Palette.rock || $0 == Palette.stone }.reduce(into: [SIMD3<Float>]()) { if $0.last != $1 { $0.append($1) } }
+    #expect(bands.count == 4 - lost)
+  }
   func light(_ colour: SIMD3<Float>) -> Float { colour.dot([0.2126, 0.7152, 0.0722]) }
   #expect((light(Palette.stone) + 0.05) / (light(Palette.rock) + 0.05) >= 3)
 }
 
+/// Where there is no game to follow, as in the workshop, it is the same one.
+@Test func theSockIsTheSameWithoutAGame() {
+  func drawn(_ sock: Sock) -> [Batch] { sock.hung(from: .zero, ahead: [1, 0, 0], radius: 0.2, long: 1, wind: 4, clock: 1, dark: 0) }
+  let sock = Sock(parts: 3, of: 4)
+  #expect(drawn(sock).count(Blocks.sock) == 1 + 3 * 3 && drawn(sock).count(Blocks.sock + 1) == 1)
+  #expect(drawn(Sock(parts: 4, of: 4)).count(Blocks.sock + 1) == 0)
+}
+
+/// A fall tears one off, which is seen on its way for a moment. What is left has a torn end until it is mended.
+@Test func aFallTearsABandOff() {
+  let camera = camera()
+  var (hanging, game) = driven(losing: 1)
+  func rags() -> Int { hanging.drawn(camera).count(Blocks.sock + 1) }
+  #expect(hanging.sock.before == 4 && hanging.sock.parts == 3 && rags() == 2)
+  for _ in 0..<70 { hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.sock.since > Sock.tearing && rags() == 1)
+  // With Reduce Motion it is gone at once.
+  (hanging, game) = driven(losing: 1, isStill: true)
+  #expect(rags() == 1)
+}
+
 /// Without wind it hangs still, however long it is looked at. In wind it moves, and is lifted higher the stronger it is.
 @Test func theSockIsStillInDeadCalm() {
-  func seen(_ wind: Double, _ clock: Double) -> [Transform] { sock(wind, clock).instances.map(\.transform) }
-  #expect(seen(0, 0) == seen(0, 7.3) && seen(5, 0) != seen(5, 7.3))
-  func low(_ wind: Double) -> Float { sock(wind).instances.map(\.transform.w.y).min()! }
-  #expect(low(0) < low(3) && low(3) < low(7))
-}
-
-/// Some of the jumps in a wind that is felt have one, on every kind of track, and the others have none. It stands on the road where the car
-/// jumps from, and hangs out from it. The same one is there however often it is asked for, also when more of the track is known.
-@Test func socksStandWhereTheWindIsFelt() {
-  var (standing, windy) = (0, 0)
-  for seed in 1...80 as ClosedRange<UInt64> {
-    var track = Track(seed: seed, biome: Biome.allCases[Int(seed) % 6])
-    var before: [Int] = []
-    while true {
-      let game = Game(track: track)
-      let all = Sock.platforms(of: game)
-      #expect(all.starts(with: before) && all.allSatisfy { abs(game.wind(from: $0)) >= 1.5 })
-      for index in all {
-        let (here, wind) = (track.platforms[index], game.wind(from: index))
-        let one = Sock.standing(on: here, wind: wind, path: Path(track), clock: 0, dark: 0)
-        let middle = Path(track).place([here.centre.x, here.top, here.end - 5])
-        let away = one.cloth.instances.map { (($0.transform.w.xyz - middle) * [1, 0, 1]).length }
-        #expect(away.min()! > Float(here.size.x) / 2 - 1 && away.last! > away[0], "seed \(seed): \(away)")
-      }
-      before = all
-      guard track.nextChoice != nil else {
-        standing += all.count
-        windy += track.platforms.indices.count { abs(game.wind(from: $0)) >= 1.5 }
-        break
-      }
-      track = track.taking(.left)
-    }
-  }
-  let share = Double(standing) / Double(windy)
-  #expect(share > 0.1 && share < 0.35, "\(share)")
-  // None in dead calm.
-  var calm = Track(seed: 3)
-  calm.winds = calm.winds.map { _ in 0 }
-  #expect(Sock.platforms(of: Game(track: calm)).isEmpty)
-}
-
-// MARK: The spark plug
-
-/// Sooty for a moment after a fall that cost something, also when only nuts are gone, and then white again.
-@Test(arguments: [false, true]) func thePlugIsSootyAfterAFall(isStill: Bool) {
+  let (hanging, _) = driven(losing: 0)
   let camera = camera()
-  for revs in [1.0, 4] {
-    var (hanging, game) = driven(falling: 1, from: revs, isStill: isStill)
-    var white: [Bool] = []
-    for _ in 0..<180 {
-      hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill)
-      white += hanging.drawn(camera).ceramic.map { $0.colour.xyz == Palette.stone }
-    }
-    #expect(white.contains(false) && white.last == true)
-    // It changes once from the new one on.
-    let first = white.firstIndex(of: false)!
-    #expect(white[first...].drop { !$0 }.allSatisfy { $0 })
-    #expect(read(hanging.drawn(camera)).hasSuffix(revs == 4 ? "2" : "1"), "\(read(hanging.drawn(camera)))")
-    // A fall that costs nothing leaves no soot.
-    game = Game(track: Track(seed: 3), changes: [.towing])
-    hanging = Hanging()
-    hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: isStill)
-    while game.tally.falls == 0 {
-      game.advance(by: 1.0 / 60, input: Input())
-      hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: isStill)
-    }
-    #expect(hanging.soot == nil)
-  }
+  func seen(_ wind: Double, _ clock: Double) -> [Transform] { hanging.drawn(camera, wind: wind, clock: clock).sock.flatMap(\.instances).map(\.transform) }
+  #expect(seen(0, 0) == seen(0, 7.3) && seen(5, 0) != seen(5, 7.3))
+  func low(_ wind: Double) -> Float { Seen(hanging.drawn(camera, wind: wind).sock, from: camera).high.y }
+  #expect(low(0) > low(3) && low(3) > low(7))
 }
 
-/// A landing right at the edge turns it back to a lower number. It stays on the thread.
-@Test func aBadLandingOnlyTurnsThePlug() {
-  var (hanging, game) = driven(from: 3)
-  game.tally.times = 2.75
-  for _ in 0..<60 { hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
-  #expect(hanging.lost == nil && hanging.soot == nil && hanging.times == 2.75 && read(hanging.drawn(camera())).hasSuffix("2.75"))
+/// The game with the wind of its next jump turned around.
+private func points(_ side: Double) -> Seen {
+  let track = (1...400).lazy.map { Track(seed: UInt64($0), weather: .windy) }.first { Game(track: $0).wind * side > 2 }!
+  let game = Game(track: track)
+  var hanging = Hanging()
+  hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: false)
+  return Seen(hanging.drawn(camera(), wind: game.wind).sock, from: camera())
+}
+
+/// It points the way the wind blows, and is in its corner either way.
+@Test func theSockPointsWithTheWind() {
+  let (left, right) = (points(-1), points(1))
+  #expect(right.high.x - left.high.x > 0.05 && right.low.x - left.low.x > 0.05)
+  #expect(left.low.x > 0 && right.high.x < 0.6, "\(left) \(right)")
+}
+
+/// Past the last jump there is no wind to know of, and it is drawn up out of the picture.
+@Test func theSockIsGoneAtTheFinish() {
+  var (hanging, game) = finished()
+  for _ in 0..<30 { hanging.follow(game, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.drawn(camera()).sock.isEmpty && !hanging.drawn(camera()).nuts.isEmpty)
 }
 
 // MARK: Where it is
 
-/// On a phone the island is beside it, from 34 to 66 % of the width.
-@Test(arguments: sizes) func itIsInItsCorner(size: SIMD2<Float>) {
-  let (hanging, camera) = (driven().hanging.on(size), camera(size))
-  let nuts = Seen(hanging.drawn(camera).nuts, from: camera)
-  #expect(nuts.low.x > 0.655 && nuts.high.x < 1 && nuts.low.y > 0 && nuts.high.y < 0.5, "\(nuts)")
+/// Each in its corner. On a phone the island is between them, from 34 to 66 % of the width.
+@Test(arguments: sizes) func eachIsInItsCorner(size: SIMD2<Float>) {
+  let (hanging, camera) = (driven(losing: 0).hanging.on(size), camera(size))
+  for wind in stride(from: -7.0, through: 7, by: 1.75) {
+    let drawn = hanging.drawn(camera, wind: wind, clock: wind)
+    let (nuts, sock) = (Seen(drawn.nuts, from: camera), Seen(drawn.sock, from: camera))
+    #expect(nuts.low.x > 0.655 && nuts.high.x < 1 && nuts.low.y > 0, "\(nuts)")
+    #expect(sock.low.x > 0 && sock.high.x < 0.6 && sock.low.y > 0, "\(sock)")
+    guard size == sizes[0] else { continue }
+    // The island, without its round corners.
+    var island = Seen([Batch](), from: camera)
+    (island.low, island.high) = ([0.355, 0.0126], [0.645, 0.05])
+    #expect(!drawn.sock.pieces(from: camera).contains { $0.overlaps(island) }, "\(wind)")
+  }
+}
+
+/// Whichever way it blows and however hard, it is never behind the button for a pause.
+@Test(arguments: [Float(0.46), 0.56, 0.75, 1.33, 1.6, 2.17]) func thePauseButtonIsBelowTheSock(shape: Float) {
+  let (hanging, _) = driven(losing: 0)
+  let camera = camera(shape)
+  // In points, on the smallest phone and the largest screen of that shape.
+  for high in shape < 1 ? [667.0, 1366] : [375.0, 1300] {
+    let (wide, side) = (high * Double(shape), shape > 1.9 ? 59.0 : 0)
+    let down = World.pause(width: wide, height: high)
+    var button = Seen([Batch](), from: camera)
+    button.low = [Float((side + 12) / wide), Float(down / high)]
+    button.high = [Float((side + 56) / wide), Float((down + 44) / high)]
+    for wind in stride(from: -7.0, through: 7, by: 0.5) {
+      let isFree = stride(from: 0.0, to: 3, by: 0.4).allSatisfy { clock in
+        !hanging.drawn(camera, wind: wind, clock: clock).sock.pieces(from: camera).contains { $0.overlaps(button) }
+      }
+      #expect(isFree, "\(wind) on \(wide) x \(high)")
+    }
+  }
 }
 
 /// All of it makes room before the signs of a choice can be read, and is never in front of them.
@@ -214,8 +216,7 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
     guard left < 60 else { continue }
     let drawn = signs.drawn(game, path: path).signs.flatMap { batch in batch.instances.map { (signs.meshes[batch.mesh], $0) } }
       .filter { ($0.1.transform.w.xyz - path.place(game.car)).length < Float(left) + 30 }
-    // The plugs on the road have such an end too.
-    for hanging in [frame.batches.nuts.filter { $0.mesh != Blocks.engraved + Nut.Piece.ceramic.rawValue }] {
+    for hanging in [frame.batches.sock, frame.batches.nuts] {
       let one = Seen(hanging, from: frame.camera)
       let behind = drawn.map { Seen([$0], from: frame.camera) }.filter(one.overlaps)
       #expect(behind.isEmpty, "\(Int(left)) m: \(one.low) \(one.high) \(behind.first.map { "\($0.low) \($0.high)" } ?? "")")
@@ -240,11 +241,10 @@ private func read(_ batches: [Batch]) -> String {
 
 /// Any number a run can give is cut whole and inside the front, on both.
 @Test func anyNumberHasRoom() {
-  for text in ["0", "7", "42", "111", "123", "888", "1234", "1.25", "2.75", "3.5"] {
-    let isRevs = text.contains(".")
-    let drawn = isRevs ? Nut.times([0: text], at: Transform(), size: 1, dark: 0) : Nut.drawn([0: text], at: Transform(), size: 1, dark: 0)
+  for text in ["0", "7", "42", "111", "123", "888", "1234", "×1.25", "×0.5", "×2.75", "×10"] {
+    let drawn = text.hasPrefix("×") ? Nut.times([0: text], at: Transform(), size: 1, dark: 0) : Nut.drawn([0: text], at: Transform(), size: 1, dark: 0)
     #expect(read(drawn) == text)
-    let body: Nut.Body = isRevs ? .times : .brass
+    let body: Nut.Body = text.hasPrefix("×") ? .times : .brass
     let marks = drawn.filter { $0.mesh >= Blocks.engraved + Nut.Piece.allCases.count }
     for one in marks {
       for vertex in meshes[one.mesh].vertices {
@@ -319,10 +319,10 @@ private func read(_ batches: [Batch]) -> String {
   }
 }
 
-/// A fall takes the plug off the end of the thread, and one with lower revs comes on. All of it then rests.
-@Test func aFallTakesThePlugOff() throws {
+/// Losing `×` takes the black one off its end, and one without anything in it comes on. All of it then rests.
+@Test func aFallTakesTheTimesOff() throws {
   let camera = camera()
-  // The first plug is well before the end, so that there is a gap left to fall into.
+  // The first `×` is well before the end, so that there is a gap left to fall into.
   let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
     track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
   })
@@ -342,15 +342,15 @@ private func read(_ batches: [Batch]) -> String {
   #expect(game.tally.falls > falls)
   #expect(hanging.lost != nil && hanging.times == game.tally.times)
   let still = game
-  for _ in 0..<180 { hanging.follow(still, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
-  #expect(hanging.lost == nil && read(hanging.drawn(camera)).hasSuffix("1") && hanging.soot == nil)
+  for _ in 0..<120 { hanging.follow(still, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
+  #expect(hanging.lost == nil && !read(hanging.drawn(camera)).contains("×"))
   let before = hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w)
   hanging.follow(still, isDriving: true, paid: nil, step: 0.5, isStill: false)
   let after = hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w)
   #expect(zip(before, after).allSatisfy { ($0 - $1).xyz.length < 0.001 })
 }
 
-/// At the finish they are counted from what the track gave to what the revs make of it, and then they go.
+/// At the finish they are counted from what the track gave to what `×` makes of it, and then they go.
 @Test func theFinishCountsWhatWasPaid() {
   let camera = camera()
   var (hanging, game) = finished()
@@ -607,6 +607,21 @@ private func falling(_ frames: Int) -> (hanging: Hanging, game: Game) {
   }
 }
 
+/// Wherever the workshop is come to from, its windsock rises out of the ground, and is never far up at once.
+@Test(arguments: [Shot.driving, .edge, .ledge, .fall, .leap]) func thePoleRises(from: Shot) {
+  let track = Track(seed: 3)
+  var world = World(track: track)
+  let game = Game(track: track)
+  func high(_ shot: Shot) -> Float? {
+    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46, shot: shot)
+    return shot == .workshop ? frame.batches.first { $0.mesh == Blocks.sock }?.instances.map(\.transform.w.y).max() : nil
+  }
+  for _ in 0..<5 { _ = high(from) }
+  let way = (0..<130).compactMap { _ in high(.workshop) }
+  #expect(way.count == 130 && way[129] - way[0] > 3, "\(way[0]) \(way[129])")
+  for (one, two) in zip(way, way.dropFirst()) { #expect(two - one < 0.35, "\(from)") }
+}
+
 // MARK: The digits
 
 /// Each has the holes it must have, no part of a wall goes past another, and the corners are not cut off.
@@ -628,5 +643,15 @@ private func falling(_ frames: Int) -> (hanging: Hanging, game: Game) {
     #expect(top.triangles + walls.triangles + floor.triangles < 1200, "\(sign)")
   }
   // A dot has four corners, and so has each end of a line.
-  #expect(Digits.outlines(of: ".")[0].count == 4)
+  #expect(Digits.outlines(of: ".")[0].count == 4 && Digits.outlines(of: "×")[0].count == 12)
+}
+
+/// The windsock beside the car in the workshop is the same one: a band for each part that is left, and a rag where one is lost.
+@Test func thePoleInTheWorkshopHasABandForEachPart() {
+  for parts in 1...4 {
+    let track = Track(seed: 3)
+    var world = World(track: track)
+    let frame = world.frame(Game(track: track, parts: parts), step: 0, sun: sun, shape: 0.46, shot: .workshop)
+    #expect(frame.batches.count(Blocks.sock) == 3 * parts + 1 && frame.batches.count(Blocks.rag) == (parts < 4 ? 1 : 0))
+  }
 }

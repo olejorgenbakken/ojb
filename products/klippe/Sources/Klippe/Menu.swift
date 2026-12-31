@@ -821,7 +821,7 @@ struct ChangeCard: View {
           Text(change.title).displayFont(17)
           if rarity != .common { Text(rarity.title).textFont(15, .subheadline, isStrong: true) }
         }
-        EffectText(change.effect(at: level))
+        Text(change.effect(at: level)).textFont(16, .callout)
         Text("Level \(level)").textFont(15, .subheadline, isStrong: true)
       }
       .multilineTextAlignment(.leading)
@@ -1003,12 +1003,12 @@ struct WideButton<Label: View>: View {
 extension Run {
   /// The car as it stands in the workshop, and with what is selected there.
   func shown(with wanted: Change? = nil, on track: Track) -> Game {
-    guard let wanted else { return Game(track: track, changes: changes, levels: levels, model: model) }
+    guard let wanted else { return Game(track: track, changes: changes, levels: levels, parts: parts, model: model) }
     var levels = levels
     levels[wanted] = nextLevel(wanted)
     let lost = replaced(by: wanted)
     if let lost { levels[lost] = nil }
-    return Game(track: track, changes: changes.filter { $0 != lost }.union([wanted]), levels: levels, model: model)
+    return Game(track: track, changes: changes.filter { $0 != lost }.union([wanted]), levels: levels, parts: parts, model: model)
   }
 
   var title: String {
