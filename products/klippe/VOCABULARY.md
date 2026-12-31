@@ -344,8 +344,8 @@ count in the row. Most of these take from `×`, and those that take when they wo
 | `Quarry`    | Notice.                                                                             | Each nut counts twice                         | `quarry`    |
 | `Viewpoint` | Notice.                                                                             | Each × counts twice                           | `viewpoint` |
 | `Market`    | Notice. It holds when the track is finished.                                        | Something rare in the next workshop           | `market`    |
-| `Detour`    | Notice. In a place that no other track to choose from is in.                        | Swaps this track for another                  | `detour`    |
-| `Shortcut`  | Notice. The way is an escape.                                                       | Adds a secret way to the track                | `shortcut`  |
+| `Detour`    | Notice. In a place that no other track to choose from is in.                        | Swaps a track for another                     | `detour`    |
+| `Shortcut`  | Notice. The way is an escape.                                                       | Adds a secret way to a track                  | `shortcut`  |
 | `Forecast`  | Notice. Only weather that there can be in that place.                               | Changes the weather on a track                | `forecast`  |
 | `Nightfall` | Notice.                                                                             | Night, and 3 nuts more at the finish          | `nightfall` |
 | `Weld`      | Tool, 14 nuts. Up to level 3.                                                       | Give up one upgrade, raise another two levels | `weld`      |
@@ -356,15 +356,15 @@ count in the row. Most of these take from `×`, and those that take when they wo
 
 Upgrades stay when the car is rebuilt, but what the new car has no place for comes off. The run starts with `Rally`.
 
-| Name      | What it is                                                                    | Effect line                               | Swift name |
-| --------- | ----------------------------------------------------------------------------- | ----------------------------------------- | ---------- |
-| `Rally`   | The small car every run starts with.                                          | The car every run starts with             | `rally`    |
-| `Monster` | A monster truck. It lands 0.6 metres past the side.                           | Can land past the side. No wheel upgrades | `monster`  |
-| `Soapbox` | A soapbox.                                                                    | × starts 0.5 higher, no place on the roof | `soapbox`  |
-| `Trike`   | A car with three wheels.                                                      | Two wheel upgrades, but one slot less     | `trike`    |
-| `Buggy`   | A buggy, with one part less.                                                  | One more jump in the air, one part less   | `buggy`    |
-| `Bus`     | A bus.                                                                        | Two roof upgrades, turns worse            | `bus`      |
-| `Paper`   | A car of paper. It glides as with `Wings`, and speeds up three times as fast. | Glides and speeds up fast, more wind      | `paper`    |
+| Name      | What it is                                                                    | Effect line                                  | Swift name |
+| --------- | ----------------------------------------------------------------------------- | -------------------------------------------- | ---------- |
+| `Rally`   | The small car every run starts with.                                          | The car every run starts with                | `rally`    |
+| `Monster` | A monster truck. It lands 0.6 metres past the side.                           | Lands a bit past the side. No wheel upgrades | `monster`  |
+| `Soapbox` | A soapbox.                                                                    | × starts 0.5 higher, no place on the roof    | `soapbox`  |
+| `Trike`   | A car with three wheels.                                                      | Two wheel upgrades, but one slot less        | `trike`    |
+| `Buggy`   | A buggy, with one part less.                                                  | One more jump in the air, one part less      | `buggy`    |
+| `Bus`     | A bus.                                                                        | Two roof upgrades, turns worse               | `bus`      |
+| `Paper`   | A car of paper. It glides as with `Wings`, and speeds up three times as fast. | Glides and speeds up fast, more wind         | `paper`    |
 
 ## Road types
 
