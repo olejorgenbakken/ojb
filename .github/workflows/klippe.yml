@@ -27,7 +27,8 @@ jobs:
     if: "contains(github.event.head_commit.message, 'Mac-build: yes')"
     # Here and not above, so that a push without a build does not stop one that runs.
     concurrency:
-      group: klippe
+      # A name of its own for each branch, and not `klippe`, which an upload in `stabel.yml` waits in.
+      group: klippe-build-${{ github.ref }}
       cancel-in-progress: true
     runs-on: xcode-27
     timeout-minutes: 25

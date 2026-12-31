@@ -3,6 +3,7 @@ import AVFoundation
 import Driving
 import MetalKit
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 import World
 
 struct Phone: UIViewControllerRepresentable {
@@ -44,6 +45,10 @@ final class PhoneController: UIViewController {
     let top = Top()
     let numbers = UIHostingController(rootView: AnyView(TopView(top: top)))
     let menus = UIHostingController(rootView: AnyView(MenuView(menu: menu)))
+    let early = EarlyThumbs(world: world) { [unowned self] in
+      !menus.view.isHidden && (self.drive?.isGoing == true || self.menu.isDriving)
+    }
+    view.addGestureRecognizer(early)
     cover(with: numbers)
     let pause = pauseButton()
     cover(with: menus)
@@ -60,6 +65,7 @@ final class PhoneController: UIViewController {
         menus.view.isHidden = isDriving
         // The screen does not go dark in a long straight, where nothing is touched.
         UIApplication.shared.isIdleTimerDisabled = isDriving
+        if isDriving { early.drive() }
       }
       // It is always there for somebody who cannot lift a thumb to find it. With keys there are no thumbs.
       let isAlways = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
@@ -300,5 +306,47 @@ private final class TouchView: MTKView {
   }
 
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchesEnded(touches, with: event) }
+}
+
+/// The thumbs that are put down on the menu when the next track is chosen and before the menu is gone. A touch stays with the view it began in,
+/// so they are handed to the world from here. The one that pressed the button came before that, and is not among them.
+private final class EarlyThumbs: UIGestureRecognizer {
+  private let world: TouchView
+  private let takes: () -> Bool
+  private var (waiting, driving): ([UITouch], Set<UITouch>) = ([], [])
+
+  init(world: TouchView, takes: @escaping () -> Bool) {
+    (self.world, self.takes) = (world, takes)
+    super.init(target: nil, action: nil)
+    (cancelsTouchesInView, delaysTouchesEnded) = (false, false)
+  }
+
+  /// The car goes now.
+  func drive() {
+    for one in waiting {
+      let place = one.location(in: world)
+      world.drive?.hands?.hold(one.hash, x: place.x, y: place.y, at: one.timestamp)
+    }
+    (waiting, driving) = ([], driving.union(waiting))
+  }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+    if takes() { waiting += touches.sorted { ($0.timestamp, $0.location(in: world).x) < ($1.timestamp, $1.location(in: world).x) } }
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { world.touchesMoved(touches.intersection(driving), with: event) }
+
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+    world.touchesEnded(touches.intersection(driving), with: event)
+    waiting.removeAll(where: touches.contains)
+    driving.subtract(touches)
+    if event.touches(for: self)?.allSatisfy({ [.ended, .cancelled].contains($0.phase) }) ?? true { state = .failed }
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { touchesEnded(touches, with: event) }
+
+  // It only looks, and no button or scroll stops it.
+  override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+  override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
 }
 #endif
