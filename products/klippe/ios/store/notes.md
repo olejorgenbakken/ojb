@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- Plainer texts in the workshop, on the pause page and in the settings
+
 ## 202612310109
 
 ### Fixed

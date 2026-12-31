@@ -187,10 +187,10 @@ public struct Counter: Equatable, Sendable {
       let level = run.level(change)
       return Words(
         title: change.title, kind: Self.kind(change.rarity(at: level)), effect: change.effect(at: level),
-        note: "Level \(level) of \(change.levels). No nuts back")
+        note: "Level \(level) of \(change.levels). Gives no nuts back")
     case .good(let good):
       let short = run.price(of: good, on: picked.first).nuts - run.nuts
-      let tooFew = short > 0 ? "\(short) \(short == 1 ? "nut" : "nuts") too few" : nil
+      let tooFew = short > 0 ? "You need \(short) more \(short == 1 ? "nut" : "nuts")" : nil
       switch good {
       case .change(let change):
         let level = run.nextLevel(change)
@@ -216,15 +216,15 @@ public struct Counter: Equatable, Sendable {
   private func words(for item: Item, tooFew: String?, in run: Run) -> Words {
     guard let one = picked.first else {
       let asks = switch item {
-      case .swap: "Touch the one to swap"
-      default: "Touch the one that rises"
+      case .swap: "Choose the upgrade to swap"
+      default: "Choose the upgrade to raise"
       }
       return Words(title: item.title, effect: item.effect, note: tooFew ?? (open(in: run).isEmpty ? "There is nothing to use it on" : asks))
     }
     if item == .swap { return Words(title: item.title, effect: "\(one.title) becomes \(Self.one(above: one.rarity))") }
     let rises = "\(one.title) goes to level \(level(of: one, in: run))"
     guard item == .weld else { return Words(title: item.title, effect: rises) }
-    return Words(title: item.title, effect: rises, note: picked.count == 2 ? "\(picked[1].title) is lost" : "Touch the one that is lost")
+    return Words(title: item.title, effect: rises, note: picked.count == 2 ? "\(picked[1].title) is lost" : "Choose the upgrade to give up")
   }
 
   /// Most are common, so that is not said.

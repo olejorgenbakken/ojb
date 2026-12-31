@@ -39,7 +39,7 @@ Build it again
 
 - Pick up nuts, and spend them in the workshop between tracks
 - Wings, a spoiler or only three wheels: what is bought is seen on the car
-- Parts work on each other, and the game does not say how
+- Upgrades work together, and the game does not say how
 
 Never the same road
 
