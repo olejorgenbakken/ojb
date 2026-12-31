@@ -280,6 +280,45 @@ private func read(_ batches: [Batch]) -> String {
   #expect(changes > 2)
 }
 
+/// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it, and is left behind. Beside the
+/// road it falls past. With Reduce Motion it is only gone.
+@Test(arguments: sizes) func whatAFallTakesIsLeftBehind(size: SIMD2<Float>) throws {
+  let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
+    track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
+  })
+  for isStill in [false, true] {
+    var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
+    pilot.isGreedy = true
+    world.isStill = isStill
+    world.purse = Stand(size: size).purse()
+    func next(_ input: Input) -> (loose: Hanging.Loose?, at: SIMD2<Float>?) {
+      game.advance(by: 1.0 / 60, input: input)
+      let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y)
+      let loose = world.loose
+      return (loose, loose.map { Around.View(frame.camera, size: size).point(Path(track).place($0.place)) })
+    }
+    while game.tally.times <= 1 { _ = next(pilot.input(for: game)) }
+    for _ in 0..<40 { _ = next(pilot.input(for: game)) }
+    while game.tally.falls == 0 { _ = next(Input(steer: 1)) }
+    var way: [(loose: Hanging.Loose, at: SIMD2<Float>, under: Double?)] = []
+    for _ in 0..<300 {
+      let (loose, at) = next(pilot.input(for: game))
+      guard let loose, let at else { continue }
+      let under = track.platforms.first { abs(loose.place.x - $0.centre.x) < $0.size.x / 2 && loose.place.z > $0.start && loose.place.z < $0.end }
+      way.append((loose, at, under?.top))
+    }
+    guard !isStill else { #expect(way.isEmpty); continue }
+    let first = try #require(way.first)
+    // Right below the thread, which is at the right, away from the road ahead.
+    #expect(abs(first.at.x - (world.purse.x + 1) / 2 * size.x) < 30 && first.at.y > 0 && first.at.y < size.y / 2, "\(size) \(first.at)")
+    #expect(way.allSatisfy { $0.at.x > size.x * 0.6 || $0.loose.place.z < game.car.z }, "\(size)")
+    #expect(way.allSatisfy { one in one.under.map { one.loose.place.y - one.loose.low > $0 - 0.001 } ?? true })
+    if first.under != nil { #expect(way.contains { $0.loose.speed.y > 1 }) } else { #expect(way.last!.loose.place.y < first.loose.place.y - 5) }
+    // It is gone in the end, and not while it is seen.
+    #expect(world.loose == nil && way.count > 30 && way.count < 299, "\(way.count)")
+  }
+}
+
 /// Losing `×` takes the black one off its end, and one without anything in it comes on. All of it then rests.
 @Test func aFallTakesTheTimesOff() throws {
   let camera = camera()
@@ -393,7 +432,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   let place = SIMD2((world.purse.x + 1) / 2 * size.x, (1 - world.purse.y) / 2 * size.y)
   #expect(place.x > 0 && place.x < size.x - Stand.nut / 2 && place.y < size.y - Stand.nut / 2)
   // On the edge of the stone.
-  #expect(size.x > size.y || abs(place.y - stand.edge) < 30)
+  #expect(abs(place.y - stand.edge) < 30)
   func next(_ shot: Shot) throws -> (at: SIMD2<Float>, wide: Float) {
     let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y, shot: shot, bench: Bench(stand: stand))
     let nuts = brass(frame.batches, from: frame.camera, on: size)
