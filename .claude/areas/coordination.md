@@ -29,7 +29,9 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
     `release` or `tooling` beside it. A pull request has no type, and its title says `feat` or `fix`.
   - its state, when it has one: `building` while a session works on it, `being tried` when somebody else reads it,
     `waits for the repo owner` or `on hold`. `coordination` changes it when a session starts, hands over or ends.
-  - `small` or `large`, when that is known.
+  - **Effort**, a field from GitHub on issues: Low for one short round, High for several rounds or what is drawn first, and
+    else Medium. The number of the field is 52222986: `POST issues/<n>/issue-field-values` with
+    `[{"field_id": 52222986, "value": "Low"}]` and the header `X-GitHub-Api-Version: 2026-03-10`. Priority is the repo owner's.
   - what it is about, such as `training`, `food`, `gameplay`, `graphics`, `saved data` or `privacy and law`, and the devices it
     is seen on, such as `iPhone` or `Apple Watch`. `drawing first` when the repo owner sees it before it is built.
 - **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
