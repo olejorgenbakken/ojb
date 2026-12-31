@@ -11,17 +11,11 @@ rule they have not stated. What is not decided goes to `coordination`, with two 
 
 ## Decided about Backrow
 
-By the repo owner on 2026-12-28, unless another is named:
+The coral, the mark and the type are in `products/backrow/brand`.
 
-- **Coral is `#FF7955`,** chosen among four. The first was `#FF8A6B`, which is the way back if the text on
-  the button cannot be read. A lighter one, `#FEA88E`, and one toward orange, `#FE8448`, were not chosen.
-- **Coral is never text.** `--brand-text` is the text colour. Coral that can be read is almost `--danger`.
-- **The app uses Apple's own things as far as possible:** San Francisco, and the system's glass buttons with
-  coral as tint. `coordination` took from this that pages, groups and text have Apple's colours too.
 - **How the main button is made,** from `adviser-apple` and `adviser-accessibility`: `.glassProminent`, one
   on a page. The app sets the label to `backrow/on-brand` when it is enabled, since the system probably
   makes it white, 2.6:1. The label needs 4.5:1 in glass and 7:1 on the flat colour.
-- **Coral alone never shows a state.** It needs a second sign with 3:1, such as a checkmark.
 
 ## Open
 
@@ -32,8 +26,6 @@ By the repo owner on 2026-12-28, unless another is named:
 - **Increase Contrast is the most likely to fail.** If the fill turns black, give the label back to the
   system there. Apple also asks for variants of the colour for it, and the catalog has none.
 - **If an app finds `backrow/brand` by name.** The package builds on a Mac, and no test looks a name up.
-- **The mark of Backrow** is in https://github.com/olejorgenbakken/ojb/issues/148. Put it beside Stabel's in
-  `packages/tokens` when more than the icon draws it.
 
 ## How to check
 

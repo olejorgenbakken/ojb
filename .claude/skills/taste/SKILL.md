@@ -159,6 +159,7 @@ unavoidable, is in `references/global-first.md`.
 Read the relevant one before working — the table above is a reminder, not the
 reasoning.
 
+- `products/<app>/brand/BRAND.md` — the brand of Stabel, Backrow and Klippe. Read it before anything is drawn or written for one
 - `references/voices.md` — what a product owns, the closed set, and why not a range
 - `references/least-code.md` — the three questions asked before a new file, and the traps they catch
 - `references/platforms.md` — the six platforms, form-follows-platform, where an absolute is scoped
@@ -175,7 +176,7 @@ reasoning.
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
-- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, and the list of its eleven `stabel-*.md`: which to read for what
+- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, and the list of its `stabel-*.md`: which to read for what
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
 
 ## Enforcement

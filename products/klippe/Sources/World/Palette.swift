@@ -53,7 +53,7 @@ struct Palette {
   static let lichen = SIMD3<Float>(hex: Brand.lichen)
   static let moss = SIMD3<Float>(hex: 0x6F7D2A)
   static let stone = SIMD3<Float>(hex: Brand.paleStone)
-  static let rock = SIMD3<Float>(hex: 0xA9637A)
+  static let rock = SIMD3<Float>(hex: Brand.rock)
   static let metal = SIMD3<Float>(hex: 0x8C7C8E)
   static let tyre = SIMD3<Float>(hex: 0x25262B)
   static let lamp = SIMD3<Float>(hex: 0xB8252F)

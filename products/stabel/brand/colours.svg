@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 968" width="640" font-family="system-ui, sans-serif" font-size="16" fill="#121212">
+  <rect width="640" height="968" fill="#FFFFFF" />
+  <text x="16" y="41">bg</text>
+  <rect x="224" y="16" width="80" height="40" fill="#FCFCFA" stroke="#121212" /><text x="316" y="41">#FCFCFA</text>
+  <rect x="424" y="16" width="80" height="40" fill="#0B0B09" stroke="#121212" /><text x="516" y="41">#0B0B09</text>
+  <text x="16" y="97">fg</text>
+  <rect x="224" y="72" width="80" height="40" fill="#161612" stroke="#121212" /><text x="316" y="97">#161612</text>
+  <rect x="424" y="72" width="80" height="40" fill="#F2F2EF" stroke="#121212" /><text x="516" y="97">#F2F2EF</text>
+  <text x="16" y="153">surface</text>
+  <rect x="224" y="128" width="80" height="40" fill="#F3F4F1" stroke="#121212" /><text x="316" y="153">#F3F4F1</text>
+  <rect x="424" y="128" width="80" height="40" fill="#171715" stroke="#121212" /><text x="516" y="153">#171715</text>
+  <text x="16" y="209">surface-2</text>
+  <rect x="224" y="184" width="80" height="40" fill="#EBEBE8" stroke="#121212" /><text x="316" y="209">#EBEBE8</text>
+  <rect x="424" y="184" width="80" height="40" fill="#22221F" stroke="#121212" /><text x="516" y="209">#22221F</text>
+  <text x="16" y="265">fg-muted</text>
+  <rect x="224" y="240" width="80" height="40" fill="#484843" stroke="#121212" /><text x="316" y="265">#484843</text>
+  <rect x="424" y="240" width="80" height="40" fill="#B7B8B3" stroke="#121212" /><text x="516" y="265">#B7B8B3</text>
+  <text x="16" y="321">brand</text>
+  <rect x="224" y="296" width="80" height="40" fill="#FAEE19" stroke="#121212" /><text x="316" y="321">#FAEE19</text>
+  <text x="16" y="377">on-brand</text>
+  <rect x="224" y="352" width="80" height="40" fill="#10100A" stroke="#121212" /><text x="316" y="377">#10100A</text>
+  <text x="16" y="433">brand-text</text>
+  <rect x="224" y="408" width="80" height="40" fill="#10100A" stroke="#121212" /><text x="316" y="433">#10100A</text>
+  <rect x="424" y="408" width="80" height="40" fill="#FAEE19" stroke="#121212" /><text x="516" y="433">#FAEE19</text>
+  <text x="16" y="489">on-area</text>
+  <rect x="224" y="464" width="80" height="40" fill="#F8F9F6" stroke="#121212" /><text x="316" y="489">#F8F9F6</text>
+  <rect x="424" y="464" width="80" height="40" fill="#10100A" stroke="#121212" /><text x="516" y="489">#10100A</text>
+  <text x="16" y="545">area-food</text>
+  <rect x="224" y="520" width="80" height="40" fill="#175900" stroke="#121212" /><text x="316" y="545">#175900</text>
+  <rect x="424" y="520" width="80" height="40" fill="#76C365" stroke="#121212" /><text x="516" y="545">#76C365</text>
+  <text x="16" y="601">area-recovery</text>
+  <rect x="224" y="576" width="80" height="40" fill="#4C3CA3" stroke="#121212" /><text x="316" y="601">#4C3CA3</text>
+  <rect x="424" y="576" width="80" height="40" fill="#ABA7FE" stroke="#121212" /><text x="516" y="601">#ABA7FE</text>
+  <text x="16" y="657">area-heart</text>
+  <rect x="224" y="632" width="80" height="40" fill="#931157" stroke="#121212" /><text x="316" y="657">#931157</text>
+  <rect x="424" y="632" width="80" height="40" fill="#FF8ABB" stroke="#121212" /><text x="516" y="657">#FF8ABB</text>
+  <text x="16" y="713">area-weight</text>
+  <rect x="224" y="688" width="80" height="40" fill="#025366" stroke="#121212" /><text x="316" y="713">#025366</text>
+  <rect x="424" y="688" width="80" height="40" fill="#0EBFE6" stroke="#121212" /><text x="516" y="713">#0EBFE6</text>
+  <text x="16" y="769">macro-protein</text>
+  <rect x="224" y="744" width="80" height="40" fill="#266614" stroke="#121212" /><text x="316" y="769">#266614</text>
+  <rect x="424" y="744" width="80" height="40" fill="#63B55B" stroke="#121212" /><text x="516" y="769">#63B55B</text>
+  <text x="16" y="825">macro-carbs</text>
+  <rect x="224" y="800" width="80" height="40" fill="#E07404" stroke="#121212" /><text x="316" y="825">#E07404</text>
+  <rect x="424" y="800" width="80" height="40" fill="#CF630D" stroke="#121212" /><text x="516" y="825">#CF630D</text>
+  <text x="16" y="881">macro-fat</text>
+  <rect x="224" y="856" width="80" height="40" fill="#AD36A7" stroke="#121212" /><text x="316" y="881">#AD36A7</text>
+  <rect x="424" y="856" width="80" height="40" fill="#D773D0" stroke="#121212" /><text x="516" y="881">#D773D0</text>
+  <text x="16" y="937">near</text>
+  <rect x="224" y="912" width="80" height="40" fill="#FE9647" stroke="#121212" /><text x="316" y="937">#FE9647</text>
+</svg>

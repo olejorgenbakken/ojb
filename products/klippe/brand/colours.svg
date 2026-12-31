@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 408" width="640" font-family="system-ui, sans-serif" font-size="16" fill="#121212">
+  <rect width="640" height="408" fill="#FFFFFF" />
+  <text x="16" y="41">Deep water</text>
+  <rect x="224" y="16" width="80" height="40" fill="#2C2440" stroke="#121212" /><text x="316" y="41">#2C2440</text>
+  <text x="16" y="97">Pale stone</text>
+  <rect x="224" y="72" width="80" height="40" fill="#F3E7D6" stroke="#121212" /><text x="316" y="97">#F3E7D6</text>
+  <text x="16" y="153">Evening</text>
+  <rect x="224" y="128" width="80" height="40" fill="#F0C3AE" stroke="#121212" /><text x="316" y="153">#F0C3AE</text>
+  <text x="16" y="209">Lichen</text>
+  <rect x="224" y="184" width="80" height="40" fill="#C9D24A" stroke="#121212" /><text x="316" y="209">#C9D24A</text>
+  <text x="16" y="265">Rock</text>
+  <rect x="224" y="240" width="80" height="40" fill="#A9637A" stroke="#121212" /><text x="316" y="265">#A9637A</text>
+  <text x="16" y="321">Brass</text>
+  <rect x="224" y="296" width="80" height="40" fill="#E3A733" stroke="#121212" /><text x="316" y="321">#E3A733</text>
+  <text x="16" y="377">Night, behind the icon</text>
+  <rect x="224" y="352" width="80" height="40" fill="#1D1629" stroke="#121212" /><text x="316" y="377">#1D1629</text>
+</svg>

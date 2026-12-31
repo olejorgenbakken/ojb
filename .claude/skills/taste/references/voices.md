@@ -79,20 +79,18 @@ control set in small type is then not over-rounded. Motion is 150ms on state
 changes, and a 420ms overshoot for a correct answer.
 
 **`stabel`** — Stabel, the app for building muscle, everywhere it is seen: iPhone,
-watch, icon, website and App Store. See the next section.
+watch, icon, website and App Store. `products/stabel/brand` has all of it.
 
-**`backrow`** — `soft` with coral, `#FF7955`, stated, and final when it is checked on a real screen. Outside the app coral is only in the icon, and the typeface is Instrument Sans, stated on 2026-12-28. Coral is a fill, the same in light
-and dark, with near black on it. `--brand-text` is the text colour, day and night, stated:
-coral that can be read is too close to the red of `--danger`. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
+**`backrow`** — `soft` with coral, stated. `products/backrow/brand` has the rules. The app reads the colour as
+`Color("backrow/brand", bundle: .tokens)`.
 
 **`klippe`** — the game Klippe: deep water `#2C2440`, pale stone `#F3E7D6`, evening `#F0C3AE` and lichen
 `#C9D24A`, with Dela Gothic One as its display font, stated on 2026-12-29. Lichen is the car and the main button.
-`products/klippe/BRAND.md` has the rules. It moves and has pictures in 3D, as games do. Two exceptions, for this voice only:
+`products/klippe/brand` has the rules. It moves and has pictures in 3D, as games do. Two exceptions, for this voice only:
 
 - **Its menus follow the hour in the game**, light by day and dark by night, and not the mode of the system.
   Stated on 2026-12-29.
-- **Its colours are in `Sources/World/Brand.swift`**, and not in `@ojb/tokens`, while only the game uses them. When
-  something else needs them, such as a website, they move to `@ojb/tokens` first, so that no value is written twice.
+- **Its colours are in `products/klippe/brand/colours.ts`**, and `pnpm generate:tokens` makes the Swift from them.
 
 The floors hold in both the light and the dark menus: AAA for text, and 3:1 for the ring and the edge that show what is
 selected. `WorldTests` measures the pairs. Corners are 12 points and not the system's own, because cards, pictures of tracks and
@@ -105,55 +103,11 @@ four is one sentence to change._
 
 ## Stabel, the whole system
 
-Stated: a complete design system from the brief and its colour, used on every
-surface. The brief gave copper and sand, and he turned them down on
-2026-12-28: "The brown doesn't work well. It should be yellow or yellow ish maybe?
-Kinda like Apple Fitness+? Change every aspect of the brand to that". The source is
-`packages/tokens/src/voice/stabel.ts`, and nothing below is written by hand
-anywhere else.
+Stated: a complete design system from the brief and its colour, used on every surface: iPhone, watch, icon, website
+and App Store. All of it is in `products/stabel/brand`: the colours and what each means, the mark, the type and the words.
+Nothing of it is written by hand anywhere else.
 
-| Surface       | What it reads                                                   |
-| ------------- | --------------------------------------------------------------- |
-| Website       | `@ojb/tokens/stabel.css`                                        |
-| Mark, favicon | `@ojb/tokens/stabel-mark.svg` and `@ojb/tokens/stabel-icon.svg` |
-| iPhone, watch | `products/stabel/brand/Stabel.swift`: the colours and `Logo`    |
-| App icon      | `icon.json` and `icon.svg` in `products/stabel/watch/icons`     |
-
-| Colour                    | Means                                               | In Swift     |
-| ------------------------- | --------------------------------------------------- | ------------ |
-| Yellow, `--brand`         | Training, progress, and what can be pressed. A fill | `.brand`     |
-| `--brand-text`            | The brand as text, a symbol or a line               | `.brandText` |
-| Green, `--area-food`      | Food                                                | `.food`      |
-| Violet, `--area-recovery` | Sleep and rest                                      | `.recovery`  |
-| Rose, `--area-heart`      | Pulse and what is burned                            | `.heart`     |
-| Blue, `--area-weight`     | Body weight                                         | `.weight`    |
-| Orange, `--near`          | Not there yet, with a symbol as well. A fill        | `.near`      |
-| Red, `--danger`           | Pain, and what deletes                              | `.danger`    |
-| `--on-brand`              | What stands on yellow and orange                    | `.onBrand`   |
-| `--on-area`               | What stands on the other five                       | `.onArea`    |
-
-- **One yellow, the same in light and dark, for the icon, the app and the website.**
-  Stated: the colour must work everywhere.
-- **Yellow is a fill and never text on a light page.** It cannot be read on white,
-  and darkened until it can, it is brown again. Text, symbols and lines use
-  `--brand-text`: near black by day, and the yellow by night. What stands on the
-  yellow is near black in both modes. Tests measure every pair.
-- **Everything around it is plain.** The website has near white and near black
-  pages, the apps have the pages of the system, and the room around the 3D body
-  follows the mode and the time of day (`stabel-body.md`). A warm grey beside the yellow is seen as brown.
-- **The 3D body is always lit with the yellow itself**, by day too.
-- **The mark is three plates: training on top, food in the middle, recovery
-  below.** It is never turned, outlined, shaded or filled with a gradient, and
-  its gaps stay open. Room around it is at least one gap. Offset shapes are for
-  comparing or for order, and never decoration on every card.
-- **Calm motion.** 150ms, and 420ms when something is finished. Nothing bounces.
-- **Copy is precise and never a verdict**: "Not logged today" and not "Missed".
-  There is no score that adds the three together.
-
-Derived, and not confirmed by him: the exact yellow, `--brand-text`,
-orange for not there yet so that it is not taken for the brand,
-food in green, the exact hues of the other areas, corners as in `soft`, and the two durations. He turned
-down Bricolage Grotesque, and the website's headings are Instrument Sans like the rest.
+Derived, and not confirmed by him: corners as in `soft`, and the two durations.
 
 ## Why a closed set, and not a range
 
