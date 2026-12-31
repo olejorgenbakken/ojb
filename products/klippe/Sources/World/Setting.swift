@@ -1,4 +1,5 @@
 import Driving
+import Sky
 
 /// What makes one biome look like nothing but itself. All that tells them apart is here and in `Palette`: how far down the
 /// ground is, what carries the road, and what stands beside it.
@@ -16,6 +17,10 @@ protocol Setting {
   /// Metres from the eye to where the haze is full, so that nothing is seen to come or end. What is built when a way is chosen comes
   /// behind it.
   var sight: Float { get }
+  /// Where the sun is, where it is always the same hour.
+  var hour: (altitude: Double, azimuth: Double)? { get }
+  /// The light, where it is not that of the hour.
+  var light: Light? { get }
   /// What a strong wind takes with it here.
   var carried: Carried { get }
   /// All that holds one platform up, from `under` and down into the ground.
@@ -28,6 +33,8 @@ protocol Setting {
   func ground(on track: Track) -> SIMD3<Float>?
   /// What nobody drives on.
   func surround(_ site: inout Site)
+  /// What is so far away that it is as far from the car all the time.
+  func afar(_ camera: Camera) -> [(mesh: Int, block: Instance)]
 }
 
 extension Setting {
@@ -37,6 +44,9 @@ extension Setting {
   var fine: Double { 40 }
   func rise(_ right: Double, at place: SIMD2<Double>, on track: Track) -> Double { 0 }
   func ground(on track: Track) -> SIMD3<Float>? { nil }
+  var hour: (altitude: Double, azimuth: Double)? { nil }
+  var light: Light? { nil }
+  func afar(_ camera: Camera) -> [(mesh: Int, block: Instance)] { [] }
 }
 
 /// Something light that blows past: how large, how high up it reaches in metres, and whether it turns over as it goes.
@@ -84,6 +94,10 @@ extension Biome {
     case .peaks: Peaks()
     case .sea: Sea()
     case .roofs: Roofs()
+    case .sky: Clouds()
+    case .mine: Mine()
+    case .nightCity: NightCity()
+    case .moon: Moon()
     }
   }
 }

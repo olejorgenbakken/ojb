@@ -28,7 +28,7 @@ struct Mixer {
 
   /// Which level belongs to which of the things that are always there.
   private enum Level {
-    static let engine = 0, wheels = 1, rattle = 2, rush = 3, wind = 4, rain = 5, air = 6
+    static let engine = 0, wheels = 1, rush = 3, wind = 4, rain = 5, air = 6
     static let skid = 8, edge = 9, depth = 11, purr = 12, music = 14, all = 15
   }
   private var wanted = SIMD16<Float>.zero
@@ -171,6 +171,13 @@ struct Mixer {
     case .sea: (0.9, 0.7, 0.6, 1.2, 1100, 420)
     // Tiles, and houses close by.
     case .roofs: (1.05, 1.25, 1.25, 0.95, 1350, 1700)
+    // Soft, and nothing to answer.
+    case .sky: (0.5, 0.8, 0.3, 1, 1400, 2400)
+    // As in a tunnel, and larger.
+    case .mine: (1.3, 0.85, 1.9, 0.85, 1400, 2100)
+    case .nightCity: (1.1, 1.1, 1.4, 0.95, 1350, 1500)
+    // Only what comes up through the car.
+    case .moon: (0.6, 0.5, 0.2, 1.1, 1400, 2100)
     }
   }
 
@@ -179,7 +186,6 @@ struct Mixer {
     answering += (0.3 * place.answer - answering) * (cue.isInTunnel ? 0.06 : 0.02)
     let isMoving = cue.stage == .driving || cue.stage == .finished
     let speed = isMoving ? cue.speed : 0
-    let lost = Float(max(0, 4 - cue.parts))
     let onRoad: Float = cue.isInAir ? 0 : 1
     let wet = cue.weather.contains(.rain) ? cue.strength : 0
     let load = 0.75 + 0.25 * min(1, abs(cue.lean)) + 0.5 * flare
@@ -194,7 +200,6 @@ struct Mixer {
     // It is played in sixteenths, each of them dying away.
     if kit.engine.isInTune { wanted[Level.engine] *= 0.35 + 0.9 * music.untilNote / Float(Music.step) }
     wanted[Level.wheels] = onRoad * 0.3 * kit.wheels * place.wheels * speed * speed.squareRoot() * room
-    wanted[Level.rattle] = isMoving ? 0.006 * lost * speed : 0
     // What the air does is the same on the road and in a jump. It is the weather, and not the car.
     wanted[Level.rush] = 0.02 * speed
     let push = min(1.4, abs(cue.wind) / 5)
@@ -233,7 +238,7 @@ struct Mixer {
     towards[Hum.gate] = 11 + 13 * cue.edge
     towards[Hum.putt] = towards[Hum.engine] / 4
     towards[Hum.depth] = 900 * exp2(-0.16 * cue.depth)
-    // A new gear or a boost. Neither each jump nor the unevenness of a car that has lost parts.
+    // A new gear or a boost. Not each jump.
     strain = max(strain * 0.998, min(1, 10 * abs(towards[Hum.engine] / hertz[Hum.engine] - 1) - 0.6))
     hertz += (towards - hertz) * 0.06
     hums.tune(hertz)
@@ -270,10 +275,7 @@ struct Mixer {
       let step: Float = within < 0.6 ? -12 : within < 0.79 ? -5 : speed < 1.1 ? 0 : speed < 1.2 ? 7 : 12
       return Self.hertz(root + step) * (1 + 0.4 * flare) * (cue.isInAir ? 1.06 : 1)
     }
-    // A whole car runs evenly. Each lost part makes it turn slower and less evenly, but never stutter.
-    let lost = Float(max(0, 4 - cue.parts))
-    let wobble: Float = (1 - 0.04 * lost) * (1 + 0.012 * lost * sin(clock * 11) + 0.008 * lost * sin(clock * 17))
-    return kit.engine.hertz * (within + 0.25 * flare) * (cue.isInAir ? 1.05 : 1) * wobble
+    return kit.engine.hertz * (within + 0.25 * flare) * (cue.isInAir ? 1.05 : 1)
   }
 
   private mutating func next() -> SIMD2<Float> {
@@ -291,8 +293,6 @@ struct Mixer {
     engine.next(SIMD2(repeating: drive / (1 + abs(drive)) * levels[Level.engine] + one.y * levels[Level.purr]))
     let putt = 1 - kit.engine.putt * (0.5 + 0.5 * hums.up[Hum.putt])
     var bed = (engine.band * 1.4 + engine.low * 0.25) * putt
-    let loose = max(0, turns.x)
-    bed += (one - other) * (levels[Level.rattle] * loose * loose * loose * loose)
 
     // Gravel gives way in lumps.
     wheels.next(one)

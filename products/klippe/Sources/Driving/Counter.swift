@@ -21,7 +21,7 @@ public struct Counter: Equatable, Sendable {
     case good(Good)
     /// It is on the car.
     case owned(Change)
-    /// The car itself, which tells how many parts are left.
+    /// The car itself, which tells what it is.
     case car
   }
 
@@ -182,7 +182,7 @@ public struct Counter: Equatable, Sendable {
   public func words(in run: Run) -> Words? {
     switch thing {
     case nil: return nil
-    case .car: return Words(title: run.model.title, effect: "\(run.parts) of \(run.mostParts) parts left")
+    case .car: return Words(title: run.model.title, effect: run.model.effect)
     case .owned(let change):
       let level = run.level(change)
       return Words(
@@ -260,7 +260,7 @@ public struct Counter: Equatable, Sendable {
     if wanted == change { return run.nextLevel(change) }
     guard picked.first == change else { return run.level(change) }
     return switch tool {
-    case .weld: min(Change.highestLevel, run.level(change) + 2)
+    case .weld: min(change.highestLevel, run.level(change) + 2)
     case .copy: run.nextLevel(change)
     default: run.level(change)
     }
@@ -316,7 +316,7 @@ public struct Press: Sendable {
 
 extension Change {
   /// How far it can go.
-  var levels: Int { Self.highestLevel + (hasFourthLevel ? 1 : 0) }
+  var levels: Int { highestLevel + (hasFourthLevel ? 1 : 0) }
 }
 
 extension Run {

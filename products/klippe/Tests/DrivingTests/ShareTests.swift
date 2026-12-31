@@ -4,7 +4,7 @@ import Testing
 @testable import Driving
 
 /// The same drive with one more upgrade that does not change it gives what its share says, also after falls.
-@Test(arguments: [Change.radar, .streak, .hoarder, .brink]) func theShareIsWhatItGave(change: Change) {
+@Test(arguments: [Change.radar, .streak]) func theShareIsWhatItGave(change: Change) {
   var gave = 0
   for seed in UInt64(1)...8 {
     let track = Track(seed: seed)
@@ -15,7 +15,7 @@ import Testing
       return game
     }
     let (without, with) = (drive([]), drive([change]))
-    guard with.status == .finished, with.tally.mostTimes < 5 else { continue }
+    guard with.status == .finished, with.tally.mostTimes < Feel.mostTimes else { continue }
     var share: Game.Share.Gift?
     for one in with.shares where one.change == change { share = one.gift }
     switch share {
@@ -26,6 +26,5 @@ import Testing
     gave += share == nil ? 0 : 1
     #expect(without.shares.isEmpty)
   }
-  // No part is lost by one who drives this well.
-  #expect(gave > 0 || change == .brink)
+  #expect(gave > 0)
 }

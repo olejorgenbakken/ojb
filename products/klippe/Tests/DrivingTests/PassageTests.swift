@@ -16,7 +16,7 @@ private let tick = 1.0 / 120
     while game.isArriving {
       game.advance(by: tick, input: Input(steer: 1, jump: true, moved: 0.3))
       time += tick
-      #expect(game.car.x == 0 && game.parts == Game(track: track, model: model).parts)
+      #expect(game.car.x == 0)
     }
     #expect(time < 1 && game.isOnPlatform && game.car.z < track.start - 3, "\(time), \(game.car.z)")
     #expect(game.tally.falls == 0)
@@ -82,7 +82,7 @@ private let tick = 1.0 / 120
   for one in [game, hurried] { #expect(abs(one.car.z - ledge.stand.z) < 0.5 && abs(one.car.x - ledge.stand.x) < 0.15, "\(one.car)") }
 }
 
-/// The run is over as soon as nothing can save it, and never while something can. The same car with more parts is driven on in
+/// The run is over as soon as nothing can save it, and never while something can. The same car with more to lose is driven on in
 /// many ways, and comes to a fall in all of them.
 @Test(arguments: Biome.allCases) func theLastFallIsNeverTooEarly(biome: Biome) {
   var early = 0
@@ -92,7 +92,7 @@ private let tick = 1.0 / 120
     while track.nextChoice != nil { track = track.taking(.left) }
     let owned = Set(Change.allCases.filter { $0 != .towing }.shuffled(using: &random).prefix(4))
     let levels = Dictionary(uniqueKeysWithValues: owned.map { ($0, Int.random(in: 1...3, using: &random)) })
-    var last = Game(track: track, changes: owned, levels: levels, parts: 1)
+    var last = Game(track: track, changes: owned, levels: levels)
     var other = last
     let from = Int.random(in: 1..<track.platforms.count - 3, using: &random)
     last.place(on: from)
@@ -103,7 +103,7 @@ private let tick = 1.0 / 120
       last.advance(by: tick, input: input)
     }
     guard last.status == .over else { continue }
-    other.parts = 9
+    other.tally.times = 4
     other.advance(by: tick, input: input)
     if other.tally.falls < last.tally.falls { early += 1 } else { continue }
     for way in 0..<12 {
@@ -134,7 +134,7 @@ private let tick = 1.0 / 120
         #expect(game.car.x == track.platforms[0].centre.x && track.curvature(at: game.car.z) == 0)
       }
       // The paper car gains speed faster than the others.
-      #expect(time > (model == .paper ? 1.7 : 2.5) && game.tally.falls == 0 && game.parts == 4, "\(seed): \(time)")
+      #expect(time > (model == .paper ? 1.7 : 2.5) && game.tally.falls == 0, "\(seed): \(time)")
     }
   }
 }

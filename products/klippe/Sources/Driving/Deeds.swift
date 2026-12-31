@@ -6,33 +6,15 @@ struct Deeds: Equatable, Sendable {
   var weathers: Set<Weather> = []
   /// The kinds of ways it took.
   var roads: Set<RoadType> = []
-  /// The places where a fall took a part, and how many were taken.
-  private(set) var lostIn: Set<Biome> = []
-  private(set) var partsLost = 0
-  /// Parts of its own that it found.
-  var ownParts = 0
   /// Somewhere else than on the first platform.
   var hasLandedElsewhere = false
   /// It fell before that.
   var hasFallenFirst = false
-  /// Platforms since a part went back on, until the next fall.
-  var sinceFound: Int?
   /// How many falls there were after leaving each platform.
   var falls: [Int: Int] = [:]
   var islands: Set<Int> = []
   /// How many of the hazards are behind it.
   var hazards = 0
-
-  mutating func found(_ part: Achievement) {
-    done.insert(part)
-    sinceFound = 0
-  }
-
-  mutating func lost(_ parts: Int, in place: Biome) {
-    guard parts > 0 else { return }
-    lostIn.insert(place)
-    partsLost += parts
-  }
 }
 
 extension Game {
@@ -60,6 +42,7 @@ extension Game {
     guard deeds.hazards < track.hazards.count, car.z >= track.hazards[deeds.hazards].end else { return }
     let hazard = track.hazards[deeds.hazards]
     deeds.hazards += 1
+    tally.hazards += hazard.nuts
     guard hazard.roadType == .narrow else { return }
     if model == .monster { deeds.done.insert(.tiptoe) }
     if tally.falls == 0, weather.contains(.windy) { deeds.done.insert(.tightrope) }
@@ -70,12 +53,10 @@ extension Game {
     if track.trait == .easy, track.weather(at: car.z).isEmpty { deeds.done.insert(.excuse) }
     if tally.times >= 3 { deeds.done.insert(.regret) }
     if !deeds.hasLandedElsewhere { deeds.hasFallenFirst = true }
-    if let platforms = deeds.sinceFound, platforms < 2 { deeds.done.insert(.typical) }
-    deeds.sinceFound = nil
     if !isBelow { deeds.falls[lastPlatform, default: 0] += 1 }
   }
 
-  /// It lost its last part, and what was ahead was the last platform.
+  /// The run is over, and what was ahead was the last platform.
   mutating func end() {
     if !isBelow, track.nextChoice == nil, lastPlatform == track.platforms.count - 2 { deeds.done.insert(.almost) }
   }
@@ -84,7 +65,6 @@ extension Game {
   mutating func arrive(at index: Int) {
     guard index != lastPlatform else { return }
     deeds.hasLandedElsewhere = true
-    deeds.sinceFound? += 1
     let start = track.platforms[index].start
     if deeds.falls.contains(where: { $0.value > 2 && track.platforms[$0.key].end <= start }) { deeds.done.insert(.stubborn) }
     guard track.phrases[index] == .islands, track.aside.contains(index) else { return }
@@ -100,8 +80,6 @@ extension Game {
     func isIn(_ biome: Biome) -> Bool { track.biome == biome && place == biome }
     let nuts = track.pickups.indices.filter { track.pickups[$0].kind == .nut }
     let reached: [Achievement: Bool] = [
-      .wreck: parts == 1,
-      .confetti: deeds.partsLost > 2,
       .squirrel: isIn(.forest) && nuts.count > 3 && taken.isSuperset(of: nuts),
       .goat: place == .peaks && weather.contains(.windy) && isWhole,
       .cat: place == .roofs && track.daytime == .night && isWhole,
@@ -110,11 +88,8 @@ extension Game {
       .bicycle: model == .trike && changes.contains(.tripod),
       .carsick: model == .bus && (track.trait == .bends || deeds.roads.contains(.bends)),
       .soggy: model == .paper && weather.contains(.rain),
-      .bubbles: model == .soapbox && weather.contains(.rain),
       .charter: model == .bus && changes.contains(.wings),
-      .caravan: changes.contains(.camper) && burden == .trailer,
       .scenic: track.notices.contains(.viewpoint) && track.began.contains(.dust),
-      .proud: parts == 1 && track.hasFind && !deeds.done.contains(.donor),
     ]
     deeds.done.formUnion(reached.filter(\.value).keys)
   }

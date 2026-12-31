@@ -45,12 +45,11 @@ private let straight = track([(-10, 11_000)])
 }
 
 @Test func fallingPutsTheCarBack() {
-  var game = Game(track: track([(-10, 1500), (1500, 1540), (1600, 2000)]))
+  var game = Game(track: track([(-10, 1500), (1500, 1540), (1600, 2000)]), nuts: 1)
   while game.car.y == 0 { game.advance(by: tick, input: Input()) }
   while game.car.y < 0 { game.advance(by: tick, input: Input()) }
   #expect(game.car.z < 1502)
   #expect(game.speed == 0)
-  #expect(game.parts == 3)
 }
 
 @Test func missingALedgeCostsSpeed() {
@@ -65,25 +64,18 @@ private let straight = track([(-10, 11_000)])
 /// The gap is too wide, so the car falls every time.
 private let tooWide = track([(-10, 100), (160, 500)])
 
-@Test func aFallTearsOffOnePart() {
-  var game = Game(track: tooWide)
-  while game.parts == 4 { game.advance(by: tick, input: Input()) }
-  #expect(game.parts == 3)
-  #expect(game.tally.falls == 1 && game.isOnPlatform && game.car.z < 100)
-}
-
-@Test func caughtRightAfterAFallLosesOnePart() {
-  var game = Game(track: tooWide)
-  while game.parts == 4 { game.advance(by: tick, input: Input()) }
+@Test func aFallCostsOnce() {
+  var game = Game(track: tooWide, nuts: 3)
+  while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.nuts == 0 && game.status == .driving && game.isOnPlatform && game.car.z < 100)
   game.advance(by: 1, input: Input())
-  #expect(game.parts == 3)
+  #expect(game.tally.falls == 1)
 }
 
-@Test func runIsOverWithoutParts() {
+@Test func theRunIsOverWithoutNuts() {
   var game = Game(track: tooWide)
   game.advance(by: 60, input: Input())
-  #expect(game.parts == 0)
-  #expect(game.status == .over)
+  #expect(game.tally.falls == 1 && game.status == .over)
 }
 
 @Test func finishes() {
@@ -117,7 +109,7 @@ private let tooWide = track([(-10, 100), (160, 500)])
 }
 
 @Test func shortFloorIsNotACheckpoint() {
-  var game = Game(track: track([(-10, 1000), (1008, 1022), (1080, 2000)]))
+  var game = Game(track: track([(-10, 1000), (1008, 1022), (1080, 2000)]), nuts: 1)
   while game.car.y > -5 {
     let jump = game.car.z > 999 && game.car.z < 1005
     game.advance(by: tick, input: Input(jump: jump))
@@ -179,20 +171,19 @@ private func whole(_ seed: UInt64, trait: Driving.Trait? = nil) -> Track {
 /// nothing else is said, and with platforms that fit the car, as in a run.
 private func finishing(
   _ seed: UInt64, weather: Weather? = nil, daytime: Daytime = .midday, biome: Biome = .canyon, difficulty: Double = 1, takingLeft: Bool, changes: Set<Change> = [],
-  level: Int = 1, parts: Int = 4
+  level: Int = 1
 ) -> Track? {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
   func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
     let track = Track(seed: seed, weather: weather, daytime: daytime, biome: biome, room: room, reach: reach, difficulty: difficulty)
-    return Game(track: track, changes: changes, levels: levels, parts: parts)
+    return Game(track: track, changes: changes, levels: levels)
   }
   let first = game(room: 0)
   var game = game(room: first.extraReach, reach: first.reach)
-  let parts = game.parts
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    if game.parts < parts || (game.car.z > game.track.start + 40 && game.speed < 24) { return nil }
+    if game.tally.falls > 0 || (game.car.z > game.track.start + 40 && game.speed < 24) { return nil }
   }
   return game.status == .finished ? game.track : nil
 }
@@ -234,7 +225,7 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 }
 
 @Test func aFallAfterAChoiceLeadsBackToTheWayThatWasTaken() {
-  var game = Game(track: Track(seed: 3))
+  var game = Game(track: Track(seed: 3), nuts: 1)
   let choice = game.track.nextChoice!
   game.place(on: choice.rightPlatform)
   while game.track.ways.isEmpty { game.advance(by: tick, input: Input()) }
@@ -259,14 +250,13 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
   #expect(Set(roadTypes) == [.easy, .bends, .bumps, .slope, .narrow])
 }
 
-/// With one part left, so that the car turns the worst and jumps the highest.
 @Test(arguments: [
-  Set<Change>([.piston, .echo, .scrap, .streak, .springs, .turbo]), [.airjump, .rocket, .echo, .scrap, .tripod, .spoiler],
-  [.tripod, .sail, .brink, .splash, .hoarder], [.piston, .spoiler, .streak, .scrap, .turbo], [],
+  Set<Change>([.piston, .echo, .streak, .springs, .turbo]), [.airjump, .rocket, .echo, .tripod, .spoiler],
+  [.tripod, .sail, .splash], [.piston, .spoiler, .streak, .turbo], [],
 ])
 func everyTrackCanBeFinishedWithTheBestTogether(changes: Set<Change>) {
   for seed in 1...60 as ClosedRange<UInt64> {
-    let isFinished = finishing(seed, takingLeft: seed % 2 == 0, changes: changes, level: 3, parts: 1) != nil
+    let isFinished = finishing(seed, takingLeft: seed % 2 == 0, changes: changes, level: 3) != nil
     #expect(isFinished, "seed \(seed)")
   }
 }
@@ -290,7 +280,7 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
     while next.track.ways.isEmpty { next.advance(by: tick, input: Input()) }
     return next
   }
-  for change in Change.allCases where !change.isLoss {
+  for change in Change.allCases where !change.isLoss && change.highestLevel == Change.highestLevel {
     #expect(Game(track: straight).level(change) == 0 && Game(track: straight).nextLevel(change) == 1)
     var game = Game(track: straight, changes: [change])
     for level in 2...3 {
@@ -447,9 +437,9 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   #expect(game.car.x > lifted + 0.5 && game.car.x < lifted + 0.9)
 }
 
-@Test func everythingStandsStillWhenAPartIsTornOff() {
-  var game = Game(track: tooWide)
-  while game.parts == 4 { game.advance(by: tick, input: Input()) }
+@Test func everythingStandsStillAfterAFall() {
+  var game = Game(track: tooWide, nuts: 1)
+  while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
   let torn = game.car
   game.advance(by: 0.07, input: Input(steer: 1))
   #expect(game.car == torn)
@@ -467,16 +457,17 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   #expect(Set(Change.allCases.map(\.rarity)).count == 4)
 }
 
-/// It takes the multiplier and not a part, and does nothing when there is too little to take. A plain car starts with too little.
-@Test func towingTakesTheMultiplierAndNotAPart() {
-  func towed(_ level: Int, places: Int) -> Game {
-    var game = Game(track: track([(-10, 90), (150, 1100)], length: 1000), changes: [.towing, .camper], levels: [.towing: level, .camper: 3], places: places)
-    while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
-    return game
-  }
-  // With six places it is 1.75, with eight 2, and with twelve 2.5.
-  #expect([(3, 4), (3, 1), (2, 8), (2, 6), (1, 12), (1, 10)].map { towed($0, places: $1).parts } == [4, 3, 4, 3, 4, 3])
-  #expect(towed(3, places: 4).tally.times == Feel.leastTimes)
+/// The first fall in the run, whatever the revs are, and then no more.
+@Test func towingTakesOneFall() {
+  var game = Game(track: tooWide, changes: [.towing])
+  game.tally.times = 3
+  while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.tally.times == 3 && game.hasTowed && !game.isTowed && game.status == .driving)
+  while game.tally.falls == 1 { game.advance(by: tick, input: Input()) }
+  #expect(game.tally.times == 1.5)
+  var used = Game(track: tooWide, changes: [.towing], hasTowed: true)
+  used.advance(by: 60, input: Input())
+  #expect(used.status == .over)
 }
 
 @Test func whatIsBetterIsBetter() {
@@ -552,7 +543,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
 }
 
 /// Each biome has a rule of its own, also together with all weather it can have.
-@Test(arguments: Biome.allCases) func everyBiomeCanBeFinishedInAllItsWeather(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func everyBiomeCanBeFinishedInAllItsWeather(biome: Biome) {
   for (index, weather) in Set(biome.weathers).sorted(by: { $0.rawValue < $1.rawValue }).enumerated() {
     for seed in 1...5 as ClosedRange<UInt64> {
       let isLeft = (Int(seed) + index).isMultiple(of: 2)
@@ -749,25 +740,25 @@ private let quickest: [Change: Int] = [.turbo: 3, .piston: 4]
 
 /// Drives off the first edge without a jump, until the car is on the road again.
 private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) -> (game: Game, isFast: Bool) {
-  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: quickest)
+  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: quickest, nuts: 1)
   while game.isOnPlatform { game.advance(by: tick, input: Input()) }
   let isFast = game.speed >= Feel.skipSpeed
   while !game.isOnPlatform, game.status == .driving { game.advance(by: tick, input: Input()) }
   return (game, isFast)
 }
 
-/// It costs nothing then, and a car that is not fast loses a part as everywhere else.
+/// It costs nothing then, and a car that is not fast falls as everywhere else.
 @Test func aFastCarBouncesOnceOnTheSea() {
   let quick: Set<Change> = [.turbo, .piston]
   var bounces = 0
   for seed in UInt64(1)...60 {
     let (slow, _) = drivingOff(seed, .sea, [])
-    #expect(slow.tally.falls == 1 && slow.tally.bounces == 0 && slow.parts == Feel.parts - 1)
+    #expect(slow.tally.falls == 1 && slow.tally.bounces == 0)
     let (fast, isFast) = drivingOff(seed, .sea, quick)
     if isFast {
       // The others got up by the edge, as they do everywhere.
       bounces += fast.tally.bounces
-      #expect(fast.tally.bounces <= 1 && fast.tally.falls == 0 && fast.parts == Feel.parts && fast.tally.skips == 0, "\(seed)")
+      #expect(fast.tally.bounces <= 1 && fast.tally.falls == 0 && fast.tally.skips == 0, "\(seed)")
     }
     let (elsewhere, _) = drivingOff(seed, .canyon, quick)
     #expect(elsewhere.tally.bounces == 0)
@@ -788,7 +779,7 @@ func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
   while game.isOnPlatform { game.advance(by: tick, input: Input()) }
   #expect(game.speed >= Feel.skipSpeed)
   while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
-  #expect(game.tally.bounces == 1 && game.tally.falls == 0 && game.parts == Feel.parts)
+  #expect(game.tally.bounces == 1 && game.tally.falls == 0)
 }
 
 /// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.

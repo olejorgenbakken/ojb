@@ -24,6 +24,8 @@ enum Horizon {
       case .peaks: peaks(at, &site)
       case .sea: sea(at, &site)
       case .roofs: roofs(at, &site)
+      // No track goes there yet.
+      case .sky, .mine, .nightCity, .moon: break
       }
     }
   }
