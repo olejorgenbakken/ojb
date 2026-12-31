@@ -334,7 +334,7 @@ private struct Footing {
     guard batch.of == .ledge else { return false }
     let along = at(one).z
     // As far as it goes on under the pictures.
-    return along > -Self.deep && along < 4.6
+    return along > -Self.deep && along < Float(Ledge.ahead)
   }
 
   /// The road the car came on.

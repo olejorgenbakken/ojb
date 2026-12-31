@@ -506,9 +506,6 @@ public struct World: Sendable {
     return Around(owned, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
-  /// From the edge to under the pictures, which end at `Outlook.foot`.
-  private static let toPictures = 4.5
-
   /// Puts the car where the shot has it, and the eye where it sees it, or on its way there from the last shot.
   private mutating func see(
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
@@ -559,9 +556,9 @@ public struct World: Sendable {
     }
     if let from = move?.at, [.workshop, .ledge].contains(shot) { game.put(at: from + (game.car - from) * Double(move!.turned)) }
     // What the car is on is a little over the road there.
-    let ledge = after.map { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : before } ?? before
+    let ledge = after.map { game.car.z > $0.edge.z - Ledge.deep - Ledge.behind - 2 ? $0 : before } ?? before
     if [.driving, .workshop, .ledge].contains(shot), game.isOnPlatform, abs(game.car.y - ledge.edge.y) < 0.5 {
-      game.put(at: game.car + [0, 0.04 * max(0, min(1, (game.car.z - ledge.edge.z + Ledge.deep + 1) / 1.5)), 0])
+      game.put(at: game.car + [0, 0.04 * max(0, min(1, (game.car.z - ledge.edge.z + Ledge.deep + Ledge.behind + 1) / 1.5)), 0])
     }
 
     let (heading, place) = (path.heading(at: game.car.z), path.place(game.car))
@@ -602,7 +599,7 @@ public struct World: Sendable {
       out = Double(max(0.5, front)) - (ledge.edge - ledge.stand).z
       if let move { out *= Double(move.share) }
     } else if shot == .ledge, isUnderPictures {
-      out = move.map { front.first + (Self.toPictures - front.first) * Double($0.share) } ?? Self.toPictures
+      out = move.map { front.first + (Ledge.ahead - front.first) * Double($0.share) } ?? Ledge.ahead
     }
     front.now = out
     return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0) })
@@ -612,7 +609,7 @@ public struct World: Sendable {
   private func lowest(_ game: Game, right: Float, ahead: Float) -> Float {
     let (x, z) = (game.car.x + Double(right), game.car.z + Double(ahead))
     let ledges = [game.track.before, game.track.after].compactMap { $0 }.map { ledge in
-      (x: ledge.edge.x, half: Ledge.wide / 2, from: ledge.edge.z - Ledge.deep, to: ledge.edge.z, top: ledge.edge.y)
+      (x: ledge.edge.x, half: Ledge.wide / 2, from: ledge.edge.z - Ledge.deep - Ledge.behind, to: ledge.edge.z, top: ledge.edge.y)
     }
     let roads = game.track.platforms.map { (x: $0.centre.x, half: $0.size.x / 2, from: $0.start, to: $0.end, top: $0.top) }
     let over = (ledges + roads).map { one -> Double in
