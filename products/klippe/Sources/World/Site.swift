@@ -68,8 +68,9 @@ struct Site {
     }
     taken = others.flatMap(\.middle).map { ($0.place, nil) } + stretch.middle.map { ($0.place, $0.piece) }
     roads = others.flatMap(\.road).map { ($0.place, $0.side, nil) } + stretch.road.map { ($0.place, $0.side, $0.piece) }
-    // As high as the ground that is drawn, for what stands on it.
-    for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: last, by: 16) {
+    // As high as the ground that is drawn, for what stands on it, and under all of a platform that goes on past what is built.
+    let end = track.platforms.filter { $0.start < stretch.last }.map(\.end).max() ?? 0
+    for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: max(last, end), by: 16) {
       for x in stride(from: -80.0, to: 80, by: 16) {
         let top = [floor(x, z), floor(x + 16, z), floor(x, z + 16), floor(x + 16, z + 16)].max()!
         solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + 16, top, z + 16], isGround: true))
@@ -133,14 +134,14 @@ struct Site {
     looks.append((mesh, casts, colour, turn, isSecret))
   }
 
-  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. What grows bends in the wind,
-  /// and `life` is what else moves by itself.
+  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. What grows bends in the wind, as if none were
+  /// over 20 metres high, and `life` is what else moves by itself.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
     glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false, isSecret: Bool = false, life: Life? = nil
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
-    let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(at.y - floor(at.x, at.z))) : nil)
+    let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(min(20, at.y - floor(at.x, at.z)))) : nil)
     loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret, nil))
   }
 
@@ -162,7 +163,7 @@ struct Site {
 
   /// One thin thing from the ground and up.
   mutating func pole(_ x: ClosedRange<Double>, _ z: ClosedRange<Double>, top: Double, _ colour: SIMD3<Float>, mesh: Int = 0) {
-    let bottom = floor((x.lowerBound + x.upperBound) / 2, (z.lowerBound + z.upperBound) / 2) - 1
+    let bottom = floor((x.lowerBound + x.upperBound) / 2, (z.lowerBound + z.upperBound) / 2) - 3
     add([x.lowerBound, bottom, z.lowerBound], [x.upperBound, top, z.upperBound], colour, mesh: mesh)
   }
 
@@ -195,7 +196,7 @@ struct Site {
     ends: Bool = true, _ random: inout SeededRandom
   ) {
     let middle = (x.lowerBound + x.upperBound) / 2
-    let bottom = min(floor(middle, z.lowerBound), floor(middle, z.upperBound)) - 1
+    let bottom = min(floor(middle, z.lowerBound), floor(middle, z.upperBound)) - 3
     var high = top
     for (index, band) in bands.enumerated() where high > bottom {
       // What is left goes into the last one.

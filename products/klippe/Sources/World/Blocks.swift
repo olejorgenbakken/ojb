@@ -98,9 +98,10 @@ struct Blocks: Part {
   private let others: [(track: Track, path: Path, from: Double)]
   private let markers: [Signs.Marker]
   /// Metres of them that are built. What comes when one is chosen is behind it, in the haze.
-  static let beyond = 440.0
+  static let beyond = 500.0
 
   init(track: Track, path: Path) {
+    let track = track.atRest
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
     // all of the next ones.

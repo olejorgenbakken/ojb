@@ -46,3 +46,23 @@ picture. Never a price, a times sign or a button.
   is the most polished, and has a groove too.
 - **The level is how many there are of one simple thing** in the picture, never a number on it. What is tall stands in a row,
   and what is wide lies on top of each other. A fourth level turns the sign to gold.
+
+### The signs of the 17 upgrades
+
+What takes the place of the signs above, when the rules of the 17 upgrades are in the game (the repo owner, 2026-12-31). They
+are drawn by `Badge.swift`, and until then nothing in the game shows them.
+
+- **One thing is told in one way.** The kind is the shape and the colour of the board, how rare is the frame, which one is the
+  picture, and the level is bolts in the frame, one to four.
+
+  | Kind   | Shape         | Board     |
+  | ------ | ------------- | --------- |
+  | Speed  | Leans forward | `#A8411C` |
+  | Air    | Round on top  | `#1F5C99` |
+  | Safety | A shield      | `#34465C` |
+  | Nuts   | Six sides     | `#5A611A` |
+
+- A common one has a painted frame, and then come bronze, silver and gold. **(proposed)** Bronze has one line cut into the
+  frame, silver two and gold three, so that it is not told by the colour alone.
+- **A car has a wide board** with its own outline from the side, taken from the model. The frame of a common car is lichen as
+  the car is, and the others have the metals.

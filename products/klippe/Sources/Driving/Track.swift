@@ -277,6 +277,13 @@ public struct Track: Equatable, Sendable {
     for (index, sway) in sways { platforms[index].centre.x = sway.middle + sway.aside(at: clock) }
   }
 
+  /// With each platform in the middle of where it slides, which is how a track is made and how the world is built.
+  public var atRest: Track {
+    var track = self
+    for (index, sway) in sways { track.platforms[index].centre.x = sway.middle }
+    return track
+  }
+
   /// How high over the top of a platform its stone is at a place on it. The rules count the platform as flat.
   public func lift(on index: Int, x: Double, z: Double) -> Double {
     let platform = platforms[index]
@@ -350,7 +357,9 @@ public struct Track: Equatable, Sendable {
   /// How far a way that was not taken can be seen.
   public static let seen = 260.0
   /// How far two ways go on turning away from each other. That is as much of the other as is built, so that nothing on it has to give way.
-  static let apart = 440.0
+  static let apart = 500.0
+  /// How far it is at the least from one choice to the ways of the next, which are made when this one is, and must be behind the haze then.
+  static let ahead = 360.0
 
   /// How much the track turns at a place: one divided by the radius.
   public func curvature(at z: Double) -> Double {
@@ -463,8 +472,8 @@ public struct Track: Equatable, Sendable {
         // The rock has room for nothing else.
         if offers.0.roadType == .tunnel { offers.0.kinds = [] }
         if offers.1.roadType == .tunnel { offers.1.kinds = [] }
-        // There has to be something left to go past. A kicker leads there, and now and then only for this.
-        let isSecret = index < count - 1 && (hasShortcut ? index == 0 : kinds.contains(.kicker) && maker.random.happens(Feel.secretShare))
+        // It goes past the next stretch, which can be the last one. A kicker leads there, and now and then only for this.
+        let isSecret = (hasShortcut ? index == 0 : kinds.contains(.kicker) && maker.random.happens(Feel.secretShare))
         maker.addChoice(left: offers.0, right: offers.1, isSecret: isSecret)
         guard index < ways.count else { break }
         // Each way is random on its own from here.
@@ -472,8 +481,9 @@ public struct Track: Equatable, Sendable {
         random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : side == .right ? 0xF00D : 0xBEEF))
         let way = maker.choices[index][side]
         let next = way.roadType
-        // An escape goes past one whole stretch and the choice after it.
-        if next == .escape { count -= 1 }
+        // An escape goes past one whole stretch and the choice after it. Past the last stretch there is only the finish.
+        let isPastAll = next == .escape && index == count - 1
+        if next == .escape, !isPastAll { count -= 1 }
         kinds = next == .escape ? own : way.kinds
         isEasy = trait == .easy || kinds.isEmpty
         isWindyWay = way.weather?.contains(.windy) == true
@@ -486,6 +496,10 @@ public struct Track: Equatable, Sendable {
         writer.turn(side)
         if let ride = rides[index] { maker.ride = ride }
         maker.part(side, as: way, down: isInFog ? Feel.fogDepth : 0, using: &random)
+        if isPastAll {
+          maker.lean(to: 0)
+          break
+        }
         if next == .tunnel, let goal, let rock = maker.platforms.last {
           tunnel = Tunnel(range: (rock.end - 66)...(rock.end - 10), platform: maker.platforms.count - 1, to: goal, before: weather)
           (place, maker.isHot, weather) = (goal, goal == .desert, goal.weathers.randomElement(using: &inside)!)
@@ -511,16 +525,19 @@ public struct Track: Equatable, Sendable {
       // Fewer rests, and a longer way back after a fall.
       let jumps = Int.random(in: kinds.contains(.bends) ? 1...2 : character.jumps, using: &random) + Int(5 * hard)
       let first = maker.platforms.count
-      writer.write(jumps, on: &maker, hard: hard, easier: easier, isFirst: stretches == 1, hasSpot: hasSpot && stretches >= firstSpot && maker.spot == nil)
+      // The rest and the wide platform before the next choice take 110 metres at the least.
+      let least = maker.parted.map { $0.z + Track.ahead - 110 - maker.z } ?? 0
+      writer.write(jumps, on: &maker, hard: hard, easier: easier, least: least, isFirst: stretches == 1, hasSpot: hasSpot && stretches >= firstSpot && maker.spot == nil)
       // Long and in the middle: a rest, and where the car is put back after a fall.
       // Most of them bend, with a straight part before the next jump.
       // Between two ways that turn off there is only room straight ahead, for as long as they can be seen.
       let isBetween = maker.parted.map { $0.side == .middle && maker.z < $0.z + Track.seen } ?? false
       let bends = !isBetween && (maker.bends.isEmpty || kinds.contains(.bends) || random.happens(character.bends))
       let bend = bends ? Double.random(in: 32...62, using: &random) : 0
-      maker.add(
-        length: bends ? bend + 32 : Double.random(in: 45...80, using: &random),
-        gap: Feel.jumpLength(rise: 0, faster: maker.faster) - slack, width: 7)
+      let gap = Feel.jumpLength(rise: 0, faster: maker.faster) - slack
+      // It makes up for what is left to the next ways, which begin 78 metres after it.
+      let left = stretches > count ? 0 : maker.parted.map { $0.z + Track.ahead - 78 - gap - maker.z } ?? 0
+      maker.add(length: max(left, bends ? bend + 32 : Double.random(in: 45...80, using: &random)), gap: gap, width: 7)
       let rest = maker.platforms.last?.start ?? maker.z
       // Level again where the track ends.
       if stretches > count { maker.lean(to: 0) }
@@ -608,7 +625,7 @@ public struct Track: Equatable, Sendable {
         let aside = (other.happens(0.5) ? -1 : 1) * (here.size.x / 2 - 0.9)
         all.append(Pickup(kind: .part, place: [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.2]))
       }
-      if random.happens(0.25) {
+      if random.happens(0.2) {
         all.append(
           Pickup(
             kind: .nut,
@@ -844,8 +861,9 @@ public struct Track: Equatable, Sendable {
         add(Bend(start: z - 62, length: 48, sharpest: way / (.random(in: 45...55, using: &random) * 0.75)))
       } else {
         let isBends = taken.kinds.contains(.bends)
-        let length = Double.random(in: isBends ? 36...44 : 40...62, using: &random)
         let turn = Double.random(in: isBends ? 0.55...0.7 : 0.32...0.6, using: &random)
+        // Never sharper than a radius of 45 metres, or what stands inside the bend would be on the road.
+        let length = max(68 * turn, .random(in: isBends ? 40...48 : 40...62, using: &random))
         add(Bend(start: z - 80, length: length, sharpest: way * turn * 1.5 / length))
       }
     }
@@ -917,7 +935,7 @@ public struct Track: Equatable, Sendable {
       let last = platforms.last?.centre.x ?? 0
       let x = max(last - 3.5, min(last + 3.5, x))
       // As long as the fastest this car can come needs, when what it gains in one landing is not lost before the next.
-      let need = ride.reach(rise: rise, fast: fast, from: jump) * (isHot ? Feel.airTime(lift: Feel.heatLift) : 1) - gap + 1
+      let need = ride.reach(rise: rise, fast: fast, from: jump) * (isHot ? Feel.airTime(lift: Feel.heatLift) : 1) - gap + (isKicked ? 2 : 1)
       let shortest = isShort ? max(length - room, need) : max(length, need)
       let time = shortest / (ride.top + fast)
       fast = ride.after(fast, seconds: time)

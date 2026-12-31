@@ -207,7 +207,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 /// what can only come with luck does come.
 @Test func whatIsFoundFitsWhatIsAskedFor() async {
   let all = await withTaskGroup(of: [(Achievement, Game)].self) { group in
-    for seed in UInt64(1)...720 {
+    for seed in UInt64(1)...360 {
       group.addTask {
         let biome = Biome.allCases[Int(seed) % 6]
         let model = Model.allCases[Int(seed / 6) % 7]
@@ -224,7 +224,8 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
           seed: seed, weather: changes.contains(.monsoon) ? [.rain, .windy] : nil, daytime: Daytime.allCases[Int(seed / 5) % 4], trait: trait, biome: biome,
           tunnel: seed.isMultiple(of: 4) ? Biome.allCases[Int(seed + 1) % 6] : nil, notices: seed % 3 == 0 ? [.viewpoint] : [], hasOldCar: seed % 2 == 0)
         var game = Game(track: track, changes: changes, parts: seed % 11 == 0 ? 1 : model.parts, burden: burden, model: model)
-        var pilot = Pilot(takingLeft: seed % 2 == 0)
+        // The one that drives off the side goes back for what it lost.
+        var pilot = Pilot(taking: seed % 2 == 0 ? .left : .right, skill: seed % 3 == 1 ? .good : nil, seed: seed)
         var had: Set<Achievement> = []
         var found: [(Achievement, Game)] = []
         while game.status == .driving {

@@ -110,6 +110,8 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
           guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, seen.left > 0.02, !others.has(mesh, at: seen.at) else { continue }
           // The post of a part is gone when the car takes it.
           if mesh == Blocks.cylinder, seen.away < 12 { continue }
+          // The sign for a `×` hangs over the car that took it, for a moment.
+          if mesh == 0, seen.away < 12, game.tally.mostTimes > last.game.startTimes { continue }
           // What the car has taken is gone.
           if how == "goes", isTaken(seen.at, last.game) { continue }
           found["\(how) \(mesh), \(Int(seen.size)) px, \(Int(seen.away)) m", default: 0] += 1

@@ -204,7 +204,7 @@ private func points(_ side: Double) -> Seen {
 @Test(arguments: [sizes[0], [1024, 1366], [1280, 800], [874, 402]]) func nothingHangsInFrontOfTheSigns(size: SIMD2<Float>) {
   let (signs, shape) = (Signs(), size.x / size.y)
   var looks = 0
-  var game = Game(track: nutty)
+  var game = Game(track: Track(seed: 1))
   var pilot = Pilot(takingLeft: true)
   var world = World(track: game.track)
   world.purse = Stand(size: size).purse()

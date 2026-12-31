@@ -80,12 +80,22 @@ Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the firs
 - **Six kinds of road have no sign**: bends, bumps, narrow, kicker, moving and tilted (`Kind`). All go with all, one at a time on track 1 and 2, up to
   two on 3 to 5, and three from 6. The first platform of each way shows its kinds. A way without one is easy. `Hard`, `limp` and `climb` are gone.
 - **3 of 10 kickers lead to a secret way.** The middle of the road before the next choice throws the car there.
-- **A way turns off by 18 to 34 degrees**, and 32 to 40 when it has bends, over 36 to 62 metres. It was always 46 over 60 (provisional).
+- **A way turns off by 18 to 34 degrees**, and 32 to 40 when it has bends, over 40 to 62 metres. It was always 46 over 60 (provisional).
 - **Every kind of way can be driven by a new car**, in `RoadTests`. `ROAD=8` prints how often three drivers fall on each of the 42, on track 8.
 - **The numbers are provisional** until packages 1 to 3 are together: all in `Feel` from `slopeSpeed` to `kindsHelp`. So is what a place has more of
   in place of `limp` and `climb`: `taper` in the canyon, `weave` on the peaks and `drops` on the roofs.
 - **`Track.platforms` moves.** `Track.slide(to:)` puts those that slide where they are at `Game.clock`, so what reads them has the place of this moment.
   Nothing lies on a platform that slides, leans or throws, and nuts hang over the gaps.
+
+## The six cars and the 17 upgrades
+
+What #584 and #587 decide is drawn, and waits for the rules. The game shows none of it yet.
+
+- **`Upgrade` is what `Change` becomes, and `Shell` is how a car is built.** `Shell.six` are the cars that are to be there. `rally`, `soapbox`
+  and `trike` go with the rules, and so do the parts in `Parts.swift` that `Fitted.swift` does not use.
+- **`Badge` is the sign of an upgrade and the board of a car**, as flat layers. The board is made from the model, so it follows it.
+- **To look at them:** `Preview <folder> sheet=1` writes each as an SVG, and `Preview out.png car=cart upgrades=wings:2,turbo` draws a car.
+- `Frame.show` is only for that, and goes when the rules know the cars.
 
 ## The number plates
 
@@ -118,7 +128,7 @@ in `VOCABULARY.md`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
 - **The view ends in haze, and nothing changes while it is seen** (#513). Each place has its thickness and its `sight`, the metres to
   where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
-  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
+  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 500 metres ahead.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.

@@ -88,7 +88,11 @@ struct Ground {
     let (track, path) = (stretch.track, stretch.path)
     let from = max(-96, (stretch.from / 16).rounded(.up) * 16)
     // Also under all of the last platform, which can go on for long after it.
-    let last = max(stretch.last, track.platforms.last { $0.start < stretch.last }?.end ?? 0)
+    let known = max(stretch.last, track.platforms.last { $0.start < stretch.last }?.end ?? 0)
+    // The land is thought to go on as it does at the end of a way that is not chosen, or the ground on this side of that would move when
+    // more of the way is made. Nothing comes after a finish.
+    let isMadeLater = stretch.from > 0 && (track.nextChoice != nil || stretch.last < track.length)
+    let last = isMadeLater ? stretch.last + near : known
     return stride(from: from, to: last, by: 16).map { z in
       let place = path.place([0, track.lowest(near: z) - depth, z])
       return Mark(at: [Double(place.x), Double(place.z)], height: Double(place.y), z: z)

@@ -105,7 +105,7 @@ enum Feel {
   static let kickerReach = 5.0
   /// How wide the one is that leads to a secret way, and how often one that could does. Of all kickers it is 3 in 10.
   static let secretKicker = 3.2
-  static let secretShare = 0.78
+  static let secretShare = 0.47
   /// How far a platform slides to each side, also at a choice, and the seconds it takes there and back.
   static let swayFar = 1.7
   static let swayAtChoice = 0.65
@@ -778,7 +778,7 @@ public struct Game: Equatable, Sendable {
     let glide = canGlide ? glide : 1
     var ride = Ride()
     // Faster and higher than it is, for what it can get or lose on the way.
-    ride.top = ownSpeed + value(.splash, Feel.splashSpeed, without: 0) + (isBest(.piston) ? Feel.pistonBoost : 0) + 2
+    ride.top = ownSpeed + value(.splash, Feel.splashSpeed, without: 0) + value(.sail, Feel.sailSpeed, without: 0) * Feel.strongestWindy + (isBest(.piston) ? Feel.pistonBoost : 0) + 2
     (ride.jump, ride.bend, ride.loss) = (jumpSpeed + 1.2, bendSpeed, value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss))
     ride.glide = Feel.airTime(lift: 1 - glide)
     if level(.piston) > 0, !isBest(.piston) { (ride.landing, ride.isEach) = (Feel.pistonBoost, Feel.pistonLandings[level(.piston) - 1] == 1) }

@@ -91,9 +91,9 @@ extension Track {
 
     mutating func turn(_ side: Side) { random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : side == .right ? 0xF00D : 0xBEEF)) }
 
-    /// As many metres as so many jumps take today.
-    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, isFirst: Bool, hasSpot: Bool) {
-      left += Double(jumps) * (31.8 - 2.9 * hard) * 0.9
+    /// As many metres as so many jumps take, and `least` at the least.
+    mutating func write(_ jumps: Int, on maker: inout Maker, hard: Double, easier: Double, least: Double, isFirst: Bool, hasSpot: Bool) {
+      left += max(least, Double(jumps) * (31.8 - 2.9 * hard) * 0.9)
       if hasSpot {
         way = -way
         left -= Self.add(.islands, count: 1, on: &maker, hard: hard, easier: easier, way: way, hasSpot: true, using: &random)

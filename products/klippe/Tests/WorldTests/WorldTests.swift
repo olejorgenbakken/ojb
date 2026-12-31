@@ -253,7 +253,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
       let path = Path(track)
       let all = Blocks(track: track, path: path)
       let blocks = all.sides[biome]!.rocks.flatMap(\.still).map { (mesh: $0.mesh, block: $0.block.transform) }
-      for platform in track.platforms {
+      for (index, platform) in track.platforms.enumerated() {
         let middle = path.place([0, platform.top, platform.centre.z])
         let near = blocks.filter { _, block in
           let away = block.w.xyz - middle
@@ -264,9 +264,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
         let next = track.platforms.map(\.start).filter { $0 >= platform.end }.min() ?? .infinity
         for z in stride(from: platform.start + 1, to: min(platform.end + 8, next), by: 4) {
           // Where the car is, and where the camera is behind it.
-          for at in [SIMD3(platform.centre.x, platform.top + 1, z), [platform.centre.x * 0.8, platform.top + 5, z]] {
+          for at in [SIMD3(platform.centre.x, platform.top + 1 + track.lift(on: index, x: platform.centre.x, z: min(z, platform.end)), z), [platform.centre.x * 0.8, platform.top + 5, z]] {
             let place = path.place(at)
-            let isInside = near.contains { mesh, block in
+            let inside = near.first { mesh, block in
               let away = place - block.w.xyz
               // Upright and level across, and in a slope lower ahead.
               func share(_ side: SIMD3<Float>) -> Float { (away * side * [1, 0, 1]).sum() / (side * side * [1, 0, 1]).sum() }
@@ -277,7 +277,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
               return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce].map(\.mesh).contains(mesh)
                 || isUnder(Blocks.meshes[mesh], [across, up / block.y.y, along])
             }
-            #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
+            #expect(inside == nil, "seed \(seed), ways \(track.ways), z \(z), platform \(index) at \(at), mesh \(inside?.mesh ?? 0) at \(inside?.block.w.xyz ?? .zero), \(inside?.block.x.xyz.length ?? 0) by \(inside?.block.y.xyz.length ?? 0) by \(inside?.block.z.xyz.length ?? 0), \(place)")
           }
         }
       }
@@ -548,14 +548,14 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let start = track.platforms[choice.platform(sides[0])]
     let middle: SIMD3<Float> = path.place([0, start.top, start.start])
     let out: SIMD3<Float> = path.place([start.centre.x, start.top, start.start]) - middle
-    let weather = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.w == 0 }
+    let weather = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.w == 0 && $0.look.y == 0.12 }
     let drops = weather.map { instance -> SIMD3<Float> in
       let place = instance.transform.w
       return SIMD3(place.x, place.y, place.z) - middle
     }.filter { $0.y > 8 }
     let onItsSide = drops.count { $0.dot(out) > 0 }
     #expect(drops.count > 30, "seed \(seed)")
-    #expect(onItsSide * 100 > drops.count * 55, "seed \(seed)")
+    #expect(onItsSide * 10 > drops.count * 6, "seed \(seed)")
     checked += 1
   }
   #expect(checked > 0)
