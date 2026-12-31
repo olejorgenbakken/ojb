@@ -8,10 +8,12 @@ removed — the same subtraction that governs the visual system.
 - **English everywhere.** UI, content, code, commits, documentation, and these
   skills. (Conversation with Claude happens in Norwegian; that is separate and
   does not change what gets written to disk.)
-- **Direct and technical.** Assumes a competent reader. Uses terms of art without
-  explaining them. Cuts connective filler.
-- **Error messages are technically precise.** Exact cause, error code, stack
-  trace where useful. Failures are not translated into plain language.
+- **Text in a product is short and understood by anybody.** Stated on 2026-12-31. `adviser-writing.md` is asked about every
+  change to it, and says how to try it on small models.
+- **Documentation and code are direct and technical.** They assume a competent reader, use terms of art without
+  explaining them, and cut connective filler.
+- **An error is in plain words first, and the exact cause and code are below.** Stated on 2026-12-31. It was only technical
+  until then. First what happened and what can be done, then the cause, so that the fault can still be found.
 - **Impersonal.** Labels, buttons and errors have no pronouns.
 - **"You" and "your" are allowed where they make the text clearer**: in exercise
   instructions, on websites, in the App Store and in what Siri says. Stated. "We" is
@@ -32,15 +34,15 @@ style preferences to weigh — they are excluded by the four rules above.
 
 ## How it reads
 
-| Wrong                                              | Right                                        |
-| -------------------------------------------------- | -------------------------------------------- |
-| "Oops! Something went wrong 😕"                    | `ECONNREFUSED 10.0.0.4:5432`                 |
-| "We couldn't save your changes. Please try again." | `Write failed: disk quota exceeded (EDQUOT)` |
-| "You don't have permission to view this page"      | `403: role 'viewer' lacks 'invoices:read'`   |
-| "Your file has been saved successfully!"           | `Saved`                                      |
-| "We're loading your dashboard…"                    | `Loading`                                    |
-| "Are you sure you want to delete this?"            | `Delete 3 invoices. Not reversible.`         |
-| "Welcome back, let's get started!"                 | _(nothing — the UI is the greeting)_         |
+| Wrong                                              | Right                                                                      |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| "Oops! Something went wrong 😕"                    | `No answer from the server.` Below: `ECONNREFUSED 10.0.0.4:5432`           |
+| "We couldn't save your changes. Please try again." | `Not saved. The disk is full.` Below: `EDQUOT`                             |
+| "You don't have permission to view this page"      | `No access to invoices.` Below: `403: role 'viewer' lacks 'invoices:read'` |
+| "Your file has been saved successfully!"           | `Saved`                                                                    |
+| "We're loading your dashboard…"                    | `Loading`                                                                  |
+| "Are you sure you want to delete this?"            | `Delete 3 invoices. Not reversible.`                                       |
+| "Welcome back, let's get started!"                 | _(nothing — the UI is the greeting)_                                       |
 
 The pattern: name the thing and its state. The user's presence is not
 acknowledged, the system does not refer to itself, and nothing is softened.
@@ -56,19 +58,19 @@ information: `Delete 3 invoices. Not reversible.` — and it is rendered in
 
 ## Error messages, concretely
 
-Three parts, in this order, and nothing else:
+Two parts, in this order, and nothing else:
 
-1. **What operation failed** — in the system's own vocabulary
-2. **The exact cause** — error code, errno, HTTP status, constraint name
-3. **The identifying context** — path, id, URL, table
+1. **In plain words:** what did not happen, why, and what can be done
+2. **Below:** the exact cause and where, with the error code, errno, HTTP status or constraint name
 
 ```
-Migration 0042_add_invoice_index failed: duplicate key value violates
-unique constraint "invoices_number_key" (23505) on invoices.number
+The invoice was not saved. Number 1042 is used by another one.
+
+23505: duplicate key in invoices_number_key on invoices.number
 ```
 
-No suggested next step unless one is known with certainty. "Please try again" is
-filler; `Retry after 30s (rate limit: 2 req/s)` is information.
+What can be done is only said when it is known with certainty. "Please try again" is filler, and `Try again in 30 seconds.` is
+information.
 
 ## Release notes
 
@@ -124,12 +126,9 @@ wherever a code example can carry the point.
 
 ## Judgement calls this leaves open
 
-- **Technical precision is not an excuse for a raw stack trace in the UI.** The
-  stated rule is exact cause and error code; a 40-line trace in a dialog is
-  noise, not precision. Put the code and cause in the message, the trace in the
-  log, and — per `SKILL.md` — ask before designing a disclosure pattern, since
-  that was never specified.
+- **The part below is not a raw stack trace.** A 40-line trace in a dialog is noise. The trace is in the log, and how a long
+  cause is hidden and opened was never specified, so ask.
 - **Impersonal does not mean passive.** `Saved` beats `The file was saved by the
 system`. Prefer the shortest construction that still names the subject.
-- **Terms of art are allowed; jargon invented in-house is not.** `ECONNREFUSED`
+- **Terms of art are allowed in the part below and in documentation; jargon invented in-house is not.** `ECONNREFUSED`
   is precise. `SyncManager phase 2 failure` is only precise to its author.
