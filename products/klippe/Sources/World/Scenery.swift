@@ -5,6 +5,7 @@ import Shapes
 /// What the biomes are built of besides boxes and stones. Each is about one metre across, with its middle at zero.
 enum Scenery: Int, CaseIterable {
   case post, trunk, crown, bush, spruce, dune, mountain, snow, hull, gable, window
+  case gore, kite, crystal, panes, hoop, crater, ball, puff
 
   /// Where it is among the meshes of `Blocks`.
   var mesh: Int { Blocks.scenery + rawValue }
@@ -23,11 +24,79 @@ enum Scenery: Int, CaseIterable {
     case .hull: .hull
     case .gable: .gable
     case .window: .roundedBox(radius: 0, steps: 1)
+    case .gore: .gore
+    case .kite: .kite
+    case .crystal: .turned([[0.3, -0.5], [0.5, 0.12], [0.5, 0.12], [0, 0.5]], sides: 6).faceted
+    case .panes: .panes
+    case .hoop: .hoop
+    case .crater: .turned([[0.5, -0.5], [0.4, 0.42], [0.36, 0.5], [0.31, 0.3], [0.24, -0.34], [0, -0.42]], sides: 14).faceted
+    case .ball: .ball(sides: 20)
+    // Soft, as nothing that is made of stone.
+    case .puff: .ball(sides: 10)
     }
   }
 }
 
 extension Mesh {
+  /// The same with every side flat.
+  fileprivate var faceted: Mesh {
+    var mesh = Mesh()
+    for first in stride(from: 0, to: indices.count, by: 3) {
+      let corners = (0..<3).map { vertices[Int(indices[first + $0])] }
+      let out = corners.reduce(SIMD3<Float>.zero) { $0 + $1.normal }
+      guard (corners[1].position - corners[0].position).cross(corners[2].position - corners[0].position).length > 0.0001 else { continue }
+      mesh.add(corners.map(\.position), out: out)
+    }
+    return mesh
+  }
+
+  /// One of the eight pieces that a balloon is sewn from. It is only as large as its part of the balloon.
+  fileprivate static let gore: Mesh = {
+    let outline: [SIMD2<Float>] = [[0.07, -0.5], [0.24, -0.3], [0.42, -0.05], [0.5, 0.15], [0.44, 0.34], [0.26, 0.46], [0, 0.5]]
+    func at(_ point: SIMD2<Float>, _ side: Float) -> SIMD3<Float> { [sin(side * .pi / 8) * point.x, point.y, -cos(side * .pi / 8) * point.x] }
+    var mesh = Mesh()
+    for (low, high) in zip(outline, outline.dropFirst()) {
+      let corners = [at(low, -1), at(low, 1), at(high, 1), at(high, -1)]
+      mesh.add(high.x > 0 ? corners : Array(corners.dropLast()), out: at(low, 0) + at(high, 0))
+    }
+    return mesh
+  }()
+
+  /// Two sticks and a cloth, with its front the way that is driven from.
+  fileprivate static let kite: Mesh = {
+    let (top, bottom, middle): (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) = ([0, 0.5, 0], [0, -0.5, 0], [0, 0.18, -0.5])
+    var mesh = Mesh()
+    for side in [Float(-0.4), 0.4] {
+      for end in [top, bottom] {
+        for out in [Float(-1), 1] { mesh.add([end, [side, 0.18, 0], middle], out: [side, 0, out * 2]) }
+      }
+    }
+    return mesh
+  }()
+
+  /// The windows of a high house where somebody is home. The front is the way that is driven from.
+  fileprivate static let panes: Mesh = {
+    var (mesh, random) = (Mesh(), SeededRandom(state: 5))
+    for row in 0..<9 {
+      for column in 0..<5 where Double.random(in: 0...1, using: &random) < 0.42 {
+        let (x, y) = (Float(column) / 5 - 0.4, Float(row) / 9 - 0.444)
+        mesh.add([[x - 0.065, y - 0.034, 0], [x + 0.065, y - 0.034, 0], [x + 0.065, y + 0.034, 0], [x - 0.065, y + 0.034, 0]], out: [0, 0, -1])
+      }
+    }
+    return mesh
+  }()
+
+  /// A flat ring, with its front the way that is driven from.
+  fileprivate static let hoop: Mesh = {
+    var mesh = Mesh()
+    for side in 0..<16 {
+      let (from, to) = (Float(side) / 8 * .pi, Float(side + 1) / 8 * .pi)
+      let (one, two): (SIMD3<Float>, SIMD3<Float>) = ([cos(from) / 2, sin(from) / 2, 0], [cos(to) / 2, sin(to) / 2, 0])
+      mesh.add([one, two, two * 0.8, one * 0.8], out: [0, 0, -1])
+    }
+    return mesh
+  }()
+
   /// Flat, with its front towards `out`.
   fileprivate mutating func add(_ corners: [SIMD3<Float>], out: SIMD3<Float>) {
     var normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized

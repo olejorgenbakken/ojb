@@ -80,7 +80,7 @@ private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double
   #expect(!all.contains { track in track.fog.contains { $0.overlaps(track.below[0].start...track.below.last!.end) } })
 }
 
-@Test(arguments: Biome.allCases)
+@Test(arguments: Biome.allCases + Biome.coming)
 func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
   let cars: [[Change: Int]] = [
     [:], [.turbo: 3], [.springs: 3], [.springs: 3, .airjump: 3], [.wings: 3], [.piston: 3, .turbo: 3],
