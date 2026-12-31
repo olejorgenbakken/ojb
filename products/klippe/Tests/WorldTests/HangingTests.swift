@@ -540,6 +540,52 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   }
 }
 
+/// The nut while it falls from the thread, `frames` after it was let go.
+private func falling(_ frames: Int) -> (hanging: Hanging, game: Game) {
+  var (hanging, game) = finished()
+  while !hanging.isPaid { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: false) }
+  var fell = 0
+  while fell < frames {
+    hanging.follow(game, isDriving: false, hasPlace: true, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    hanging.aim(at: Stand.phone.purse(), half: camera().half)
+    if hanging.fall(on: camera().half) != nil { fell += 1 }
+  }
+  return (hanging, game)
+}
+
+/// It goes on down to where its place is when the phone has turned, and is not moved at the end.
+@Test(arguments: [2, 8, 16, 24]) func theNutFallsToItsNewPlaceWhenThePhoneTurns(after: Int) throws {
+  var (hanging, game) = falling(after)
+  let size = SIMD2<Float>(874, 402)
+  let (camera, purse) = (camera(size), Stand(size: size).purse())
+  let place = SIMD2((purse.x + 1) / 2 * size.x, (1 - purse.y) / 2 * size.y)
+  var way: [SIMD2<Float>] = []
+  for _ in 0..<120 {
+    hanging.follow(game, isDriving: false, hasPlace: true, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    hanging.aim(at: purse, half: camera.half)
+    way.append(try #require(brass(hanging.drawn(camera), from: camera, on: size).first).at)
+  }
+  for (one, two) in zip(way, way.dropFirst()) { #expect((two - one).length < 60, "\(one) \(two)") }
+  for one in way { #expect(abs(one.x - place.x) < 3, "\(one)") }
+  #expect((way[119] - place).length < 1)
+}
+
+/// The settings are opened while it falls. It goes out from where it is, and never to its place first.
+@Test(arguments: [2, 8, 16, 24]) func theNutGoesOutFromWhereItFalls(after: Int) throws {
+  var (hanging, game) = falling(after)
+  let camera = camera()
+  func now() -> (at: SIMD2<Float>, wide: Float)? { brass(hanging.drawn(camera), from: camera, on: sizes[0]).first }
+  var (last, frames) = (try #require(now()), 0)
+  while true {
+    hanging.follow(game, isDriving: false, hasPlace: false, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    hanging.aim(at: Stand.phone.purse(), half: camera.half)
+    guard hanging.isInWorkshop, let one = now() else { break }
+    #expect((one.at - last.at).length < 160 && abs(one.wide - last.wide) < 12, "\(last) \(one)")
+    (last, frames) = (one, frames + 1)
+  }
+  #expect(frames > 5 && frames < 14 && last.at.y > 700, "\(frames) \(last)")
+}
+
 /// It comes in with the page when it is not from the road, and goes out with it. With Reduce Motion it is there or not.
 @Test(arguments: [false, true]) func theNutComesAndGoesWithThePage(isStill: Bool) {
   let game = Game(track: Track(seed: 3))

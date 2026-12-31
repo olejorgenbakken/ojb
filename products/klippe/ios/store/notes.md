@@ -23,6 +23,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Fixed
 
 - With Reduce Motion the longest jump no longer begins at 40 m
+- The nut no longer jumps the last part of its fall when you turn the phone or open the settings
+- A track no longer starts by itself after a call or a turn of the phone. Touch the button again when you are ready
+- A thumb that is down before the page is gone steers as soon as the car goes
+- VoiceOver says when the car has started by itself
 
 ### Try first
 

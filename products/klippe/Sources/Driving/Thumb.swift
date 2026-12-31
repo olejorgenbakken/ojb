@@ -142,6 +142,12 @@ public struct Hands: Equatable, Sendable {
     (isWaiting, isJump, tapped, steeredBefore) = (false, false, nil, nil)
   }
 
+  /// One that was put down before the car went. It does what it would have done, but coming down was no jump.
+  public mutating func hold(_ finger: Int, x: Double, y: Double, at time: Double) {
+    touch(finger, x: x, y: y, at: time)
+    (isJump, tapped) = (false, nil)
+  }
+
   private mutating func steer(_ finger: Int, from place: Place) {
     jumping[finger] = nil
     (steering, tapped) = (finger, place)

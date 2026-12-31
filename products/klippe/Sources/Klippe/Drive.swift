@@ -45,6 +45,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private var made: [Plan] = []
   /// The track the car goes to when all of its place is there.
   private var going: Run.Option?
+  var isGoing: Bool { going != nil }
   /// The page the pictures were drawn for, or nothing when they must be drawn again.
   private var pictured: Outlook.Page?
   /// What was drawn last, and with Reduce Motion how much of it is still seen over what takes its place.
@@ -175,7 +176,14 @@ final class Drive: NSObject, MTKViewDelegate {
   /// a track that is chosen in a run under way is straight for longer than it takes to put them on the screen.
   private func arrive(from stage: Run.Stage) {
     if !world.isStill { game.arrive(rolling: stage != .ready) }
-    if stage == .ready { hands?.wait() }
+    if stage == .ready {
+      hands?.wait()
+      return
+    }
+    // The page goes away at the same time, and that must not cut it short.
+    var words = AttributedString("The car has started")
+    words.accessibilitySpeechAnnouncementPriority = .high
+    AccessibilityNotification.Announcement(words).post()
   }
 
   /// A touch does not wait for the camera or for the car.
@@ -188,6 +196,8 @@ final class Drive: NSObject, MTKViewDelegate {
   /// After a call, another app or a turn of the phone the car stands still, until it is driven again.
   func rest() {
     held = []
+    // A track that is on its way does not start by itself after that.
+    going = nil
     guard menu.isDriving else { return }
     if hands == nil { menu.pause() } else { hands?.wait() }
   }
