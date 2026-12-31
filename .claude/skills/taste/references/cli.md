@@ -52,11 +52,12 @@ behaviour to work.
 map to the typed error union from `code.md` so the exit code and the message
 enumerate the same failures.
 
-**Error output** follows `language.md` exactly — operation, exact cause,
-identifying context:
+**Error output** follows `language.md` exactly: plain words first, and the exact
+cause and where below:
 
 ```
-Fetch failed: 403 role 'viewer' lacks 'invoices:read' (GET /api/invoices)
+No access to invoices.
+403: role 'viewer' lacks 'invoices:read' (GET /api/invoices)
 ```
 
 ## Help text

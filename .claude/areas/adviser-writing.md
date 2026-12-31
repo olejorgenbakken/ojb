@@ -51,7 +51,7 @@ Read `language.md` first, then the code around the text: what happens before, af
 
 - **Backrow sounds like a friend when it suggests something** (the repo owner): "You keep coming back to
   Tomas Ekvall. Try this one." A suggestion may therefore say "you".
-- **Open: "you" in other short instructions and on empty pages in the apps.** No rule covers it. Until the
+- **Open: "you" in other short instructions and on empty pages in Stabel and Backrow.** No rule covers it. In Klippe it is allowed. Until the
   repo owner answers, it is left out: "Tap favourites. Similar artists appear further down."
 
 ## Stabel: agreed with its owner, in the code when it is not listed there any more
@@ -97,7 +97,7 @@ title, and "Leave out" about a genre or a person. Never "node", "profile" or "re
   diary and the suggestions start with the first film, series or game." Then "Add the first one", "Connect Trakt".
 - **Empty Library:** "Films, series and games in the diary or saved for later are found here."
 - **Trakt:** "Films and episodes watched, ratings, and the watchlist" / "Changed on Trakt: Nothing" / "Kept: On
-  this iPhone". Stopped: "Trakt answered 503. 214 of 1320 fetched.", "Retry". Ended: "Trakt has ended the
+  this iPhone". Stopped: "Trakt is not answering. 214 of 1320 fetched.", and below "503", "Retry". Ended: "Trakt has ended the
   sign-in", "Nothing is deleted.", "Sign in". Saved title removed: "Removed here. Still on the watchlist at Trakt."
 - **No match:** "Nothing found for “lady”", then "Add as a film", "Add as a series", "Add as a game".
 - **Suggestions in the new voice,** not yet read by anyone: "You have watched 3 films by Darren Aronofsky. Here
