@@ -13,7 +13,8 @@ import World
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
 /// only selected there. `page` is `edge`, `leap` or `fall`, as on the front page and the end page, or `ledge`, where a
-/// track is chosen.
+/// track is chosen, and `tracks` is that with the ground as it is under the pictures, `after`
+/// so many seconds since the first was touched.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -108,13 +109,26 @@ struct Scenario {
       let car = Game(track: game.track, changes: changes, levels: levels, parts: Int(number("parts", shot == .fall ? 0 : 4)))
       frame = world.frame(car, step: 0, sun: sun, shape: shape, shot: shot)
     }
+    // The ground and the car as they are under the pictures of the tracks, which are left out.
+    if options["page"] == "tracks" {
+      let car = Game(track: game.track, changes: changes, levels: levels)
+      let place = Outlook.Place(car, in: world)
+      var outlook = Outlook(home: place, places: [place, place])
+      let page = Outlook.Page(size: [Float(number("width", 430)), Float(number("height", 900))])
+      for _ in 0..<90 { _ = outlook.layers(step: step, sun: sun, on: page) }
+      for _ in 0..<Int(number("after", 0) * 60) { _ = outlook.advance(by: step, to: 0) }
+      let layers = outlook.layers(step: step, sun: sun, on: page)
+      frame = layers[0].frame
+      frame.batches += layers.last!.frame.batches
+    }
     (self.options, self.track, self.game, self.world, self.frame) = (options, track, game, world, frame)
   }
 
   /// What a picture is of, and how much there is in it.
   var summary: String {
-    let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
-    let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles }
+    let drawn = frame.drawn(ShadowView(frame))
+    let instances = drawn.reduce(0) { $0 + $1.instances.count }
+    let triangles = drawn.reduce(0) { $0 + ($1.instances.count - $1.seen) * World.meshes[$1.mesh].triangles }
     let below = (game.track.below.first.map { "below \(Int($0.start)), " } ?? "") + (game.track.tunnel.map { "tunnel \(Int($0.range.lowerBound)), " } ?? "")
     let spot = game.track.spot.map { "spot \(Int(game.track.platforms[$0.platform].start)), " } ?? ""
     return below + spot + "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "

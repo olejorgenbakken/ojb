@@ -42,9 +42,8 @@ import UserNotifications
     defer {
       Pair.shared.onTrainingError = { [weak self] error in
         guard let self else { return }
-        let new = error.map { "Training has not synced. It is tried again by itself. \($0)" }
-        if new != nil || problem == unsynced { problem = new }
-        unsynced = new
+        if error != nil || problem == unsynced { problem = error }
+        unsynced = error
       }
       Pair.shared.hearTraining { [weak self] in self?.read() }
       Pair.shared.answer("latest") { [weak self] (log: Log) -> Bool? in
@@ -1173,7 +1172,7 @@ struct Muscle: Identifiable {
     return ready >= Log.isRested
       ? 0 : Int((36 * Foundation.log((1 - ready) / (1 - Log.isRested))).rounded(.up))
   }
-  func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
+  func sets(_ log: Log) -> Double { log.sets(of: parts, from: Log.week(to: .now)) }
   /// What the program gives it in a week, and a little less is still enough.
   func goal(_ log: Log) -> ClosedRange<Int> {
     let planned = log.planned(parts, in: Library.shared.byID)

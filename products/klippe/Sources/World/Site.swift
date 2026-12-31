@@ -15,18 +15,25 @@ struct Stretch {
 
   var last: Double { min(track.nextChoice?.end ?? track.length + 320, to) }
 
-  /// Where its middle goes, every fourth metre.
-  var middle: [SIMD3<Float>] {
+  /// From one choice to the next. Before a way is chosen it is a stretch of its own, and what stands beside it must stay where it is.
+  private var pieces: [Range<Double>] {
     let first = max(-60, from)
+    let ends = [first] + track.choices.prefix(track.ways.count).map(\.end).filter { $0 > first && $0 < last } + [max(first, last)]
+    return zip(ends, ends.dropFirst()).map { $0..<$1 }
+  }
+
+  /// Where its middle goes, every fourth metre, and which piece that is.
+  var middle: [(place: SIMD3<Float>, piece: Range<Double>)] {
     let last = min(to, track.nextChoice?.end ?? track.length + 60)
-    return stride(from: first, to: last, by: 4).map { path.place([0, 0, $0]) }
+    return pieces.flatMap { piece in stride(from: piece.lowerBound, to: min(last, piece.upperBound), by: 4).map { (path.place([0, 0, $0]), piece) } }
   }
 
   /// Where its road is, every fourth metre, and how far it goes to each side. Right after a choice that is far from the middle.
-  var road: [(place: SIMD3<Float>, side: Double)] {
-    (track.platforms + track.below).flatMap { platform in
+  var road: [(place: SIMD3<Float>, side: Double, piece: Range<Double>)] {
+    let pieces = pieces
+    return (track.platforms + track.below).flatMap { platform in
       stride(from: platform.start, to: platform.end + 4, by: 4).map { min($0, platform.end) }.filter { $0 >= from && $0 <= last }
-        .map { (path.place([platform.centre.x, 0, $0]), platform.size.x / 2) }
+        .map { z in (path.place([platform.centre.x, 0, z]), platform.size.x / 2, pieces.last { $0.lowerBound <= z } ?? 0..<0) }
     }
   }
 }
@@ -43,11 +50,11 @@ struct Site {
   let from: Double
   let last: Double
   private let ground: Ground
-  /// Where the other ways go, seen from above.
-  let taken: [SIMD2<Double>]
-  /// Of the ways that part at one place, it has what is as near to all of them.
+  /// Where the ways go, and which piece of this one it is.
+  let taken: [(place: SIMD3<Float>, piece: Range<Double>?)]
+  /// It has what is as near to another way as to this one, also when one of them is taken.
   let isFirst: Bool
-  private let roads: [(place: SIMD3<Float>, side: Double)]
+  private let roads: [(place: SIMD3<Float>, side: Double, piece: Range<Double>?)]
 
   private(set) var solids: [Rock.Solid] = []
   private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double, isSecret: Bool)] = []
@@ -61,15 +68,17 @@ struct Site {
     kept = [Rock.approach(stretch.track)] + [before, after].compactMap { $0 }.map { edge in
       Box(centre: edge - [0, 0.5, Ledge.deep / 2], size: [Ledge.wide, 1, Ledge.deep])
     }
-    taken = others.flatMap(\.middle).map { [Double($0.x), Double($0.z)] }
-    roads = others.flatMap(\.road)
+    taken = others.flatMap(\.middle).map { ($0.place, nil) } + stretch.middle.map { ($0.place, $0.piece) }
+    roads = others.flatMap(\.road).map { ($0.place, $0.side, nil) } + stretch.road.map { ($0.place, $0.side, $0.piece) }
     func order(_ one: Stretch) -> [Int] { one.track.ways.map { [Side.left, .middle, .right].firstIndex(of: $0)! } }
-    isFirst = !others.contains { $0.from == stretch.from && order($0).lexicographicallyPrecedes(order(stretch)) }
+    // The way that this one goes out from ends where it begins.
+    isFirst = !others.contains { order($0).lexicographicallyPrecedes(order(stretch)) && !order(stretch).starts(with: order($0)) }
     // As high as the ground that is drawn, for what stands on it.
-    for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: last, by: 16) {
-      for x in stride(from: -80.0, to: 80, by: 16) {
-        let top = [floor(x, z), floor(x + 16, z), floor(x, z + 16), floor(x + 16, z + 16)].max()!
-        solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + 16, top, z + 16], isGround: true))
+    let wide = min(16, biome.setting.fine / 2)
+    for z in stride(from: max(-96, (from / wide).rounded(.down) * wide), to: last, by: wide) {
+      for x in stride(from: -80.0, to: 80, by: wide) {
+        let top = [floor(x, z), floor(x + wide, z), floor(x, z + wide), floor(x + wide, z + wide)].max()!
+        solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + wide, top, z + wide], isGround: true))
       }
     }
   }
@@ -97,25 +106,23 @@ struct Site {
   /// The road that is nearest.
   func top(_ z: Double) -> Double { track.platforms.min { abs($0.centre.z - z) < abs($1.centre.z - z) }?.top ?? 0 }
 
-  /// Whether no other way goes within so many metres.
+  /// Whether no other way goes within so many metres, nor another piece of this one.
   func isFree(_ x: Double, _ z: Double, _ room: Double) -> Bool {
-    let place = path.place([x, 0, z])
-    let middle = SIMD2(Double(place.x), Double(place.z))
-    return !taken.contains { (($0 - middle) * ($0 - middle)).sum() < room * room }
+    let middle = path.place([x, 0, z])
+    return !taken.contains { (($0.place - middle) * [1, 0, 1]).length < Float(room) && $0.piece?.contains(z) != true }
   }
 
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
-    let place = path.place([x, 0, z])
-    return isFree(x, z, room + 5) && isEmpty(x, z, room, [Double(place.x), Double(place.z)])
+    isFree(x, z, room + 5) && hasNoRoad(x, z, room)
   }
 
-  /// Whether no road, on this way or another, is within so many metres. `at` is the same place seen from above.
-  func isEmpty(_ x: Double, _ z: Double, _ room: Double, _ at: SIMD2<Double>) -> Bool {
-    let place = SIMD3(Float(at.x), 0, Float(at.y))
+  /// Whether no road, on this way or another, is within so many metres.
+  func hasNoRoad(_ x: Double, _ z: Double, _ room: Double) -> Bool {
+    let place = path.place([x, 0, z])
     return !(track.platforms + kept + track.below).contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
-    } && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
+    } && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) && $0.piece?.contains(z) != true }
   }
 
   /// Where what stands beside the road ends.
@@ -131,7 +138,7 @@ struct Site {
 
   // MARK: What is put there
 
-  private static let plants: Set = [Scenery.trunk.mesh, Scenery.crown.mesh, Scenery.spruce.mesh, Scenery.bush.mesh]
+  private static let plants: Set = Set([Scenery.trunk, .crown, .spruce, .bush, .fir, .pine, .birch, .marks, .beech, .aspen].map(\.mesh))
 
   /// What carries something. A test sees to it that all of it is held by the ground.
   mutating func add(

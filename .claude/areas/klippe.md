@@ -7,7 +7,7 @@ rules, the drawing, the sound and both apps are in `products/klippe`, and what i
 The drawings, the approved boards, the number plates and the program that draws the films are in `products/klippe/design` on
 the branch `claude/kart-sketch`, which is an archive. `README.md` there says what each is.
 
-**No session works here all the time.** What is left is the issues with the label `area:klippe`, and `coordination` starts a
+**No session works here all the time.** What is left is the issues with the label `klippe`, and `coordination` starts a
 session for one of them.
 
 ## Where it is
@@ -17,6 +17,8 @@ session for one of them.
 - **The game is for two thumbs, upright and on its side**, also chosen then: the first steers, and the other jumps with a tap
   and glides while held. Which is which goes by who came first and not by the side (2026-12-30). A flick jumps too. One thumb is a setting, with the volume and colour blindness.
 - **When the phone is turned on a track the picture turns**, and the car waits until the thumbs are on the screen.
+- **A track that is chosen in a run under way starts by itself** (the repo owner, 2026-12-30). It is straight and safe for 2.6 seconds
+  at the least, and 1.7 for the fastest paper car. The first start of a run, after a pause and when the phone is turned wait (provisional).
 
 ## What it is called and looks like
 
@@ -29,7 +31,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   pale as the road. Water stays in the background, since the game is not calm.
 - **The colours of the menus**: `#2C2440` deep water, `#F3E7D6` pale stone, `#F0C3AE` evening, `#C9D24A` lichen.
 
-**`products/klippe/BRAND.md` has the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
+**`products/klippe/brand/BRAND.md` leads to the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
 
 ## What the repo owner chose on 2026-12-30
 
@@ -51,17 +53,22 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   has a band for each part. The pause button shows when no thumb is down.
 - At the finish the same nut counts, and what paid stands beside it. The black one pushes it up, and then it goes down and off the
   thread. In the workshop the windsock is on a pole.
+- **The × nut that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road or falls past it, and is
+  left behind (the repo owner, 2026-12-30).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
+- **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons
+  stand one over the other at the right, and in a low one (`Stand.isLow`) the words are beside the signs.
 - **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
   for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
-- The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. A touch goes back.
+- The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
+  bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - Parts come back only through upgrades and finds. The shop is wholly random, also when the car is damaged.
 - Lamps lights what is hard to see.
 
-**After this build**, in issues: the number plates (#487), the privacy page (#488), forced tracks (#489), the crate (#490) and
+**After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
 ## The forest
@@ -73,10 +80,40 @@ the pictures for the App Store (#491).
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
   six types. The trees are to have the height and the width they have in nature.
 - **The ground goes between a ravine and a hillside along a track, from the seed** (the repo owner, 2026-12-30), with trees of 9 to 16
-  metres. The road near the ground was turned down. **(proposed)** The change is slow and never a step in view, from a draw of its
-  own. The hillside rises on either side, and lies 2 metres deeper than in the picture, so that the whole fall is seen. The rule for a
-  fall stays. It is not built yet: #523 has the sketch.
-- `ground`, `depth` and `haze` in a type are not drawn yet, since `Blocks.swift` does not read them. The rest is in #523.
+  metres, and lower ones in the mountain birch. `rise` in `Forest.swift` is the shape, by the place in the world, so that it is the same
+  for all ways at a choice. The side that goes up is one for each track (provisional). Between two ways it is a mean of both.
+- **`fine` is the metres between two corners of the ground**, 12 in the forest and 40 elsewhere, so no mesh for each track is needed.
+- **No tree stands within 9 metres of where a way is chosen**, since the same place belongs to another way after it. A tree as near to two ways
+  is always of the first of them (`isFirst`).
+
+## The six cars and the 17 upgrades
+
+What #584 and #587 decide is drawn, and waits for the rules. The game shows none of it yet.
+
+- **`Upgrade` is what `Change` becomes, and `Shell` is how a car is built.** `Shell.six` are the cars that are to be there. `rally`, `soapbox`
+  and `trike` go with the rules, and so do the parts in `Parts.swift` that `Fitted.swift` does not use.
+- **`Badge` is the sign of an upgrade and the board of a car**, as flat layers. The board is made from the model, so it follows it.
+- **To look at them:** `Preview <folder> sheet=1` writes each as an SVG, and `Preview out.png car=cart upgrades=wings:2,turbo` draws a car.
+- `Frame.show` is only for that, and goes when the rules know the cars.
+
+## The number plates
+
+The 79, their pictures and their words are approved by the repo owner on 2026-12-30 (#487). What a plate looks like is in `brand/menus.md`, and its words
+in `VOCABULARY.md`.
+
+- **The order on the wall never changes**, and the name in the code is what is saved. Hopscotch is `bicycle` there.
+- **`Wall` is saved before the run**, so an app that stops between them drives the track again and loses nothing. It also reads `phenomena`,
+  which the versions up to 202612302314 saved. `Tests/DrivingTests/Saved` has a file as 202612302254 writes it.
+- **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
+- **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
+  They hang there as hidden until they can be found (the repo owner, 2026-12-30). Once becomes `open` when there is a daily run.
+- **The way to the wall is a button on the front page and one in the settings** (the repo owner, 2026-12-30). On the front page it is only a
+  picture beside the gear.
+- **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.
+- **`plates.json` is the source of the pictures now**, one line for each, with flat shapes. `0`, `1`, `2` and `d` are the tones of the place. It
+  was made from the drawings on `claude/kart-sketch`, and compared with them.
+- **One shader in `PlatePress.swift` draws all of them.** It is the one from the drawings, line by line. `scripts/try-klippe.sh` compiles it.
+- All plates from one place have the same landscape, while the drawings had trees and rocks of their own for each.
 
 ## How it is built
 
@@ -88,6 +125,22 @@ the pictures for the App Store (#491).
 - `klippe.yml` builds and tests both on a Mac, for a push to a branch under `claude/` that changes the game and whose newest
   commit has the line `Mac-build: yes`. It has no key. The upload is `stabel.yml` with the app `klippe`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
+- **The view ends in haze, and nothing changes while it is seen** (#513). Each place has its thickness and its `sight`, the metres to
+  where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
+  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
+  On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
+- **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
+  gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
+  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
+  by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
+- **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
+- **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
+- **A sign that hangs swings up over the car**, since the eye would go through its plate. This is provisional.
 - **A stored property of a class is never passed as `inout` to what can read it again.** A release build can read it even where the source
   would not, and Swift stops the app, while a debug build goes on. It stopped the choice of track in 202612301942, and was seen on Linux
   with `Renderer.swift` in release and a stand-in for Metal that draws nothing. Nothing else runs `Renderer.hang` before a phone.
+- **A closure in a view must not look for a place in `menu.run`.** SwiftUI calls that of a `ForEach`, or of a view on its way out, again when
+  the run changes, before the page is made again, so `hand[sign]` and `run.plans[index]` stopped the app when a sign was used or its
+  track chosen, in 202612302056. `TracksView` has the run it was made with. An upgrade that has just come off the car has level 0, and
+  `Pictures` draws that as level 1. Both crashes were seen in a simulator (`d6cc44d`), and are gone in `a1aa606`,
+  which puts up and uses signs and leaves each page for another run. `Trial.swift` there can be used again.

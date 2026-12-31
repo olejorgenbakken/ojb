@@ -341,7 +341,7 @@ Decided by the repo owner on 2026-12-29, from drawings.
   the road, or the rock would hide them.
 - **"New run" is the main button on both**, and "Endless" is beside it after eight tracks.
 - **What is shared is a picture** that is made on the device, with the code as text. No server.
-- **The page for all achievements waits** for Game Center. Until then they are listed in the settings.
+- **All achievements have a page of their own**, a garage door with 79 number plates, from the front page and the settings (#487). Game Center comes later.
 
 **Proposed:** the car moves slowly on these pages. A jump is counted from the last touch of a platform to the first of the
 next, and the record begins at nothing for a run that was saved before it was counted.

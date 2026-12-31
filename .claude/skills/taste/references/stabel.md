@@ -5,24 +5,23 @@ here is stated by him unless it says otherwise. `stabel-website.md` applies only
 to `products/stabel/web`; all other files apply to the app. It is the only
 product with these exceptions, and nothing here applies to Media.
 
-The colours and the logo come from the voice `stabel` in `packages/tokens`, and `voices.md` says what
-each one means. The icons are in `shared/Icons.swift`.
+The colours and the logo are in `products/stabel/brand`, which says what each one means. The icons are in `shared/Icons.swift`.
 
 ## Which file to read
 
-| About                                                                       | File                 |
-| --------------------------------------------------------------------------- | -------------------- |
-| The brand, the name, the logo, the font and the words                       | `stabel-brand.md`    |
-| Plan, the card of the next session and less time                            | `stabel-plan.md`     |
-| The session: sets, weights, repetitions left, rest, pain and what is undone | `stabel-session.md`  |
-| Places, equipment, machines and swaps                                       | `stabel-places.md`   |
-| The watch, and how it and the phone agree                                   | `stabel-watch.md`    |
-| Food, water and weight                                                      | `stabel-food.md`     |
-| The 3D body, its room and the plates                                        | `stabel-body.md`     |
-| The first launch, and what can be turned off                                | `stabel-settings.md` |
-| Sharing a session, widgets, Siri and the Lock Screen                        | `stabel-outside.md`  |
-| Apple's rules, signing, the price and what a plan rests on                  | `stabel-store.md`    |
-| The website                                                                 | `stabel-website.md`  |
+| About                                                                       | File                    |
+| --------------------------------------------------------------------------- | ----------------------- |
+| The brand, the name, the logo, the font and the words                       | `products/stabel/brand` |
+| Plan, the card of the next session and less time                            | `stabel-plan.md`        |
+| The session: sets, weights, repetitions left, rest, pain and what is undone | `stabel-session.md`     |
+| Places, equipment, machines and swaps                                       | `stabel-places.md`      |
+| The watch, and how it and the phone agree                                   | `stabel-watch.md`       |
+| Food, water and weight                                                      | `stabel-food.md`        |
+| The 3D body, its room and the plates                                        | `stabel-body.md`        |
+| The first launch, and what can be turned off                                | `stabel-settings.md`    |
+| Sharing a session, widgets, Siri and the Lock Screen                        | `stabel-outside.md`     |
+| Apple's rules, signing, the price and what a plan rests on                  | `stabel-store.md`       |
+| The website                                                                 | `stabel-website.md`     |
 
 A new decision goes into the file it is about, and not here.
 
@@ -75,9 +74,15 @@ A new decision goes into the file it is about, and not here.
 | Search        | One tab for exercises, and for food when it is on. Never for anything else            |
 
 **Search has suggestions before anything is typed**: food that is often eaten at this time, exercises of the
-next session, and the muscles. The keyboard comes on a tap in the field. Decided on 2026-12-29. Provisional:
+next session, and the muscles. Decided on 2026-12-29. Provisional:
 two foods and three exercises, four exercises before "All 23 exercises", exercises before food, and that a
 barcode is looked up when it is typed there.
+
+**The field and Scan are always at the top of Search**, as "Log food" and Scan are on Food. The first tap on the tab
+opens the page, and a tap on it while Search is open opens the field with the keyboard. The × and the search key close
+the keyboard, and Search stays. Decided on 2026-12-30, for Backrow too, which has no Scan. Decided from the drawing the same day: the row stays
+while the page is scrolled, the × takes the place of Scan, the title is gone while somebody writes, and a tap on the
+tab from a page inside Search goes back and opens the field at once.
 
 | Area     | Colour |
 | -------- | ------ |

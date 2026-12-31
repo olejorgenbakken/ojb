@@ -24,13 +24,13 @@ private func place(_ biome: Biome, seed: UInt64 = 11, weather: Weather = [], not
 }
 
 /// At the end of a track in one place, with others to choose from.
-private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], changes: Set<Change> = [.wings, .springs]) -> Outlook {
+private func outlook(from home: Biome, to biomes: [Biome], weather: Weather = [], changes: Set<Change> = [.wings, .springs], isRolling: Bool = false) -> Outlook {
   var track = Track(seed: 5, biome: home)
   while track.nextChoice != nil { track = track.taking(.left) }
   var game = Game(track: track, changes: changes, parts: 2)
   var pilot = Pilot(takingLeft: true)
   while !game.isDone { game.advance(by: step, input: pilot.input(for: game)) }
-  game.stop()
+  if !isRolling { game.stop() }
   return Outlook(home: Outlook.Place(game, in: World(track: track)), places: biomes.map { place($0, weather: weather, changes: changes) })
 }
 
@@ -53,7 +53,7 @@ extension Layer {
 }
 
 private func triangles(_ layers: [Layer]) -> Int {
-  layers.reduce(0) { $0 + $1.frame.batches.reduce(0) { $0 + $1.instances.count * World.meshes[$1.mesh].triangles } }
+  layers.reduce(0) { $0 + $1.frame.heaviness.triangles }
 }
 
 @Test(arguments: Biome.allCases, [0.46, 0.75, 1.6, 2.17] as [Float])
@@ -76,6 +76,13 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
     #expect(outlook.isThere == (wanted == 1 && seconds == 1))
   }
   #expect(outlook.open == nil && outlook.time == 0)
+}
+
+/// Far from the edge the car has no ledge under it yet, and the app stopped when a track was opened there.
+@Test(arguments: Biome.allCases) func aTrackIsOpenedWhileTheCarRolls(_ biome: Biome) {
+  var outlook = outlook(from: biome, to: [.sea, .forest, .peaks], isRolling: true)
+  #expect(!outlook.home.game.isStopped)
+  while !outlook.isThere { #expect(!outlook.see(1).isEmpty) }
 }
 
 /// Nothing jumps in the frames where the two places become one.
@@ -325,4 +332,38 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   for _ in 0..<20 { _ = world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge) }
   let gone = try nut([Layer(world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge))])
   #expect(gone.isEmpty)
+}
+
+/// The car never stands on a piece of ground with something else to be seen under it or between it and the pictures.
+@Test(arguments: [0.46, 0.75, 1.6, 2.17] as [Float]) func theGroundReachesThePictures(_ shape: Float) throws {
+  for home in shape < 0.5 ? Biome.allCases : [.canyon] {
+    var outlook = outlook(from: home, to: [.roofs, .peaks])
+    for _ in 0..<3 { _ = outlook.layers(step: 1, sun: sun, on: page(shape)) }
+    let car = try #require(outlook.see(nil, shape: shape).last)
+    let slab = try #require(car.instances(of: .ledge).first { $0.transform.x.xyz.length > 20 })
+    let seen = corners([Batch(mesh: 0, instances: [slab])], through: car.frame.camera).filter { $0.y.isFinite }
+    #expect(try #require(seen.map(\.y).min()) < Outlook.foot && #require(seen.map(\.y).max()) > 1, "\(home) \(seen)")
+  }
+}
+
+/// What lies on the ground stays where it is while more of the ground comes up under the pictures.
+/// Also when the car is seen from high up in the workshop, where the front is far behind its place.
+@Test(arguments: [Orbit.home.pitch, 0.5]) func nothingSlidesUnderTheCar(_ pitch: Double) {
+  let track = Track(seed: 5, biome: .forest)
+  var world = World(track: track)
+  world.isUnderPictures = true
+  var bench = Bench()
+  bench.view.pitch = pitch
+  func patches(_ shot: Shot, _ step: Double) -> [SIMD4<Float>] {
+    let frame = world.frame(Game(track: track), step: step, sun: sun, shape: 0.46, shot: shot, bench: bench)
+    return frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.x.xyz.length < 20 }.map(\.transform.w)
+  }
+  _ = patches(.workshop, 0)
+  world.settle()
+  var last = patches(.workshop, step)
+  for _ in 0..<90 {
+    let now = patches(.ledge, step)
+    #expect(now.count >= last.count && last.allSatisfy(now.contains))
+    last = now
+  }
 }

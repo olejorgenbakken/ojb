@@ -114,12 +114,20 @@ struct GreyValue: LabeledContentStyle {
 struct Fact: View {
   var mark: Mark, value: String, name: String
   var status: Status?
+  /// A line of its own under the name. When it is empty it keeps the room, beside one that has it.
+  var note: String?
   @Environment(\.stacked) private var stacked
-  init(_ mark: Mark, _ value: String, _ name: String, _ status: Status? = nil) {
+  init(
+    _ mark: Mark, _ value: String, _ name: String, _ status: Status? = nil, note: String? = nil
+  ) {
     self.mark = mark
     self.value = value.whole
     self.name = name
     self.status = status
+    self.note = note
+  }
+  private var title: String {
+    if let note, !note.isEmpty { "\(name), \(note.lowercased())" } else { name }
   }
   private var words: String {
     switch status {
@@ -136,7 +144,7 @@ struct Fact: View {
         HStack(spacing: 14) {
           Icon(mark, size: 38, status: status)
           VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            Text(title).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             Text(value).font(.sans(17, .body, bold: true)).monospacedDigit()
           }
           Spacer(minLength: 0)
@@ -147,12 +155,16 @@ struct Fact: View {
           VStack(spacing: 0) {
             Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().oneLine(0.8)
             Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).oneLine()
+            if let note {
+              Text(note.isEmpty ? " " : note).font(.sans(12, .caption))
+                .foregroundStyle(.secondary).oneLine()
+            }
           }
         }
       }
     }
     .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(value)\(words)")
+    .accessibilityElement(children: .ignore).accessibilityLabel("\(title), \(value)\(words)")
   }
 }
 struct Sign: View {

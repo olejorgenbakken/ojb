@@ -41,7 +41,7 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
 
   counter.touch(.owned(.wings), in: run)
   #expect(counter.deal(in: run) == .init(kind: .remove, words: "Remove Wings", option: .remove(.wings)))
-  #expect(counter.words(in: run)?.note == "Level 3 of 3. No nuts back")
+  #expect(counter.words(in: run)?.note == "Level 3 of 3. Gives no nuts back")
 
   counter.touch(.car, in: run)
   #expect(counter.deal(in: run).kind == .newOffers)
@@ -56,9 +56,9 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   let poor = try workshop([.wings: 3], nuts: 2)
   #expect(counter.deal(in: poor).option == nil)
   counter.touch(.good(.change(.camper)), in: poor)
-  #expect(counter.deal(in: poor).option == nil && counter.words(in: poor)?.note == "12 nuts too few")
+  #expect(counter.deal(in: poor).option == nil && counter.words(in: poor)?.note == "You need 12 more nuts")
   let short = try workshop(nuts: 13)
-  #expect(counter.words(in: short)?.note == "1 nut too few")
+  #expect(counter.words(in: short)?.note == "You need 1 more nut")
 
   let run = try workshop(full)
   counter = Counter()
@@ -74,14 +74,14 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   #expect(run.goods == [.tool(.weld), .change(.camper), .change(.radar)])
   var counter = Counter()
   counter.touch(.good(.tool(.weld)), in: run)
-  #expect(counter.words(in: run)?.note == "Touch the one that rises" && counter.deal(in: run).option == nil)
+  #expect(counter.words(in: run)?.note == "Choose the upgrade to raise" && counter.deal(in: run).option == nil)
   #expect(counter.mark(.wings, in: run) == .pale && counter.mark(.piston, in: run) == .open)
   // One that cannot rise is not taken, and is not removed either.
   counter.touch(.owned(.wings), in: run)
   #expect(counter.picked.isEmpty && counter.deal(in: run).kind == .buy)
 
   counter.touch(.owned(.piston), in: run)
-  #expect(counter.words(in: run) == .init(title: "Weld", effect: "Piston goes to level 3", note: "Touch the one that is lost"))
+  #expect(counter.words(in: run) == .init(title: "Weld", effect: "Piston goes to level 3", note: "Choose the upgrade to give up"))
   #expect(counter.level(of: .piston, in: run) == 3 && counter.mark(.wings, in: run) == .open && counter.deal(in: run).option == nil)
   counter.touch(.owned(.lamps), in: run)
   #expect(counter.words(in: run)?.note == "Lamps is lost" && counter.mark(.lamps, in: run) == .struck)
@@ -107,7 +107,7 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   run = try workshop([.piston: 1, .wings: 1], tool: .copy, nuts: 12)
   counter = Counter()
   counter.touch(.good(.tool(.copy)), in: run)
-  #expect(counter.open(in: run) == [.piston] && counter.words(in: run)?.note == "Touch the one that rises")
+  #expect(counter.open(in: run) == [.piston] && counter.words(in: run)?.note == "Choose the upgrade to raise")
 
   run = try workshop([.piston: 1], tool: .swap)
   counter = Counter()

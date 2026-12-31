@@ -23,6 +23,9 @@ Session: none. Each change is tried by a fresh one, which reads this file and th
 Swift runs in Docker with the image `swift:6.4`, as a user that is not root, with the copy mounted. `swift.yml`,
 `subscriptions-core.yml` and `klippe.yml` have the commands. Four tests of Stabel need Apple, and `swift.yml` skips them.
 
+**Where Docker does not run,** which is so in the cloud, the compiler from `download.swift.org` for Ubuntu 24.04 works: 1 GB, unpacked
+in the scratchpad, with its `usr/bin` first in `PATH`. A first build of Klippe takes two to three minutes. Work in a copy of the repo.
+
 - **Stabel:** `products/stabel/core`, the widgets in `products/stabel` and `packages/tokens/apple` are tested.
 - **Backrow:** `products/subscriptions/core` is tested.
 - **Klippe:** all but the app itself. `swift run -c release Preview out.png` draws the road, the workshop and the
@@ -50,4 +53,4 @@ The programs from the first session were made for one change each, and are not k
 - **My own mistakes:** a fault told before it was tried in the real code, a number not counted twice, and a yes that was
   said to hold for a later change. A correction is sent at once.
 
-What only a real device can show is in the issues with the label `area:quality`.
+What only a real device can show is in the issues with the label `quality`.

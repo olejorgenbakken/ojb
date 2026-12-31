@@ -228,6 +228,31 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   func pace(at now: Date) -> Double? {
     slope(from: now - 28 * Self.day, to: now).map { $0.perDay * 7 }
   }
+  struct Balance: Hashable, Sendable {
+    var eaten: Int, burned: Int
+    /// Kilos a week.
+    var pace: Double
+    /// Each is an estimate until it is known.
+    var isBurnedKnown: Bool, isPaceMeasured: Bool
+  }
+  /// What was eaten and burned on a usual day, and what the weight did. The pace is measured over four
+  /// weeks when there is a weighing in the last one, and until then it follows from the food. Nothing
+  /// with fewer than four whole days, or when food is probably not written down.
+  func balance(_ activity: Person.Activity, at now: Date) -> Balance? {
+    guard needsCare != true, person.isAdult(at: now), let plan,
+      burned(activity, at: now)?.isShort != true
+    else { return nil }
+    let isRecent = weighings.contains { $0.at <= now && $0.at >= now - 7 * Self.day }
+    let measured = isRecent ? pace(at: now) : nil
+    // The same time for both, so that they fit together.
+    let days = wholeDays(measured == nil ? 7 : 28, before: now)
+    guard days.count >= 4 else { return nil }
+    let eaten = days.reduce(0) { $0 + $1.eaten.kcal } / Double(days.count)
+    return Balance(
+      eaten: Int(eaten.rounded()), burned: plan.burned,
+      pace: measured ?? (eaten - Double(plan.burned)) * 7 / FoodPlan.perKg,
+      isBurnedKnown: plan.isLearned, isPaceMeasured: measured != nil)
+  }
   /// When the goal is reached.
   enum Arrival: Hashable, Sendable {
     /// Too little is known, or it is too far away.

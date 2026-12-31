@@ -515,6 +515,16 @@ private func plainTrack() -> Track {
     (cue.boosts, cue.landings, cue.shields, cue.gifts) == (old.boosts, old.landings, old.shields, old.gifts))
 }
 
+/// The app can be opened there, with a car that has not been driven.
+@Test func aCarBetweenTwoTracksIsParked() {
+  var cue = Cue()
+  let game = Game(track: Track(seed: 1))
+  cue.follow(game)
+  #expect(cue.stage == .waiting)
+  cue.follow(game, isBetween: true)
+  #expect(cue.stage == .workshop && cue.speed == 0 && cue.depth == 0)
+}
+
 @Test func theWorkshopSaysWhatCannotBeChosen() {
   var cue = Cue()
   let run = Run(seed: 1)

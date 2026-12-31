@@ -161,7 +161,10 @@ private struct SetsChart: View {
     }
   }
   private var bars: some View {
-    Chart {
+    // The same length for a set in most plans, and room for the longest bar in the others.
+    let most = Self.parts.flatMap { [new.sets(of: $0.parts), now?.sets(of: $0.parts) ?? 0] }
+      .reduce(30, max)
+    return Chart {
       ForEach(Self.parts, id: \.name) { name, parts in
         bar(name, new.sets(of: parts))
         if let now {
@@ -172,7 +175,7 @@ private struct SetsChart: View {
       }
       RuleMark(x: .value("Enough", 10)).foregroundStyle(Color.primary.opacity(0.35))
         .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
-    }.chartXScale(domain: 0...30).chartXAxis(.hidden).chartYAxis(.hidden)
+    }.chartXScale(domain: 0...most).chartXAxis(.hidden).chartYAxis(.hidden)
   }
   /// The names and numbers stand beside the bars, one to each, and the chart itself reads them aloud.
   private func column(_ cell: @escaping ((name: String, parts: Set<String>)) -> some View)

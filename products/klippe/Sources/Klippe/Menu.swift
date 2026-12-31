@@ -9,16 +9,14 @@ import World
 @MainActor @Observable
 final class Menu {
   private(set) var run: Run
-  /// What has been achieved, in all runs.
-  private(set) var seen: Set<Achievement>
+  /// The number plates of all runs. It is saved as soon as there is something new, and before the run is.
+  private(set) var wall: Wall { didSet { wall.save(to: .standard) } }
   var settings: PlayerSettings {
     didSet {
       settings.save(to: .standard)
       if settings.hasHaptics, !oldValue.hasHaptics { felt(.switchedOn) }
     }
   }
-  /// What was achieved for the first time in this run.
-  private(set) var fresh: [Achievement] = []
   /// Until the first track ever is finished or lost.
   private(set) var isNew: Bool
   /// The game was opened with a run that is between two tracks, and the front page comes first.
@@ -34,6 +32,16 @@ final class Menu {
   /// When a key was last pressed, and whether it is held. What the keys choose is gone to, and what a finger chooses is there.
   @ObservationIgnored private(set) var keyed = (at: Date.distantPast, isHeld: false)
   private(set) var isSettingUp = false
+  /// The wall of number plates is over the settings.
+  private(set) var isAtWall = false
+  /// The plate that is in front of everything.
+  private(set) var plate: Plate?
+  /// The one the keys are at, how many there are beside each other, and where they hang.
+  private(set) var focused: Achievement?
+  @ObservationIgnored var columns = 2
+  @ObservationIgnored var places: [Achievement: CGRect] = [:]
+  /// It asks whether the run is to end for the one on the back of a plate.
+  var isAskingToStart = false
   /// It asks whether the run is to end.
   var isGivingUp = false
   /// It is driven with fingers on the screen, and not with keys.
@@ -95,6 +103,15 @@ final class Menu {
   /// The last time the sum in the workshop became another, while the nut turned as far.
   private(set) var turn: Turn?
 
+  struct Plate: Equatable {
+    let achievement: Achievement
+    /// Where it hangs.
+    let from: CGRect
+    /// How many times it was turned around.
+    var turns = 0
+    var isLeaving = false
+  }
+
   struct Turn {
     let from: Int, to: Int
     let began = Date.now
@@ -128,8 +145,8 @@ final class Menu {
     return stuck.map { Moves.stuck(now.timeIntervalSince($0)) } ?? 0
   }
 
-  init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
-    (self.run, self.seen, self.settings, self.isNew) = (run, seen, settings, isNew)
+  init(run: Run, wall: Wall = Wall(), settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
+    (self.run, self.wall, self.settings, self.isNew) = (run, wall, settings, isNew)
     isBack = [.workshop, .tracks].contains(run.stage)
     selected = first
   }
@@ -180,7 +197,7 @@ final class Menu {
   }
 
   /// The plates of what was achieved are on the page of a run that is over.
-  private func feelPlates() { if [.over, .won].contains(run.stage), !fresh.isEmpty { felt(.newPlate) } }
+  private func feelPlates() { if [.over, .won].contains(run.stage), !wall.fresh.isEmpty { felt(.newPlate) } }
 
   /// Where a track is chosen nothing is, so that all are seen as they are.
   private var first: Run.Option? { run.stage == .tracks ? nil : run.options.first }
@@ -194,9 +211,12 @@ final class Menu {
     self.shine = shine
   }
 
-  func see(_ achievement: Achievement) {
-    seen.insert(achievement)
-    fresh.append(achievement)
+  /// Gives what was found for the first time.
+  func keep(_ find: (inout Wall) -> [Achievement]) -> [Achievement] {
+    var next = wall
+    let new = find(&next)
+    if next != wall { wall = next }
+    return new
   }
 
   /// The page at once, for one who does not wait. A last jump on the track is not meant for this.
@@ -228,10 +248,11 @@ final class Menu {
     // What was chosen is done, or is not there any more.
     counter.clear()
     if hasMoved { crossing = Crossing() }
+    if hasMoved, run.stage == .workshop { orbit.enter() }
     crossing.settle(in: run)
     isOnward = false
     if run.stage != .driving { isPaused = false }
-    if run.stage == .ready, run.number == 1 { fresh = [] }
+    if run.stage == .ready, run.number == 1, !wall.fresh.isEmpty { wall.begin() }
     if ![.ready, .driving].contains(run.stage) { isNew = false }
     isBack = false
     if question == .code { wrote() }
@@ -256,11 +277,56 @@ final class Menu {
     isSettingUp = true
   }
 
-  func hideSettings() { isSettingUp = false }
+  /// And the wall that is over them.
+  func hideSettings() {
+    leaveWall()
+    (plate, isSettingUp) = (nil, false)
+  }
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
+    if plate != nil { putBack() } else if isAtWall { leaveWall() } else if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
+  }
+
+  // MARK: The number plates
+
+  func showWall() {
+    // The keys go to the wall, and not to a code.
+    if question != nil { ask(nil) }
+    isAtWall = true
+  }
+
+  func leaveWall() { (isAtWall, focused, places) = (false, nil, [:]) }
+
+  func bring(_ achievement: Achievement, from place: CGRect) {
+    if plate == nil { plate = Plate(achievement: achievement, from: place) }
+  }
+
+  /// Only one that is found has a back.
+  func turnPlate() { if let plate, !plate.isLeaving, wall[plate.achievement] != nil { self.plate?.turns += 1 } }
+
+  /// It goes back to where it hangs, and is there a moment later.
+  func putBack() { plate?.isLeaving = true }
+  func dropPlate() { plate = nil }
+
+  /// The run on the back of the plate, once more. It asks first, when there is something to lose.
+  func askToStart(_ code: String) { if hasMuchToLose { isAskingToStart = true } else { startAgain() } }
+
+  func startAgain() {
+    guard let code = plate.flatMap({ wall[$0.achievement]?.code }), let run = Run(code: code) else { return }
+    hideSettings()
+    restartWith(run)
+  }
+
+  private func pressAtWall(_ key: Key) {
+    let all = Achievement.allCases
+    let ways: [Key: Int] = [.left: -1, .right: 1, .up: -columns, .down: columns]
+    if let way = ways[key] {
+      let now = focused.flatMap { all.firstIndex(of: $0) } ?? -max(1, way)
+      focused = all[max(0, min(all.count - 1, now + way))]
+    } else if key == .space || key == .enter {
+      if let focused, let place = places[focused] { bring(focused, from: place) } else { leaveWall() }
+    }
   }
 
   // MARK: The front page
@@ -300,9 +366,9 @@ final class Menu {
 
   /// Asks first, when there is something to lose.
   func askForNewRun() {
+    hideSettings()
     guard hasMuchToLose else { return restart() }
     if isAtFront {
-      isSettingUp = false
       if question != .newRun { ask(.newRun) }
       return
     }
@@ -323,7 +389,11 @@ final class Menu {
       if doesIt { hasten() }
       return
     }
-    if isSettingUp {
+    if plate != nil {
+      if doesIt { turnPlate() }
+    } else if isAtWall {
+      pressAtWall(key)
+    } else if isSettingUp {
       if doesIt { hideSettings() }
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
     } else if isPaused {
@@ -430,6 +500,7 @@ final class Menu {
 
   func touch(track: Int) { cross { $0.touch(track: track, in: run) } }
   func touch(sign: Int) { cross { $0.touch(sign: sign, in: run) } }
+  func leaveTrack() { atTracks { $0.goBack(in: run) } }
   /// A sign was let go over a track.
   func put(_ sign: Int, at track: Int) { cross { $0.put(sign, at: track, in: run) } }
 
@@ -507,14 +578,16 @@ struct MenuView: View {
   var body: some View {
     GeometryReader { space in
       Group {
-        if menu.isSettingUp {
+        if menu.isAtWall {
+          WallView(menu: menu)
+        } else if menu.isSettingUp {
           SettingsView(menu: menu)
         } else if menu.isAtFront {
           FrontView(menu: menu)
         } else if menu.isShown {
           switch menu.run.stage {
           case .workshop: WorkshopView(menu: menu)
-          case .tracks: TracksView(menu: menu)
+          case .tracks: TracksView(menu: menu, run: menu.run)
           case .over, .won: EndView(menu: menu)
           case .ready, .driving: PauseView(menu: menu)
           }
@@ -524,15 +597,17 @@ struct MenuView: View {
       // Only outside the screen, since the car goes to the place that is left for it.
       .environment(\.isAway, !menu.isOpen)
       .animation(menu.isOpen ? (isStill ? .easeOut(duration: 0.22) : .snappy(duration: 0.32, extraBounce: 0.08)) : nil, value: menu.isOpen)
-      .accessibilityHidden(!menu.isOpen)
+      .accessibilityHidden(!menu.isOpen || menu.plate != nil)
       .overlay { if !menu.isOpen { Color.clear.contentShape(.rect).onTapGesture(perform: menu.hasten).accessibilityHidden(true) } }
+      .overlay { if let plate = menu.plate { OpenPlate(menu: menu, plate: plate).id(plate.achievement) } }
+      .animation(isStill ? .easeOut(duration: 0.2) : nil, value: menu.plate?.achievement)
       .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
       .environment(\.page, space.frame(in: .global).outset(by: space.safeAreaInsets))
     }
-    .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
-      Button("Give up", role: .destructive) { menu.restart() }
+    .confirmationDialog("End this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
+      Button("End run", role: .destructive) { menu.restart() }
     } message: {
-      Text("The nuts and all that is on the car are lost.")
+      Text("You lose your nuts and upgrades.")
     }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
@@ -566,13 +641,13 @@ private struct PauseView: View {
     return VStack(alignment: .leading, spacing: 10) {
       Text("Paused").displayFont(22, .title2)
       Text(run.title)
-      WideButton(isMain: true, act: menu.resume) { Worded("Drive on", symbol: "play.fill") }
+      WideButton(isMain: true, act: menu.resume) { Worded("Continue", symbol: "play.fill") }
       ViewThatFits(in: .vertical) {
         details
         ScrollView { details }
       }
       InARow(spacing: 16) { _ in
-        link("Give up this run", symbol: "xmark", act: menu.askForNewRun)
+        link("End this run", symbol: "xmark", act: menu.askForNewRun)
         link("Settings", symbol: "gearshape.fill", act: menu.showSettings)
       }
       .buttonStyle(.plain)
@@ -866,7 +941,7 @@ struct WideButton<Label: View>: View {
     while !falling.isStopped { falling.advance(by: 1.0 / 120, input: Input()) }
     lost.end(falling)
     let over = Menu(run: lost)
-    over.see(.skipstone)
+    _ = over.keep { $0.follow(lost, choosing: .newRun) }
     try save(MenuView(menu: over), "end")
     while run.number < 5, run.stage == .ready {
       run.choose(.go)
@@ -887,7 +962,7 @@ struct WideButton<Label: View>: View {
     front.ask(.code)
     front.write("K7MU")
     try save(MenuView(menu: front), "front-code")
-    let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
+    let menu = Menu(run: run, wall: over.wall)
     menu.go()
     menu.isPicture = true
     try save(MenuView(menu: menu), "workshop")
@@ -950,18 +1025,9 @@ extension Run {
   var reached: String { isEndless ? "\(number)" : "\(number)/\(Self.tracks)" }
   var ending: String { "\(title), track \(number)" + (isEndless ? "" : " of \(Self.tracks)") }
 
-  var loss: String { "The run on track \(stage == .ready ? number : number + 1) is lost" }
+  var loss: String { "You lose the run you are on, at track \([.ready, .driving].contains(stage) ? number : number + 1)" }
 
   var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
-}
-
-extension Achievement {
-  var effect: String {
-    switch self {
-    case .seen(let phenomenon): phenomenon.effect
-    case .skipstone: "So fast that the car skips over the platforms like a flat stone"
-    }
-  }
 }
 
 extension Run.Pay.Reason {
@@ -972,25 +1038,6 @@ extension Run.Pay.Reason {
     case .times: "Multiplied"
     case .hard: "The hard way"
     case .hazards: "Hazards"
-    }
-  }
-}
-
-extension Phenomenon {
-  var effect: String {
-    switch self {
-    case .mirage: "Clear weather in the desert at midday. Jumps are longer"
-    case .dustdevil: "Clear weather in the canyon at midday. Jumps through rising dust are longer"
-    case .duststorm: "Dust and wind. A short view, and the wind pushes much harder"
-    case .mudrain: "Rain and dust. A slippery road and a short view"
-    case .thunder: "Rain and wind. The wind pushes much harder, and most roads are slippery"
-    case .rainbow: "Rain in the forest in the morning or the evening. The road is slippery"
-    case .fogsea: "Clear weather in the peaks in the evening, at night or in the morning. No wind down in the fog, but a short view"
-    case .ice: "Clear weather in the canyon or the forest in the morning. Slippery on the side in the shade"
-    case .blizzard: "Snow and wind in the peaks. A slippery road and the strongest wind"
-    case .seaglow: "The sea at night. The water shines where it moves"
-    case .streetfog: "The roofs in the morning, without wind. Fog lies in the streets"
-    case .aurora: "The peaks at night, without snow. Northern lights"
     }
   }
 }

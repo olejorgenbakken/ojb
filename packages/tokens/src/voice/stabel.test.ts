@@ -8,11 +8,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { STABEL_PALETTE } from "../../../../products/stabel/brand/colours.ts";
 import type { ColourToken, Mode } from "../colour/index.ts";
 import { COLOUR_TOKENS, resolve } from "../colour/index.ts";
 import type { Rgb8 } from "../oklch/index.ts";
 import { AAA_TEXT, contrastRatio, isInGamut, toRgb8 } from "../oklch/index.ts";
-import { STABEL_PALETTE } from "./index.ts";
 
 const MODES: ReadonlyArray<Mode> = ["light", "dark"];
 const PAGES: ReadonlyArray<string> = ["bg", "surface", "surface-2"];

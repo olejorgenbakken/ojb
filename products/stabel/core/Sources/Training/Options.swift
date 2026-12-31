@@ -15,7 +15,8 @@ nonisolated struct Options: Codable, Hashable, Sendable {
     // Between two stretches is only the time it takes to turn around.
     guard lift.way != .stretch else { return lift.rest }
     switch rest {
-    // Muscles grow a little more with over a minute (10.3389/fspor.2024.1429789). The rest is judgement.
+    // Muscles may grow a little more with over a minute (10.3389/fspor.2024.1429789). The rest is
+    // judgement.
     case .shorter: return max(lift.isCompound || lift.way != nil ? 90 : 60, lift.rest * 2 / 3)
     case .planned: return lift.rest
     case .longer: return lift.rest * 4 / 3

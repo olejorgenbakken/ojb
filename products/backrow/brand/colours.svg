@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 184" width="640" font-family="system-ui, sans-serif" font-size="16" fill="#121212">
+  <rect width="640" height="184" fill="#FFFFFF" />
+  <text x="16" y="41">brand</text>
+  <rect x="224" y="16" width="80" height="40" fill="#FF7955" stroke="#121212" /><text x="316" y="41">#FF7955</text>
+  <text x="16" y="97">on-brand</text>
+  <rect x="224" y="72" width="80" height="40" fill="#121212" stroke="#121212" /><text x="316" y="97">#121212</text>
+  <text x="16" y="153">brand-text</text>
+  <rect x="224" y="128" width="80" height="40" fill="#121212" stroke="#121212" /><text x="316" y="153">#121212</text>
+  <rect x="424" y="128" width="80" height="40" fill="#E8E8E8" stroke="#121212" /><text x="516" y="153">#E8E8E8</text>
+</svg>

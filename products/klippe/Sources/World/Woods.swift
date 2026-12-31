@@ -41,52 +41,48 @@ struct Woods: Equatable {
   /// How often a tree is of the same kind as those around it.
   let gathered: Double
   let ground: UInt32
-  /// Metres from the lowest road near it and down to the ground. Low trees have it closer.
-  let depth: Double
-  /// How thick the haze is, as `Frame.haze`.
-  let haze: Float
 }
 
 extension Woods {
   static let spruce = Woods(
-    trees: [Tree(kind: .spruce, share: 0.88, high: 19...28, trunk: 0.3...0.55), Tree(kind: .birch, share: 0.12, high: 15...21, trunk: 0.2...0.32)],
+    trees: [Tree(kind: .spruce, share: 0.88, high: 11...16, trunk: 0.24...0.42), Tree(kind: .birch, share: 0.12, high: 9...12, trunk: 0.16...0.26)],
     low: [Low(kind: .fern, share: 0.5, wide: 1.4...3, colour: 0x5E7A46), Low(kind: .sapling, share: 0.25, wide: 1...2, colour: 0x3F6A4C),
       Low(kind: .stone, share: 0.25, wide: 1...2.6, colour: 0x6E7A5C)],
-    apart: 3, uneven: 0.8, full: 0.55...0.95, gathered: 0.6, ground: 0x3E5A3C, depth: 8, haze: 0.85)
+    apart: 3, uneven: 0.8, full: 0.55...0.95, gathered: 0.6, ground: 0x3E5A3C)
 
   static let pine = Woods(
-    trees: [Tree(kind: .pine, share: 0.9, high: 16...23, trunk: 0.3...0.6), Tree(kind: .birch, share: 0.1, high: 9...14, trunk: 0.15...0.25)],
+    trees: [Tree(kind: .pine, share: 0.9, high: 9...13, trunk: 0.24...0.45), Tree(kind: .birch, share: 0.1, high: 7...10, trunk: 0.14...0.2)],
     low: [Low(kind: .heather, share: 0.6, wide: 1.4...3.4, colour: 0x7A5E62), Low(kind: .juniper, share: 0.2, wide: 0.8...1.4, colour: 0x4E6A54),
       Low(kind: .stone, share: 0.2, wide: 1.2...3, colour: 0x8A8C82)],
-    apart: 4, uneven: 0.9, full: 0.4...0.75, gathered: 0.3, ground: 0x77806A, depth: 8, haze: 0.85)
+    apart: 4, uneven: 0.9, full: 0.4...0.75, gathered: 0.3, ground: 0x77806A)
 
   static let mixed = Woods(
     trees: [
-      Tree(kind: .spruce, share: 0.4, high: 14...26, trunk: 0.25...0.5), Tree(kind: .pine, share: 0.25, high: 18...25, trunk: 0.3...0.55),
-      Tree(kind: .birch, share: 0.25, high: 14...21, trunk: 0.2...0.32), Tree(kind: .aspen, share: 0.1, high: 16...23, trunk: 0.25...0.4),
+      Tree(kind: .spruce, share: 0.4, high: 9...15, trunk: 0.2...0.4), Tree(kind: .pine, share: 0.25, high: 11...15, trunk: 0.24...0.42),
+      Tree(kind: .birch, share: 0.25, high: 9...12, trunk: 0.16...0.26), Tree(kind: .aspen, share: 0.1, high: 10...13, trunk: 0.2...0.32),
     ],
     low: [Low(kind: .fern, share: 0.55, wide: 1.4...3, colour: 0x6B8A48), Low(kind: .sapling, share: 0.3, wide: 1...2.4, colour: 0x3F6A4C),
       Low(kind: .stone, share: 0.15, wide: 1...2.6, colour: 0x6E7A5C)],
-    apart: 3.2, uneven: 0.9, full: 0.5...0.9, gathered: 0.5, ground: 0x4C6440, depth: 8, haze: 0.85)
+    apart: 3.2, uneven: 0.9, full: 0.5...0.9, gathered: 0.5, ground: 0x4C6440)
 
   static let beech = Woods(
-    trees: [Tree(kind: .beech, share: 1, high: 22...29, trunk: 0.4...0.75)],
+    trees: [Tree(kind: .beech, share: 1, high: 13...16, trunk: 0.34...0.6)],
     low: [Low(kind: .fern, share: 0.3, wide: 1...2, colour: 0x7C8A4C), Low(kind: .stone, share: 0.7, wide: 1...2.2, colour: 0x7E7468)],
-    apart: 5, uneven: 0.8, full: 0.7...0.95, gathered: 0, ground: 0x7E5638, depth: 8, haze: 0.85)
+    apart: 5, uneven: 0.8, full: 0.7...0.95, gathered: 0, ground: 0x7E5638)
 
   static let mountain = Woods(
     trees: [Tree(kind: .birch, share: 0.92, high: 5...9, trunk: 0.12...0.24), Tree(kind: .rowan, share: 0.08, high: 5...8, trunk: 0.1...0.18)],
     low: [Low(kind: .heather, share: 0.5, wide: 1.4...3.6, colour: 0x76704A), Low(kind: .juniper, share: 0.25, wide: 1.2...2.2, colour: 0x56705A),
       Low(kind: .stone, share: 0.25, wide: 1.4...3.6, colour: 0x8C8E8A)],
-    apart: 3, uneven: 1, full: 0.25...0.8, gathered: 0.4, ground: 0x6C7448, depth: 3, haze: 0.85)
+    apart: 3, uneven: 1, full: 0.25...0.8, gathered: 0.4, ground: 0x6C7448)
 
   static let wet = Woods(
     trees: [
-      Tree(kind: .alder, share: 0.5, high: 12...18, trunk: 0.18...0.32), Tree(kind: .birch, share: 0.25, high: 13...19, trunk: 0.18...0.28),
-      Tree(kind: .spruce, share: 0.25, high: 15...23, trunk: 0.25...0.42),
+      Tree(kind: .alder, share: 0.5, high: 9...12, trunk: 0.16...0.28), Tree(kind: .birch, share: 0.25, high: 9...12, trunk: 0.15...0.24),
+      Tree(kind: .spruce, share: 0.25, high: 9...14, trunk: 0.2...0.34),
     ],
     low: [Low(kind: .fern, share: 0.9, wide: 1.4...3.2, colour: 0x7A9450), Low(kind: .sapling, share: 0.1, wide: 1...2, colour: 0x3F6A4C)],
-    apart: 2.4, uneven: 1, full: 0.2...0.9, gathered: 0.7, ground: 0x44583A, depth: 8, haze: 0.85)
+    apart: 2.4, uneven: 1, full: 0.2...0.9, gathered: 0.7, ground: 0x44583A)
 
   static let all = [spruce, pine, mixed, beech, mountain, wet]
 
@@ -101,13 +97,13 @@ extension Woods.Kind {
   /// Where on its height the crown begins, and how wide it is at its widest, for each metre of height.
   var crown: (from: Double, wide: Double) {
     switch self {
-    case .spruce: (0.08, 0.2)
-    case .pine: (0.62, 0.3)
-    case .birch: (0.34, 0.28)
-    case .beech: (0.42, 0.36)
-    case .aspen: (0.45, 0.22)
-    case .alder: (0.26, 0.28)
-    case .rowan: (0.3, 0.42)
+    case .spruce: (0.08, 0.32)
+    case .pine: (0.58, 0.42)
+    case .birch: (0.3, 0.4)
+    case .beech: (0.38, 0.52)
+    case .aspen: (0.42, 0.32)
+    case .alder: (0.24, 0.4)
+    case .rowan: (0.3, 0.5)
     }
   }
 
@@ -164,6 +160,8 @@ extension Woods {
   static let beside = 1.2
   /// So far ahead of the car the road is never behind a tree: to the landing after the next jump.
   static let sight = 60.0
+  /// Metres without trees to each side of where a way is chosen.
+  static let choice = 9.0
   /// Over the road, in what heights the eye can be.
   private static let eye = -1.0...9.0
   /// The places for trees are in rows that never follow the road, or the rows would be seen.
@@ -182,8 +180,12 @@ extension Woods {
     let step = apart / (1 - 0.55 * uneven)
     let ends = (from: max(-60, site.from), to: site.end)
     guard ends.from < ends.to else { return [] }
-    let zs = Array(stride(from: ends.from, through: ends.to, by: 4))
+    // At the same places as `Stretch.middle`, so that two ways are as far from what is between them.
+    let starts = [ends.from] + site.track.choices.map(\.end).filter { $0 > ends.from && $0 < ends.to }
+    let zs = zip(starts, starts.dropFirst() + [ends.to]).flatMap { Array(stride(from: $0, to: $1, by: 4)) }
     let own = zs.map { site.path.flat($0) }
+    // Before a way is chosen nobody knows how the road goes on, so a tree right there would stand somewhere else after it.
+    let choices = site.track.choices.map(\.end)
     let clear = Self.lines(of: site, from: ends.from, to: ends.to)
     var cells: Set<SIMD2<Int>> = []
     let around = Int((Self.out / step).rounded(.up))
@@ -209,7 +211,9 @@ extension Woods {
       let away = own.indices.min { Self.squared(own[$0] - at) < Self.squared(own[$1] - at) }!
       let nearest = Self.squared(own[away] - at)
       guard nearest < Self.out * Self.out, !site.taken.contains(where: { theirs in
-        let there = Self.squared(theirs - at)
+        // Only of other ways.
+        guard theirs.piece == nil else { return false }
+        let there = Self.squared(SIMD2(Double(theirs.place.x), Double(theirs.place.z)) - at)
         return there < nearest || there == nearest && !site.isFirst
       }) else { return nil }
       var (x, z) = (0.0, zs[away])
@@ -217,13 +221,15 @@ extension Woods {
         let (heading, off) = (Double(site.path.heading(at: z)), at - site.path.flat(z))
         (x, z) = (off.x * cos(heading) - off.y * sin(heading), z + off.x * sin(heading) + off.y * cos(heading))
       }
-      guard z >= ends.from, z < ends.to else { return nil }
+      // Nor one that is nearest to the road on the other side of a choice.
+      let isAtChoice = choices.contains { abs($0 - z) < Self.choice || ($0 > z) != ($0 > zs[away]) }
+      guard z >= ends.from, z < ends.to, !isAtChoice else { return nil }
       let up = site.top(z) - site.floor(x, z)
       let reach = tree.kind.reach(high, trunk, between: up + Self.eye.lowerBound, and: up + Self.eye.upperBound)
       // In a jump too the car has the air between the two platforms to itself.
       let roads = [site.track.platforms.last { $0.start <= z }, site.track.platforms.first { $0.end >= z }].compactMap { $0 }
       guard !roads.contains(where: { abs($0.centre.x - x) < $0.size.x / 2 + reach + Self.beside }) else { return nil }
-      guard site.isEmpty(x, z, reach + Self.beside, at), !clear.contains(where: { Self.squared($0 - at) < (reach + 1) * (reach + 1) }) else { return nil }
+      guard site.hasNoRoad(x, z, reach + Self.beside), !clear.contains(where: { Self.squared($0 - at) < (reach + 1) * (reach + 1) }) else { return nil }
       return Planted(kind: tree.kind, x: x, z: z, high: high, trunk: trunk, random: random)
     }
   }
@@ -241,9 +247,9 @@ extension Woods {
   /// Where the eye looks: across the inside of a bend, and between two ways to their signs. One for each square metre is enough.
   private static func lines(of site: Site, from: Double, to: Double) -> [SIMD2<Double>] {
     var all: Set<SIMD2<Int>> = []
-    for z in stride(from: from, to: to, by: 5) {
+    for z in stride(from: (from / 5).rounded(.up) * 5, to: to, by: 5) {
       let eye = site.path.flat(z - 7)
-      for ahead in stride(from: 20, through: sight, by: 10) where z + ahead < to {
+      for ahead in stride(from: 20, through: sight, by: 10) where z + ahead < to && !site.track.choices.contains(where: { $0.end > z && $0.end < z + ahead }) {
         let way = site.path.flat(z + ahead) - eye
         for share in stride(from: 0, through: 1, by: 1 / ahead) { all.insert(group(eye + way * share, 1)) }
       }

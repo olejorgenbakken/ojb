@@ -280,7 +280,7 @@ public enum Status: Sendable {
 public struct Game: Equatable, Sendable {
   /// How long after the edge a jump still counts as one from the road.
   public static let lateTouch = Feel.lateTouch
-  private static let step = 1.0 / 120
+  static let step = 1.0 / 120
 
   public internal(set) var track: Track
   /// The middle of the car's underside.
@@ -370,6 +370,8 @@ public struct Game: Equatable, Sendable {
   private var wasFast = false
   /// The platform it skips to.
   private var skippingTo: Int?
+  /// What it has seen and done on this track, for what is achieved.
+  var deeds = Deeds()
   /// The car has done something for the player since the last landing.
   public private(set) var isHelped = false
   /// Landings without a fall.
@@ -417,6 +419,8 @@ public struct Game: Equatable, Sendable {
     tally.times = startTimes
     for (change, times) in [(Change.hoarder, hoarded), (.brink, braved), (.camper, camped)] where times > 0 { tally.given[change] = times }
     car = [0, 0, track.start]
+    // It has not jumped there, also when it does not leap down from the ledge.
+    leftAt = car.z
   }
 
   /// Puts it on a ledge, at rest.
@@ -433,6 +437,13 @@ public struct Game: Equatable, Sendable {
 
   /// As if so many were picked up, for the tests.
   mutating func give(_ nuts: Int) { tally.nuts += nuts }
+
+  /// The same car on another track, for what is seen far ahead on a way that is not chosen yet.
+  public func on(_ track: Track) -> Game {
+    var game = self
+    game.track = track
+    return game
+  }
 
   /// Moves it there, for a picture. Nothing else about it changes.
   public mutating func put(at place: SIMD3<Double>) { car = place }
@@ -796,6 +807,10 @@ public struct Game: Equatable, Sendable {
     }
   }
 
+  /// Between two tracks, where nobody drives. After the finish it rolls out. One that has not been driven, as when the app is opened
+  /// there, stays where it is.
+  public mutating func roll(by seconds: Double) { if status == .finished { advance(by: seconds, input: Input()) } }
+
   /// Past the finish the car lands, brakes and stops.
   public var isStopped: Bool { status == .over || (status == .finished && speed == 0) }
   /// Nothing more can happen on this track, although the car still rolls.
@@ -964,6 +979,7 @@ public struct Game: Equatable, Sendable {
       seconds[phenomenon, default: 0] += time
       if seconds[phenomenon]! > Feel.timeToSee { phenomena.insert(phenomenon) }
     }
+    look()
 
     if isOnPlatform { tally.hazards = max(tally.hazards, track.hazards.reduce(0) { $0 + (car.z >= $1.end ? $1.nuts : 0) }) }
     if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
@@ -976,6 +992,7 @@ public struct Game: Equatable, Sendable {
       status = .finished
       let room = (track.platforms.last?.end ?? car.z) - Ends.stop - car.z
       brake = speed * speed / (2 * max(1, room))
+      finish()
     }
   }
 
@@ -984,6 +1001,7 @@ public struct Game: Equatable, Sendable {
     track = track.taking(side)
     let way = given(by: choice[side])
     if way.roadType == .escape { tally.isEscaped = true }
+    deeds.roads.insert(way.roadType)
     raised = way.change
     if let raised { levels[raised] = nextLevel(raised) }
     if let item = way.item, items.count < itemRoom { items.append(item) }
@@ -1089,14 +1107,21 @@ public struct Game: Equatable, Sendable {
         if pickup.toll > 0 { tally.given[.toll, default: 0] += more } else if isBest(.toll) { tally.given[.toll, default: 0] += more / 2 }
       case .oldCar:
         // It has to be driven to, so a magnet does not help. A whole car has no use for it.
-        guard aside < 2, up > -0.3, up < 1.5, parts < model.parts else { continue }
+        guard aside < 2, up > -0.3, up < 1.5 else { continue }
+        guard parts < model.parts else {
+          deeds.done.insert(.polite)
+          continue
+        }
         parts += 1
         tally.found += 1
+        deeds.found(.donor)
       case .part:
         guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
         lostAt = nil
         parts += 1
         tally.found += 1
+        deeds.found(.reunion)
+        deeds.ownParts += 1
       }
       taken.insert(index)
     }
@@ -1142,6 +1167,7 @@ public struct Game: Equatable, Sendable {
   /// Takes a part, unless something else on the car takes the fall.
   private mutating func fall() {
     tally.falls += 1
+    fell()
     if !isBest(.streak) { row = 0 }
     (skippingTo, skipsLeft) = (nil, 0)
     if isTowed {
@@ -1152,6 +1178,7 @@ public struct Game: Equatable, Sendable {
     } else {
       let before = lost
       parts = max(0, parts - cost)
+      deeds.lost(Int(lost - before), in: place)
       // One that is still ahead stays where it is.
       if lostPart.map({ track.pickups[$0].place.z < car.z }) ?? true { lostAt = car.z }
       let brink = (lost - before) * value(.brink, Feel.brinkTimes, without: 0)
@@ -1161,6 +1188,7 @@ public struct Game: Equatable, Sendable {
       tally.times = min(mostTimes, min(tally.times, start + kept) + brink)
       if brink > 0 { tally.given[.brink, default: 0] += brink }
       guard parts > 0 else {
+        end()
         status = .over
         return
       }
@@ -1201,6 +1229,7 @@ public struct Game: Equatable, Sendable {
       } else if car.y > platform.top - platform.size.y - 1, !(isBelow && index < count && platform.start < track.below.last!.end) {
         // The front of a platform: the car gets up, but loses speed. From below it can come up beside one, which is no front.
         speed = min(speed, Feel.speedAfterEdge)
+        if wasInAir { deeds.done.insert(.chinup) }
       } else {
         continue
       }
@@ -1227,9 +1256,13 @@ public struct Game: Equatable, Sendable {
         aim = max(platform.centre.x - edge, min(platform.centre.x + edge, aim))
       }
       guard index < count else {
+        // Down from the road above, and not from one piece to the next.
+        if piece == nil { deeds.done.insert(.basement) }
+        deeds.hasLandedElsewhere = true
         piece = index - count
         continue
       }
+      arrive(at: index)
       (lastPlatform, piece) = (index, nil)
       if platform.size.z >= Feel.checkpointLength, track.phrases[index] != .islands {
         checkpoint = index
@@ -1332,6 +1365,7 @@ public struct Game: Equatable, Sendable {
 
   private mutating func rest(on box: Box) {
     tally.jump = max(tally.jump, car.z - leftAt)
+    if car.z - leftAt >= 30, place == .canyon { deeds.done.insert(.eagle) }
     leftAt = car.z
     car.y = box.top
     climb = 0

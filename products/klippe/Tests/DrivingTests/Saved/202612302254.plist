@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>controls</key>
+	<string>twoThumbs</string>
+	<key>hasHaptics</key>
+	<true/>
+	<key>isEdged</key>
+	<false/>
+	<key>phenomena</key>
+	<array>
+		<string>skipstone</string>
+		<string>thunder</string>
+		<string>aurora</string>
+		<string>ice</string>
+		<string>mirage</string>
+	</array>
+	<key>run</key>
+	<data>
+	eyJoYXNNYXJrZXQiOmZhbHNlLCJjb3VudGVkIjp7Im51dHMiOjQ1LCJ0aW1lcyI6MS41
+	LCJqdW1wIjo0MC4wMDA4MzMzMzMzMzMzM30sImhhc0JldHRlck9mZmVyIjpmYWxzZSwi
+	cGxhbiI6eyJiaW9tZSI6ImRlc2VydCIsIndlYXRoZXIiOjAsInRyYWl0IjoibG9uZyIs
+	InNlZWQiOjMxMDI5MDQyNzA5ODE3Mjc5M30sInBhcnRzIjo0LCJ0b29sIjoid2VsZCIs
+	InBsYW5zIjpbeyJzZWVkIjoxNDE1NjE4ODU3OTg0MzU3NTQ4NCwiYnVyZGVuIjoiZnJh
+	Z2lsZSIsImJpb21lIjoicm9vZnMiLCJ3ZWF0aGVyIjo0fSx7ImJpb21lIjoiY2FueW9u
+	Iiwid2VhdGhlciI6MCwidHJhaXQiOiJsb25nIiwic2VlZCI6NTY2OTkzNjg4OTMxODUy
+	MzE3fV0sInBheSI6W3sicmVhc29uIjoiZmluaXNoIiwibnV0cyI6N30seyJyZWFzb24i
+	OiJudXRzIiwibnV0cyI6MTB9LHsicmVhc29uIjoidGltZXMiLCJudXRzIjo5fV0sInRp
+	bWVzUmVuZXdlZCI6MCwibGV2ZWxzIjpbInJ1bWJsZSIsMiwibWFnbmV0IiwxXSwicGxh
+	Y2VzIjpbImNhbnlvbiIsInBlYWtzIiwiZGVzZXJ0Il0sIm51dHMiOjI5LCJtb2RlbCI6
+	InJhbGx5IiwiY2hhbmdlcyI6WyJydW1ibGUiLCJtYWduZXQiXSwic3RhZ2UiOiJ3b3Jr
+	c2hvcCIsIml0ZW1zIjpbInZpZXdwb2ludCIsImZvcmVjYXN0Il0sInNoZWxmIjpbInN0
+	ZWVyaW5nIiwianVuY3Rpb24iXSwiaXNMdWNraWVyIjpmYWxzZSwic2VlZCI6NjQ1NTMy
+	NDEzLCJudW1iZXIiOjMsImNvbW1vbldvcmtzaG9wcyI6MCwiaXNFbmRsZXNzIjpmYWxz
+	ZSwiaXNFc2NhcGVkIjpmYWxzZX0=
+	</data>
+	<key>starts</key>
+	<integer>3</integer>
+	<key>volume</key>
+	<real>0.5</real>
+</dict>
+</plist>

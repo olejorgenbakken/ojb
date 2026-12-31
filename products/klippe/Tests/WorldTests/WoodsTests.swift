@@ -15,7 +15,7 @@ private func sites(_ track: Track) -> [Site] {
       stretches.append(Stretch(track: way, path: Path(way), from: choice.end, to: choice.end + Track.seen, biome: .forest))
     }
   }
-  let ground = Ground(stretches, depth: Forest().depth, reach: Forest().reach, colour: Palette(.forest).ground)
+  let ground = Ground(stretches, in: .forest)
   return stretches.indices.map { index in
     Site(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground, Palette(.forest))
   }
@@ -33,7 +33,6 @@ private func away(_ one: SIMD2<Double>, _ two: SIMD2<Double>) -> Double { ((one 
   for woods in Woods.all {
     #expect(abs(woods.trees.reduce(0) { $0 + $1.share } - 1) < 1e-9)
     #expect(abs(woods.low.reduce(0) { $0 + $1.share } - 1) < 1e-9)
-    #expect(woods.haze >= 0.12 && woods.haze <= 1)
   }
 }
 

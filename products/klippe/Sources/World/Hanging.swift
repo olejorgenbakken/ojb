@@ -128,12 +128,15 @@ struct Hanging: Sendable {
     defer { isLeaving = paying != nil }
     guard hasPlace else {
       gone = min(1, gone + step / 0.4)
-      if tumble != nil { inPlace = 1 }
-      if gone >= 1 || isStill || inPlace > 0 { (paying, tumble) = (nil, nil) }
-      return inPlace = isStill ? 0 : max(0, inPlace - step / Self.goesOut)
+      // One that falls goes on with that while it goes out.
+      if tumble != nil, inPlace == 0 { inPlace = 1 }
+      if gone >= 1 || isStill || inPlace > 0 { paying = nil }
+      (falling, inPlace) = (falling + step, isStill ? 0 : max(0, inPlace - step / Self.goesOut))
+      if inPlace == 0 { tumble = nil }
+      return
     }
     guard let now = paying, !isStill else {
-      paying = nil
+      (paying, tumble) = (nil, nil)
       return inPlace = isOpen ? (isStill ? 1 : min(1, inPlace + step / Self.comesIn)) : inPlace
     }
     if now < Self.running.black {
@@ -158,8 +161,8 @@ struct Hanging: Sendable {
   /// Where the nut is in the workshop. How far to the side is always the same, and only the page knows how far down. `half` is of the view, one
   /// metre away.
   mutating func aim(at new: SIMD3<Float>, half: SIMD2<Float>) {
-    // The ground does not move while it falls.
-    if tumble == nil { purse = new }
+    // Also while it falls, so that it comes down where the ground is when the screen has turned.
+    purse = new
     guard isLetGo else { return }
     isLetGo = false
     let layout = Layout(half: half * Self.away, nut: purse.x, isAside: isAside)
@@ -249,6 +252,55 @@ struct Hanging: Sendable {
   /// When the new one is all the way up.
   private static let tightened = 1.1
   private var lostText = ""
+  private(set) var left: Loose?
+
+  /// The black one when a fall has taken it off the thread: a loose thing on the track, with the speed of the car. It is as far away as the car, and as
+  /// large as it was seen on the thread.
+  struct Loose: Sendable {
+    let words: String
+    let size: Double
+    /// Along the track, as the car is.
+    var place: SIMD3<Double>
+    var speed: SIMD3<Double>
+    /// How far it has turned over ahead, in radians, and how fast it does.
+    var tip = 0.0, spin = 8.0
+
+    /// From its middle down to its lowest point.
+    var low: Double { size * (abs(sin(tip)) / 2 + abs(cos(tip)) * Double(Nut.Body.times.high) / 2) }
+
+    mutating func fall(on platforms: [Box], step: Double) {
+      let was = place.y - low
+      speed.y -= 40 * step
+      (place, tip) = (place + speed * step, tip + spin * step)
+      let ground = platforms.filter { abs(place.x - $0.centre.x) < $0.size.x / 2 && place.z > $0.start && place.z < $0.end && was > $0.top - 0.4 }.map(\.top).max()
+      guard let ground, place.y - low < ground else { return }
+      place.y = ground + low
+      guard speed.y < 0 else { return }
+      // It holds on to the road at each touch, and tumbles as fast as it goes. A slow one lies still.
+      let hold = min(1, 0.3 + 4 * step)
+      speed = [speed.x * (1 - hold), speed.y < -2 ? -0.42 * speed.y : 0, speed.z * (1 - hold)]
+      spin = min(14, speed.z / size)
+      // It lies on one of its ends.
+      if speed.y == 0, speed.z < 1 { (tip, spin) = ((tip / .pi).rounded() * .pi, 0) }
+    }
+  }
+
+  /// It comes off the thread, falls on the road or past it, and is left behind.
+  mutating func lose(from camera: Camera, beside game: Game, on path: Path, step: Double) {
+    if let lost, lost >= Self.off, !lostText.isEmpty, !isStill {
+      let (layout, standing) = (Layout(camera, nut: purse.x, isAside: isAside), path.transform(at: game.car))
+      let k = layout.size
+      let hung = (Self.view(camera) * SIMD4(layout.thread, layout.top - down(k).end - knock.x * 0.1 * k - dip.x * k, 0, 1)).xyz - camera.eye
+      let share = (standing.w.xyz - camera.eye).dot(camera.forward) / Self.away
+      let off = camera.eye + hung * share - standing.w.xyz
+      let place = SIMD3<Double>(Double(off.dot(standing.x.xyz)), Double(off.y), Double(off.dot(standing.z.xyz)))
+      left = Loose(words: lostText, size: Double(0.47 * k * share), place: game.car + place, speed: speed)
+      lostText = ""
+    }
+    left?.fall(on: game.track.platforms + game.track.below, step: step)
+    // Behind the eye, or far down.
+    if let one = left, one.place.z < game.car.z - 14 || one.place.y < game.car.y - 30 || isStill { left = nil }
+  }
 
   private mutating func move(_ step: Double) {
     let isPaying = (paying ?? -1) > Self.multiplying.from - 0.05
@@ -359,10 +411,10 @@ struct Hanging: Sendable {
     let share = tumble.map { falling >= $0.falls ? 1 : 1 - max(0, min(1, Float(pose.up) * small / max(0.01, start - spot))) } ?? 1
     let (size, over) = (wide + (small - wide) * share, Nut.over * share)
     var at = SIMD3<Float>(x, spot + (Float(pose.up) * cos(over) + Float(pose.ahead) * sin(over)) * small, 0)
-    if tumble == nil, inPlace < 1 {
-      // Down with the page, or to the side where that is beside the car.
+    if inPlace < 1, tumble == nil || inPlace > 0 {
+      // Down with the page.
       let out = Float(1 - inPlace * inPlace * (3 - 2 * inPlace))
-      if half.x > half.y { at.x += out * (half.x * Self.away + size - at.x) } else { at.y -= out * (half.y * Self.away + size + at.y) }
+      at.y -= out * (half.y * Self.away + size + at.y)
     }
     let spin = Nut.turned * (tumble.map { Float(min(1, falling / $0.falls)) } ?? 1)
     return Transform(at: at, turn: atan2(at.x, Self.away), pitch: -share * atan2(at.y, hypot(at.x, Self.away)), scale: SIMD3(repeating: size))
@@ -380,7 +432,7 @@ struct Hanging: Sendable {
     let (k, top, view) = (layout.size, layout.top, Self.view(camera))
     let (wide, other) = (0.51 * k, 0.47 * k)
     if isAlone {
-      let place = view * dropped(from: 0, x: layout.thread, wide: wide, half: camera.half, roll: roll)
+      let place = view * dropped(from: top - down(k).end, x: layout.thread, wide: wide, half: camera.half, roll: roll)
       return Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
     }
     let pays = isStill ? -1 : paying ?? -1
@@ -415,7 +467,6 @@ struct Hanging: Sendable {
       } else {
         let below = long + otherHigh
         blackAt = lost < Self.new ? nil : below - (below - at) * ease((lost - Self.new) / (Self.tightened - Self.new))
-        thrown = lost - Self.off
       }
     }
 
@@ -444,7 +495,7 @@ struct Hanging: Sendable {
       let place = Transform(
         at: [x + 0.25 * k * time, top - long - (1.2 + 4.5 * time) * k * time, 9 * k * time * time], turn: 5 * time, pitch: 4 * time,
         roll: 2 * time)
-      batches += Nut.times([0: pays > 0 ? others[otherGoal] ?? "" : lostText], at: view * place * front, size: other, dark: dark)
+      batches += Nut.times([0: others[otherGoal] ?? ""], at: view * place * front, size: other, dark: dark)
     }
     return batches + drawnSock(layout, view, isHigh: camera.half.x < camera.half.y, pull: pull, wind: wind, clock: clock, dark: dark)
   }

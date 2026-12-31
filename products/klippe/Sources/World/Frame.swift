@@ -181,6 +181,8 @@ public struct Frame: Sendable {
   public var dark: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
   public var haze: Float
+  /// Metres from the eye to where the haze is full.
+  public var sight: Float
   /// How much of the sky has clouds, from 0 to 1, and how far they have drifted.
   public var clouds: SIMD2<Float>
   /// How much of the sun and the stars the rain or the snow hides, from 0 to 1.
@@ -212,8 +214,9 @@ public struct World: Sendable {
   private static let kinds: [any Part.Type] = [Blocks.self]
   /// The same for all tracks, so that one can follow another without a wait.
   public static let meshes = kinds.flatMap { $0.meshes }
+  static let bounds = meshes.map(\.bounds)
   private static let firstMesh = kinds.indices.map { index in kinds[..<index].reduce(0) { $0 + $1.meshes.count } }
-  private var path: Path
+  private(set) var path: Path
   private var ways: Int
   private var parts: [any Part]
   private var camera = Camera()
@@ -235,8 +238,12 @@ public struct World: Sendable {
   public var thumbs: (left: Bool, right: Bool)?
   /// The track is chosen, and the car is ready to leap.
   public var isReady = false
-  /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
-  private var air: SIMD2<Float>?
+  /// The pictures of the tracks hang over the car, and the ground goes on to them.
+  var isUnderPictures = false
+  /// How far ahead of its place the front of the ledge was in the last frame, and when the shot began.
+  private var front = (now: 0.0, first: 0.0)
+  /// The haze, how much of the sun is left, and `sight`. They change slowly, also when the weather does not.
+  private var air: SIMD3<Float>?
   private var weather: Air?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
@@ -254,6 +261,8 @@ public struct World: Sendable {
   public static let pageComes = 1.2
   /// How hard the nut hit the ground in this frame, from 0 to 1, or nothing.
   public var nutHit: Double? { hanging.hit }
+  /// The black nut that a fall took, until it is left behind.
+  var loose: Hanging.Loose? { hanging.left }
   /// Where it is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
   public private(set) var nutFall: SIMD2<Float>?
   public var roll = 0.0
@@ -403,6 +412,7 @@ public struct World: Sendable {
     hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
     hanging.aim(at: purse, half: moment.camera.half)
     nutFall = hanging.fall(on: moment.camera.half)
+    hanging.lose(from: moment.camera, beside: game, on: path, step: step)
     // The same nut all the way, for as long as the workshop is there.
     if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.
@@ -416,6 +426,10 @@ public struct World: Sendable {
     moment.doing = doing
     let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
     var batches: [Batch] = []
+    if let one = hanging.left {
+      let place = path.transform(at: one.place, turn: 0.3, pitch: Float(one.tip))
+      batches += Nut.times([0: one.words], at: place, size: Float(one.size), dark: moment.dark)
+    }
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
         batch.mesh += Self.firstMesh[index]
@@ -438,7 +452,8 @@ public struct World: Sendable {
     var wanted = Blocks.air(game)
     // And in a slope, which has a longer view than the rest of the track.
     wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
-    let air = air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
+    // Before the car is out of a tunnel it is the haze of the place there.
+    let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air
     // The sun is out where there is a rainbow.
     let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
@@ -474,7 +489,7 @@ public struct World: Sendable {
     return Frame(
       camera: shownCamera ?? camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
-      haze: air.x, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
+      haze: air.x, sight: air.z, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
       ledge: path.transform(at: ledge.edge), place: game.place, beam: SIMD4(lamp, reach),
@@ -496,6 +511,7 @@ public struct World: Sendable {
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
   ) -> (twist: Twist, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
     if let seen, seen.shot != shot || isPutElsewhere {
+      front.first = front.now
       isPutElsewhere = false
       if shot == .fall { fall = Fall(game, among: rocks(game)) }
       if shot == .leap { flight = game.track.after.map { Flight(game, from: $0) } }
@@ -540,9 +556,9 @@ public struct World: Sendable {
     }
     if let from = move?.at, [.workshop, .ledge].contains(shot) { game.put(at: from + (game.car - from) * Double(move!.turned)) }
     // What the car is on is a little over the road there.
-    let ledge = after.map { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : before } ?? before
+    let ledge = after.map { game.car.z > $0.edge.z - Ledge.deep - Ledge.behind - 2 ? $0 : before } ?? before
     if [.driving, .workshop, .ledge].contains(shot), game.isOnPlatform, abs(game.car.y - ledge.edge.y) < 0.5 {
-      game.put(at: game.car + [0, 0.04 * max(0, min(1, (game.car.z - ledge.edge.z + Ledge.deep + 1) / 1.5)), 0])
+      game.put(at: game.car + [0, 0.04 * max(0, min(1, (game.car.z - ledge.edge.z + Ledge.deep + Ledge.behind + 1) / 1.5)), 0])
     }
 
     let (heading, place) = (path.heading(at: game.car.z), path.place(game.car))
@@ -582,7 +598,10 @@ public struct World: Sendable {
       let front = standing.reach(to: bench.stand.edge, on: bench.stand, from: place, heading: heading)
       out = Double(max(0.5, front)) - (ledge.edge - ledge.stand).z
       if let move { out *= Double(move.share) }
+    } else if shot == .ledge, isUnderPictures {
+      out = move.map { front.first + (Ledge.ahead - front.first) * Double($0.share) } ?? Ledge.ahead
     }
+    front.now = out
     return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0) })
   }
 
@@ -590,7 +609,7 @@ public struct World: Sendable {
   private func lowest(_ game: Game, right: Float, ahead: Float) -> Float {
     let (x, z) = (game.car.x + Double(right), game.car.z + Double(ahead))
     let ledges = [game.track.before, game.track.after].compactMap { $0 }.map { ledge in
-      (x: ledge.edge.x, half: Ledge.wide / 2, from: ledge.edge.z - Ledge.deep, to: ledge.edge.z, top: ledge.edge.y)
+      (x: ledge.edge.x, half: Ledge.wide / 2, from: ledge.edge.z - Ledge.deep - Ledge.behind, to: ledge.edge.z, top: ledge.edge.y)
     }
     let roads = game.track.platforms.map { (x: $0.centre.x, half: $0.size.x / 2, from: $0.start, to: $0.end, top: $0.top) }
     let over = (ledges + roads).map { one -> Double in

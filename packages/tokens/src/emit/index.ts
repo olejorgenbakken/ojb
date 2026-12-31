@@ -12,8 +12,11 @@
 
 import { emitAndroid } from "./android.ts";
 import { emitApple } from "./apple.ts";
+import { emitBackrow } from "./backrow.ts";
+import { emitCharts } from "./chart.ts";
 import { emitCss } from "./css.ts";
 import { emitData } from "./data.ts";
+import { emitKlippe } from "./klippe.ts";
 import { emitStabel } from "./stabel.ts";
 import { emitVoices } from "./voice.ts";
 
@@ -31,4 +34,7 @@ export const EMITTERS = [
   emitAndroid,
   emitData,
   emitStabel,
+  emitBackrow,
+  emitKlippe,
+  emitCharts,
 ] as const;

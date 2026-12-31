@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612310025
+
 ### New
 
 - "Describe a film or series" in Search finds titles from what is remembered of them. The search happens on the device, and the files for it are downloaded once
@@ -13,7 +15,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- Search opens on its page. Pull down to show the field
+- The field in Search is always at the top. Tap Search once more to write in it
 
 ### Fixed
 

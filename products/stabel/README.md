@@ -257,9 +257,10 @@ watch: the simulators said that the watch app was not installed.
 Rest and Warm-up sets are in `core/Sources/Training/Options.swift`, saved with the training log and joined with the
 other device the same way, where the newest counts. They change neither the plan, the sets nor the weights, and the
 time of a session follows. Longer is a third more rest. Shorter is a third less, and never under 60 seconds for one joint
-or 90 for the others, since [resting over a minute gives a little more growth](https://doi.org/10.3389/fspor.2024.1429789).
-The shares are our own judgement. Stretches, the change-over in a pair and the rest after a warm-up set stay as they are. In a
-session that is on, a choice counts from the next rest and for the exercises that have not begun.
+or 90 for the others, since [resting over a minute may give a little more growth](https://doi.org/10.3389/fspor.2024.1429789).
+The shares and the floors of 60 and 90 seconds are our own judgement. Stretches, the change-over in a pair and the rest after a warm-up set stay as they are. In a
+session that is on, a choice counts from the next rest and for the exercises that have not begun. With warm-up sets
+off, the first heavy lift of a session says that a few lighter reps first are advised.
 
 What is new or moved in the app is checked against these:
 

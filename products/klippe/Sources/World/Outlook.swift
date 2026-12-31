@@ -81,6 +81,7 @@ public struct Outlook: Sendable {
   public init(home: Place, places: [Place]) {
     (self.home, self.places) = (home, places)
     self.home.world.isReady = false
+    self.home.world.isUnderPictures = places.count > 1
   }
 
   /// All of the open place is there.
@@ -313,7 +314,7 @@ extension Outlook.Place {
 
 /// The ledge the car is on, to know what is on it.
 private struct Footing {
-  static let (deep, wide) = (Float(Ledge.deep), Float(Ledge.wide))
+  static let (deep, wide) = (Float(Ledge.deep + Ledge.behind), Float(Ledge.wide))
   let edge: Transform
   init(_ edge: Transform) { self.edge = edge }
 
@@ -332,7 +333,8 @@ private struct Footing {
   func isUnder(_ batch: Batch, _ one: Instance) -> Bool {
     guard batch.of == .ledge else { return false }
     let along = at(one).z
-    return along > -Self.deep && along < 0.35
+    // As far as it goes on under the pictures.
+    return along > -Self.deep && along < Float(Ledge.ahead)
   }
 
   /// The road the car came on.
@@ -355,7 +357,7 @@ private struct Opening {
   /// The nearest metres are not in a picture, since they are built when the player is there.
   private static let built: Float = 48
   /// How much of the ledge is one block.
-  private static let (rows, columns) = (6, 22)
+  private static let (rows, columns) = (8, 22)
   private static let size = SIMD2(Footing.wide / Float(columns), Footing.deep / Float(rows))
   private static let snow: SIMD3<Float> = [0.86, 0.92, 1]
 
@@ -477,12 +479,20 @@ private struct Opening {
         sunk.append(up > 0 ? .infinity : y)
         lift.append(up > 0 ? y : .infinity)
         let slab = up > 0 ? new : old
-        box([x, y + 0.03, z], [Self.size.x, 0.16, Self.size.y], as: slab[0])
-        box([x, y - 0.13, z], [Self.size.x, 2.7, Self.size.y], as: slab[1])
+        // There is no ledge where the car still rolls towards it.
+        guard let thin = slab.first, let deep = slab.dropFirst().first else { continue }
+        box([x, y + 0.03, z], [Self.size.x, 0.16, Self.size.y], as: thin)
+        box([x, y - 0.13, z], [Self.size.x, 2.7, Self.size.y], as: deep)
       }
     }
+    // What went on under the pictures falls out of the page before the blocks go.
+    let dropped = -16 * pow(max(0, time - 0.12) / 0.24, 2)
+    for (index, slab) in old.enumerated() {
+      let front = last.at(slab).z + slab.transform.z.xyz.length / 2
+      if front > 0.5, time < 0.36 { box([0, dropped + (index == 0 ? 0.03 : -0.13), front / 2], [Footing.wide, index == 0 ? 0.16 : 2.7, front], as: slab) }
+    }
     // Under them all, so that nothing is seen through where one is on its way.
-    box([0, -2.5, -Footing.deep / 2], [Footing.wide - 0.4, 20, Footing.deep - 0.3], as: (time > 0.6 ? new : old)[1])
+    if let slab = (time > 0.6 ? new : old).dropFirst().first { box([0, -2.5, -Footing.deep / 2], [Footing.wide - 0.4, 20, Footing.deep - 0.3], as: slab) }
     if to.place == .peaks, to.rain > 0.3 {
       var random = SeededRandom(state: 70)
       for _ in 0..<70 {
@@ -494,14 +504,15 @@ private struct Opening {
         box([x, floor + 5 * (1 - share), z], SIMD3(repeating: size), as: Instance(Transform(), grey: 1, colour: Self.snow), pitch: 9 * share, roll: 5 * share)
       }
     }
-    func laid(_ frame: Frame, _ ground: Footing, _ lifts: [Float], _ turned: (Instance) -> Instance) -> [Batch] {
+    func laid(_ frame: Frame, _ ground: Footing, _ lifts: [Float], ahead: Float, _ turned: (Instance) -> Instance) -> [Batch] {
       sorted(frame) { batch, one in
         guard ground.isUnder(batch, one), !isSlab(one) else { return nil }
-        let up = lifts[place(ground.at(one))]
+        let at = ground.at(one)
+        let up = at.z > 0.35 ? ahead : lifts[place(at)]
         return up < .infinity ? Self.lifted(turned(one), up) : nil
       }
     }
-    return [Batch(mesh: 0, instances: boxes)] + laid(from, last, sunk, moved) + laid(to, now, lift) { $0 }
+    return [Batch(mesh: 0, instances: boxes)] + laid(from, last, sunk, ahead: time < 0.36 ? dropped : .infinity, moved) + laid(to, now, lift, ahead: .infinity) { $0 }
   }
 
   /// As the sun goes from one place to the other.
@@ -514,6 +525,7 @@ private struct Opening {
     one.sun = mix((across * SIMD4(from.sun, 0)).xyz, to.sun).normalized
     (one.water, one.earth) = (mix(from.water, to.water), mix(from.earth, to.earth))
     (one.haze, one.rain, one.dark) = (mix(from.haze, to.haze), mix(from.rain, to.rain), mix(from.dark, to.dark))
+    one.sight = from.sight + (to.sight - from.sight) * share
     one.clouds = from.clouds + (to.clouds - from.clouds) * share
     one.fog = from.fog + (to.fog - from.fog) * share
     return one

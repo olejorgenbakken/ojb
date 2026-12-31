@@ -96,3 +96,12 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   the words, and that history does not have them.
 - **The length of a session holds when the weights have grown.** Provisional: "40 min now, and up to 58 min as the
   weights grow." where the length is chosen.
+
+## How an exercise is explained
+
+- **How to do an exercise is two to four short points**, with a link to the original.
+  Offered and not chosen: the whole text.
+- **Write the wger CC BY-SA instructions in our own words**, from the exercise itself,
+  not by paraphrasing the source. It is unclear whether the licence permits the App
+  Store's copy protection. Write instructions for exercises that have none, too.
+  Leave an exercise without instructions if its name does not make the technique clear.

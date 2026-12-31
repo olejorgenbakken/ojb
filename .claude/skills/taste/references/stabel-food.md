@@ -87,6 +87,13 @@ He was asked about these and approved them:
 goal page shows it first. It never begins or ends losing weight, and a course he chose himself is
 kept. Confirmed on 2026-12-28.
 
+**Eaten, Burned and A week are on Weight from the start, plainly marked as an estimate**, and change to what is
+measured when enough is known. He chose it on 2026-12-31 over a row that is hidden until then. Each figure is
+marked by itself with "Estimate" on a line under its name, so that a narrow iPhone does not cut it. Burned is known when it is learned from
+the food and the weight. A week is measured when the pace is known and there is a weighing in the last 7 days. The
+row is left out with fewer than four whole days of food, when food is probably not written down, after a yes to the
+care question, and for somebody who is not known to be an adult. The words and the limits are from `adviser-nutrition`.
+
 Provisional, chosen while he was away and not confirmed by him:
 
 - Steps and cardio start a little over what was done the last weeks and grow to what research
