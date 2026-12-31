@@ -16,7 +16,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- Weight showed what the food should have given in a week. It now shows how the weight really went
+- Weight shows how the weight really went in a week, and says estimate under what is not measured yet
 - The gain in strength for a muscle always said 8 weeks, also after a few days
 - Sets for a muscle are counted over the same seven days as The week
 - A gain of one kilo looked as large as twenty in the shared picture
@@ -27,7 +27,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 1. Play music, start a session on Apple Watch, and swipe left. Turn the volume and swipe back. Are the weight and repetitions the same?
 2. Let a rest end while the music is open. Is it felt once, and does the music go on?
 3. Turn Warm-up sets off, and start a session with a heavy lift on iPhone and Apple Watch. Is there room for the advice?
-4. Open Weight. Does A week fit with the line above it?
+4. Open Weight. Does A week fit with the line above it, and is there room for the words under the figures?
 
 ## 202612301950
 
