@@ -7,9 +7,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- Revs have taken the place of ×. They start at 1 and go up to 4. Higher revs make the car faster, and multiply the nuts of the track
-- Each spark plug on the road gives 0.25 in revs. A landing right at the edge costs 0.25
-- A fall halves the revs. With the revs at 1 it takes all your nuts, and with no nuts the run is over
+- Revs have taken the place of ×. They start each track at 1 and go up to 4. More revs make the car faster, and the track pays more nuts
+- Each spark plug on the road gives 0.25 revs. A landing right at an edge costs 0.25
+- A fall halves the revs. At 1, it takes all your nuts instead. With no nuts left to take, it ends the run
 - After a fall the engine coughs, and the spark plug is sooty for a moment
 - Towing makes one fall in a run cost nothing
 
@@ -17,9 +17,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - The windsock has left the edge of the screen. It stands beside some of the jumps where the wind blows
 - The pause button is in the upper left corner
-- Steering and Satnav no longer cost anything, and Buggy has no drawback
-- The car has no parts to lose any more. Garage, Airbag, Beacon, Weights, Dynamo, Hoarder, Camper and Soapbox are out of the workshop. In a run you are on you get the nuts back for the upgrades
-- The plates that asked for a part, for Soapbox, Camper or Hoarder can no longer be found. The ones you have stay on the wall
+- Steering, Satnav and Buggy have no drawbacks any more
+- The car has no parts to lose any more. Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper are gone from the workshop, and Soapbox is no longer sold. If your current run has any of those upgrades, you get the nuts back
+- Plates about car parts, the old car, Soapbox, Camper or Hoarder can no longer be won. Those you have stay on the wall
 
 ## 202612311048
 

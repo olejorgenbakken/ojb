@@ -1102,7 +1102,8 @@ public struct Game: Equatable, Sendable {
   /// Right at an edge, or up by the front. A monster is made to land past the side.
   private func isBadLanding(on platform: Box, from before: Double) -> Bool {
     let side = platform.size.x / 2 - abs(car.x - platform.centre.x)
-    return before < platform.top || car.z - platform.start < Feel.badLanding || (model == .monster ? 0...Feel.badLanding ~= side : side < Feel.badLanding)
+    let along = min(car.z - platform.start, platform.end - car.z)
+    return before < platform.top || along < Feel.badLanding || (model == .monster ? 0...Feel.badLanding ~= side : side < Feel.badLanding)
   }
 
   private enum Third {

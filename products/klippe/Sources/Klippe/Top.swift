@@ -28,7 +28,8 @@ final class Top {
     self.game = paying == nil ? nil : game
     set(\.paying, paying)
     set(\.wind, Int(game.wind.rounded()))
-    set(\.nuts, run.nuts)
+    // A fall can take them, and the run knows of it when the track is over.
+    set(\.nuts, isDriving ? game.nuts : run.nuts)
 
     set(\.collected, isDriving || run.stage == .ready ? run.collected(in: game) : 0)
     set(\.times, isDriving ? game.tally.times : 1)

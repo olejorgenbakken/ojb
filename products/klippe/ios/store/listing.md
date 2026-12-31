@@ -21,7 +21,7 @@ racing,platformer,roguelike,jump,car,one thumb,offline,kart,cliff,build,upgrade,
 
 ## Description
 
-A small homemade car leaps from rock to rock, and what holds it together is a few nuts. Miss a landing, and the engine loses its revs. Then the nuts go. With none left, the run is over.
+A small homemade car leaps from rock to rock, and what holds it together is a few nuts. A fall halves the engine's revs. At 1, it takes all the nuts instead. With no nuts left, it ends the run.
 
 Two thumbs
 

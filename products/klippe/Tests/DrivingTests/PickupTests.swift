@@ -113,6 +113,22 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   #expect(landed(x: 3.4, model: .monster) == 2 && landed(x: 2.9, model: .monster) == 1.75)
 }
 
+/// Along the road both ends are edges too. The jump is the same each time, and the platform ends a little further on.
+@Test func aLandingAtEitherEndIsBadToo() {
+  var (bad, good) = (0, 0)
+  for long in stride(from: 1.0, through: 9, by: 0.1) {
+    let road = [Box(centre: [0, -0.5, 60], size: [12, 1, 140]), Box(centre: [0, -0.5, 138 + long / 2], size: [6, 1, long])]
+    var game = Game(track: Track(platforms: road, length: 330))
+    game.tally.times = 2
+    while game.landings == 0, game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input(jump: game.car.z > 126)) }
+    guard game.tally.falls == 0 else { continue }
+    let isNear = min(game.landedAfter, road[1].end - game.car.z) < Feel.badLanding
+    #expect((game.tally.times == 1.75) == isNear, "\(long)")
+    if isNear { bad += 1 } else { good += 1 }
+  }
+  #expect(bad > 0 && good > 0, "\(bad) \(good)")
+}
+
 @Test func allThatATrackPaysIsMultiplied() {
   var run = Run(seed: 2)
   run.choose(.go)

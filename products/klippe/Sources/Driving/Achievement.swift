@@ -51,7 +51,7 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
     case .typical: Fact(.rare, .hidden, "Get a part back, and fall again before the car has landed on two more platforms")
     case .excuse: Fact(.common, .hidden, "Fall on an easy road in clear weather")
     case .regret: Fact(.rare, .hidden, "Fall with revs at 3 or more")
-    case .almost: Fact(.rare, .hidden, "End a run at the last gap before the finish")
+    case .almost: Fact(.rare, .hidden, "Lose the run at the last gap before a finish")
     case .souvenir: Fact(.common, .hidden, "Lose a part in each of the six places, in any number of runs")
     case .escape: Fact(.common, .hint("Some ways have no sign"), "Take a way without a sign, further on and lower down than the others")
     case .tourist: Fact(.uncommon, .open, "Finish a track in all six places in one run")

@@ -635,7 +635,11 @@ extension Run {
     let had = Set(try saved.decode([SavedChange].self, forKey: .changes))
     changes = Set(had.compactMap(\.change))
     for (one, level) in try saved.decode([SavedChange: Int].self, forKey: .levels) {
-      if let change = one.change, changes.contains(change) { levels[change] = min(change.levels, max(level, levels[change] ?? 1)) }
+      if let change = one.change, changes.contains(change) {
+        levels[change] = min(change.levels, max(level, levels[change] ?? 1))
+        // `towing` had three levels, and has one.
+        nuts += max(0, level - change.levels) * change.price(as: change.rarity)
+      }
       if had.contains(one) { nuts += level * one.paidBack }
     }
     plan = try saved.decode(Plan.self, forKey: .plan)

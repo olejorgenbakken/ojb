@@ -566,7 +566,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
     "removed":["garage"],"hasTaken":true,"horizon":[]}}
     """
   var run = try JSONDecoder().decode(Run.self, from: Data(saved.utf8))
-  #expect(run.owned == [.steering, .towing] && run.level(.towing) == 1 && run.nuts == 10 + 2 * 14 + 22)
+  #expect(run.owned == [.steering, .towing] && run.level(.towing) == 1 && run.nuts == 10 + 2 * 14 + 22 + 2 * 32)
   #expect(run.shelf == [nil, .lamps, nil] && run.story.isWhole && run.model == .soapbox && !run.hasTowed)
   let again = try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run))
   #expect(again == run)

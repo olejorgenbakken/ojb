@@ -1084,6 +1084,20 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   }
 }
 
+/// The small sign of a secret way sends light back to lamps from the second level, and nothing tells of it before that.
+@Test func lampsShowTheSecretWay() throws {
+  let track = try #require((1...300 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.isEscape == true })
+  let choice = try #require(track.nextChoice)
+  let hidden = track.platforms[try #require(choice.middlePlatform)]
+  let place = Path(track).place([hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5])
+  func light(_ level: Int) -> Float {
+    var game = Game(track: track, changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+    game.place(on: choice.approach)
+    return seen(game).batches.flatMap(\.instances).filter { ($0.transform.w.xyz - place).length < 0.5 }.map(\.look.y).max() ?? -1
+  }
+  #expect(light(0) >= 0 && light(1) == light(0) && light(2) > light(1) + 0.2, "\((0...2).map(light))")
+}
+
 /// At the highest level they are larger far away, and as large as always when they are near.
 @Test func signsAreReadEarlierWithTheBestLamps() throws {
   let signs = Signs()
