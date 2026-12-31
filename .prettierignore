@@ -10,6 +10,7 @@ pnpm-lock.yaml
 # Kept as they were drawn or generated.
 products/*/web/public/favicon.svg
 products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
+products/klippe/Sources/Klippe/plates.json
 
 # Written by products/subscriptions/open-data/titles.py.
 products/backrow/ios/Sources/wikidata.json

@@ -613,7 +613,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: true)
   while game.car.z < 200 { game.advance(by: tick, input: pilot.input(for: game)) }
-  #expect(game.achievements.isSuperset(of: [.seen(.fogsea), .seen(.aurora)]))
+  #expect(game.achievements.isSuperset(of: [.fogsea, .aurora]))
 }
 
 @Test func aPhenomenonCountsAfterSomeTimeInIt() {
@@ -810,7 +810,7 @@ func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
 }
 
 @Test func eachAchievementCanBeReadAgain() {
-  for one in Achievement.allCases { #expect(Achievement(name: one.name) == one) }
+  for one in Achievement.allCases { #expect(Achievement(rawValue: one.rawValue) == one) }
 }
 
 @Test func anOrdinaryCarDoesNotSkip() {

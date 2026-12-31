@@ -74,11 +74,7 @@ struct Food: View {
           .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity).padding(.vertical, 6)
       }.mainButton(.borderedProminent)
       if Scanner.isSupported {
-        Button {
-          adding = .scan
-        } label: {
-          Image(systemName: Scanner.symbol).font(.sans(19, .headline)).padding(.vertical, 6)
-        }.buttonStyle(.bordered).tint(.primary).accessibilityLabel("Scan")
+        SideButton("Scan", Scanner.symbol) { adding = .scan }
       }
     }.listRowSeparator(.hidden)
   }
@@ -128,6 +124,22 @@ struct Food: View {
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
       }
     }
+  }
+}
+/// Beside the main button or the field at the top of a page, and as high as it.
+struct SideButton: View {
+  let name: String
+  let symbol: String
+  let action: () -> Void
+  init(_ name: String, _ symbol: String, action: @escaping () -> Void) {
+    self.name = name
+    self.symbol = symbol
+    self.action = action
+  }
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol).font(.sans(19, .headline)).padding(.vertical, 6)
+    }.buttonStyle(.bordered).tint(.primary).accessibilityLabel(name)
   }
 }
 

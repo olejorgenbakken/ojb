@@ -2,6 +2,8 @@ import Media
 import SwiftUI
 
 struct SearchPage: View {
+  /// Changes with each tap on the tab while the page is open.
+  let taps: Int
   @Environment(Model.self) private var model
   @State private var genres: [Trakt.Genre] = []
   /// More than two hundred, so they are only searched in.
@@ -9,6 +11,7 @@ struct SearchPage: View {
   @State private var found = Found.nothing
   @State private var answered: Question?
   @State private var isAsking = false
+  @FocusState private var isTyping: Bool
 
   private enum Found {
     case nothing
@@ -72,10 +75,16 @@ struct SearchPage: View {
     }
     // Inside the stack, and without activation on the tabs. Then the × closes the keyboard, and Search stays.
     .searchable(
-      text: $model.searched, isPresented: $model.isSearching, prompt: "Titles, people, genres"
+      text: $model.searched, isPresented: $model.isSearching,
+      placement: .navigationBarDrawer(displayMode: .always), prompt: "Titles, people, genres"
     )
+    .searchFocused($isTyping)
+    // The system has gone back to this page before it comes here.
+    .onChange(of: taps) { isTyping = true }
     .onSubmit(of: .search) { model.isFromSharing = false }
     .navigationTitle("Search")
+    // It is small when the page opens in any case, and would be large after the ×, with the field further down.
+    .navigationBarTitleDisplayMode(.inline)
     .alert("Search Trakt for what you share?", isPresented: $isAsking) {
       Button("Allow") { model.maySearchShared = true }
       Button("Don't Allow", role: .cancel) { model.maySearchShared = false }
