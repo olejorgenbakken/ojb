@@ -179,10 +179,13 @@ public struct Camera: Equatable, Sendable {
 
   /// The top of the platform there, and an even slope across a gap.
   private func ground(at z: Double, by x: Double, on platforms: [Box]) -> Double {
-    // Where ways part, the one in the middle can be higher than the others, and only the one the car is at counts.
-    func own(_ start: Double) -> Box { platforms.filter { $0.start == start }.min { abs($0.centre.x - x) < abs($1.centre.x - x) }! }
-    let before = platforms.last { $0.start <= z }.map { own($0.start) } ?? platforms[0]
-    guard z > before.end, let after = platforms.first(where: { $0.start > z }).map({ own($0.start) }) else { return before.top }
+    // Where ways part, the one in the middle can be higher or lower than the others and begin later, and only the one the car is at counts.
+    func own(_ one: Box, among all: [Box]) -> Box {
+      all.filter { $0.start < one.end && $0.end > one.start }.min { abs($0.centre.x - x) < abs($1.centre.x - x) } ?? one
+    }
+    let (behind, ahead) = (platforms.filter { $0.start <= z }, platforms.filter { $0.start > z })
+    let before = behind.last.map { own($0, among: behind) } ?? platforms[0]
+    guard z > before.end, let after = ahead.first.map({ own($0, among: ahead) }) else { return before.top }
     let share = (z - before.end) / (after.start - before.end)
     return before.top + (after.top - before.top) * share
   }
