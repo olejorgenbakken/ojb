@@ -202,7 +202,7 @@ struct Blocks: Part {
     for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: .infinity) {
       // All of it lies still, and more of what is ahead is there the further out the front is.
       for laid in [
-        laid(on: ledge, from: -Ledge.deep, to: min(0, out)), laid(on: ledge, from: -Ledge.deep - Ledge.behind, to: -Ledge.deep),
+        laid(on: ledge, from: -Ledge.deep, to: 0, before: out < 0 ? out : .infinity), laid(on: ledge, from: -Ledge.deep - Ledge.behind, to: -Ledge.deep),
         laid(on: ledge, from: 0, to: Ledge.ahead, before: out),
       ] {
         ledges.boxes += laid.boxes.map(beside)
