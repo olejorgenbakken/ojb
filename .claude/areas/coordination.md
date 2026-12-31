@@ -39,6 +39,10 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
   gets sub-issues, and the parent is closed when they all are.
 - **An issue says what is decided, what is not, and where** (the repo owner, 2026-12-31), under **Decided**, **Not decided** and
   **Where**. An answer from the repo owner is written there at once. What a session proposed is not decided.
+- **Pictures are in the issue too, as an artifact of GitHub** (the repo owner, 2026-12-31): `POST issues/<n>/artifacts` with
+  `{"type": "embedded_html", "name": …, "body": …}` and the header `X-GitHub-Api-Version: 2026-03-10`. The pictures are inside
+  the page as `data:` addresses, since links to pictures are refused. Everybody can see them, so: only invented data, nothing
+  that is a secret in a product, and nothing the repo owner has not seen. The private artifact is still what they are shown first.
 - **Above 90 % of the tokens, what the repo owner writes becomes an issue and nothing more,** unless they say that it must be
   fixed at once (the repo owner, 2026-12-31). It has their own words, nobody looks into it, and they get its number back. It
   holds for the limit of the week and for that of five hours. When a session only sees `allowed_warning` in
