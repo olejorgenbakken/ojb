@@ -21,6 +21,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Fixed
 
 - With Reduce Motion the longest jump no longer begins at 40 m
+- The nut no longer jumps the last part of its fall when you turn the phone or open the settings
 
 ### Try first
 

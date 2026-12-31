@@ -128,12 +128,15 @@ struct Hanging: Sendable {
     defer { isLeaving = paying != nil }
     guard hasPlace else {
       gone = min(1, gone + step / 0.4)
-      if tumble != nil { inPlace = 1 }
-      if gone >= 1 || isStill || inPlace > 0 { (paying, tumble) = (nil, nil) }
-      return inPlace = isStill ? 0 : max(0, inPlace - step / Self.goesOut)
+      // One that falls goes on with that while it goes out.
+      if tumble != nil, inPlace == 0 { inPlace = 1 }
+      if gone >= 1 || isStill || inPlace > 0 { paying = nil }
+      (falling, inPlace) = (falling + step, isStill ? 0 : max(0, inPlace - step / Self.goesOut))
+      if inPlace == 0 { tumble = nil }
+      return
     }
     guard let now = paying, !isStill else {
-      paying = nil
+      (paying, tumble) = (nil, nil)
       return inPlace = isOpen ? (isStill ? 1 : min(1, inPlace + step / Self.comesIn)) : inPlace
     }
     if now < Self.running.black {
@@ -158,8 +161,8 @@ struct Hanging: Sendable {
   /// Where the nut is in the workshop. How far to the side is always the same, and only the page knows how far down. `half` is of the view, one
   /// metre away.
   mutating func aim(at new: SIMD3<Float>, half: SIMD2<Float>) {
-    // The ground does not move while it falls.
-    if tumble == nil { purse = new }
+    // Also while it falls, so that it comes down where the ground is when the screen has turned.
+    purse = new
     guard isLetGo else { return }
     isLetGo = false
     let layout = Layout(half: half * Self.away, nut: purse.x, isAside: isAside)
@@ -408,7 +411,7 @@ struct Hanging: Sendable {
     let share = tumble.map { falling >= $0.falls ? 1 : 1 - max(0, min(1, Float(pose.up) * small / max(0.01, start - spot))) } ?? 1
     let (size, over) = (wide + (small - wide) * share, Nut.over * share)
     var at = SIMD3<Float>(x, spot + (Float(pose.up) * cos(over) + Float(pose.ahead) * sin(over)) * small, 0)
-    if tumble == nil, inPlace < 1 {
+    if inPlace < 1, tumble == nil || inPlace > 0 {
       // Down with the page.
       let out = Float(1 - inPlace * inPlace * (3 - 2 * inPlace))
       at.y -= out * (half.y * Self.away + size + at.y)
@@ -429,7 +432,7 @@ struct Hanging: Sendable {
     let (k, top, view) = (layout.size, layout.top, Self.view(camera))
     let (wide, other) = (0.51 * k, 0.47 * k)
     if isAlone {
-      let place = view * dropped(from: 0, x: layout.thread, wide: wide, half: camera.half, roll: roll)
+      let place = view * dropped(from: top - down(k).end, x: layout.thread, wide: wide, half: camera.half, roll: roll)
       return Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
     }
     let pays = isStill ? -1 : paying ?? -1
