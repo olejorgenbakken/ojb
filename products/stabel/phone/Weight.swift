@@ -10,14 +10,16 @@ struct Balance: View {
   var isBurnedEstimate = false, isPaceEstimate = false
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    Facts {
-      Fact(.topic(.food), eaten.formatted(), "Eaten")
+    let hasMark = isBurnedEstimate || isPaceEstimate
+    func note(_ isEstimate: Bool) -> String? { hasMark ? isEstimate ? "Estimate" : "" : nil }
+    return Facts {
+      Fact(.topic(.food), eaten.formatted(), "Eaten", note: note(false))
       if !size.isAccessibilitySize { Sign("minus") }
-      Fact(.topic(.burned), burned.formatted(), isBurnedEstimate ? "Burned, estimate" : "Burned")
+      Fact(.topic(.burned), burned.formatted(), "Burned", note: note(isBurnedEstimate))
       if !size.isAccessibilitySize { Sign("arrow.right") }
       Fact(
-        .topic(.weight), "\(pace.signed) kg", isPaceEstimate ? "A week, estimate" : "A week",
-        abs(pace) < 0.05 ? nil : pace < 0 ? .less : .more)
+        .topic(.weight), "\(pace.signed) kg", "A week",
+        abs(pace) < 0.05 ? nil : pace < 0 ? .less : .more, note: note(isPaceEstimate))
     }.padding(.vertical, 4)
   }
 }
