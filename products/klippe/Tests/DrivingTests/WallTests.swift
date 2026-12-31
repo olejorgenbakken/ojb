@@ -126,7 +126,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
 @Test func whatOnlyANewerVersionKnowsTakesNothingElse() throws {
   let files = [
-    #"{"finds":{"later":{"track":8},"goat":{"place":"moon","track":3}},"new":["goat"],"lostIn":["moon","sea"],"driven":["tank","bus"]}"#,
+    #"{"finds":{"later":{"track":8},"goat":{"place":"nowhere","track":3}},"new":["goat"],"lostIn":["nowhere","sea"],"driven":["tank","bus"]}"#,
     #"{"finds":{"later":{"track":8},"goat":{"track":3}},"new":["goat"]}"#,
   ]
   for (index, file) in files.enumerated() {

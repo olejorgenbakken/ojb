@@ -79,14 +79,14 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
 }
 
 /// Far from the edge the car has no ledge under it yet, and the app stopped when a track was opened there.
-@Test(arguments: Biome.allCases) func aTrackIsOpenedWhileTheCarRolls(_ biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func aTrackIsOpenedWhileTheCarRolls(_ biome: Biome) {
   var outlook = outlook(from: biome, to: [.sea, .forest, .peaks], isRolling: true)
   #expect(!outlook.home.game.isStopped)
   while !outlook.isThere { #expect(!outlook.see(1).isEmpty) }
 }
 
 /// Nothing jumps in the frames where the two places become one.
-@Test(arguments: Biome.allCases) func theLastBlockIsWhereItStays(_ biome: Biome) throws {
+@Test(arguments: Biome.allCases + Biome.coming) func theLastBlockIsWhereItStays(_ biome: Biome) throws {
   var outlook = outlook(from: biome == .sea ? .roofs : .sea, to: [biome, .forest])
   var before: [Layer] = []
   while !outlook.isThere {
