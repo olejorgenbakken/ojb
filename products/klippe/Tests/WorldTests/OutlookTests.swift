@@ -333,3 +333,37 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   let gone = try nut([Layer(world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge))])
   #expect(gone.isEmpty)
 }
+
+/// The car never stands on a piece of ground with something else to be seen under it or between it and the pictures.
+@Test(arguments: [0.46, 0.75, 1.6, 2.17] as [Float]) func theGroundReachesThePictures(_ shape: Float) throws {
+  for home in shape < 0.5 ? Biome.allCases : [.canyon] {
+    var outlook = outlook(from: home, to: [.roofs, .peaks])
+    for _ in 0..<3 { _ = outlook.layers(step: 1, sun: sun, on: page(shape)) }
+    let car = try #require(outlook.see(nil, shape: shape).last)
+    let slab = try #require(car.instances(of: .ledge).first { $0.transform.x.xyz.length > 20 })
+    let seen = corners([Batch(mesh: 0, instances: [slab])], through: car.frame.camera).filter { $0.y.isFinite }
+    #expect(try #require(seen.map(\.y).min()) < Outlook.foot && #require(seen.map(\.y).max()) > 1, "\(home) \(seen)")
+  }
+}
+
+/// What lies on the ground stays where it is while more of the ground comes up under the pictures.
+/// Also when the car is seen from high up in the workshop, where the front is far behind its place.
+@Test(arguments: [Orbit.home.pitch, 0.5]) func nothingSlidesUnderTheCar(_ pitch: Double) {
+  let track = Track(seed: 5, biome: .forest)
+  var world = World(track: track)
+  world.isUnderPictures = true
+  var bench = Bench()
+  bench.view.pitch = pitch
+  func patches(_ shot: Shot, _ step: Double) -> [SIMD4<Float>] {
+    let frame = world.frame(Game(track: track), step: step, sun: sun, shape: 0.46, shot: shot, bench: bench)
+    return frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.x.xyz.length < 20 }.map(\.transform.w)
+  }
+  _ = patches(.workshop, 0)
+  world.settle()
+  var last = patches(.workshop, step)
+  for _ in 0..<90 {
+    let now = patches(.ledge, step)
+    #expect(now.count >= last.count && last.allSatisfy(now.contains))
+    last = now
+  }
+}

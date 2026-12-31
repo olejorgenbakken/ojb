@@ -620,8 +620,9 @@ final class Renderer {
   private func encode(_ layers: [Layer], veil: Double = 0, into target: any MTLTexture) -> Bool {
     guard let vertices, let indices, let samples = samples(for: target) else { return false }
 
+    // What the card still reads is never written to. This frame is left out in place of that.
+    guard waitUntilDone(self.frame + 1 - min(self.frame + 1, UInt64(Self.framesAtOnce))) else { return false }
     self.frame += 1
-    waitUntilDone(self.frame - min(self.frame, UInt64(Self.framesAtOnce)))
     let slot = Int(self.frame % UInt64(Self.framesAtOnce))
     let buffer = frames[slot]
     let drawings = fill(buffer, with: layers.suffix(Self.mostLayers), veil: veil, height: target.height)
@@ -711,10 +712,10 @@ final class Renderer {
     replace([target], with: [])
   }
 
-  /// The pictures that hang on boards, on a page as large as what is drawn next.
-  func hang(_ layers: [Layer], width: Int, height: Int) {
+  /// The pictures that hang on boards, on a page as large as what is drawn next. Says whether they are there.
+  func hang(_ layers: [Layer], width: Int, height: Int) -> Bool {
     pictures = page(pictures, width: width, height: height)
-    draw(layers, on: pictures)
+    return pictures?.width == width && pictures?.height == height && draw(layers, on: pictures)
   }
 
   /// What a veil shows.
@@ -735,10 +736,11 @@ final class Renderer {
     return new
   }
 
-  private func draw(_ layers: [Layer], on page: (any MTLTexture)?) {
-    guard let page, encode(layers, into: page) else { return }
+  @discardableResult private func draw(_ layers: [Layer], on page: (any MTLTexture)?) -> Bool {
+    guard let page, encode(layers, into: page) else { return false }
     queue.commit([commands])
     queue.signalEvent(done, value: self.frame)
+    return true
   }
 
   private func start(_ encoder: any MTL4RenderCommandEncoder) {
@@ -845,8 +847,12 @@ final class Renderer {
 
   // MARK: What the graphics card uses
 
-  private func waitUntilDone(_ frame: UInt64) {
-    _ = done.wait(untilSignaledValue: frame, timeoutMS: 5000)
+  /// All that is sent is drawn when this returns.
+  func finish() { waitUntilDone(frame) }
+
+  /// Whether it is, or the card has not answered for a second.
+  @discardableResult private func waitUntilDone(_ frame: UInt64) -> Bool {
+    done.wait(untilSignaledValue: frame, timeoutMS: 1000)
   }
 
   private func replace(_ old: [(any MTLAllocation)?], with new: [any MTLAllocation]) {
