@@ -19,16 +19,11 @@ struct Balance: View {
     }.padding(.vertical, 4)
   }
 }
-/// The balance as it has been. It is not there until enough food is written down to know it.
+/// The balance as it has been, with the weight as it was measured, once enough is known.
 struct KnownBalance: View {
-  private let kitchen = Kitchen.shared
   var body: some View {
-    if Shown.calories.isOn, let plan = kitchen.plan,
-      let eaten = kitchen.diary.average(at: .now)?.kcal
-    {
-      Balance(
-        eaten: Int(eaten), burned: plan.burned,
-        pace: (eaten - Double(plan.burned)) * 7 / FoodPlan.perKg)
+    if Shown.calories.isOn, let known = Kitchen.shared.diary.balance(at: .now) {
+      Balance(eaten: known.eaten, burned: known.burned, pace: known.pace)
     }
   }
 }

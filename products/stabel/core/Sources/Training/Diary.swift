@@ -228,6 +228,19 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   func pace(at now: Date) -> Double? {
     slope(from: now - 28 * Self.day, to: now).map { $0.perDay * 7 }
   }
+  /// What was eaten and burned on a usual day, and what the weight really did, over four weeks.
+  /// Nothing until what is burned is learned, as an estimate would not fit with the weight.
+  func balance(at now: Date) -> (eaten: Int, burned: Int, pace: Double)? {
+    guard needsCare != true, person.isAdult(at: now), let plan, plan.isLearned,
+      let last = weighings.last(where: { $0.at <= now })?.at,
+      now.timeIntervalSince(last) <= 7 * Self.day, let pace = pace(at: now)
+    else { return nil }
+    let days = wholeDays(28, before: now)
+    // Two of three days are the least that speak for the days that are unknown.
+    guard days.count * 3 >= 28 * 2 else { return nil }
+    let eaten = days.reduce(0) { $0 + $1.eaten.kcal } / Double(days.count)
+    return (Int(eaten.rounded()), plan.burned, pace)
+  }
   /// When the goal is reached.
   enum Arrival: Hashable, Sendable {
     /// Too little is known, or it is too far away.

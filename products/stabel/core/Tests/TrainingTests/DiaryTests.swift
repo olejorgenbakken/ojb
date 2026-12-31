@@ -1221,6 +1221,39 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     diary.chosen = diary.draft(.gain, goal: 95, .low, at: now - 30 * day)
     #expect(diary.arrival(at: now) == .early)
   }
+  @Test func theBalanceHasTheWeightAsItWasMeasured() throws {
+    var diary = diary(person(), kg: 90)
+    diary.weighings = stride(from: 27.0, through: 0, by: -3).map {
+      Weighing(at: now - $0 * day, kg: 90)
+    }
+    let food = Edible(
+      id: "food", name: "Food",
+      per100: Nutrients(kcal: 1050, protein: 50, carbs: 100, fat: 40, fibre: 10))
+    diary.bites = (1...28).flatMap { ago in
+      [8.0, 18].map { hour in
+        Bite(
+          food, 100, at: Calendar.current.startOfDay(for: now - Double(ago) * day) + hour * 3600)
+      }
+    }
+    diary.chosen = draft(diary, .keep, .init())
+    diary.chosen?.burned = 3000
+    diary.chosen?.isLearned = true
+    // Food less what is burned would say 0.8 kg down a week.
+    let known = try #require(diary.balance(at: now))
+    #expect(known.eaten == 2100 && known.burned == 3000 && abs(known.pace) < 0.001)
+    var other = diary
+    other.chosen?.isLearned = false
+    #expect(other.balance(at: now) == nil)
+    other = diary
+    other.needsCare = true
+    #expect(other.balance(at: now) == nil)
+    other = diary
+    other.weighings.removeAll { $0.at > now - 8 * day }
+    #expect(other.pace(at: now) != nil && other.balance(at: now) == nil)
+    other = diary
+    other.bites.removeAll { $0.at < now - 15 * day }
+    #expect(other.balance(at: now) == nil)
+  }
   @Test func aYesTakesOwnFiguresAwayAtOnce() throws {
     for course in FoodPlan.Course.allCases {
       var diary = diary(person(), kg: 95)
