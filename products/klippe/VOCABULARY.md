@@ -454,6 +454,8 @@ The picture is the same on the road, at the top and in the workshop, and shows t
 | green square                 | An upgrade. Only in the workshop, at the top and where one is raised.        | `upgrade`    |
 | white square with a red line | A loss, or a burden on the picture of a track.                               | `loss`       |
 
+VoiceOver says "The car has started" when a track that was chosen in a run under way starts by itself.
+
 VoiceOver says "Run over" or "Run finished" on the end page, where all others see the car.
 
 ## Sound

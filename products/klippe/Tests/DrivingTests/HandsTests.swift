@@ -281,3 +281,20 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   one.wait()
   #expect(missing(one) == [false, true])
 }
+
+/// A thumb that is down before the car goes steers from then, and neither it nor the other one jumps.
+@Test(arguments: [PlayerSettings.Controls.twoThumbs, .oneThumb]) func aThumbFromBeforeTheStartSteers(controls: PlayerSettings.Controls) {
+  var hands = Hands(controls: controls)
+  hands.hold(1, x: left.x, y: left.y, at: 0)
+  hands.hold(2, x: right.x, y: right.y, at: 0)
+  #expect(!hands.input().jump)
+  hands.move(1, left, by: 40, at: 0.1)
+  #expect(abs(hands.input().moved! - 40 * Thumb.metres) < 0.001)
+  hands.lift(2, at: 0.15)
+  hands.lift(1, at: 0.2)
+  #expect(!hands.input().jump)
+  // The next one is a tap as always.
+  hands.touch(3, right, at: 1)
+  hands.lift(3, at: 1.1)
+  #expect(hands.input().jump == (controls == .twoThumbs))
+}
