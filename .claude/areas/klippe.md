@@ -7,7 +7,7 @@ rules, the drawing, the sound and both apps are in `products/klippe`, and what i
 The drawings, the approved boards, the number plates and the program that draws the films are in `products/klippe/design` on
 the branch `claude/kart-sketch`, which is an archive. `README.md` there says what each is.
 
-**No session works here all the time.** What is left is the issues with the label `area:klippe`, and `coordination` starts a
+**No session works here all the time.** What is left is the issues with the label `klippe`, and `coordination` starts a
 session for one of them.
 
 ## Where it is
