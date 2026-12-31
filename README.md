@@ -1,75 +1,105 @@
 # ojb
 
-A monorepo for everything, across web, iOS, macOS, Android, TUI and CLI.
-Products in `products/<product>/<platform>/`, shared libraries in `packages/` published
-under `@ojb`.
+Two apps, a game, and the websites that belong to them, made by one person with Claude Code. Everything
+is in one repository: the code, the design, the texts, the 3D models and the rules they are made by.
 
-Its second job is to hold the taste — a written record of every design and
-technology decision, in `.claude/skills/taste/`, enforced by tokens, lint, a
-checker, and hooks. Nothing in there was inferred; it is all stated. See
-`CLAUDE.md`.
+None of the apps is in the App Store yet. They are tried in TestFlight first.
 
-## Requirements
+## The apps
 
-| Tool | Version |
-| ---- | ------- |
-| Node | >= 24   |
-| pnpm | 12      |
-| moon | latest  |
+### <img src="products/stabel/web/public/apple-touch-icon.png" width="28" alt=""> Stabel
 
-`moon` and `proto` are not installed yet:
+Strength, food and recovery, for iPhone and Apple Watch.
+
+- Plans each session, chooses the weights and says why something changes
+- Shows most exercises on a body in 3D
+- Fits the exercises to the equipment at home, at a hotel or at the gym
+- Counts repetitions on Apple Watch from how the wrist moves
+- Logs food by search or barcode, and shows how rested each muscle is
+
+What is logged stays on the devices and in Health. There is no account. The website is
+[stabel.app](https://stabel.app), and the code is in [`products/stabel`](products/stabel).
+
+### <img src="products/backrow/web/public/icon.svg" width="28" alt=""> Backrow
+
+Films and series that are seen, and what to see next, for iPhone, iPad and Mac.
+
+- Starts with a grid of posters. One tap means seen
+- Suggests films and series from what was liked, with the reason
+- Every person, genre, decade and place leads on to more titles
+- Finds a title from a description, on the device
+- Takes links, texts and pictures that are shared from other apps
+
+The library stays on the device. There is no account. The code is in
+[`products/backrow`](products/backrow), and in the parts it shares, [`products/subscriptions`](products/subscriptions).
+
+## The game
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="products/klippe/ios/App/Assets.xcassets/logo.imageset/logo.svg">
+  <img src="products/klippe/ios/App/Assets.xcassets/logo.imageset/logo-light.svg" width="280" alt="Klippe">
+</picture>
+
+A small homemade car, a road in pieces and a long way down, for iPhone, iPad and Mac.
+
+- One thumb steers, and the other jumps and glides
+- The road forks, and signs say what each way has
+- Nuts from the road buy upgrades that are seen on the car
+- A lost landing costs a part. When no parts are left, the run is over
+- Six places, from a canyon to the roofs of a town, and never the same road twice
+
+The world, the shapes and the sound are made in code, with Swift and Metal. The code is in
+[`products/klippe`](products/klippe).
+
+## The rest
+
+| Path                                           | What                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| [`products/stabel/web`](products/stabel/web)   | The website of Stabel                                              |
+| [`products/backrow/web`](products/backrow/web) | The privacy page of Backrow                                        |
+| [`products/home/web`](products/home/web)       | A personal website, [lmfaole.party](https://lmfaole.party)         |
+| [`packages/tokens`](packages/tokens)           | Colour, type and space as code, for the web, Apple and Android     |
+| [`.claude/skills/taste`](.claude/skills/taste) | Every design and technical decision, as it was stated              |
+| [`.claude/areas`](.claude/areas)               | What is decided and learnt in each part, and what the advisers say |
+| [`CLAUDE.md`](CLAUDE.md)                       | How the work is done, by several Claude sessions at once           |
+
+## How it is made
+
+One person decides, and Claude writes the code. Each change is a pull request, tried by a session that did
+not write it. What is decided is written down in the same change, and is held by tokens, lint, a
+[check of its own](scripts/taste) and hooks. What is left to do is in the
+[issues](https://github.com/olejorgenbakken/ojb/issues), sorted by
+[when it comes](https://github.com/olejorgenbakken/ojb/milestones).
+
+The apps are Swift and SwiftUI. They are built and uploaded in GitHub Actions and Xcode Cloud. The websites are HTML, CSS and
+TypeScript.
+
+## Working in it
+
+Node 24 or newer and pnpm 12:
 
 ```sh
-curl -fsSL https://moonrepo.dev/install/proto.sh | bash
-proto install moon
+pnpm install   # also points core.hooksPath at .githooks/
 ```
 
-## Setup
+| Command            | Does                                      |
+| ------------------ | ----------------------------------------- |
+| `pnpm lint`        | oxlint, with types and JSX accessibility  |
+| `pnpm check:taste` | CSS and conventions no linter can see     |
+| `pnpm typecheck`   | `tsc --build` across the workspace        |
+| `pnpm test`        | The tests of the packages and the scripts |
+| `pnpm test:e2e`    | The websites, in a browser                |
+| `pnpm format`      | Prettier, write                           |
 
-```sh
-pnpm install       # also core.hooksPath -> .githooks/
-```
+`check:taste` takes paths too. Its exit codes are `0` clean, `1` violations and `2` usage error.
 
-`.claude/settings.json` is tracked, so a clone gets the Claude Code hook for
-free: every `Edit` and `Write` is checked against the taste the moment it lands,
-and a violation is reported back to the model rather than waiting for a commit.
+The apps need a Mac with Xcode 27. [Stabel](products/stabel/README.md) and [Klippe](products/klippe/README.md)
+say how in their own READMEs.
 
-Claude cannot write that file itself — the sandbox protects it, because it
-governs Claude's own permissions. If it ever needs changing, change it by hand
-or through `/hooks`.
+`.claude/settings.json` holds the hook that checks each edit against the taste. Claude cannot write that file, so it is
+changed by hand or with `/hooks`.
 
-## Commands
+## Licence
 
-| Command            | Does                                     |
-| ------------------ | ---------------------------------------- |
-| `pnpm check`       | Everything Moon knows how to check       |
-| `pnpm lint`        | oxlint, with types and JSX accessibility |
-| `pnpm check:taste` | CSS and conventions no linter can see    |
-| `pnpm typecheck`   | `tsc --build` across the workspace       |
-| `pnpm format`      | Prettier, write                          |
-| `pnpm test`        | Tests, via Moon                          |
-| `pnpm release`     | Publish what Changesets says to publish  |
-
-`check:taste` takes paths, so it works on one file as well as the whole repo:
-
-```sh
-pnpm check:taste packages/tokens/src/colour/colour.css
-```
-
-Exit codes: `0` clean, `1` violations, `2` usage error.
-
-## Packages
-
-| Package       | What                                                                                                                                                              |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ojb/tokens` | Every value the taste states. One typed source emits a stylesheet per voice, an Xcode asset catalog and Android colour resources; the contrast targets are tests. |
-
-## Known gaps
-
-- **`moon` and `proto` are not installed**, so `.moon/` config exists but no
-  Moon task has ever run. `pnpm check` and `pnpm test` fail until they are.
-- **Some taste questions are still open.** They are listed at the end of
-  `.claude/skills/taste/SKILL.md` under _Not yet decided_. Nothing should be
-  built on top of them until they are answered.
-- **Typecheck and tests are not in the pre-commit hook**, because they are too
-  slow. GitHub Actions runs them on a pull request that is ready.
+The repository can be read by anyone, but it is not open source. [`LICENSE`](LICENSE) says what applies,
+and names the parts with a licence of their own, such as the exercises in Stabel, which are CC BY-SA 4.0.
