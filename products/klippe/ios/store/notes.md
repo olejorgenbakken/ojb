@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- Shorter and plainer texts in the workshop, on the pause page and in the settings. An upgrade says what it gives and what it costs
+- Plainer texts in the workshop, on the pause page and in the settings
 
 ## 202612310109
 

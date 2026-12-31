@@ -79,8 +79,8 @@ extension Item {
     case .quarry: "Each nut counts twice"
     case .viewpoint: "Each × counts twice"
     case .market: "Something rare in the next workshop"
-    case .detour: "Swaps this track for another"
-    case .shortcut: "Adds a secret way to the track"
+    case .detour: "Swaps a track for another"
+    case .shortcut: "Adds a secret way to a track"
     case .forecast: "Changes the weather on a track"
     case .nightfall: "Night, and 3 nuts more at the finish"
     case .weld: "Give up one upgrade, raise another two levels"
@@ -95,7 +95,7 @@ extension Model {
   public var effect: String {
     switch self {
     case .rally: "The car every run starts with"
-    case .monster: "Can land past the side. No wheel upgrades"
+    case .monster: "Lands a bit past the side. No wheel upgrades"
     case .soapbox: "× starts 0.5 higher, no place on the roof"
     case .trike: "Two wheel upgrades, but one slot less"
     case .buggy: "One more jump in the air, one part less"
