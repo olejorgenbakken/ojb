@@ -145,6 +145,8 @@ public struct Ledge: Equatable, Sendable {
   public static let deep = 7.0
   /// The ground goes on for so long behind it, over the road the car came on, so that no page shows where it ends.
   public static let behind = 2.4
+  /// And so long ahead, from its edge to under the pictures of the tracks to choose from, while they hang there.
+  public static let ahead = 4.8
   /// The middle of its front, at the top.
   public let edge: SIMD3<Double>
   /// How far along the track the finish before it is.
