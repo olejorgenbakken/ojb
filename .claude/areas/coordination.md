@@ -34,6 +34,10 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
     `[{"field_id": 52222986, "value": "Low"}]` and the header `X-GitHub-Api-Version: 2026-03-10`. Priority is the repo owner's.
   - what it is about, such as `training`, `food`, `gameplay`, `graphics`, `saved data` or `privacy and law`, and the devices it
     is seen on, such as `iPhone` or `Apple Watch`. `drawing first` when the repo owner sees it before it is built.
+- **Above 90 % of the tokens, what the repo owner writes becomes an issue and nothing more,** unless they say that it must be
+  fixed at once (the repo owner, 2026-12-31). It has their own words, nobody looks into it, and they get its number back. It
+  holds for the limit of the week and for that of five hours. When a session only sees `allowed_warning` in
+  `rate_limit_info`, and not a number, it counts as above.
 - **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
   repo owner chooses something else.
 - **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When
