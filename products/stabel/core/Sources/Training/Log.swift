@@ -600,9 +600,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// How many sessions were done in the last seven days with this one.
   func sessionsInWeek(to now: Date, _ calendar: Calendar = .current) -> Int {
-    let today = calendar.startOfDay(for: now)
-    let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+    let week = Self.week(to: now, calendar)
     return workouts.count { $0.began >= week }
+  }
+  /// Where the last seven days begin: today and the six before, as the week is shown.
+  static func week(to now: Date, _ calendar: Calendar = .current) -> Date {
+    let today = calendar.startOfDay(for: now)
+    return calendar.date(byAdding: .day, value: -6, to: today) ?? today
   }
   /// The next session, with every weight decided. When pain takes most of one, the next comes first.
   func next(in library: [String: Exercise], now: Date) -> Workout {
@@ -1310,6 +1314,13 @@ nonisolated extension [Exposure] {
     guard count > 1, let first, let last else { return nil }
     return Int(last.best.rounded()) - Int(first.best.rounded())
   }
+  /// How long it was from the first to the last: days under two weeks, and then weeks.
+  var span: String? {
+    guard count > 1, let first, let last else { return nil }
+    let days = Swift.max(1, Int((last.date.timeIntervalSince(first.date) / Log.day).rounded()))
+    let weeks = Int((Double(days) / 7).rounded())
+    return days == 1 ? "1 day" : days < 14 ? "\(days) days" : "\(weeks) weeks"
+  }
 }
 
 nonisolated struct Month: Hashable, Sendable {
@@ -1378,10 +1389,13 @@ nonisolated extension Log {
   /// How rested a muscle is when it can be trained hard again.
   static let isRested = 0.8
   /// The one thing to say about a group. Pain comes before rest, and rest before whether the sets are done.
-  func state(of group: Set<String>, goal: Int, at now: Date) -> MuscleState {
+  func state(
+    of group: Set<String>, goal: Int, at now: Date, _ calendar: Calendar = .current
+  ) -> MuscleState {
     if pains.contains(where: { $0.counts(at: now) && group.contains($0.part) }) { return .pain }
     let rested = rested(at: now)
     if group.contains(where: { rested[$0, default: 1] < Self.isRested }) { return .resting }
-    return sets(of: group, from: now - 7 * Self.day) >= Double(max(1, goal)) ? .done : .ready
+    let done = sets(of: group, from: now - 7 * Self.day)
+    return done >= Double(max(1, goal)) ? .done : .ready
   }
 }

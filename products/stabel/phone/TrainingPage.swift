@@ -394,10 +394,10 @@ private struct MuscleSheet: View {
     let sets = most > least ? "\(least)–\(most) sets" : count(least)
     return Facts {
       Fact(.symbol("repeat", .brand), "\(Int(muscle.sets(log)))", "of \(sets)")
-      if let more = best.gain {
+      if let more = best.gain, let span = best.span {
         Fact(
           .symbol("chart.line.uptrend.xyaxis", .brand),
-          "\(more > 0 ? "+" : "")\(more) \(unit(best))", "8 weeks")
+          "\(more > 0 ? "+" : "")\(more) \(unit(best))", span)
       }
       Fact(
         .symbol("bed.double.fill", .recovery), hours == 0 ? "Rested" : "\(hours) h",

@@ -20,13 +20,8 @@ struct Story {
 
   /// The way from the first time to the last, by the dates it really was.
   var gain: (more: String, time: String)? {
-    guard let gain = times.gain, let first = times.first, let last = times.last else { return nil }
-    let days = max(1, Int((last.date.timeIntervalSince(first.date) / 86_400).rounded()))
-    let weeks = Int((Double(days) / 7).rounded())
-    return (
-      "+\(gain) \(last.body == 0 ? "kg" : gain == 1 ? "rep" : "reps")",
-      days < 14 ? (days == 1 ? "in 1 day" : "in \(days) days") : "in \(weeks) weeks"
-    )
+    guard let gain = times.gain, let span = times.span, let last = times.last else { return nil }
+    return ("+\(gain) \(last.body == 0 ? "kg" : gain == 1 ? "rep" : "reps")", "in \(span)")
   }
 }
 extension Story {
