@@ -238,6 +238,10 @@ public struct World: Sendable {
   public var thumbs: (left: Bool, right: Bool)?
   /// The track is chosen, and the car is ready to leap.
   public var isReady = false
+  /// The pictures of the tracks hang over the car, and the ground goes on to them.
+  var isUnderPictures = false
+  /// How far ahead of its place the front of the ledge was in the last frame, and when the shot began.
+  private var front = (now: 0.0, first: 0.0)
   /// The haze, how much of the sun is left, and `sight`. They change slowly, also when the weather does not.
   private var air: SIMD3<Float>?
   private var weather: Air?
@@ -502,11 +506,15 @@ public struct World: Sendable {
     return Around(owned, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
+  /// From the edge to under the pictures, which end at `Outlook.foot`.
+  private static let toPictures = 4.5
+
   /// Puts the car where the shot has it, and the eye where it sees it, or on its way there from the last shot.
   private mutating func see(
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
   ) -> (twist: Twist, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
     if let seen, seen.shot != shot || isPutElsewhere {
+      front.first = front.now
       isPutElsewhere = false
       if shot == .fall { fall = Fall(game, among: rocks(game)) }
       if shot == .leap { flight = game.track.after.map { Flight(game, from: $0) } }
@@ -593,7 +601,10 @@ public struct World: Sendable {
       let front = standing.reach(to: bench.stand.edge, on: bench.stand, from: place, heading: heading)
       out = Double(max(0.5, front)) - (ledge.edge - ledge.stand).z
       if let move { out *= Double(move.share) }
+    } else if shot == .ledge, isUnderPictures {
+      out = move.map { front.first + (Self.toPictures - front.first) * Double($0.share) } ?? Self.toPictures
     }
+    front.now = out
     return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0) })
   }
 

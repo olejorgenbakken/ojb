@@ -333,3 +333,15 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   let gone = try nut([Layer(world.frame(place.game, step: step, sun: sun, shape: 0.46, shot: .ledge))])
   #expect(gone.isEmpty)
 }
+
+/// The car never stands on a piece of ground with something else to be seen under it or between it and the pictures.
+@Test(arguments: [0.46, 0.75, 1.6, 2.17] as [Float]) func theGroundReachesThePictures(_ shape: Float) throws {
+  for home in Biome.allCases {
+    var outlook = outlook(from: home, to: [.roofs, .peaks])
+    for _ in 0..<90 { _ = outlook.see(nil, shape: shape) }
+    let car = try #require(outlook.see(nil, shape: shape).last)
+    let slab = try #require(car.instances(of: .ledge).first { $0.transform.x.xyz.length > 20 })
+    let seen = corners([Batch(mesh: 0, instances: [slab])], through: car.frame.camera).filter { $0.y.isFinite }
+    #expect(try #require(seen.map(\.y).min()) < Outlook.foot && #require(seen.map(\.y).max()) > 1, "\(home) \(seen)")
+  }
+}

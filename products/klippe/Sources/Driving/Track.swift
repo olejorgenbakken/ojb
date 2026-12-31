@@ -143,6 +143,8 @@ enum Ends {
 public struct Ledge: Equatable, Sendable {
   public static let wide = 26.0
   public static let deep = 7.0
+  /// The ground goes on for so long behind it, over the road the car came on, so that no page shows where it ends.
+  public static let behind = 2.4
   /// The middle of its front, at the top.
   public let edge: SIMD3<Double>
   /// How far along the track the finish before it is.

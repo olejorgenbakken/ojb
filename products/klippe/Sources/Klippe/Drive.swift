@@ -22,6 +22,7 @@ final class Drive: NSObject, MTKViewDelegate {
   var hoursAhead = 0
 
   private weak var view: MTKView?
+  private var link: CADisplayLink?
   private let renderer: Renderer
   private let sound = Sound()
   let menu: Menu
@@ -115,6 +116,7 @@ final class Drive: NSObject, MTKViewDelegate {
     #endif
     link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
     link.add(to: .main, forMode: .common)
+    self.link = link
     isToBeShared = true
     menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
@@ -200,6 +202,20 @@ final class Drive: NSObject, MTKViewDelegate {
     going = nil
     guard menu.isDriving else { return }
     if hands == nil { menu.pause() } else { hands?.wait() }
+  }
+
+  /// Nothing may be drawn while the game is not on the screen. The graphics card would wait for a picture that is never given back, and all
+  /// that is drawn on the phone would wait for it. So this draws no more, and is not done before the card is.
+  func leave() {
+    rest()
+    link?.isPaused = true
+    renderer.finish()
+  }
+
+  func comeBack() {
+    // The time away was not a part of any movement.
+    beat.skip()
+    link?.isPaused = false
   }
 
   /// What the car stands still for.
@@ -314,8 +330,8 @@ final class Drive: NSObject, MTKViewDelegate {
     }
     // The one that was open may have become night.
     if pictured != page || open != nil && now.open == nil {
-      renderer.hang(now.pictures(sun: sun, on: page), width: Int(size.width), height: Int(size.height))
-      pictured = page
+      // They are tried again in the next frame when there was no memory for them, or the card did not answer.
+      pictured = renderer.hang(now.pictures(sun: sun, on: page), width: Int(size.width), height: Int(size.height)) ? page : nil
     }
     menu.opened = now.time
     let layers = now.layers(step: step, sun: sun, on: page)
