@@ -13,6 +13,9 @@ enum Form: Int, CaseIterable, Sendable {
   case buggyTub, buggySkirt
   case busTub, busSkirt, busCab, busGlass
   case paperTub, paperSkirt, paperCab, paperGlass
+  case commuterTub, commuterSkirt, commuterCab, commuterGlass
+  case cartTub, cartSkirt
+  case flash
 
   static let meshes: [Mesh] = allCases.map { built[$0]!.mesh }
   /// The box it is in on its own car.
@@ -113,6 +116,22 @@ enum Form: Int, CaseIterable, Sendable {
     case .paperSkirt: .loft([Section(-1.45, 0.42, 0.53, 0.5), Section(0.5, 0.42, 0.53, 0.42), Section(1.4, 0.5, 0.58, 0.08)], cut: 0.01)
     case .paperCab: .roof(Self.paper)
     case .paperGlass: .glass(Self.paper, sides: 1)
+
+    case .commuterTub:
+      .loft([
+        Section(-1.5, 0.66, 0.9, 0.66), Section(-1.4, 0.6, 0.98, 0.72), Section(0.9, 0.6, 1, 0.72), Section(1.34, 0.62, 0.9, 0.7),
+        Section(1.5, 0.66, 0.8, 0.62),
+      ])
+    case .commuterSkirt: .loft([Section(-1.42, 0.42, 0.62, 0.6), Section(1.42, 0.42, 0.62, 0.6)], cut: 0.03)
+    case .commuterCab: .roof(Self.commuter)
+    case .commuterGlass: .glass(Self.commuter, sides: 2)
+
+    // Two pieces that meet in the middle.
+    case .flash: .prism([[0.15, 0.5], [-0.5, -0.05], [0.15, -0.05]], [[-0.15, 0.05], [0.5, 0.05], [-0.15, -0.5]])
+
+    // A tub that is wider above, with a rim.
+    case .cartTub: .roof(Hood(low: 0.56, high: 1.18, below: [0.52, -1.0, 1.0], above: [0.72, -1.4, 1.4]))
+    case .cartSkirt: .loft([Section(-1.36, 0.4, 0.56, 0.4), Section(1.36, 0.4, 0.56, 0.4)], cut: 0.03)
     }
   }
 
@@ -121,6 +140,7 @@ enum Form: Int, CaseIterable, Sendable {
   private static let monster = Hood(low: 1.44, high: 1.92, below: [0.64, -0.2, 0.92], above: [0.54, -0.1, 0.62])
   private static let trike = Hood(low: 0.98, high: 1.4, below: [0.64, -0.05, 0.86], above: [0.54, 0.08, 0.62])
   private static let bus = Hood(low: 1.08, high: 1.72, below: [0.74, -1.68, 1.66], above: [0.7, -1.62, 1.54])
+  private static let commuter = Hood(low: 0.97, high: 1.42, below: [0.67, -0.86, 1.02], above: [0.56, -0.5, 0.34])
   private static let paper = Hood(low: 0.96, high: 1.42, below: [0.62, -0.2, 1.0], above: [0.36, 0.0, 0.5], cut: 0.01)
 }
 
@@ -167,6 +187,12 @@ extension Mesh {
     for (one, two) in zip(outline, outline.dropFirst() + outline.prefix(1)) {
       mesh.add(flat: [[one.x, one.y, -0.5], [two.x, two.y, -0.5], [two.x, two.y, 0.5], [one.x, one.y, 0.5]], from: inside)
     }
+    return mesh
+  }
+
+  static func prism(_ one: [SIMD2<Float>], _ other: [SIMD2<Float>]) -> Mesh {
+    var mesh = prism(one)
+    mesh.add(prism(other), at: Transform())
     return mesh
   }
 
