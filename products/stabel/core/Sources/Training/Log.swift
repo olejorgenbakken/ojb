@@ -1400,7 +1400,7 @@ nonisolated extension Log {
     if pains.contains(where: { $0.counts(at: now) && group.contains($0.part) }) { return .pain }
     let rested = rested(at: now)
     if group.contains(where: { rested[$0, default: 1] < Self.isRested }) { return .resting }
-    let done = sets(of: group, from: now - 7 * Self.day)
+    let done = sets(of: group, from: Self.week(to: now, calendar))
     return done >= Double(max(1, goal)) ? .done : .ready
   }
 }
