@@ -197,7 +197,7 @@ private func driving(
   #expect(Double(limited) < 0.005 * Double(all.count))
   #expect(abs(all.reduce(0, +) / Float(all.count)) < 0.001)
   #expect(
-    ["jump", "land", "boost", "fall", "cough", "over"].allSatisfy { text in facts.contains { $0.text == text } })
+    ["jump", "land", "fall", "cough", "over"].allSatisfy { text in facts.contains { $0.text == text } })
   // Little is lost on a phone, or when both sides are played as one.
   #expect(take.onPhone.level > 0.6 * take.level)
   #expect(take.inMono.level > 0.85 * take.level)

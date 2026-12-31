@@ -142,3 +142,10 @@ private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 
   counter.stepBack()
   #expect(counter == Counter())
 }
+
+/// The workshop has room for two lines on the smallest screen at the usual text size, and 46 letters go in one.
+@Test func whatIsSaidFitsInTwoLines() {
+  let effects = Upgrade.allCases.flatMap { one in (1...one.highestLevel).flatMap { [one.effect(at: $0), one.effect(at: $0, withWings: true)] } } + Model.allCases.map(\.effect)
+  // Some of a line is lost where a long word does not fit.
+  for words in effects { #expect(words.count <= 84, "\(words)") }
+}

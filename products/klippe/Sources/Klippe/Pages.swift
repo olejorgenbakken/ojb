@@ -268,7 +268,7 @@ private struct CodeCard: View {
           .displayFont(17)
           .frame(width: 32 * fit.scale, height: 44 * fit.scale)
           .overlay {
-            RoundedRectangle(cornerRadius: 8).strokeBorder(isWrong ? Color(linear: Signs.Look.loss.ink) : Color.deepWater, lineWidth: isWrong ? 3 : index == signs.count ? 2 : 1)
+            RoundedRectangle(cornerRadius: 8).strokeBorder(isWrong ? Color.gone : Color.deepWater, lineWidth: isWrong ? 3 : index == signs.count ? 2 : 1)
           }
       }
     }

@@ -147,7 +147,7 @@ struct WorkshopView: View {
 
   /// The same room whatever is chosen, so that nothing moves.
   private var heading: some View {
-    // One line each at the usual size. Larger letters get two.
+    // What a car does takes two lines at the usual size, and the rest one each. Larger letters get one more.
     let isLarge = letters > .large
     return VStack(alignment: .leading, spacing: 6) {
       if isLow, !letters.isAccessibilitySize {
@@ -164,7 +164,7 @@ struct WorkshopView: View {
         ZStack(alignment: .topLeading) {
           VStack(alignment: .leading, spacing: 3) {
             Text(" ").displayFont(20, .title3)
-            Text(" ").textFont(16, .callout).lineLimit(isLarge ? 2 : 1, reservesSpace: true)
+            Text(" ").textFont(16, .callout).lineLimit(isLarge ? 3 : 2, reservesSpace: true)
             Text(" ").textFont(15, .subheadline, isStrong: true).lineLimit(isLarge ? 2 : 1, reservesSpace: true)
           }
           .hidden()
@@ -530,11 +530,6 @@ private struct SlidingRing: View {
       .accessibilityHidden(true)
     }
   }
-}
-
-extension Color {
-  /// The bin. It has 7 to 1 on pale stone.
-  fileprivate static let gone = Color(red: 165 / 255, green: 16 / 255, blue: 28 / 255)
 }
 
 /// What it does follows what is chosen. Without a plate it is not a button.

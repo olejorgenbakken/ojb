@@ -7,6 +7,8 @@ extension Color {
   static let deepWater = Color(hex: Brand.deepWater)
   static let paleStone = Color(hex: Brand.paleStone)
   static let lichen = Color(hex: Brand.lichen)
+  /// The bin, and a letter that no code has. It has 7 to 1 on pale stone.
+  static let gone = Color(red: 165 / 255, green: 16 / 255, blue: 28 / 255)
 
   /// As the colours of the signs are written.
   init(linear: SIMD3<Float>) {
@@ -23,7 +25,7 @@ struct HourStyle: ShapeStyle {
   let colour: KeyPath<Brand.Menu, UInt32> & Sendable
 
   func resolve(in environment: EnvironmentValues) -> Color {
-    Color((environment.colorScheme == .dark ? Brand.Menu.night : .day)[keyPath: colour])
+    Color(hex: (environment.colorScheme == .dark ? Brand.Menu.night : .day)[keyPath: colour])
   }
 }
 

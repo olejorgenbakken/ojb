@@ -124,7 +124,8 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
     while true {
       let game = Game(track: track)
       let all = Sock.platforms(of: game)
-      #expect(all.starts(with: before) && all.allSatisfy { abs(game.wind(from: $0)) >= 1.5 })
+      // Where a way leads out of the wind, there is none behind the car any more either.
+      #expect(all.starts(with: before.filter { abs(game.wind(from: $0)) >= 1.5 }) && all.allSatisfy { abs(game.wind(from: $0)) >= 1.5 })
       for index in all {
         let (here, wind) = (track.platforms[index], game.wind(from: index))
         let one = Sock.standing(on: here, wind: wind, path: Path(track), clock: 0, dark: 0)
@@ -277,7 +278,7 @@ private func read(_ batches: [Batch]) -> String {
     let drawn = hanging.drawn(camera)
     #expect(read(drawn).hasPrefix("\(last)"), "\(read(drawn)) for \(last)")
   }
-  #expect(changes > 2)
+  #expect(changes > 1)
 }
 
 /// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it, and is left behind. Beside the

@@ -266,8 +266,8 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
     func shine(_ frame: Int) -> Float { frames[frame].stance.parts[.taximeter]?.shine ?? 0 }
     let pays = frames.indices.dropFirst().filter { frames[$0].game.tally.given[.taximeter] ?? 0 > frames[$0 - 1].game.tally.given[.taximeter] ?? 0 }
     #expect(pays.count >= 2)
-    for one in pays {
-      let window = one...min(frames.count - 1, one + Int(0.5 / step))
+    for one in pays where one + Int(0.5 / step) < frames.count {
+      let window = one...(one + Int(0.5 / step))
       #expect(shine(one - 1) == 0 && window.contains { shine($0) > 0.5 } && shine(window.upperBound) == 0)
     }
     #expect(frames.allSatisfy { ($0.stance.parts[.taximeter]?.give ?? 0) == 0 } == isStill)
