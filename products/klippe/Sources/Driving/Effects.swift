@@ -4,7 +4,7 @@ extension Upgrade {
   public func effect(at level: Int, withWings: Bool = false) -> String {
     func each(_ words: String...) -> String { words[max(1, min(level, words.count)) - 1] }
     switch self {
-    case .turbo: return "Each revs gives \(each("6", "7", "8")) % more speed"
+    case .turbo: return "Each rev gives \(each("6", "7", "8")) % more speed"
     case .nitro: return each("Gains speed 30 % faster", "Gains speed 60 % faster", "Gains speed twice as fast")
     case .gearbox:
       return each("Loses only half as much speed uphill", "Loses only a quarter as much speed uphill", "Loses no speed uphill")
