@@ -16,7 +16,7 @@ private func workshop(_ other: Model, on model: Model = .rally, _ levels: [Chang
   var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["changes"] = levels.keys.map(\.rawValue)
   saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
-  (saved["nuts"], saved["parts"], saved["model"], saved["otherModel"], saved["isEscaped"]) = (100, 3, model.rawValue, other.rawValue, isEscaped)
+  (saved["nuts"], saved["model"], saved["otherModel"], saved["isEscaped"]) = (100, model.rawValue, other.rawValue, isEscaped)
   return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
 }
 
@@ -52,9 +52,7 @@ private func workshop(_ other: Model, on model: Model = .rally, _ levels: [Chang
 
 @Test func eachCarHasItsRule() {
   func game(_ model: Model, _ changes: Set<Change> = []) -> Game { Game(track: road, changes: changes, model: model) }
-  #expect(game(.soapbox).tally.times == 1.5 && game(.rally).tally.times == 1)
   #expect(game(.buggy).airJumps == 1 && game(.buggy, [.airjump]).airJumps == 2)
-  #expect(Model.buggy.parts == 3 && Game(track: road, parts: 3, model: .buggy).turning == 1)
   #expect(game(.bus).turning < game(.rally).turning)
   #expect(game(.paper).canGlide && !game(.rally).canGlide)
   let windy = Track(seed: 3, weather: .windy)

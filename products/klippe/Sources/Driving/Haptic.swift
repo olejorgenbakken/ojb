@@ -1,11 +1,11 @@
 /// What the player feels in the hand, and nothing else does it. It is only for what means something, and all of it is seen too.
 public enum Haptic: Hashable, Sendable {
   // On the road.
-  /// A part was lost.
+  /// A fall took revs or nuts, or ended the run.
   case fell
   /// Something on the car took the fall.
   case caught
-  /// × went up, and is screwed tight on the nut at the top.
+  /// The revs went up, and is screwed tight on the nut at the top.
   case timesUp
   /// It landed at the very edge.
   case closeCall
@@ -163,7 +163,7 @@ public struct Palm: Sendable {
     if thumbs != nil { feel(.thumb) }
     defer { (driven, thumbs) = (game, nil) }
     guard let driven else { return }
-    if game.tally.falls > driven.tally.falls { return feel(game.parts < driven.parts ? .fell : .caught) }
+    if game.tally.falls > driven.tally.falls { return feel(game.hasTowed == driven.hasTowed ? .fell : .caught) }
     if game.level(.rumble) > 0 {
       // It comes at each edge, and would hide the rest.
       if game.rumble > driven.rumble { feel(.strip(game.rumble)) }

@@ -5,7 +5,7 @@ import Testing
 
 /// A workshop with this on the car and this for sale.
 private func workshop(
-  _ levels: [Change: Int] = [:], shelf: [Change] = [.camper, .radar, .piston], tool: Item? = nil, car: Model? = nil, parts: Int = 4, nuts: Int = 24
+  _ levels: [Change: Int] = [:], shelf: [Change] = [.sail, .radar, .piston], tool: Item? = nil, car: Model? = nil, nuts: Int = 24
 ) throws -> Run {
   var run = Run(seed: 5)
   run.choose(.go)
@@ -18,20 +18,20 @@ private func workshop(
   saved["shelf"] = shelf.prefix(tool == nil && car == nil ? 3 : 2).map(\.rawValue)
   saved["tool"] = tool?.rawValue
   saved["otherModel"] = car?.rawValue
-  (saved["parts"], saved["nuts"]) = (parts, nuts)
+  saved["nuts"] = nuts
   return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
 }
 
-private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak: 2, .toll: 2, .hoarder: 1]
+private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak: 2, .toll: 2, .magnet: 1]
 
 @Test func theLargeButtonDoesWhatIsChosen() throws {
-  let run = try workshop([.wings: 3, .piston: 1, .lamps: 1], parts: 3)
+  let run = try workshop([.wings: 3, .piston: 1, .lamps: 1])
   var counter = Counter()
   #expect(counter.deal(in: run) == .init(kind: .newOffers, words: "New offers", price: 3, option: .newOffers) && counter.words(in: run) == nil)
 
-  counter.touch(.good(.change(.camper)), in: run)
-  #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Camper", price: 14, option: .buy(.camper)))
-  #expect(counter.words(in: run) == .init(title: "Camper", kind: "Uncommon", effect: "Higher × after new places", note: "Level 1 of 3. Wings comes off"))
+  counter.touch(.good(.change(.sail)), in: run)
+  #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Sail", price: 14, option: .buy(.sail)))
+  #expect(counter.words(in: run) == .init(title: "Sail", kind: "Uncommon", effect: "Side wind gives speed, strong wind pushes less", note: "Level 1 of 3. Wings comes off"))
   #expect(counter.mark(.wings, in: run) == .struck && counter.mark(.lamps, in: run) == .none)
 
   // What it has rises, and the sign beside the car shows it before it is paid for.
@@ -45,7 +45,7 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
 
   counter.touch(.car, in: run)
   #expect(counter.deal(in: run).kind == .newOffers)
-  #expect(counter.words(in: run) == .init(title: "Rally", effect: "3 of 4 parts left"))
+  #expect(counter.words(in: run) == .init(title: "Rally", effect: "The car every run starts with"))
   counter.touch(.car, in: run)
   #expect(counter == Counter())
 }
@@ -55,7 +55,7 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   var counter = Counter()
   let poor = try workshop([.wings: 3], nuts: 2)
   #expect(counter.deal(in: poor).option == nil)
-  counter.touch(.good(.change(.camper)), in: poor)
+  counter.touch(.good(.change(.sail)), in: poor)
   #expect(counter.deal(in: poor).option == nil && counter.words(in: poor)?.note == "You need 12 more nuts")
   let short = try workshop(nuts: 13)
   #expect(counter.words(in: short)?.note == "You need 1 more nut")
@@ -65,13 +65,13 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   counter.touch(.good(.change(.radar)), in: run)
   #expect(counter.deal(in: run).option == nil && counter.words(in: run)?.note == "The car is full. Remove one first")
   // One that takes the place of another fits anyway.
-  counter.touch(.good(.change(.camper)), in: run)
-  #expect(counter.deal(in: run).option == .buy(.camper))
+  counter.touch(.good(.change(.sail)), in: run)
+  #expect(counter.deal(in: run).option == .buy(.sail))
 }
 
 @Test func aToolIsUsedOnWhatIsTouched() throws {
   let run = try workshop([.wings: 3, .piston: 1, .lamps: 1, .springs: 2], tool: .weld)
-  #expect(run.goods == [.tool(.weld), .change(.camper), .change(.radar)])
+  #expect(run.goods == [.tool(.weld), .change(.sail), .change(.radar)])
   var counter = Counter()
   counter.touch(.good(.tool(.weld)), in: run)
   #expect(counter.words(in: run)?.note == "Choose the upgrade to raise" && counter.deal(in: run).option == nil)
