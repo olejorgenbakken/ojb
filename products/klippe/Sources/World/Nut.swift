@@ -15,7 +15,7 @@ public enum Nut {
     let digits: Float
 
     static let brass = Body(sides: 6, high: 0.53, bore: 0.33, lean: 0.55, room: [0.236, 0.212], digits: 0.35)
-    /// It says what the nuts are multiplied by, and is square, so that the two are told apart without their colour.
+    /// The body of the spark plug, which has the revs. It is square, so that the two are told apart without their colour.
     static let times = Body(sides: 4, high: 0.45, bore: 0.35, lean: 0.3, room: [0.4, 0.165], digits: 0.275)
     /// Between two sides, in radians.
     var turn: Float { 2 * .pi / Float(sides) }
@@ -95,7 +95,7 @@ public enum Nut {
   /// Red, green and blue without the curve of a screen.
   static let brass = SIMD3<Float>(0.93, 0.48, 0.09)
   static let steel = SIMD3<Float>(0.5, 0.47, 0.5)
-  private static let black = SIMD3<Float>(0.034, 0.03, 0.045)
+  static let black = SIMD3<Float>(0.034, 0.03, 0.045)
   /// How far it is turned to one side, here and on the road.
   static let turned: Float = 0.35
   /// How far from above it is seen in the menus.
@@ -108,7 +108,7 @@ public enum Nut {
   // MARK: With a number
 
   /// What the ones with a number are made of. Digits come after these.
-  enum Piece: Int, CaseIterable { case brass, times, plain, screw, tip, washer, plate }
+  enum Piece: Int, CaseIterable { case brass, times, plain, screw, tip, washer, plate, ceramic, hex }
   static let pieces: [Mesh] = Piece.allCases.map { piece in
     switch piece {
     case .brass: mesh(sides(.brass, isOpen: true))
@@ -118,6 +118,8 @@ public enum Nut {
     case .tip: .turned([[0, -0.07], [0.36, -0.07], [0.36, -0.07], [0.415, 0], [0.415, 0], [0.415, 0.25]], sides: 16)
     case .washer: .turned([[0.3, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, -0.1], [0.5, -0.1], [0.42, -0.5], [0.42, -0.5], [0.3, -0.5]], sides: 16)
     case .plate: .roundedBox(radius: 0.06, steps: 1)
+    case .ceramic: Plug.ceramic
+    case .hex: .spun([[0.5, -0.5], [0.5, 0.5]], sides: 6)
     }
   } + Digits.meshes
 
@@ -157,19 +159,18 @@ public enum Nut {
       })
   }
 
-  /// The one that says what they are multiplied by: black, with pale paint in what is cut. The metal has little light of its
-  /// own, or the number would be hard to read at night.
-  static func times(_ faces: [Int: String], at place: Transform, size: Float, turn: Float = 0, goal: Int = 0, dark: Float) -> [Batch] {
+  /// The spark plug with the revs: black, with pale paint in what is cut, and its other end below. The metal has little light of its
+  /// own, or the number would be hard to read at night. It is sooty for a moment after a fall.
+  static func times(_ faces: [Int: String], at place: Transform, size: Float, turn: Float = 0, goal: Int = 0, isSooty: Bool = false, dark: Float) -> [Batch] {
     cut(
       faces, .times, at: place, size: size, turn: turn, goal: goal, body: { metal($0, black * (3.2 - 1.4 * dark), rough: 0.62, glow: 0.05) },
       wall: { Instance($0, grey: 1, glow: 0.3, colour: Palette.stone * (0.35 + 0.35 * $1), castsShadow: false) },
       floor: { Instance($0, grey: 1, glow: 0.62 + 0.1 * dark, colour: Palette.stone * $1 + black * (1 - $1), castsShadow: false) })
+      + Plug.end(at: place * Transform(at: [0, -Body.times.high / 2 * size, 0], scale: SIMD3(repeating: size)), isSooty: isSooty, dark: dark)
   }
 
-  /// How the times are written. Those that have not changed anything yet are not there.
-  static func times(_ times: Double) -> String {
-    times == 1 ? "" : "×" + times.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en")))
-  }
+  /// How the revs are written.
+  static func times(_ times: Double) -> String { times.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en"))) }
 
   private static func cut(
     _ faces: [Int: String], _ piece: Piece, at place: Transform, size: Float, turn: Float, goal: Int, body look: (Transform) -> Instance,

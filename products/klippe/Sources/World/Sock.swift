@@ -2,36 +2,9 @@ import Driving
 import Foundation
 import Shapes
 
-/// The windsock. It is of cloth, in the light of the place, and shows the wind by its way and how far it is lifted. It has a band
-/// for each part the car has: a fall tears one off its end, and one comes back with a part that is found. `Hanging` holds it
-/// while driving. Wherever else it is, `Sock(parts:of:).hung` draws the same one.
-struct Sock: Sendable {
-  /// Seconds a band that was torn off is seen, and what one that comes back takes.
-  static let tearing = 1.1
-  static let mending = 0.35
-
-  private(set) var parts = 0
-  private(set) var before = 0
-  private var most = 4
-  /// Since the number of parts changed.
-  private(set) var since = Double.infinity
-  private var hasBegun = false
-
-  init() {}
-  init(parts: Int, of most: Int) { (self.parts, before, self.most, hasBegun) = (parts, parts, max(most, parts), true) }
-
-  mutating func follow(_ game: Game, step: Double, isStill: Bool) {
-    since += step
-    if game.parts != parts {
-      // With Reduce Motion a band is only there or not.
-      (before, parts, since) = (parts, game.parts, hasBegun && !isStill ? 0 : .infinity)
-    }
-    most = max(4, game.model.parts, parts)
-    hasBegun = true
-  }
-
-  // MARK: What is drawn
-
+/// The windsock. It is of cloth, in the light of the place, and shows the wind by its way and how far it is lifted.
+enum Sock {
+  private static let bands = 4
   /// Lengths of the sleeve in each band, so that it bends softly.
   private static let pieces = 3
   /// How narrow it is at its end.
@@ -40,7 +13,7 @@ struct Sock: Sendable {
   /// One length of the sleeve along z from 0 to 1, with a radius of 1 that narrows. It is seen on both sides, and has few and
   /// flat ones, as the car.
   static let taper: Float = 0.947
-  private static func sleeve(ends: [Float]) -> Mesh {
+  static let sleeve: Mesh = {
     let sides = 10
     var mesh = Mesh()
     for side in 0..<sides {
@@ -50,26 +23,23 @@ struct Sock: Sendable {
         return [cos(angle) * radius, sin(angle) * radius, along]
       }
       let out = SIMD3<Float>(cos((from + to) / 2), sin((from + to) / 2), 0)
-      let (one, two) = (ends[side % ends.count], ends[(side + 1) % ends.count])
       for (wide, normal) in [(Float(1), out), (0.97, -out)] {
-        mesh.add(triangle: at(from, 0, wide), at(to, 0, wide), at(to, two, wide), normal: normal)
-        mesh.add(triangle: at(from, 0, wide), at(to, two, wide), at(from, one, wide), normal: normal)
+        mesh.add(triangle: at(from, 0, wide), at(to, 0, wide), at(to, 1, wide), normal: normal)
+        mesh.add(triangle: at(from, 0, wide), at(to, 1, wide), at(from, 1, wide), normal: normal)
       }
     }
     return mesh
-  }
-  /// A whole length, and a rag.
-  static let meshes = [sleeve(ends: [1]), sleeve(ends: [0.15, 0.6, 0.1, 0.5, 0.35])]
+  }()
 
   /// From its mouth. The paler and the darker differ without colour too.
   private static func colour(_ band: Int) -> SIMD3<Float> { band.isMultiple(of: 2) ? Palette.rock : Palette.stone }
 
   /// The ring it hangs from has its middle in `ring`, and the wind goes towards `ahead`, which is level. `wind` is in metres a
   /// second, and `clock` moves it: the same clock gives the same picture. All of it is in what `place` says, or in the world.
-  func hung(
+  static func hung(
     from ring: SIMD3<Float>, ahead: SIMD3<Float>, radius: Float, long: Float, wind: Double, clock: Double, dark: Float,
     in place: Transform = Transform()
-  ) -> [Batch] {
+  ) -> Batch {
     let share = Float(min(1, abs(wind) / 7))
     func way(_ along: Float) -> SIMD3<Float> {
       let lifted = max(0, min(1, share.squareRoot() * 1.08 - 0.14 * along * (1.4 - share)))
@@ -87,40 +57,47 @@ struct Sock: Sendable {
       return place * Transform(SIMD4(across * wide, 0), SIMD4(over * wide, 0), SIMD4(along * length, 0), SIMD4(at, 1))
     }
     func cloth(_ place: Transform, _ band: Int) -> Instance {
-      Instance(place, grey: 1, glow: 0.16 + 0.3 * dark, colour: Self.colour(band), castsShadow: false)
+      Instance(place, grey: 1, glow: 0.16 + 0.3 * dark, colour: colour(band), castsShadow: false)
     }
     let mouth = sleeve(ahead, ring - ahead * long * 0.02, radius * 1.09, long * 0.045)
-    var (whole, rags) = ([Instance(mouth, grey: 1, glow: 0.16, colour: Palette.metal, castsShadow: false)], [Instance]())
-    let count = most * Self.pieces
-    let taper = pow(Self.end, 1 / Float(count))
+    var all = [Instance(mouth, grey: 1, glow: 0.16, colour: Palette.metal, castsShadow: false)]
+    let count = bands * pieces
+    let taper = pow(end, 1 / Float(count))
     var (at, wide) = (ring, radius)
-    func add(_ piece: Int, isRag: Bool, _ length: Float = 1) {
-      let (along, reach) = (way(Float(piece) / Float(count)), long / Float(count) * length)
-      let one = cloth(sleeve(along, at, wide, reach * (isRag ? 1.5 : 1.03)), piece / Self.pieces)
-      if isRag { rags.append(one) } else { whole.append(one) }
+    for piece in 0..<count {
+      let (along, reach) = (way(Float(piece) / Float(count)), long / Float(count))
+      all.append(cloth(sleeve(along, at, wide, reach * 1.03), piece / pieces))
       at += along * reach
       wide *= taper
     }
-    // One that comes back grows out of the end.
-    let grown = since < Self.mending && parts > before ? Float(since / Self.mending) : 1
-    for piece in 0..<parts * Self.pieces { add(piece, isRag: false, piece >= before * Self.pieces ? grown : 1) }
-    let end = at
-    // What is left where the next one was.
-    if parts < most { add(parts * Self.pieces, isRag: true) }
-    if since < Self.tearing, parts < before {
-      let time = Float(since)
-      for band in parts..<before {
-        // With the wind, up at first, and pulled down.
-        let late = Float(band - parts)
-        let gone = (ahead * 1.6 * time * (1 + 0.4 * late) + [0, 0.5 * time - 3.2 * time * time, 0]) * long
-        rags.append(
-          cloth(
-            place
-              * Transform(
-                at: end + gone, turn: 4 * time, pitch: 5 * time, roll: 1 + late, scale: [radius * 0.6, radius * 0.6, long / Float(most)]),
-            band))
-      }
+    return Batch(mesh: Blocks.sock, instances: all)
+  }
+
+  // MARK: On a track
+
+  /// The least wind that one stands in, in metres a second, and how many of those places have one.
+  private static let (least, share) = (1.5, 1.0 / 3)
+
+  /// Which platforms of a track have one: some of those with a jump after them that the wind is felt in. They are random, and the
+  /// same each time. None is where a way is chosen, since the signs stand there.
+  static func platforms(of game: Game) -> [Int] {
+    let track = game.track
+    let atChoices = track.choices.flatMap { Array($0.approach...($0.middlePlatform ?? $0.rightPlatform)) }
+    return track.platforms.indices.dropFirst().dropLast().filter { index in
+      let here = track.platforms[index]
+      var random = SeededRandom(state: track.seed ^ 0x50C4 ^ (UInt64(index) &* 0x9E37_79B9))
+      return Double.random(in: 0..<1, using: &random) < share && abs(game.wind(from: index)) >= least && here.size.x >= 4 && !track.aside.contains(index)
+        && !atChoices.contains(index) && !(track.tunnel?.range.contains(here.end) ?? false)
     }
-    return [Batch(mesh: Blocks.sock, instances: whole), Batch(mesh: Blocks.sock + 1, instances: rags)]
+  }
+
+  /// On a pole near the edge the car jumps from, on the side the wind blows to, so that it never hangs over the road.
+  static func standing(on platform: Box, wind: Double, path: Path, clock: Double, dark: Float) -> (pole: Instance, cloth: Batch) {
+    let side = wind < 0 ? -1.0 : 1
+    let foot = SIMD3(platform.centre.x + side * (platform.size.x / 2 - 0.2), platform.top, platform.end - 5)
+    let pole = Instance(path.transform(at: foot + [0, 1.9, 0], scale: [0.14, 3.8, 0.14]), grey: 1, glow: 0.1 + 0.2 * dark, colour: Palette.stone)
+    return (pole, hung(
+      from: [Float(side) * 0.15, -0.4, 0], ahead: [Float(side), 0, 0], radius: 0.4, long: 2.3, wind: wind, clock: clock, dark: dark,
+      in: path.transform(at: foot + [0, 3.8, 0], scale: .one)))
   }
 }

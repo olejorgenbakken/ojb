@@ -62,8 +62,6 @@ struct Stance: Equatable, Sendable {
   var (hang, steer): (Float, Float) = (0, 0)
   /// How much the lamps at the back shine, to the left and to the right.
   var lamps = SIMD2(repeating: Motion.lamp)
-  /// After a fall that Priority took some of: how much of its airbag is blown up, from 0 to 1.
-  var airbag: Float = 0
   /// After a fall that Towing took: how far over the road the car hangs, in metres, and how far over the car its hook is. There is no
   /// chain without a hook.
   var (lift, hook): (Float, Float?) = (0, nil)
@@ -108,8 +106,8 @@ struct Motion: Sendable {
   /// What works right now, and seconds since. Below 0 it is about to.
   private var works: [Change: Double] = [:]
   private var sinceBoost = Double.infinity
-  /// What took the last fall, and seconds since.
-  private var helped: (by: Change, since: Double)?
+  /// Seconds since Towing took a fall.
+  private var helped: Double?
   private var waited = 0.0
   /// Seconds the lamps stay lit after the car was let go.
   private var litFor = 0.0
@@ -171,24 +169,20 @@ struct Motion: Sendable {
     for (change, since) in works where since > 0 { stance.parts[change, default: Stance.Part()].shine = Self.shine(since) }
   }
 
-  /// What took a fall is seen before the car drives on. Streak at its best only shines, since it keeps what nobody sees.
+  /// That Towing took a fall is seen before the car drives on. Streak at its best only shines, since it keeps what nobody sees.
   private mutating func help(from last: Game, to game: Game, step: Double, isStill: Bool) {
     if game.tally.falls > last.tally.falls, game.status == .driving {
-      helped = nil
-      if game.parts == last.parts, game.level(.towing) > 0 { helped = (.towing, 0) } else if game.level(.priority) > 0 { helped = (.priority, 0) }
+      helped = game.hasTowed && !last.hasTowed ? 0 : nil
       if game.level(.streak) > Change.highestLevel { works[.streak] = 0 }
-    } else if let one = helped {
-      helped = one.since > 1 ? nil : (one.by, one.since + step)
+    } else if let since = helped {
+      helped = since > 1 ? nil : since + step
     }
-    (stance.airbag, stance.lift, stance.hook) = (0, 0, nil)
-    guard let helped else { return }
-    let since = helped.since
+    (stance.lift, stance.hook) = (0, nil)
+    guard let since = helped else { return }
     // It is lit for longer when nothing moves.
-    if isStill { works[helped.by] = since < 1 ? 0.06 : Self.shines } else if since == 0 { works[helped.by] = 0 }
+    if isStill { works[.towing] = since < 1 ? 0.06 : Self.shines } else if since == 0 { works[.towing] = 0 }
     guard !isStill else { return }
-    if helped.by == .priority {
-      stance.airbag = Float(since < 0.06 ? since / 0.06 : max(0, min(1, (0.28 - since) / 0.12)))
-    } else if since < Self.lowered + 0.4 {
+    if since < Self.lowered + 0.4 {
       let left = max(0, 1 - since / Self.lowered)
       // Down and slower towards the road, and then the hook goes up again by itself.
       (stance.lift, stance.hook) = (Self.hangs * Float(left * left), 24 * Float(max(0, since - Self.lowered)))
@@ -209,7 +203,6 @@ struct Motion: Sendable {
       if hasBoosted { now.append((.echo, 0.09)) }
       if gave(.streak) { now.append((.streak, 0.09)) }
       if gave(.radar) { now.append((.radar, 0.18)) }
-      if game.tally.mended > last.tally.mended { now.append((.dynamo, 0.18)) }
     }
     if hasBoosted { sinceBoost = 0 }
     for one in now where game.level(one.change) > 0 { works[one.change] = -one.wait }
@@ -271,7 +264,7 @@ struct Motion: Sendable {
 
   private mutating func settle(isStill: Bool) {
     (stance.heave, stance.nose, stance.lean, stance.hang) = isStill ? (0, 0, 0, 0) : (heave.x, nose.x, lean.x, hang.x)
-    if driven == nil { (stance.airbag, stance.lift, stance.hook, helped) = (0, 0, nil, nil) }
+    if driven == nil { (stance.lift, stance.hook, helped) = (0, nil, nil) }
     (stance.yaw, stance.steer, stance.lamps) = (yaw.x, steer.x, [lamps[0].x, lamps[1].x])
   }
 

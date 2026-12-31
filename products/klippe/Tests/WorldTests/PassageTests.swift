@@ -140,7 +140,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   for seed in 1...12 as ClosedRange<UInt64> {
     let track = whole(seed, biome)
     var random = SeededRandom(state: seed)
-    var game = Game(track: track, changes: [.springs, .wings], parts: 1)
+    var game = Game(track: track, changes: [.springs, .wings])
     game.place(on: Int.random(in: 1..<track.platforms.count - 2, using: &random))
     let (steer, jumps) = (Double.random(in: -1...1, using: &random), Bool.random(using: &random))
     while !game.isDone { game.advance(by: step, input: Input(steer: game.car.z > game.platform.end - 9 ? steer : 0, jump: jumps)) }

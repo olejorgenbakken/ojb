@@ -123,8 +123,6 @@ public struct Moment: Sendable {
   /// What the clocks show.
   var hour = 3.0
   var bench = Bench()
-  /// How far up its windsock is, from 0 to 1.
-  var risen: Float = 1
   var doing = Car.Doing()
   var splash: Splash?
   /// While driving, and the nut of it in the workshop.
@@ -140,7 +138,7 @@ public struct Moment: Sendable {
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
-  /// Nuts and `×` have a dark edge.
+  /// Nuts have a dark edge.
   public var isEdged = false
 
   /// The clock for such movement.
@@ -261,17 +259,13 @@ public struct World: Sendable {
   public static let pageComes = 1.2
   /// How hard the nut hit the ground in this frame, from 0 to 1, or nothing.
   public var nutHit: Double? { hanging.hit }
-  /// The black nut that a fall took, until it is left behind.
+  /// The spark plug that a fall took, until it is left behind.
   var loose: Hanging.Loose? { hanging.left }
   /// Where it is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
   public private(set) var nutFall: SIMD2<Float>?
   public var roll = 0.0
   /// Seconds since they began to be counted, or nothing when they are not.
   public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
-  /// How far down from the top edge the pause button is, on a screen of so many points: below the windsock, however it blows.
-  public static func pause(width: Double, height: Double) -> Double {
-    Double(Hanging.Layout.size(SIMD2(Float(width), Float(height)) / 2)) * 1.6
-  }
   /// Where there is room beside the nuts while they are counted, from the upper right corner of a screen of so many points: left of
   /// them, and below the island of a phone that is upright. `trailing` is what the phone has over that edge.
   public static func besideNuts(width: Double, height: Double, trailing: Double) -> (x: Double, y: Double) {
@@ -303,7 +297,7 @@ public struct World: Sendable {
   func isSettled(at shot: Shot) -> Bool { seen?.shot == shot && move == nil }
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
   public var isStill = false
-  /// For colour blindness: a dark edge around nuts and `×`, which only their colour sets apart from the road and the sky.
+  /// For colour blindness: a dark edge around nuts, which only their colour sets apart from the road and the sky.
   public var isEdged = false
 
   public init(track: Track) {
@@ -390,7 +384,6 @@ public struct World: Sendable {
     if shot == .driving { trail.follow(game, step: step, isStill: isStill) } else { trail = Trail() }
     moment.trail = trail
     moment.bench = bench
-    moment.risen = move?.risen ?? 1
     (moment.twist, moment.page, moment.ledges) = hold
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized

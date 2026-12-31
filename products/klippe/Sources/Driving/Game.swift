@@ -10,8 +10,6 @@ enum Feel {
   /// What is left of the sideways speed when the wheels bite after a jump, so that it can land on a
   /// narrow platform.
   static let sideAfterLanding = 0.5
-  /// How much of the sideways speed each lost part takes.
-  static let sideLoss = 0.15
   /// The car always turns faster than the wind can push it.
   static let leastTurning = 0.6
   static let strongestWind = 5.0
@@ -26,8 +24,6 @@ enum Feel {
   /// A landing that misses the side of a platform by less than this is moved in on it.
   static let landingHelp = 0.3
   static let monsterHelp = 0.6
-  /// How much faster upwards the car jumps for each lost part.
-  static let jumpGain = 1.0
   /// A jump in the air, and the same with `tripod`.
   static let airJump = 12.0
   static let tripodAirJump = 15.0
@@ -64,20 +60,11 @@ enum Feel {
   static let mostBoost = 10.0
   /// How often a choice has a way that raises an upgrade.
   static let raiseShare = 0.35
-  /// How much less the wind pushes for each lost part.
-  static let scrapPush = [0.12, 0.18, 0.25]
   /// So many landings in a row add `streakTimes`.
   static let streakLandings = [16, 12, 8]
   static let streakTimes = 0.25
-  /// So many boosts put a part back.
-  static let dynamoBoosts = [15, 11, 8]
-  /// And no more than this on one track.
-  static let mostMended = 2
   /// How many each boost counts as.
   static let echoTimes = [2, 3, 4]
-  /// How much higher the multiplier starts for each tenth nut, up to 30 of them.
-  static let hoarderTimes = [0.15, 0.25, 0.35]
-  static let mostHoarded = 30
   /// Seconds before an edge that the first strip is, and where the three are in that time. Nothing comes after the edge.
   static let rumbleTime = [0.3, 0.45, 0.6]
   static let rumbleStrips = [1, 0.5, 0.2]
@@ -125,35 +112,25 @@ enum Feel {
   /// last moment.
   static let escapeGap = 21.0
   static let escapeDrop = 4.0
-  /// What the pay for a track is multiplied by at first, what each pickup adds, the most, and the least that what
-  /// keeps the car safe can take it down to.
+  /// The revs multiply what a track pays, and make the car faster. What they are at first and never go under, what each spark
+  /// plug adds, and the top.
   static let firstTimes = 1.0
-  static let moreTimes = 0.5
-  static let mostTimes = 5.0
-  static let leastTimes = 0.5
-  /// How much lower it starts with each of them. Together they take all there is, and never more.
-  static let steeringCost = 0.25
-  /// And the most there can be.
-  static let steeringMost = 2.0
-  static let homingCost = 0.25
+  static let moreTimes = 0.25
+  static let mostTimes = 4.0
+  /// How much faster it goes for each rev above the first, as a share.
+  static let revSpeed = 0.05
+  static func revved(_ speed: Double, at revs: Double) -> Double { speed * (1 + revSpeed * (revs - firstTimes)) }
+  /// A landing this near an edge is a bad one, in metres, and what it costs.
+  static let badLanding = 0.3
+  static let badLandingCost = 0.25
   /// What a jump that the car makes by itself takes.
   static let hopperCost = [0.5, 0.5, 0.25]
-  /// What there has to be for `towing` to take all of it, down to the least, and not a part.
-  static let towingNeeds = [2.5, 2, 1.5]
-  static let soapboxTimes = 0.5
   static let busTurning = 0.8
   static let paperAcceleration = 3.0
   static let paperWind = 1.2
-  /// How much more there is for each lost part.
-  static let brinkTimes = [0.2, 0.3, 0.4]
-  /// How much higher it starts each time the car has been to so many more places.
-  static let camperTimes = 0.25
-  static let camperPlaces = [4, 3, 2]
   /// How many of the platforms have one, and how many more for each level of `toll`.
   static let timesShare = 0.06
   static let tollShare = 0.015
-  /// How far after a fall the part it took lies, at the least: about two and a half seconds.
-  static let lostAhead = 60.0
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -182,9 +159,8 @@ enum Feel {
   static let rampLanding = 12.0
   /// So long that a fast car is up before it is there.
   static let rampGap = 14.0
-  static let parts = 4
-  /// How long everything stands still when a part is torn off.
-  static let tearPause = 0.08
+  /// How long everything stands still after a fall that cost something.
+  static let fallPause = 0.08
   // The leap from the ledge down to the road, which nobody steers: seconds to roll to the edge and to go down on the
   // springs, how fast it goes ahead and up, and what pulls it down. And how hard it brakes when there is nobody to drive.
   static let rollTime = 0.2
@@ -207,8 +183,6 @@ enum Feel {
   static let magnetAhead = 14.0
   /// How much of the way to the car a pickup can move in a second, so that it never leaps.
   static let magnetPull = 6.0
-  /// How much of what is above the start is kept after a fall, to the nearest quarter.
-  static let priorityShare = [0.35, 0.5, 0.7]
   static let skipBoost = 3.0
   /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
   static let mostAhead = 7.0
@@ -241,35 +215,34 @@ public struct Tally: Equatable, Sendable {
   public var falls = 0
   /// Nuts that were picked up.
   public var nuts = 0
-  /// What all that the track pays is multiplied by. A fall takes it back to where it started.
+  /// The revs, which all that the track pays is multiplied by. A fall halves them.
   public var times = Feel.firstTimes
-  /// The most that was, also when a fall took it back.
+  /// The most that was, also when a fall halved them.
   public var mostTimes = Feel.firstTimes
   /// The longest jump that was landed, in metres.
   public var jump = 0.0
   public var boosts = 0
   /// Those that took it past the speed of a radar.
   public var fastBoosts = 0
-  /// Parts that were put back on the way.
-  public var mended = 0
-  /// Parts found on the road.
-  public var found = 0
   /// It got onto an escape.
   public var isEscaped = false
   /// A hard way was driven to its end.
   public var isHardDone = false
-  /// Nuts from hazards that were driven to their end.
+  /// Nuts from the hard way and from hazards that were driven to their end.
+  public var hard = 0
   public var hazards = 0
+  /// A fall took all the nuts there were, also those from the tracks before.
+  public var isBroke = false
   /// How many times it skipped as a stone does.
   public var skips = 0
   /// How many times it bounced on the sea.
   public var bounces = 0
 
   /// All that came on the way, before it is multiplied. It is the player's when the track is finished.
-  public var earned: Int { nuts + (isHardDone ? Run.hardPay : 0) + hazards }
+  public var earned: Int { nuts + hard + hazards }
 
-  /// What an upgrade gave on the way, where it can be told apart: nuts from Radar, and `×` from Streak and Toll. A fall takes the
-  /// `×` back.
+  /// What an upgrade gave on the way, where it can be told apart: nuts from Radar, and revs from Streak and Toll. What is lost
+  /// is taken from it.
   public var given: [Change: Double] = [:]
 }
 
@@ -286,9 +259,8 @@ public struct Game: Equatable, Sendable {
   /// The middle of the car's underside.
   public private(set) var car: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
-  public internal(set) var parts: Int
   public private(set) var status = Status.driving
-  public private(set) var tally = Tally()
+  public internal(set) var tally = Tally()
 
   public internal(set) var changes: Set<Change>
   /// How many times each has been taken in the run, up to the highest level.
@@ -323,7 +295,7 @@ public struct Game: Equatable, Sendable {
   private var sincePlatform = 0.0
   /// Seconds since a touch that has not become a jump yet.
   private var sinceTouch = Double.infinity
-  /// What is left of the stillness after a part was torn off.
+  /// What is left of the stillness after a fall.
   private var pause = 0.0
   public private(set) var airJumpsLeft = 0
   /// The wings carry it now.
@@ -376,9 +348,10 @@ public struct Game: Equatable, Sendable {
   public private(set) var isHelped = false
   /// Landings without a fall.
   public private(set) var row = 0
-  private let nuts: Int
-  /// How many places it has been to in the run, with this one.
-  private let places: Int
+  /// The nuts from the tracks before that are not spent. With those from this one they are what is left when the revs are at 1.
+  public private(set) var nuts: Int
+  /// `towing` has taken the one fall in the run that it can take.
+  public private(set) var hasTowed: Bool
   public let burden: Burden?
   public let model: Model
   /// What the car has driven through on this track.
@@ -400,24 +373,20 @@ public struct Game: Equatable, Sendable {
   /// How fast the speed falls after the finish.
   private var brake = 0.0
 
-  /// What has no level yet is at the first. `parts` is what is left from the track before.
+  /// What has no level yet is at the first.
   public init(
-    track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], parts: Int = 4,
-    nuts: Int = 0, burden: Burden? = nil, places: Int = 1, model: Model = .rally, room: Int = Run.held
+    track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], nuts: Int = 0,
+    hasTowed: Bool = false, burden: Burden? = nil, model: Model = .rally, room: Int = Run.held
   ) {
     itemRoom = room
     self.model = model
-    self.places = places
-    self.parts = parts
-    self.nuts = nuts
+    (self.nuts, self.hasTowed) = (nuts, hasTowed)
     self.burden = burden
     self.track = track
     self.changes = changes
     self.levels = levels
     for change in changes where levels[change] == nil { self.levels[change] = 1 }
     airJumpsLeft = airJumps
-    tally.times = startTimes
-    for (change, times) in [(Change.hoarder, hoarded), (.brink, braved), (.camper, camped)] where times > 0 { tally.given[change] = times }
     car = [0, 0, track.start]
     // It has not jumped there, also when it does not leap down from the ledge.
     leftAt = car.z
@@ -526,17 +495,7 @@ public struct Game: Equatable, Sendable {
   /// Whether a pickup is there for this car, and not taken.
   public func isThere(_ index: Int) -> Bool {
     let one = track.pickups[index]
-    guard one.toll <= level(.toll), !taken.contains(index) else { return false }
-    switch one.kind {
-    case .nut, .times, .oldCar: return true
-    case .part: return parts < model.parts && index == lostPart
-    }
-  }
-  /// Where the last fall that took a part was, on this track.
-  private var lostAt: Double?
-  /// The first place for what it took, further on.
-  private var lostPart: Int? {
-    lostAt.flatMap { at in track.pickups.firstIndex { $0.kind == .part && $0.place.z > at + Feel.lostAhead } }
+    return one.toll <= level(.toll) && !taken.contains(index)
   }
 
   /// What the last way raised, if it did.
@@ -545,7 +504,7 @@ public struct Game: Equatable, Sendable {
   /// Which one a way raises. No loss, and none at the highest level that is not seldom.
   private func raisable(_ number: Int) -> Change? {
     let all = Change.allCases.filter {
-      changes.contains($0) && !$0.isLoss && levels[$0] ?? 1 < Change.highestLevel
+      changes.contains($0) && !$0.isLoss && levels[$0] ?? 1 < $0.highestLevel
     }
     return all.isEmpty ? nil : all[number % all.count]
   }
@@ -594,32 +553,29 @@ public struct Game: Equatable, Sendable {
     isOnPlatform ? strips(on: track.platforms[lastPlatform]).count { $0 <= car.z } : 0
   }
 
-  /// Whether a fall now would take the multiplier and not a part.
-  public var isTowed: Bool { level(.towing) > 0 && tally.times > value(.towing, Feel.towingNeeds, without: 0) - 1e-9 }
-  /// How much there is of what is needed for the next that comes after so many: a boost of `piston`, a `×` of `streak` and a part
-  /// of `dynamo`. From 0 to 1.
+  /// Whether a fall now would cost nothing.
+  public var isTowed: Bool { level(.towing) > 0 && !hasTowed }
+  /// How much there is of what is needed for the next that comes after so many: a boost of `piston` and the revs of `streak`. From
+  /// 0 to 1.
   public func share(of change: Change) -> Double {
     func of(_ levels: [Int]) -> Int { levels[max(0, min(levels.count, level(change)) - 1)] }
     let (now, each): (Int, Int)
     switch change {
     case .piston: (now, each) = (row, of(Feel.pistonLandings))
     case .streak: (now, each) = (row, of(Feel.streakLandings))
-    case .dynamo: (now, each) = (tally.boosts, of(Feel.dynamoBoosts))
     default: return 0
     }
     return Double(now % each) / Double(each)
   }
 
-  private var lost: Double { Double(max(0, model.parts - parts)) }
   /// Without what a bend or a boost gives.
   public var topSpeed: Double {
     ownSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
       + (weather.isEmpty ? 0 : value(.splash, Feel.splashSpeed, without: 0))
   }
-  /// The part of it that is the same all the way, in all weather.
-  private var ownSpeed: Double {
-    Feel.topSpeed + value(.turbo, Feel.turboSpeed, without: 0)
-  }
+  /// The part of it that is the same in all weather. It follows the revs.
+  private var ownSpeed: Double { ownSpeed(at: tally.times) }
+  private func ownSpeed(at revs: Double) -> Double { Feel.revved(Feel.topSpeed + value(.turbo, Feel.turboSpeed, without: 0), at: revs) }
   /// Where the speed settles. The best piston is a boost that never ends.
   private var steadySpeed: Double { topSpeed + (isBest(.piston) ? Feel.pistonBoost : 0) }
 
@@ -629,8 +585,7 @@ public struct Game: Equatable, Sendable {
   private var acceleration: Double { Feel.acceleration * (model == .paper ? Feel.paperAcceleration : 1) }
   private var bendSpeed: Double { value(.spoiler, Feel.spoilerSpeed, without: Feel.bendSpeed) }
   private var jumpSpeed: Double {
-    Feel.jump + Feel.jumpGain * lost + value(.tripod, Feel.tripodJump, without: 0)
-      + value(.springs, Feel.springsJump, without: 0)
+    Feel.jump + value(.tripod, Feel.tripodJump, without: 0) + value(.springs, Feel.springsJump, without: 0)
   }
 
   /// How strong the weather is, from 0 to 1.
@@ -676,38 +631,22 @@ public struct Game: Equatable, Sendable {
     return max(-most, min(most, wind))
   }
 
-  /// How much of the wind that moves the car. Better steering holds against it, a sail takes what is strongest, and a wreck has less to catch it with.
+  /// How much of the wind that moves the car. Better steering holds against it, and a sail takes what is strongest.
   var push: Double {
     let most = value(.sail, Feel.sailPush, without: .infinity)
-    return max(-most, min(most, wind / value(.steering, Feel.steeringTurning, without: 1) * (1 - value(.scrap, Feel.scrapPush, without: 0) * scrapped)))
+    return max(-most, min(most, wind / value(.steering, Feel.steeringTurning, without: 1)))
   }
 
-  /// How well the car turns. 1 is a whole one without better tyres.
+  /// How well the car turns. 1 is one without better tyres.
   public var turning: Double {
     max(
       Feel.leastTurning,
-      (1 - Feel.sideLoss * lost) * value(.tripod, Feel.tripodTurning, without: 1)
+      value(.tripod, Feel.tripodTurning, without: 1)
         * value(.steering, Feel.steeringTurning, without: 1) * (burden == .trailer ? Feel.trailerTurning : 1)
         * (model == .bus ? Feel.busTurning : 1))
   }
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
-
-  /// The most there can be. A car that is easy to steer never gets far.
-  private var mostTimes: Double { level(.steering) > 0 ? Feel.steeringMost : Feel.mostTimes }
-  /// Where `tally.times` starts on this track.
-  public var startTimes: Double {
-    min(
-      mostTimes,
-      Feel.firstTimes + (model == .soapbox ? Feel.soapboxTimes : 0) - (level(.steering) > 0 ? Feel.steeringCost : 0) - (level(.homing) > 0 ? Feel.homingCost : 0)
-        + hoarded + braved + camped)
-  }
-  /// What each of three upgrades gives before the track begins.
-  private var hoarded: Double { Double(min(nuts, Feel.mostHoarded) / 10) * value(.hoarder, Feel.hoarderTimes, without: 0) }
-  private var braved: Double { lost * value(.brink, Feel.brinkTimes, without: 0) }
-  private var camped: Double {
-    level(.camper) == 0 ? 0 : Double(places / Feel.camperPlaces[level(.camper) - 1]) * Feel.camperTimes
-  }
 
   /// One upgrade that is a part of what the track pays.
   public struct Share: Equatable, Sendable {
@@ -719,7 +658,7 @@ public struct Game: Equatable, Sendable {
     public let gift: Gift
   }
 
-  /// Who paid for how much, with nuts first and then the most `×`. What only made something else pay more is not here, since nobody can
+  /// Who paid for how much, with nuts first and then the most revs. What only made something else pay more is not here, since nobody can
   /// say how much that was.
   public var shares: [Share] {
     let times = tally.given.filter { $0.key != .radar }.map { ($0.key, $0.value) }
@@ -729,8 +668,6 @@ public struct Game: Equatable, Sendable {
   }
 
   private var times: Int { level(.echo) == 0 ? 1 : Feel.echoTimes[level(.echo) - 1] }
-  /// The best scrap is as if all but one were lost.
-  private var scrapped: Double { isBest(.scrap) ? Double(Feel.parts - 1) : lost }
 
   /// All that works on boosts happens here. A bend has already given its own speed, so its size is 0.
   private mutating func boost(by size: Double) {
@@ -745,15 +682,7 @@ public struct Game: Equatable, Sendable {
         if more > 0 { tally.given[.radar, default: 0] += Double(more) }
       }
     }
-    let before = tally.boosts
     tally.boosts += times
-    if level(.dynamo) > 0 {
-      let each = Feel.dynamoBoosts[level(.dynamo) - 1]
-      if tally.boosts / each > before / each, parts < model.parts, tally.mended < Feel.mostMended {
-        parts += 1
-        tally.mended += 1
-      }
-    }
   }
 
   /// What it can do for a hard way, with all its jumps and as it is now. Weather can change before it gets there.
@@ -761,8 +690,8 @@ public struct Game: Equatable, Sendable {
     let again = Double(airJumps) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
     let glide = canGlide ? glide : 1
     var ride = Ride()
-    // Faster and higher than it is, for what it can get or lose on the way.
-    ride.top = ownSpeed + value(.splash, Feel.splashSpeed, without: 0) + (isBest(.piston) ? Feel.pistonBoost : 0) + 2
+    // Faster and higher than it is, for what it can get on the way. All the revs there can be are one of them.
+    ride.top = ownSpeed(at: Feel.mostTimes) + value(.splash, Feel.splashSpeed, without: 0) + (isBest(.piston) ? Feel.pistonBoost : 0) + 2
     (ride.jump, ride.bend, ride.loss) = (jumpSpeed + 1.2, bendSpeed, value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss))
     ride.glide = Feel.airTime(lift: 1 - glide)
     if level(.piston) > 0, !isBest(.piston) { (ride.landing, ride.isEach) = (Feel.pistonBoost, Feel.pistonLandings[level(.piston) - 1] == 1) }
@@ -774,14 +703,14 @@ public struct Game: Equatable, Sendable {
     return reach
   }
 
-  /// How much further one jump goes than with a new car, on level ground and at top speed.
+  /// How much further one jump goes than with a new car, on level ground and with the most revs.
   var extraReach: Double {
     // What is left of a boost at the next edge, or what it gives for half of a jump.
     let landing = max(steadySpeed - topSpeed, (level(.piston) > 0 ? Feel.pistonBoost : 0) - 2)
     let air = value(.rocket, Feel.rocketBoost, without: 0) / 2
     // What a spoiler still has of a bend when it comes to the second jump after it, about two seconds later.
     let bend = level(.spoiler) == 0 ? 0 : bendSpeed - 2 * value(.spoiler, Feel.spoilerLoss, without: 0)
-    let speed = topSpeed + min(Feel.mostBoost, bend + landing + air)
+    let speed = topSpeed - ownSpeed + ownSpeed(at: Feel.mostTimes) + min(Feel.mostBoost, bend + landing + air)
     return max(0, (speed * jumpSpeed - Feel.topSpeed * Feel.jump) * 2 / Feel.gravity)
   }
 
@@ -981,8 +910,7 @@ public struct Game: Equatable, Sendable {
     }
     look()
 
-    if isOnPlatform { tally.hazards = max(tally.hazards, track.hazards.reduce(0) { $0 + (car.z >= $1.end ? $1.nuts : 0) }) }
-    if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
+    if let end = track.hardEnd, isOnPlatform, car.z >= end, !tally.isHardDone { (tally.isHardDone, tally.hard) = (true, Run.hardPay) }
     if let choice = track.nextChoice, let side = sideTaken(at: choice) {
       // The other way is gone, so a fall must not lead back to the choice.
       checkpoint = choice.platform(side)
@@ -1010,20 +938,17 @@ public struct Game: Equatable, Sendable {
   }
 
   /// The most nuts this car can get on the way, whichever ways it takes: every nut on the road and beside it, a hard way and each
-  /// hazard that is done, and what Radar gives when every platform is a boost. A car that has lost parts gets other platforms after
-  /// a choice, so it is tried with as many as it can lose. Nothing that happens on the track changes it.
-  public var mostNuts: Int { (1...model.parts).map { mostNuts(with: $0) }.max() ?? 0 }
-
-  private func mostNuts(with parts: Int) -> Int {
+  /// hazard that is done, and what Radar gives when every platform is a boost. Nothing that
+  /// happens on the track changes it.
+  public var mostNuts: Int {
     guard let choice = track.nextChoice else {
       let onRoad = track.pickups.count { $0.kind == .nut } * (track.notices.contains(.quarry) ? 2 : 1)
       return onRoad + track.hazards.reduce(0) { $0 + $1.nuts } + (track.hardEnd == nil ? 0 : Run.hardPay) + mostFromRadar
     }
     return choice.sides.map { side in
       var next = self
-      next.parts = parts
       next.take(side, at: choice)
-      return next.mostNuts(with: parts)
+      return next.mostNuts
     }.max() ?? 0
   }
 
@@ -1061,8 +986,8 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// Whether that much can be taken from what the pay is multiplied by. The margin is for rounding.
-  private func canGive(_ times: Double) -> Bool { tally.times - times > Feel.leastTimes - 1e-9 }
+  /// Whether that much can be taken from the revs. The margin is for rounding.
+  private func canGive(_ times: Double) -> Bool { tally.times - times > Feel.firstTimes - 1e-9 }
 
   private mutating func jump(at speed: Double) {
     climb = speed * Feel.risingGravity.squareRoot()
@@ -1081,7 +1006,7 @@ public struct Game: Equatable, Sendable {
   private mutating func pull(for time: Double) {
     let reach = value(.magnet, Feel.magnetReach, without: 0)
     guard reach > 0 else { return }
-    for (index, pickup) in track.pickups.enumerated() where abs(pickup.place.z - car.z) < Feel.magnetAhead && [.nut, .times].contains(pickup.kind) && isThere(index) {
+    for (index, pickup) in track.pickups.enumerated() where abs(pickup.place.z - car.z) < Feel.magnetAhead && isThere(index) {
       let (place, was) = (pickup.place, pulled[index] ?? 0)
       let ahead = place.z - car.z
       let isInReach = ahead >= 0 && abs(car.x - place.x) < 1.1 + reach && abs(car.y - place.y) < 2.5 + reach
@@ -1105,43 +1030,23 @@ public struct Game: Equatable, Sendable {
         let more = multiply(by: Feel.moreTimes * (isBest(.toll) ? 2 : 1) * (track.notices.contains(.viewpoint) ? 2 : 1))
         // Those that are only there with Toll are all from it, and at its best it gives half of the others.
         if pickup.toll > 0 { tally.given[.toll, default: 0] += more } else if isBest(.toll) { tally.given[.toll, default: 0] += more / 2 }
-      case .oldCar:
-        // It has to be driven to, so a magnet does not help. A whole car has no use for it.
-        guard aside < 2, up > -0.3, up < 1.5 else { continue }
-        guard parts < model.parts else {
-          deeds.done.insert(.polite)
-          continue
-        }
-        parts += 1
-        tally.found += 1
-        deeds.found(.donor)
-      case .part:
-        guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
-        lostAt = nil
-        parts += 1
-        tally.found += 1
-        deeds.found(.reunion)
-        deeds.ownParts += 1
       }
       taken.insert(index)
     }
   }
 
-  /// Adds to what the pay is multiplied by, and gives how much it was.
+  /// Adds to the revs, and gives how much it was.
   @discardableResult private mutating func multiply(by more: Double) -> Double {
     let before = tally.times
-    tally.times = min(mostTimes, tally.times + more)
+    tally.times = min(Feel.mostTimes, tally.times + more)
     tally.mostTimes = max(tally.mostTimes, tally.times)
     return tally.times - before
   }
 
-  /// What one fall takes.
-  private var cost: Int { burden == .fragile ? 2 : 1 }
-
-  /// Whether nothing can save the last parts any more. It is under the road, and too low to get up on anything ahead with
+  /// Whether nothing can save the run any more. It is under the road, and too low to get up on anything ahead with
   /// all the jumps and the wings it has.
   private var isLost: Bool {
-    guard !isOnPlatform, climb < 0, parts <= cost, !isTowed, !canBounce, skippingTo == nil,
+    guard !isOnPlatform, climb < 0, !canPay, !canBounce, skippingTo == nil,
       car.y < platform.top - 1
     else { return false }
     let jump = changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump
@@ -1159,42 +1064,46 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// So much of the `×` that was given on the way is left after a fall.
-  private mutating func keepGiven(_ share: Double) {
+  /// Whether there is something to take for a fall. The revs go first, and then all the nuts.
+  public var canPay: Bool { isTowed || tally.times > Feel.firstTimes || nuts + tally.earned > 0 }
+
+  /// Takes the revs down, and what was given on the way as much.
+  private mutating func lower(to revs: Double) {
+    let share = tally.times > Feel.firstTimes ? (revs - Feel.firstTimes) / (tally.times - Feel.firstTimes) : 0
     for change in [Change.streak, .toll] { tally.given[change] = tally.given[change].flatMap { share > 0 ? $0 * share : nil } }
+    tally.times = revs
   }
 
-  /// Takes a part, unless something else on the car takes the fall.
+  /// Halves the revs, to the nearest quarter. With none above the first it takes all the nuts, and without nuts it ends the run.
   private mutating func fall() {
     tally.falls += 1
     fell()
     if !isBest(.streak) { row = 0 }
     (skippingTo, skipsLeft) = (nil, 0)
-    if isTowed {
-      // Nothing is left of what it started with either.
-      tally.times = Feel.leastTimes
-      tally.given = tally.given.filter { $0.key == .radar }
-      putBack()
-    } else {
-      let before = lost
-      parts = max(0, parts - cost)
-      deeds.lost(Int(lost - before), in: place)
-      // One that is still ahead stays where it is.
-      if lostPart.map({ track.pickups[$0].place.z < car.z }) ?? true { lostAt = car.z }
-      let brink = (lost - before) * value(.brink, Feel.brinkTimes, without: 0)
-      let start = startTimes - brink
-      let kept = (max(0, tally.times - start) * value(.priority, Feel.priorityShare, without: 0) * 4).rounded() / 4
-      keepGiven(tally.times > start ? min(1, kept / (tally.times - start)) : 0)
-      tally.times = min(mostTimes, min(tally.times, start + kept) + brink)
-      if brink > 0 { tally.given[.brink, default: 0] += brink }
-      guard parts > 0 else {
-        end()
-        status = .over
-        return
-      }
-      putBack()
-      pause = Feel.tearPause
+    guard canPay else {
+      end()
+      status = .over
+      return
     }
+    if isTowed {
+      hasTowed = true
+    } else {
+      if tally.times > Feel.firstTimes {
+        lower(to: max(Feel.firstTimes, (tally.times * 2).rounded() / 4))
+      } else {
+        (nuts, tally.nuts, tally.hard, tally.hazards, tally.isBroke) = (0, 0, 0, 0, true)
+        tally.given[.radar] = nil
+      }
+      pause = Feel.fallPause
+    }
+    putBack()
+  }
+
+  /// Right at an edge, or up by the front. A monster is made to land past the side.
+  private func isBadLanding(on platform: Box, from before: Double) -> Bool {
+    let side = platform.size.x / 2 - abs(car.x - platform.centre.x)
+    let along = min(car.z - platform.start, platform.end - car.z)
+    return before < platform.top || along < Feel.badLanding || (model == .monster ? 0...Feel.badLanding ~= side : side < Feel.badLanding)
   }
 
   private enum Third {
@@ -1238,6 +1147,7 @@ public struct Game: Equatable, Sendable {
         impact = max(impact, -climb)
         slide *= Feel.sideAfterLanding
         if !isHelped {
+          if isBadLanding(on: platform, from: before) { lower(to: max(Feel.firstTimes, tally.times - Feel.badLandingCost)) }
           row += 1
           if level(.piston) > 0, row.isMultiple(of: Feel.pistonLandings[level(.piston) - 1]) { boost(by: Feel.pistonBoost) }
           if level(.streak) > 0, row.isMultiple(of: Int(value(.streak, Feel.streakLandings.map(Double.init), without: 1))) {
