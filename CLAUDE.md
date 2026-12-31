@@ -195,7 +195,7 @@ without asking the repo owner, and picks the model and the effort:
 | Search, count, make pictures, follow a build                  | Haiku  | low    |
 | Text, small fixes, sketches, websites                         | Sonnet | medium |
 | New features and hard faults in the apps, and trying a change | Opus   | medium |
-| Security, law, health, and what can lose somebody's data      | Opus   | high   |
+| Security, law and health                                      | Opus   | high   |
 
 - **A task is one pull request.** Small things in the same app are gathered in one task.
 - **At most one task in each app at a time**, since two would edit the same files.
@@ -235,6 +235,16 @@ one first, so that the repo owner answers with a tap. The rest of the work goes 
 - **What there is to look at is the last message of a turn, with the link, and the question comes in the turn after it.** Text
   before a question in the same turn does not reach them, and a link inside it cannot be opened on a phone (the repo
   owner, 2026-12-30). A background `sleep 5`, started before the message, wakes the session to ask.
+
+### Nobody has to think about lost data yet
+
+Only the repo owner uses Stabel, Backrow and Klippe, and it does not matter if the apps lose what they have saved, until
+the repo owner says that an app is to be shared (the repo owner, 2026-12-31).
+
+- **No code, test or review keeps what an older build saved.** What cannot be read is thrown away, and the app starts anew
+  without crashing.
+- **It is only about what the apps save on a device.** The hosted database and accounts at other services are as before.
+- **When an app is to be shared, this is taken up again first,** and what can lose somebody's data is then for Opus, high.
 
 ### How the repo owner works
 
@@ -280,7 +290,7 @@ messages cost the most (the repo owner, 2026-12-28).
 - **A helper is started when it saves more than it reads.** At most two at once, each with one question and
   the files to read. A lighter model searches, makes pictures and runs checks. Code, security, law and health
   keep the strongest.
-- **At most one build of each app a day**, with what is ready. A crash or lost data does not wait.
+- **At most one build of each app a day**, with what is ready. A crash does not wait.
 
 ### Messages
 
