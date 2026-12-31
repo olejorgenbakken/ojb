@@ -79,6 +79,8 @@ the pictures for the App Store (#491).
 - No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
   six types. The trees are to have the height and the width they have in nature.
+- **The look of all six is approved by the repo owner on 2026-12-31**, also Mixed and Wet as they are:
+  https://claude.ai/artifact/2sSzEQDZfBDUp6idixFTik (private).
 - **The ground goes between a ravine and a hillside along a track, from the seed** (the repo owner, 2026-12-30), with trees of 9 to 16
   metres, and lower ones in the mountain birch. `rise` in `Forest.swift` is the shape, by the place in the world, so that it is the same
   for all ways at a choice. The side that goes up is one for each track (provisional). Between two ways it is a mean of both.
