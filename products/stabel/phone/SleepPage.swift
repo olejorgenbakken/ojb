@@ -60,6 +60,20 @@ struct PainRow: View {
   var pain: Pain
   private let store = Store.shared
   var body: some View {
+    if UserDefaults.standard.bool(forKey: "oldrow") { old } else { new }
+  }
+  private var old: some View {
+    HStack(spacing: 12) {
+      Icon(pain.mark, size: 44, status: .muscle(.pain))
+      VStack(alignment: .leading, spacing: 1) {
+        Text(pain.name).fontWeight(.medium)
+        Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }
+      Spacer()
+      Button("Pain is gone") {}.buttonStyle(.bordered).tint(.primary)
+    }
+  }
+  private var new: some View {
     IconRow(spacing: 12) {
       Icon(pain.mark, size: 44, status: .muscle(.pain))
       Ends {

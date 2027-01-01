@@ -59,15 +59,21 @@ largest="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilit
 # The first start is slow.
 WAIT=30 shot warm $(of ready) -sketch new
 rm -f "$out/warm.png"
-# The example is slow to load with the largest text and when something hurts.
-WAIT=25
-for state in hurting resting ready; do
-  shot "new-$state-largest" $(of $state) -sketch new $largest
-  shot "new-$state-largest-end" $(of $state) -sketch new $largest -end YES
-done
-shot old-hurting-light $(of hurting) -sketch old
-shot old-ready-light-largest $(of ready) -sketch old $largest
-shot new-done-light $(of finished) -sketch new
-xcrun simctl ui "$phone" appearance dark
-shot new-done-dark $(of finished) -sketch new
-shot new-resting-dark-largest $(of resting) -sketch new $largest
+# Where it is when it does not open.
+look() {
+  local name=$1
+  shift
+  WAIT=20 shot "$name" "$@"
+  local pid
+  pid=$(pgrep -x Stabel | head -1) || { echo "$name is not running"; return; }
+  ps -o %cpu=,time= -p "$pid"
+  sample "$pid" 2 -file "$out/$name.txt" >/dev/null 2>&1 || echo "$name has no sample"
+}
+hurt="-example YES -hurt YES $largest"
+look page-new $hurt
+look page-old $hurt -oldrow YES
+look sheet-old $hurt -state pain -oldrow YES -sketch new
+look sheet-new $hurt -state pain -sketch new
+look sheet-new-ax1 -example YES -hurt YES -state pain -sketch new \
+  -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityM
+look sheet-old-ready $(of ready) -sketch new $largest
