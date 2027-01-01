@@ -628,7 +628,7 @@ private struct NewMuscleSheet: View {
             } else if let more = best.gain, let span = best.span {
               Text("\(more > 0 ? "+" : "")\(more) \(unit(best)) in \(span)")
             }
-          }.font(.sans(15, .subheadline))
+          }.font(.sans(15, .subheadline)).fixedSize(horizontal: false, vertical: true)
         }
         Text(
           (near.isFromRepsDone

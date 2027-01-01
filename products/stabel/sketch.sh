@@ -59,18 +59,15 @@ largest="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilit
 # The first start is slow.
 WAIT=30 shot warm $(of ready) -sketch new
 rm -f "$out/warm.png"
-for state in ready resting hurting empty; do
+# The example is slow to load with the largest text and when something hurts.
+WAIT=25
+for state in hurting resting ready; do
   shot "new-$state-largest" $(of $state) -sketch new $largest
   shot "new-$state-largest-end" $(of $state) -sketch new $largest -end YES
 done
-for mode in light dark; do
-  xcrun simctl ui "$phone" appearance $mode
-  for state in ready resting hurting empty; do
-    shot "new-$state-$mode" $(of $state) -sketch new
-    shot "new-$state-$mode-large" $(of $state) -sketch new -large YES
-  done
-done
-shot new-resting-dark-largest $(of resting) -sketch new $largest
-xcrun simctl ui "$phone" appearance light
-shot new-done-light $(of finished) -sketch new
+shot old-hurting-light $(of hurting) -sketch old
 shot old-ready-light-largest $(of ready) -sketch old $largest
+shot new-done-light $(of finished) -sketch new
+xcrun simctl ui "$phone" appearance dark
+shot new-done-dark $(of finished) -sketch new
+shot new-resting-dark-largest $(of resting) -sketch new $largest
