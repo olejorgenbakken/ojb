@@ -33,7 +33,7 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
     else Medium. The number of the field is 52222986: `POST issues/<n>/issue-field-values` with
     `[{"field_id": 52222986, "value": "Low"}]` and the header `X-GitHub-Api-Version: 2026-03-10`. Priority is the repo owner's.
   - what it is about, such as `training`, `food`, `gameplay`, `graphics`, `saved data` or `privacy and law`, and the devices it
-    is seen on, such as `iPhone` or `Apple Watch`. `drawing first` when the repo owner sees it before it is built.
+    is seen on, such as `iPhone` or `Apple Watch`. `drawing first` when the repo owner chooses from a sketch before it is settled.
 - **Issues that belong together have a parent, and are its sub-issues** (the repo owner, 2026-12-31). A new one is put under the
   parent it fits: `POST issues/<parent>/sub_issues` with `{"sub_issue_id": <id, not the number>}`. A task that is split
   gets sub-issues, and the parent is closed when they all are.
