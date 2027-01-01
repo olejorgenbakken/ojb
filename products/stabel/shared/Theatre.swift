@@ -11,8 +11,8 @@ final class Theatre {
     let root = SCNNode(), table = SCNNode(), holder = SCNNode(), body = Body()
     let platform = Platform.make()
     init() {
-      [table, platform].forEach(root.addChildNode)
-      table.addChildNode(holder)
+      root.addChildNode(table)
+      [holder, platform].forEach(table.addChildNode)
       holder.addChildNode(body.root)
       platform.isHidden = true
     }

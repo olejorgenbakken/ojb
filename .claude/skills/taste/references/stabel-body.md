@@ -97,7 +97,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   and the camera nearly stands still. One step back goes the other way.
 - **There each one stands on a round platform of rubber with the mark pressed into its front** (#282).
   It is the exception from no decoration, together with a small plate with the mark on the cable tower.
-  The mark is never yellow, and never on a wall, the clothes or the body.
+  The mark is never yellow, and never on a wall, the clothes or the body. The platform turns with the body, so the mark
+  follows its front (#645).
 - **On Training each muscle has the colour of its state.** Decided 2026-12-29 (#367): ready is strong
   yellow, done has no colour, resting is a faded violet, and pain is red with stripes that lie still on
   the skin.
