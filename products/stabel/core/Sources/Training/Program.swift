@@ -45,6 +45,8 @@ nonisolated enum Program {
   static func before(for aim: Aim) -> [Plan] {
     var plans = week(for: aim)
     let days = plans.count
+    // Two sessions had no leg curl.
+    if days == 2 { plans[0].parts.removeAll { $0.id == "seated-leg-curl" } }
     for at in plans.indices {
       for part in plans[at].parts.indices {
         let old: String? =
@@ -388,10 +390,17 @@ nonisolated enum Program {
 
   /// The weeks with fewer sessions. In the ones for power, no lift is both fast and heavy on a day.
   private static let fewer: [Int: (size: [Plan], strength: [Plan], power: [Plan])] = [
-    2: (sizeInTwo, strengthInTwo, powerInTwo),
+    2: (curled(sizeInTwo), curled(strengthInTwo), curled(powerInTwo)),
     3: (sizeInThree, strengthInThree, powerInThree),
     4: (sizeInFour, strengthInFour, powerInFour),
   ]
+  /// Squats do not count for the hamstrings, so two sessions have a leg curl before the calves. With
+  /// it they are at four sets a week, which `Fit.least` asks for, and are trained on both days.
+  private static func curled(_ plans: [Plan]) -> [Plan] {
+    var plans = plans
+    plans[0].parts.insert(.init(id: "seated-leg-curl", sets: 2), at: plans[0].parts.count - 2)
+    return plans
+  }
   /// Two sessions have dumbbells, since warming up for a second heavy bar takes the time of the sets.
   private static func wholeBody(_ press: String) -> Plan {
     Plan(

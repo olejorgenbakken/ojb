@@ -10,7 +10,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "adductors"
   ],
   "load": "body",
@@ -1365,7 +1364,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -1451,7 +1451,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "kettlebell",
   "needs": [],
@@ -1494,7 +1495,8 @@
    "abs",
    "biceps",
    "chest",
-   "triceps"
+   "triceps",
+   "deltoids"
   ],
   "load": "kettlebell",
   "needs": [],
@@ -1533,7 +1535,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "body",
@@ -1574,7 +1575,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -2642,7 +2644,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "body",
@@ -3328,7 +3329,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "band",
@@ -3963,7 +3963,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "band",
   "needs": [],
@@ -4209,7 +4210,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "band",
@@ -4964,7 +4964,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -5052,7 +5053,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs",
    "adductors"
   ],
@@ -5518,7 +5518,9 @@
    "quadriceps",
    "gluteal"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "barbell",
   "needs": [
    "box"
@@ -5613,7 +5615,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "barbell",
@@ -5694,7 +5695,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -5808,7 +5808,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "barbell",
@@ -6024,7 +6023,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -6398,7 +6396,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -6565,7 +6562,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -6735,7 +6733,6 @@
   ],
   "helps": [
    "calves",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -6962,9 +6959,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "barbell",
   "needs": [
    "squat-rack"
@@ -7010,8 +7005,7 @@
    "quadriceps"
   ],
   "helps": [
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -7072,7 +7066,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -7163,8 +7156,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -7402,7 +7394,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -7934,7 +7925,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs"
   ],
   "load": "machine",
@@ -8385,24 +8375,24 @@
   "family": "Bent high pulls",
   "kind": "strength",
   "main": [
+   "upper-back",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "deltoids"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
-  "movement": "olympic",
+  "movement": "row",
   "bends": [
    "shoulder",
-   "elbow",
-   "wrist",
-   "back",
-   "hip",
-   "knee",
-   "ankle"
+   "elbow"
   ],
   "support": "free",
   "back": 2,
+  "move": "row bent dumbbells",
   "sources": [
    "wger/79"
   ],
@@ -8640,7 +8630,8 @@
   "helps": [
    "biceps",
    "trapezius",
-   "lower-back"
+   "lower-back",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -8681,7 +8672,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -9613,10 +9605,12 @@
   "family": "Squat",
   "kind": "strength",
   "main": [
-   "gluteal",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "body",
   "needs": [
    "box"
@@ -9713,7 +9707,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "body",
@@ -9932,7 +9925,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "body",
   "needs": [
@@ -9978,7 +9972,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -10205,7 +10198,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "adductors",
    "abs"
@@ -10419,17 +10411,17 @@
   "family": "Push-up",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "chest",
+   "deltoids"
+  ],
+  "helps": [
    "triceps"
   ],
-  "helps": [],
   "load": "body",
   "needs": [
    "box"
   ],
   "joints": "compound",
-  "movement": "press",
+  "movement": "overhead-press",
   "bends": [
    "shoulder",
    "elbow",
@@ -10615,7 +10607,6 @@
    "gluteal",
    "adductors",
    "calves",
-   "hamstring",
    "lower-back"
   ],
   "load": "band",
@@ -10660,7 +10651,6 @@
    "gluteal",
    "adductors",
    "calves",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -10708,7 +10698,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs",
    "lower-back",
    "calves"
@@ -11072,9 +11061,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [
    "bench"
@@ -11115,9 +11102,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -11163,9 +11148,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -11211,9 +11194,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -11417,9 +11398,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "isolation",
@@ -12841,7 +12820,7 @@
   "helps": [],
   "load": "cable",
   "needs": [],
-  "joints": "compound",
+  "joints": "isolation",
   "movement": "shoulder-rotation",
   "bends": [
    "shoulder"
@@ -13936,7 +13915,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -14205,7 +14185,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -14392,7 +14373,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -15921,8 +15903,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "smith",
   "needs": [],
@@ -17593,12 +17574,12 @@
   "family": "Pull-up",
   "kind": "strength",
   "main": [
-   "deltoids",
+   "upper-back"
+  ],
+  "helps": [
    "biceps",
-   "upper-back",
    "trapezius"
   ],
-  "helps": [],
   "load": "body",
   "needs": [
    "pull-up-bar"
@@ -18838,7 +18819,8 @@
   "family": "Dead bug",
   "kind": "strength",
   "main": [
-   "abs"
+   "abs",
+   "obliques"
   ],
   "helps": [],
   "load": "body",
@@ -18889,7 +18871,8 @@
   "family": "Dead bug (weighted)",
   "kind": "strength",
   "main": [
-   "abs"
+   "abs",
+   "obliques"
   ],
   "helps": [],
   "load": "dumbbell",
@@ -20342,7 +20325,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -20804,7 +20786,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "gluteal"
   ],
@@ -21796,7 +21777,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "adductors"
   ],
   "load": "dumbbell",
@@ -22237,9 +22217,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [
    "box"
@@ -22280,7 +22258,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "quadriceps"
   ],
   "load": "dumbbell",
@@ -22323,9 +22300,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -22441,7 +22416,6 @@
   ],
   "helps": [
    "abs",
-   "hamstring",
    "deltoids",
    "trapezius"
   ],
@@ -22496,7 +22470,6 @@
   ],
   "helps": [
    "abs",
-   "hamstring",
    "deltoids",
    "trapezius"
   ],
@@ -22583,9 +22556,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -22719,9 +22690,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -23088,10 +23057,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring",
-   "quadriceps"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -23479,7 +23445,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -23625,8 +23590,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -23933,7 +23897,6 @@
   "helps": [
    "deltoids",
    "abs",
-   "hamstring",
    "trapezius"
   ],
   "load": "dumbbell",
@@ -24358,7 +24321,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -24420,7 +24382,8 @@
   "helps": [
    "biceps",
    "forearm",
-   "triceps"
+   "triceps",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -24483,7 +24446,8 @@
   ],
   "helps": [
    "biceps",
-   "forearm"
+   "forearm",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [
@@ -25126,9 +25090,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -25421,7 +25383,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "dumbbell",
@@ -25651,7 +25612,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -25695,7 +25655,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "dumbbell",
@@ -25825,7 +25784,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "dumbbell",
@@ -25873,7 +25831,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -26348,7 +26305,8 @@
    "biceps"
   ],
   "helps": [
-   "upper-back"
+   "upper-back",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -26431,7 +26389,9 @@
    "deltoids",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "dumbbell",
   "needs": [],
   "joints": "compound",
@@ -26475,7 +26435,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves",
    "abs",
    "adductors"
@@ -27186,6 +27145,7 @@
   "family": "Plank",
   "kind": "strength",
   "main": [
+   "obliques",
    "abs"
   ],
   "helps": [],
@@ -27394,8 +27354,7 @@
    "quadriceps"
   ],
   "helps": [
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -27438,7 +27397,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -29124,9 +29084,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -29167,8 +29125,7 @@
   "helps": [
    "abs",
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -29210,8 +29167,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "body",
   "needs": [],
@@ -29332,9 +29288,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -29456,10 +29410,7 @@
   "main": [
    "deltoids"
   ],
-  "helps": [
-   "triceps",
-   "abs"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -29504,8 +29455,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -30091,7 +30041,6 @@
    "gluteal",
    "abs",
    "trapezius",
-   "hamstring",
    "adductors"
   ],
   "load": "barbell",
@@ -30235,7 +30184,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -30488,7 +30436,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "body",
@@ -30593,7 +30540,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "quadriceps"
   ],
   "load": "machine",
@@ -32283,7 +32229,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs"
   ],
   "load": "dumbbell",
@@ -32368,7 +32313,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [
@@ -32451,7 +32397,7 @@
   "helps": [],
   "load": "cable",
   "needs": [],
-  "joints": "compound",
+  "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
    "elbow"
@@ -32610,7 +32556,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -32718,11 +32665,12 @@
   "family": "Shoulder press",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "chest",
-   "triceps"
+   "deltoids"
   ],
-  "helps": [],
+  "helps": [
+   "triceps",
+   "chest"
+  ],
   "load": "smith",
   "needs": [],
   "joints": "compound",
@@ -33243,7 +33191,7 @@
   "helps": [],
   "load": "band",
   "needs": [],
-  "joints": "compound",
+  "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
    "hip",
@@ -33404,8 +33352,7 @@
    "gluteal"
   ],
   "helps": [
-   "calves",
-   "hamstring"
+   "calves"
   ],
   "load": "band",
   "needs": [],
@@ -33441,9 +33388,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "movement": "hip-extension",
@@ -34056,7 +34001,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -35331,7 +35278,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "body",
   "needs": [
@@ -35385,7 +35333,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [
@@ -35425,7 +35374,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "body",
   "needs": [
@@ -35879,7 +35829,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back",
    "trapezius"
   ],
@@ -36195,9 +36144,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -37012,7 +36959,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves",
    "adductors"
@@ -37060,7 +37006,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "kettlebell",
   "needs": [],
@@ -37427,7 +37374,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "deltoids"
   ],
   "load": "kettlebell",
@@ -37609,7 +37555,8 @@
   ],
   "helps": [
    "biceps",
-   "triceps"
+   "triceps",
+   "deltoids"
   ],
   "load": "kettlebell",
   "needs": [],
@@ -38226,7 +38173,6 @@
   ],
   "helps": [
    "abs",
-   "hamstring",
    "quadriceps",
    "triceps"
   ],
@@ -38271,7 +38217,6 @@
   "helps": [
    "abs",
    "calves",
-   "hamstring",
    "quadriceps",
    "triceps"
   ],
@@ -38318,7 +38263,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "forearm"
   ],
@@ -39065,7 +39009,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -39133,7 +39078,6 @@
   ],
   "helps": [
    "calves",
-   "hamstring",
    "quadriceps"
   ],
   "load": "barbell",
@@ -39219,7 +39163,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -39259,7 +39204,6 @@
   ],
   "helps": [
    "abs",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -39417,7 +39361,8 @@
    "trapezius"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [
@@ -39847,7 +39792,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "landmine",
@@ -39899,7 +39843,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "landmine",
   "needs": [],
@@ -41345,14 +41290,14 @@
    "ab-wheel"
   ],
   "joints": "compound",
-  "movement": "locomotion",
+  "movement": "hip-flexion",
   "bends": [
    "hip",
-   "knee",
-   "ankle"
+   "back"
   ],
   "support": "free",
   "back": 0,
+  "move": "legraise",
   "sources": [
    "wger/1909"
   ],
@@ -41671,7 +41616,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "machine",
   "needs": [
@@ -42160,7 +42106,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -42205,7 +42152,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -42590,7 +42538,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "kettlebell",
@@ -42631,8 +42578,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "smith",
   "needs": [],
@@ -42666,7 +42612,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves"
   ],
   "load": "body",
@@ -42698,9 +42643,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -43362,8 +43305,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "machine",
   "needs": [
@@ -44079,7 +44021,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves",
    "abs",
    "adductors"
@@ -44223,7 +44164,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "adductors",
    "abs"
   ],
@@ -44268,7 +44208,9 @@
    "quadriceps",
    "gluteal"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "machine",
   "needs": [
    "Leg press"
@@ -44484,10 +44426,12 @@
   "family": "Leg press",
   "kind": "strength",
   "main": [
-   "gluteal",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
-  "helps": [],
+  "helps": [
+   "adductors"
+  ],
   "load": "machine",
   "needs": [
    "Leg press"
@@ -44756,7 +44700,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "machine",
   "needs": [
@@ -44943,7 +44888,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -45180,7 +45126,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "machine",
   "needs": [
@@ -45930,7 +45877,9 @@
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [
    "bench"
@@ -46152,8 +46101,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "machine",
   "needs": [
@@ -46195,8 +46143,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "machine",
   "needs": [
@@ -46239,7 +46186,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -46532,10 +46478,11 @@
   "family": "Pulldown",
   "kind": "strength",
   "main": [
-   "biceps",
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -46992,8 +46939,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -47706,7 +47652,6 @@
    "abs",
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back",
    "deltoids",
    "triceps"
@@ -48127,7 +48072,6 @@
   ]
  },
  {
-  "isHeld": true,
   "id": "parallel-bar-hold",
   "name": "Parallel bar hold",
   "also": [],
@@ -48153,6 +48097,7 @@
   ],
   "support": "free",
   "back": 0,
+  "isHeld": true,
   "move": "free support",
   "how": [
    "Grip parallel bars and press yourself up with your arms straight",
@@ -48283,7 +48228,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "gluteal"
   ],
@@ -48338,7 +48282,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -48379,7 +48322,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "gluteal"
   ],
   "load": "barbell",
@@ -48459,7 +48401,8 @@
   ],
   "helps": [
    "biceps",
-   "triceps"
+   "triceps",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -48554,7 +48497,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs"
   ],
   "load": "machine",
@@ -48595,7 +48537,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "gluteal"
   ],
   "load": "body",
@@ -48744,9 +48685,7 @@
   "main": [
    "gluteal"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [
    "ball"
@@ -48817,7 +48756,6 @@
   ]
  },
  {
-  "isHeld": true,
   "id": "pike-hold-floor",
   "name": "Pike hold (floor)",
   "also": [
@@ -48843,6 +48781,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "isHeld": true,
   "move": "free pike",
   "how": [
    "Place your hands and feet on the floor with your hips raised",
@@ -48976,10 +48915,11 @@
   "family": "Shoulder press",
   "kind": "strength",
   "main": [
-   "deltoids",
+   "deltoids"
+  ],
+  "helps": [
    "triceps"
   ],
-  "helps": [],
   "load": "barbell",
   "needs": [
    "squat-rack"
@@ -49071,7 +49011,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "barbell",
@@ -49153,7 +49092,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "adductors",
    "calves",
    "abs"
@@ -49210,7 +49148,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -49255,7 +49192,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -49295,7 +49231,6 @@
   ]
  },
  {
-  "isHeld": true,
   "id": "planche-lean-hold",
   "name": "Planche lean hold",
   "also": [],
@@ -49319,6 +49254,7 @@
   ],
   "support": "free",
   "back": 0,
+  "isHeld": true,
   "move": "free planchehold",
   "how": [
    "Place your hands on the floor with arms straight",
@@ -49486,9 +49422,11 @@
   "family": "Plank",
   "kind": "strength",
   "main": [
+   "abs"
+  ],
+  "helps": [
    "gluteal"
   ],
-  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -50562,9 +50500,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -51180,10 +51116,13 @@
   "family": "Pullback",
   "kind": "strength",
   "main": [
-   "biceps",
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "lower-back",
+   "deltoids"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "compound",
@@ -51211,7 +51150,7 @@
   "name": "Punches",
   "also": [],
   "family": "Punches",
-  "kind": "strength",
+  "kind": "cardio",
   "main": [
    "deltoids",
    "triceps"
@@ -51219,15 +51158,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
-  "movement": "overhead-press",
-  "bends": [
-   "shoulder",
-   "elbow",
-   "wrist"
-  ],
-  "support": "free",
-  "back": 0,
   "move": "punch",
   "how": [
    "Stand in a balanced stance with hands raised",
@@ -52406,7 +52336,8 @@
   "helps": [
    "biceps",
    "chest",
-   "triceps"
+   "triceps",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -52582,7 +52513,6 @@
    "adductors",
    "calves",
    "forearm",
-   "hamstring",
    "lower-back"
   ],
   "load": "band",
@@ -52669,7 +52599,6 @@
    "adductors",
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "band",
@@ -53089,7 +53018,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -53531,9 +53459,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "machine",
   "needs": [
    "Hack squat"
@@ -54492,7 +54418,8 @@
   ],
   "helps": [
    "biceps",
-   "quadriceps"
+   "quadriceps",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [
@@ -54617,7 +54544,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "machine",
   "needs": [
@@ -54706,7 +54634,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "suspension",
   "needs": [],
@@ -54752,7 +54681,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [
@@ -55259,10 +55189,11 @@
   "family": "Scapula pulls",
   "kind": "strength",
   "main": [
-   "upper-back",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "upper-back"
+  ],
   "load": "body",
   "needs": [
    "pull-up-bar"
@@ -55309,10 +55240,10 @@
   "family": "Pull-up",
   "kind": "strength",
   "main": [
-   "upper-back"
+   "trapezius"
   ],
   "helps": [
-   "trapezius"
+   "upper-back"
   ],
   "load": "body",
   "needs": [
@@ -55577,7 +55508,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "band",
   "needs": [],
@@ -58213,7 +58145,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -58813,7 +58746,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "body",
@@ -59581,12 +59513,12 @@
   "family": "Push-up",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "obliques",
-   "chest",
-   "triceps"
+   "chest"
   ],
-  "helps": [],
+  "helps": [
+   "triceps",
+   "deltoids"
+  ],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -59880,7 +59812,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "body",
   "needs": [],
@@ -59926,7 +59859,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -60043,7 +59977,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -60504,7 +60439,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "dumbbell",
   "needs": [
@@ -61453,7 +61389,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "deltoids"
   ],
   "load": "kettlebell",
@@ -61496,11 +61431,10 @@
   ],
   "helps": [
    "biceps",
-   "abs",
-   "obliques",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
-  "load": "kettlebell",
+  "load": "dumbbell",
   "needs": [],
   "joints": "compound",
   "movement": "row",
@@ -61921,7 +61855,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "machine",
@@ -62135,8 +62068,7 @@
   ],
   "helps": [
    "gluteal",
-   "adductors",
-   "hamstring"
+   "adductors"
   ],
   "load": "barbell",
   "needs": [
@@ -62396,7 +62328,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "body",
@@ -62529,8 +62460,7 @@
    "quadriceps"
   ],
   "helps": [
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "body",
   "needs": [
@@ -62575,7 +62505,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "quadriceps",
    "abs"
   ],
@@ -62855,7 +62784,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "adductors"
   ],
   "load": "kettlebell",
@@ -62910,7 +62838,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -63097,8 +63024,7 @@
   ],
   "helps": [
    "gluteal",
-   "abs",
-   "hamstring"
+   "abs"
   ],
   "load": "body",
   "needs": [
@@ -63871,7 +63797,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "sled",
   "needs": [],
@@ -64031,8 +63958,7 @@
    "gluteal"
   ],
   "helps": [
-   "adductors",
-   "hamstring"
+   "adductors"
   ],
   "load": "barbell",
   "needs": [],
@@ -64129,7 +64055,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "gluteal",
    "abs"
   ],
@@ -64350,7 +64275,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "adductors",
    "calves",
    "abs"
@@ -64547,7 +64471,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves",
    "adductors"
@@ -64718,8 +64641,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "smith",
   "needs": [],
@@ -64762,7 +64684,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "adductors",
    "abs"
@@ -64889,8 +64810,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "smith",
   "needs": [],
@@ -65095,7 +65015,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "adductors"
   ],
   "load": "smith",
@@ -65149,7 +65068,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -65425,8 +65343,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "smith",
   "needs": [],
@@ -65914,8 +65831,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -66006,7 +65922,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -66585,7 +66500,6 @@
   ],
   "helps": [
    "gluteal",
-   "hamstring",
    "abs",
    "calves"
   ],
@@ -66630,8 +66544,7 @@
    "quadriceps"
   ],
   "helps": [
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -66680,9 +66593,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -66728,9 +66639,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -67030,7 +66939,6 @@
    "adductors",
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -67074,8 +66982,7 @@
   "helps": [
    "gluteal",
    "adductors",
-   "calves",
-   "hamstring"
+   "calves"
   ],
   "load": "plate",
   "needs": [],
@@ -69308,7 +69215,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "quadriceps"
   ],
   "load": "body",
@@ -70514,7 +70420,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "gluteal"
   ],
   "load": "body",
@@ -70668,8 +70573,7 @@
   "helps": [
    "gluteal",
    "adductors",
-   "calves",
-   "hamstring"
+   "calves"
   ],
   "load": "suspension",
   "needs": [],
@@ -70756,7 +70660,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -70803,7 +70706,6 @@
   ],
   "helps": [
    "adductors",
-   "hamstring",
    "abs"
   ],
   "load": "suspension",
@@ -70849,7 +70751,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -70940,7 +70841,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "suspension",
@@ -71321,7 +71221,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves",
    "abs"
   ],
@@ -71972,7 +71871,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs"
   ],
   "load": "suspension",
@@ -72544,8 +72442,7 @@
    "quadriceps"
   ],
   "helps": [
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "suspension",
   "needs": [],
@@ -73007,7 +72904,8 @@
    "upper-back"
   ],
   "helps": [
-   "biceps"
+   "biceps",
+   "deltoids"
   ],
   "load": "landmine",
   "needs": [],
@@ -73863,7 +73761,7 @@
    "towel",
    "pull-up-bar"
   ],
-  "joints": "compound",
+  "joints": "isolation",
   "movement": "wrist",
   "bends": [
    "shoulder",
@@ -74230,9 +74128,7 @@
   "main": [
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "trap-bar",
   "needs": [],
   "joints": "compound",
@@ -75226,7 +75122,6 @@
   ]
  },
  {
-  "isHeld": true,
   "id": "tuck-planche",
   "name": "Tuck planche",
   "also": [],
@@ -75251,6 +75146,7 @@
   ],
   "support": "free",
   "back": 0,
+  "isHeld": true,
   "move": "free tuckplanche",
   "how": [
    "Place your hands on the floor and lean your shoulders forward over them",
@@ -75562,7 +75458,8 @@
   "helps": [
    "trapezius",
    "biceps",
-   "abs"
+   "abs",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -75704,7 +75601,8 @@
   ],
   "helps": [
    "biceps",
-   "trapezius"
+   "trapezius",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [
@@ -75805,9 +75703,7 @@
    "gluteal",
    "quadriceps"
   ],
-  "helps": [
-   "hamstring"
-  ],
+  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -76647,8 +76543,7 @@
   ],
   "helps": [
    "gluteal",
-   "abs",
-   "hamstring"
+   "abs"
   ],
   "load": "body",
   "needs": [],
@@ -77318,7 +77213,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -77582,8 +77476,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [],
@@ -77657,8 +77550,7 @@
   ],
   "helps": [
    "calves",
-   "gluteal",
-   "hamstring"
+   "gluteal"
   ],
   "load": "barbell",
   "needs": [
@@ -77700,7 +77592,6 @@
    "quadriceps"
   ],
   "helps": [
-   "hamstring",
    "calves"
   ],
   "load": "dumbbell",
@@ -77752,7 +77643,6 @@
   "helps": [
    "calves",
    "gluteal",
-   "hamstring",
    "lower-back"
   ],
   "load": "barbell",
@@ -78450,7 +78340,8 @@
   "helps": [
    "trapezius",
    "biceps",
-   "abs"
+   "abs",
+   "deltoids"
   ],
   "load": "barbell",
   "needs": [],
@@ -78717,7 +78608,6 @@
    "gluteal"
   ],
   "helps": [
-   "hamstring",
    "abs",
    "upper-back",
    "biceps"
