@@ -318,6 +318,11 @@ import UserNotifications
     if !sameSet { prepare() }
     if log.active == nil { hold = nil }
     if wasResting != (rest != nil) { traded = .now }
+    let known = Set(previous?.entries.flatMap(\.done).map(\.key) ?? [])
+    let session = log.active ?? log.workouts.first { $0.id == previous?.id }
+    if let session, session.entries.flatMap(\.done).contains(where: { !known.contains($0.key) }) {
+      Bell.clear()
+    }
     Bell.set(for: log.active?.restUntil)
   }
 
@@ -727,6 +732,8 @@ import UserNotifications
   func done(left: Int?, isTap: Bool = true) {
     guard !isTap || !isJustTraded else { return }
     (traded, lastStep) = (.now, .now)
+    // A hold that ran out has just said so itself.
+    if hold.map({ $0.until > .now }) ?? true { Bell.clear() }
     #if OWN
       if pained?.isFromSet == true { pained = nil }
     #endif
@@ -1111,6 +1118,10 @@ import UserNotifications
 /// Says that the rest is over when the app is not open. It is the only thing the app says by itself.
 private enum Bell {
   private static let id = "rest"
+  /// Takes away what was said, since the next set is done and it is about the rest before it.
+  static func clear() {
+    UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+  }
   static func set(for date: Date?, saying title: String = "Rest is over") {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: [id])
