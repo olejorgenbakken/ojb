@@ -143,6 +143,9 @@ public struct Ledge: Equatable, Sendable {
   public static let behind = 2.4
   /// And so long ahead, from its edge to under the pictures of the tracks to choose from, while they hang there.
   public static let ahead = 4.8
+  /// And at the most so long to each side, so that a wide page does not show where it ends. It is less than `wide`, since that is
+  /// how `Opening` knows the ledge from what lies beside it.
+  public static let beside = 24.0
   /// The middle of its front, at the top.
   public let edge: SIMD3<Double>
   /// How far along the track the finish before it is.
