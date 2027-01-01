@@ -87,9 +87,11 @@ and not the old conversation. Its own ID goes at the top of #482.
 
 ## Machines
 
-The apps need a Mac. A cloud agent for an app runs on macOS, with Xcode 27.2
-from `.cursor/environment.json`. GitHub's Mac jobs use Xcode 27.3, so a green
-build here is not the merge gate. The gate is still the one in `CLAUDE.md`.
+The apps need a Mac. `.cursor/environment.json` asks for macOS and Xcode 27.2.
+A saved environment uses that file only when its location points at it. Until
+then a session runs `pnpm install` when it starts, as `CLAUDE.md` says, and
+tells the repo owner. GitHub's Mac jobs use Xcode 27.3, so a green build here
+is not the merge gate. The gate is still the one in `CLAUDE.md`.
 
 watchOS is not on the machine until it is downloaded. A screen on Apple Watch
 is not seen before that.

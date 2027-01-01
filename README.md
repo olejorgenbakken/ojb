@@ -102,7 +102,7 @@ changed by hand or with `/hooks`. [`.github/hooks`](.github/hooks) has the same 
 [`.github/copilot-instructions.md`](.github/copilot-instructions.md) says what else is different there.
 [`.cursor/hooks.json`](.cursor/hooks.json) has the same hook for Grok Build, and
 [`.github/grok-instructions.md`](.github/grok-instructions.md) says what else is different there.
-[`.cursor/environment.json`](.cursor/environment.json) is the Mac that a cloud agent starts on.
+[`.cursor/environment.json`](.cursor/environment.json) describes that Mac. A saved environment uses it only when its environment.json location points at the file.
 
 ## Licence
 
