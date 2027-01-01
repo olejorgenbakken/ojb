@@ -29,10 +29,11 @@ struct Mine: Setting {
     let (box, left, right, under) = (platform.box, platform.left, platform.right, platform.under)
     let (rust, wood) = (site.palette.strata[0], site.palette.strata[1])
     // Sleepers that stick out, with a rail on each side of the road.
-    for z in platform.posts(about: 2.1, in: 0.5) { site.add([left - 0.95, under - 0.3, z - 0.28], [right + 0.95, under, z + 0.28], wood) }
+    // Also one on each frame, which holds it to the road.
+    for z in platform.posts(about: 2.1, in: 0.5) + platform.posts(about: 7.5) { site.add([left - 0.95, under - 0.3, z - 0.28], [right + 0.95, under, z + 0.28], wood) }
     let (middles, length) = platform.pieces(about: 5)
     for z in middles { for x in [left - 0.6, right + 0.45] {
-      site.add([x, under - 0.02, z - length / 2 + 0.02], [x + 0.15, under + 0.28, z + length / 2 - 0.02], Self.steel)
+      site.add([x, under - 0.02, z - length / 2 + 0.004], [x + 0.15, under + 0.28, z + length / 2 - 0.004], Self.steel)
     } }
     let posts = platform.posts(about: 7.5)
     for (index, z) in posts.enumerated() {

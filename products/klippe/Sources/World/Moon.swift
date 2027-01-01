@@ -55,7 +55,7 @@ struct Moon: Setting {
   private func landers(under platform: Platform, _ site: inout Site) {
     let (box, under) = (platform.box, platform.under), post = Scenery.post.mesh
     let (middles, length) = platform.pieces(about: 6)
-    for z in middles { site.add([platform.left + 0.4, under - 0.5, z - length / 2 + 0.05], [platform.right - 0.4, under, z + length / 2 - 0.05], Palette.metal) }
+    for z in middles { site.add([platform.left + 0.4, under - 0.5, z - length / 2 + 0.004], [platform.right - 0.4, under, z + length / 2 - 0.004], Palette.metal) }
     for z in platform.posts(about: 14, in: 4) {
       let (x, low, wide) = (box.centre.x, site.floor(box.centre.x, z), platform.wide)
       let belly = low + 2.4

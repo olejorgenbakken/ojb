@@ -174,44 +174,6 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
 
 // MARK: Signs
 
-@Test func nightFallsWhenTheSignStandsStill() {
-  var outlook = outlook(from: .canyon, to: [.roofs, .sea])
-  for _ in 0..<60 { _ = outlook.see(1) }
-  let day = outlook.see(1)[0].frame
-  outlook.renew(1, place(.sea, isNight: true))
-  #expect(outlook.isThere, "it is the same place")
-  var suns: [Float] = [], lights = [day.light.sun.x]
-  for count in 1...80 {
-    let frame = outlook.see(1)[0].frame
-    if Double(count) * step < Outlook.nightWaits { #expect(frame.light == day.light) }
-    suns.append(frame.sun.y)
-    lights.append(frame.light.sun.x)
-  }
-  #expect(zip(suns, suns.dropFirst()).allSatisfy { $0 >= $1 - 1e-4 }, "the sun goes only down")
-  #expect(lights.last == 0 && outlook.seen.world.isNight)
-  // Back in half the time.
-  outlook.renew(1, place(.sea))
-  for _ in 0..<Int(Outlook.nightLasts / 2 / step + 2) { _ = outlook.see(1) }
-  let again = outlook.see(1)[0].frame
-  #expect(again.light == day.light && !outlook.seen.world.isNight)
-}
-
-/// A sign that shows another track where the car already stands.
-@Test func anotherTrackTakesThePlaceOfTheOpenOne() {
-  var outlook = outlook(from: .canyon, to: [.roofs, .sea])
-  for _ in 0..<60 { _ = outlook.see(1) }
-  outlook.renew(1, place(.peaks, seed: 3))
-  #expect(!outlook.isThere && outlook.open == 1)
-  let first = outlook.see(1)
-  #expect(first[0].frame.place == .sea && first.last?.frame.place == .peaks && first.flatMap(\.boards).isEmpty)
-  for _ in 0..<55 { _ = outlook.see(1) }
-  let other = outlook.see(1)
-  #expect(outlook.isThere && other.first?.frame.place == .peaks)
-  for _ in 0..<55 { _ = outlook.see(nil) }
-  let home = outlook.see(nil)
-  #expect(outlook.open == nil && home.first?.frame.place == .canyon)
-}
-
 @Test func withReduceMotionItIsThereAtOnce() {
   var outlook = outlook(from: .canyon, to: [.roofs, .sea])
   var still = World(track: outlook.home.game.track)
@@ -221,12 +183,6 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
   func isCut(to wanted: Int?) -> Bool { outlook.advance(by: step, to: wanted) }
   let cuts = [isCut(to: nil), isCut(to: 1), isCut(to: 1)]
   #expect(cuts == [false, true, false] && outlook.isThere)
-  let day = outlook.layers(step: step, sun: sun, on: phone)
-  outlook.renew(1, place(.sea, isNight: true))
-  let isNightCut = isCut(to: 1)
-  #expect(isNightCut)
-  let night = outlook.layers(step: step, sun: sun, on: phone)
-  #expect(day.count == 1 && night.count == 1 && day[0].frame.camera == night[0].frame.camera && night[0].frame.light.sun == .zero)
   let isOtherCut = isCut(to: 0)
   #expect(isOtherCut && outlook.open == 0 && outlook.isThere)
   let isBackCut = isCut(to: nil)
@@ -272,7 +228,7 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   for index in 0..<count {
     for (isOpen, wind) in [(false, -7.0), (false, 0), (false, 7), (true, -7), (true, 0), (true, 7)] {
       let area = page.areas(count)[index]
-      let tells = Tells(page: page, index: index, count: count, area: area, wind: wind, pay: (12, 12, 1))
+      let tells = Tells(page: page, index: index, count: count, area: area, wind: wind, pay: 12)
       let all = tells.drawn(on: Tells.Hold(here, of: page), open: isOpen ? 1 : 0, clock: 3, dark: 0, half: here.half)
       let room = isOpen ? Area(low: .zero, high: [1, Outlook.foot]) : area
       let sock = corners(all.filter { $0.mesh == Blocks.sock }, through: here)

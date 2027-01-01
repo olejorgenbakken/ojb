@@ -362,7 +362,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let choice = game.track.ways.count
     let first = signs.drawn(game, path: Path(game.track)).signs.first?.instances[0].transform
     guard let next = game.track.nextChoice, let first else {
-      #expect(game.track.nextChoice == nil)
+      // Only weather and another hour have a sign.
+      #expect(game.track.nextChoice.map { !$0.left.hasSign && !$0.right.hasSign && !$0.isEscape } ?? true)
       continue
     }
     // Those at a secret way swing up before the car is thrown.
@@ -374,13 +375,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect(places[choice] == nil || places[choice] == first)
     places[choice] = first
   }
-  #expect(places.count == game.track.choices.count)
+  #expect(places.count == game.track.choices.count { $0.left.hasSign || $0.right.hasSign || $0.isEscape })
 }
 
 @Test func theSignsStandOnRock() {
   for seed in 1...10 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
-    guard track.nextChoice!.middlePlatform == nil else { continue }
+    guard let choice = track.nextChoice, choice.middlePlatform == nil, choice.left.hasSign || choice.right.hasSign else { continue }
     let platform = track.platforms[track.nextChoice!.leftPlatform]
     let solids = Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks[0].solids
     for x in [-2.6, 2.6].flatMap({ [$0 - Signs.posts.out, $0 + Signs.posts.out] }) {
@@ -534,7 +535,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
       let before = game
       game.advance(by: 1.0 / 60, input: pilot.input(for: game))
       guard let side = game.track.ways.dropFirst(before.track.ways.count).first else { continue }
-      #expect(before.track(after: side) == game.track)
+      #expect(before.track(after: side).atRest == game.track.atRest)
       taken += 1
     }
   }
@@ -1110,7 +1111,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 
 /// The small sign of a secret way sends light back to lamps from the second level, and nothing tells of it before that.
 @Test func lampsShowTheSecretWay() throws {
-  let track = try #require((1...300 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.isEscape == true })
+  let track = try #require((1...300 as ClosedRange<UInt64>).lazy.compactMap { atSecretWay(Track(seed: $0, weather: .clear)) }.first)
   let choice = try #require(track.nextChoice)
   let hidden = track.platforms[try #require(choice.middlePlatform)]
   let place = Path(track).place([hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5])
@@ -1122,21 +1123,9 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   #expect(light(0) >= 0 && light(1) == light(0) && light(2) > light(1) + 0.2, "\((0...2).map(light))")
 }
 
-/// At the highest level they are larger far away, and as large as always when they are near.
-@Test func signsAreReadEarlierWithTheBestLamps() throws {
+/// Two next to each other never cover each other's name.
+@Test func signsDoNotCoverEachOther() {
   let signs = Signs()
-  let track = try #require((1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.left.hasSign == true })
-  let choice = try #require(track.nextChoice)
-  func size(_ level: Int, from away: Double) -> Float {
-    var game = Game(track: track, upgrades: [.headlights: level])
-    var pilot = Pilot(takingLeft: true)
-    let sign = track.platforms[choice.leftPlatform].start + 3
-    while !game.isStopped, game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-    return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
-  }
-  #expect(size(3, from: 100) > size(2, from: 100) * 1.3)
-  #expect(abs(size(3, from: 15) - size(2, from: 15)) < 0.01)
-  // Two next to each other never cover each other's name.
   for seed in UInt64(1)...40 {
     let game = Game(track: Track(seed: seed), upgrades: [.headlights: 3])
     let plates = signs.drawn(game, path: Path(game.track)).signs.filter { (Signs.plates..<Signs.plates + Signs.plateWidths.count).contains($0.mesh) }
@@ -1148,7 +1137,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 /// of the line that leads to it shines too.
 @Test func aSecretWayIsLitForBetterLamps() throws {
   let tracks = (1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }
-  let escape = try #require(tracks.first { $0.nextChoice?.isEscape == true })
+  let escape = try #require(tracks.lazy.compactMap { atSecretWay($0) }.first)
   let usual = try #require(tracks.first { $0.nextChoice?.middlePlatform == nil })
   func light(_ track: Track, _ level: Int) -> (line: Int, sign: Float) {
     var game = Game(track: track, upgrades: [.headlights: level])

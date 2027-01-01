@@ -29,7 +29,7 @@ struct Clouds: Setting {
     guard kind < 0.5, !isTight, platform.index > 0, hasRoom else { return cloud(under: platform, isTight: isTight, &site, &random) }
     // Boards under the road, and what lifts it on each side. A thin line goes down to where it was tied.
     let (middles, length) = platform.pieces(about: 6)
-    for z in middles { site.add([platform.left + 0.5, under - 0.5, z - length / 2 + 0.05], [platform.right - 0.5, under, z + length / 2 - 0.05], site.palette.strata[1]) }
+    for z in middles { site.add([platform.left + 0.5, under - 0.5, z - length / 2 + 0.004], [platform.right - 0.5, under, z + length / 2 - 0.004], site.palette.strata[1]) }
     let cloth = Self.cloths.randomElement(using: &random)!
     for z in posts {
       site.add([platform.left - 0.7, under - 0.8, z - 0.3], [platform.right + 0.7, under - 0.3, z + 0.3], Self.basket)

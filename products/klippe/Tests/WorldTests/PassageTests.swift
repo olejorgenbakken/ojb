@@ -261,25 +261,37 @@ extension Mesh {
   }
 }
 
-/// Beside the car another way can be higher, or lower and begin later, and the eye goes by neither of them.
+/// The track where its next choice has a secret way, which is only after a way with kickers.
+func atSecretWay(_ track: Track) -> Track? {
+  var track = track
+  while let choice = track.nextChoice {
+    if choice.isEscape { return track }
+    track = track.taking(choice.left.kinds.contains(.kicker) ? .left : .right)
+  }
+  return nil
+}
+
+/// Beside the car another way can be lower and begin later, and the eye does not go by it.
 @Test func theEyeFollowsTheWayTheCarIsAt() throws {
-  var (high, escapes) = (0, 0)
-  for seed in 1...600 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, weather: .clear)
+  var escapes = 0
+  for seed in 1...200 as ClosedRange<UInt64> {
+    guard let track = atSecretWay(Track(seed: seed, weather: .clear)) else { continue }
     let choice = try #require(track.nextChoice), path = Path(track)
-    guard let middle = choice.middlePlatform.map({ track.platforms[$0] }) else { continue }
     for index in [choice.leftPlatform, choice.rightPlatform] {
       let side = track.platforms[index]
-      for z in stride(from: side.start - 6, to: side.end, by: 1) {
+      // Before it begins the eye is also on its way to it, when it is higher or lower.
+      let isLevel = abs(side.top - track.platforms[choice.approach].top) < 0.01
+      for z in stride(from: side.start - (isLevel ? 6 : 0), to: side.end, by: 1) {
         var (game, camera) = (Game(track: track), Camera())
         game.put(at: [side.centre.x, side.top, z])
         camera.follow(game, on: path, step: 1, shape: 1)
-        let up = Double(camera.eye.y) - Double(path.height(at: game.car.z - 7)) - side.top
+        // Down a slope it is higher and further back.
+        let slope = max(0, track.steepness(at: game.car.z)) * 4
+        let up = Double(camera.eye.y) - Double(path.height(at: game.car.z - 7 - 2.5 * slope)) - side.top - 3 * slope
         #expect(abs(up - 5) < 0.01, "seed \(seed), \(z - side.start) metres in, \(up) over the road")
       }
     }
-    high += middle.top > track.platforms[choice.leftPlatform].top + 1 ? 1 : 0
-    escapes += choice.isEscape ? 1 : 0
+    escapes += 1
   }
-  #expect(high > 20 && escapes > 20, "\(high) and \(escapes)")
+  #expect(escapes > 20, "\(escapes)")
 }

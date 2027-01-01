@@ -305,18 +305,16 @@ final class Drive: NSObject, MTKViewDelegate {
       return Outlook.Place(game, in: World(track: game.track), pay: run.pay(for: run.plans[index]))
     }
     // All are made when the page comes, so that nobody waits for the one that is chosen.
-    if outlook?.places.count != run.plans.count { outlook = nil }
+    if made != run.plans { outlook = nil }
     let isNew = outlook == nil
     var now = outlook ?? Outlook(home: Outlook.Place(shown(), in: world), places: run.plans.indices.map(place))
     // Not held twice, or all of it would be copied each time.
     outlook = nil
     now.home.game = shown()
     now.follow(world)
-    let changed = isNew ? [] : run.plans.indices.filter { run.plans[$0] != made[$0] }
-    for index in changed { now.renew(index, place(index)) }
     // Something else was touched while it waited, or something lies over the page. No track starts behind that.
     if isNew || menu.isSettingUp || menu.isGivingUp || going != menu.track.map(Run.Option.track) { going = nil }
-    if isNew || !changed.isEmpty {
+    if isNew {
       (made, pictured, menu.games) = (run.plans, nil, now.places.map(\.game))
       // The time it took is not a part of any movement.
       beat.skip()
@@ -326,7 +324,6 @@ final class Drive: NSObject, MTKViewDelegate {
       renderer.keep(layers, width: Int(size.width), height: Int(size.height))
       veil = 1
     }
-    // The one that was open may have become night.
     if pictured != page || open != nil && now.open == nil {
       // They are tried again in the next frame when there was no memory for them, or the card did not answer.
       pictured = renderer.hang(now.pictures(sun: sun, on: page), width: Int(size.width), height: Int(size.height)) ? page : nil

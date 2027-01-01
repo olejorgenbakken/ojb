@@ -235,7 +235,7 @@ private final class Coming: Sendable {
   init(_ game: Game) {
     Task.detached(priority: .userInitiated) { [weak self] in
       for side in game.track.nextChoice?.sides ?? [] where self != nil {
-        let track = game.track(after: side)
+        let track = game.track(after: side).atRest
         let blocks = Blocks(track: track, path: Path(track))
         self?.built.withLock { $0.append((track, blocks)) }
       }
@@ -243,7 +243,7 @@ private final class Coming: Sendable {
   }
 
   /// Nothing when it is not finished, or when the car has changed since and the track with it.
-  func blocks(for track: Track) -> Blocks? { built.withLock { $0.first { $0.track == track }?.blocks } }
+  func blocks(for track: Track) -> Blocks? { built.withLock { $0.first { $0.track == track.atRest }?.blocks } }
 }
 
 /// The whole world for one track.

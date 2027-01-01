@@ -44,21 +44,16 @@ public struct Outlook: Sendable {
   public struct Place: Sendable {
     public var game: Game
     public var world: World
-    /// How much of the night that a sign has brought has come, from 0 to 1, and seconds until it begins.
-    fileprivate var night: (share: Double, wait: Double) = (0, 0)
-    /// The nuts it pays, what the nut said before, and seconds since that changed.
-    fileprivate var pay: (from: Int, to: Int, since: Double)
+    /// The nuts it pays.
+    fileprivate let pay: Int
 
     public init(_ game: Game, in world: World, pay: Int = 0) {
-      (self.game, self.world, self.pay) = (game, world, (pay, pay, .infinity))
-      if hasNight { night.share = 1 }
+      (self.game, self.world, self.pay) = (game, world, pay)
     }
     fileprivate var hasNight: Bool { game.track.hasOwnDaytime }
   }
 
   public static let lasts = 0.85
-  /// The sign is let go and stands still before the sun goes down.
-  static let (nightWaits, nightLasts) = (0.42, 0.8)
   /// Where the pictures end, over the roof of the car.
   public static let foot: Float = 0.595
 
@@ -68,8 +63,6 @@ public struct Outlook: Sendable {
   /// The one that is seen or on its way, and seconds since it was touched.
   public private(set) var open: Int?
   public private(set) var time = 0.0
-  /// What was there before a sign made another place of the open one.
-  private var gone: Place?
   private var since = 0.0
   /// What it was last drawn on.
   private var page = Page(size: [390, 844])
@@ -85,7 +78,7 @@ public struct Outlook: Sendable {
   }
 
   /// All of the open place is there.
-  public var isThere: Bool { open != nil && gone == nil && time >= Self.lasts }
+  public var isThere: Bool { open != nil && time >= Self.lasts }
   /// Where the car is.
   public var seen: Place { open.map { places[$0] } ?? home }
 
@@ -97,39 +90,19 @@ public struct Outlook: Sendable {
 
   // MARK: What is touched
 
-  /// The signs at a track have changed. Only another hour is not another place.
-  public mutating func renew(_ index: Int, _ place: Place) {
-    let (old, new, pay) = (places[index].game.track, place.game.track, places[index].pay)
-    // The nut turns to what it is now.
-    defer { if pay.to != place.pay.to { places[index].pay = (pay.to, place.pay.to, 0) } }
-    if old.platforms == new.platforms, old.choices == new.choices, (old.seed, old.biome, old.weather) == (new.seed, new.biome, new.weather) {
-      if open != index { places[index].night = place.night } else if place.hasNight, !places[index].hasNight { places[index].night.wait = Self.nightWaits }
-      return places[index].game = place.game
-    }
-    if open == index {
-      (gone, time) = (places[index], 0)
-    }
-    places[index] = place
-    if gone != nil, open == index { begin(index, as: gone!.world) }
-  }
-
   /// `wanted` is the one that is chosen. With Reduce Motion it is there at once, and this says so.
   public mutating func advance(by step: Double, to wanted: Int?, isGoing: Bool = false) -> Bool {
-    let (wanted, isStill, before) = (wanted.flatMap { places.indices.contains($0) ? $0 : nil }, home.world.isStill, (open, gone != nil, night))
+    let (wanted, isStill, before) = (wanted.flatMap { places.indices.contains($0) ? $0 : nil }, home.world.isStill, open)
     since += step
     if !isStill { clock += step }
-    for index in places.indices { places[index].fall(by: step, isStill: isStill) }
     if isStill {
-      (since, gone) = (.infinity, nil)
+      since = .infinity
       if open != wanted { close() }
       if let wanted, open == nil { begin(wanted, as: home.world) }
       time = open == nil ? 0 : Self.lasts
-      return before.0 != open || before.1 || before.2 != night
+      return before != open
     }
-    if gone != nil {
-      time += wanted == open && !isGoing ? step : step * 4
-      if time >= Self.lasts { gone = nil }
-    } else if let open {
+    if let open {
       // Faster when there is something else to come to.
       if wanted == open { time += isGoing ? step * 4 : step } else { time -= wanted == nil ? step : step * 2 }
       if time <= 0 { close() }
@@ -144,9 +117,6 @@ public struct Outlook: Sendable {
     time = max(0, min(Self.lasts, time))
     return false
   }
-
-  /// What is seen changes at once with it.
-  private var night: Double { open.map { places[$0].night.share } ?? 0 }
 
   private mutating func begin(_ index: Int, as last: World) {
     coats = (last.coat, places[index].world.coat)
@@ -197,17 +167,16 @@ public struct Outlook: Sendable {
     if time < Self.lasts { places[open].world.coat = coats.from + (coats.to - coats.from) * Double(Move.ease(time, 0.42...0.78)) }
     var frame = places[open].frame(step: step, sun: sun, shape: shape)
     // The only one is let down when it comes.
-    let up = places.count == 1 && gone == nil ? (1 - Self.settle(Float(time / 0.4), 0.8)) * 200 * page.scale : 0
-    let isNew = gone != nil || areas.count == 1
+    let up = places.count == 1 ? (1 - Self.settle(Float(time / 0.4), 0.8)) * 200 * page.scale : 0
+    let isNew = areas.count == 1
     let told = tells(open, on: page).drawn(
       on: Tells.Hold(frame.camera, of: page), open: isNew ? 1 : Move.ease(time, 0...0.34), up: up, clock: clock, dark: frame.dark, half: frame.camera.half)
     guard time < Self.lasts else {
       frame.batches += told
       return [Layer(frame)]
     }
-    let last: Frame
-    if gone != nil { last = gone!.frame(step: step, sun: sun, shape: shape) } else { last = home.frame(step: step, sun: sun, shape: shape) }
-    // What a sign made was no picture, and comes from nothing.
+    let last = home.frame(step: step, sun: sun, shape: shape)
+    // The only one had no picture, and comes from nothing.
     let area = isNew ? Area(low: [0.5, 0.3], high: [0.5, 0.3]) : areas[open]
     let opening = Opening(from: last, to: frame, area: area, time: Float(time))
     var layers: [Layer] = []
@@ -234,7 +203,7 @@ public struct Outlook: Sendable {
     let one = places[index]
     return Tells(
       page: page, index: index, count: places.count, area: page.areas(places.count)[index], wind: one.game.strongestWind,
-      pay: (one.pay.from, one.pay.to, Self.settle(Float(one.pay.since / 0.45), 1.2)))
+      pay: one.pay)
   }
 
   /// The place where the car is, for one that goes on from there. What hangs over it goes up as it leaves.
@@ -277,38 +246,10 @@ public struct Outlook: Sendable {
 }
 
 extension Outlook.Place {
-  fileprivate mutating func fall(by step: Double, isStill: Bool) {
-    pay.since = isStill ? .infinity : pay.since + step
-    if isStill { return night = (hasNight ? 1 : 0, 0) }
-    guard hasNight else { return night.share = max(0, night.share - step / (Outlook.nightLasts / 2)) }
-    night.wait -= step
-    if night.wait <= 0 { night.share = min(1, night.share + step / Outlook.nightLasts) }
-  }
-
   fileprivate mutating func frame(step: Double, sun real: Sun, shape: Float) -> Frame {
-    let down = night.share
-    world.lowered = nil
-    // Also while the sign stands still, or the world would go to the night by itself.
-    if hasNight || down > 0, real.altitude > -16 {
-      // Slowly while there is much colour in the sky.
-      let low = min(real.altitude, 4)
-      let altitude = down < 0.3 ? real.altitude + (low - real.altitude) * pow(down / 0.3, 0.8) : low - (low + 16) * pow((down - 0.3) / 0.7, 1.15)
-      world.lowered = (altitude, real.azimuth + (330 - real.azimuth) * Double(Move.ease(down, 0...0.9)))
-    }
-    var frame = world.frame(game, step: step, sun: real, shape: shape, shot: .ledge)
-    guard down > 0, down < 1, real.altitude > 15 else { return frame }
-    // The nearest lamps are lit first.
-    let ledge = Footing(frame.ledge)
-    for batch in frame.batches.indices where frame.batches[batch].of != .car {
-      for index in frame.batches[batch].instances.indices where frame.batches[batch].instances[index].look.y > 0.01 {
-        let along = ledge.at(frame.batches[batch].instances[index]).z
-        guard along > 0 else { continue }
-        let lit = max(0, min(1, (Float(down * Outlook.nightLasts) - 0.3 - along / 700) / 0.04))
-        frame.batches[batch].instances[index].look.y *= lit
-        frame.batches[batch].instances[index].colour *= SIMD4(SIMD3(repeating: 0.25 + 0.75 * lit), 1)
-      }
-    }
-    return frame
+    // A track at night is seen at night, also before it is taken.
+    world.lowered = hasNight && real.altitude > -16 ? (-16, 330) : nil
+    return world.frame(game, step: step, sun: real, shape: shape, shot: .ledge)
   }
 }
 

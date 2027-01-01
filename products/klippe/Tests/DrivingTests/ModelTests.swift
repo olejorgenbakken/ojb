@@ -117,7 +117,8 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 /// Downhill gives a cart and a paper plane more than the others.
 @Test func theLandMovesSomeCarsMore() throws {
   let (track, slope) = try #require((1...400 as ClosedRange<UInt64>).lazy.compactMap { seed -> (Track, Slope)? in
-    let track = Track(seed: seed)
+    // The first stretch is level, so it is after a way.
+    let track = Track(seed: seed).taking(.left)
     return track.slopes.first { $0.steepness > 0 }.map { (track, $0) }
   }.first)
   func gain(_ model: Model) -> Double {

@@ -165,7 +165,17 @@ private func road(_ count: Int, _ levels: [Upgrade: Int] = [:]) -> Game {
   #expect(road(0, Dictionary(uniqueKeysWithValues: Upgrade.allCases.map { ($0, 3) })).tally.times == 1)
 }
 
-private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isEscape == true }
+/// The track where its next choice has a secret way, which is only after a way with kickers.
+private func atSecretWay(_ track: Track) -> Track? {
+  var track = track
+  while let choice = track.nextChoice {
+    if choice.isEscape { return track }
+    track = track.taking(choice.left.kinds.contains(.kicker) ? .left : .right)
+  }
+  return nil
+}
+
+private let escapes = (1...200 as ClosedRange<UInt64>).compactMap { atSecretWay(Track(seed: $0)) }
 
 /// Straight ahead over the middle, with a jump so far before the edge or none, is all it takes.
 @Test func aKickerThrowsAnyCarToTheSecretWay() {
@@ -181,7 +191,7 @@ private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.f
           let steer = max(-1, min(1, -game.car.x * 3 - game.slide * 0.3 - (game.isOnPlatform ? 0 : game.wind / 10)))
           game.advance(by: 1.0 / 120, input: Input(steer: steer, jump: before.map { game.car.z > edge - $0 && game.car.z < edge } ?? false))
         }
-        #expect(game.track.ways == [.middle] && game.tally.falls == 0, "seed \(track.seed), \(levels), \(before ?? 0)")
+        #expect(game.track.ways == track.ways + [.middle] && game.tally.falls == 0, "seed \(track.seed), \(levels), \(before ?? 0)")
       }
     }
   }
@@ -190,7 +200,8 @@ private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.f
 @Test func anEscapeIsAShortcutThatEveryCarCanFinish() {
   for track in escapes {
     let there = track.taking(.middle)
-    #expect(there.allChoices == track.allChoices - 1)
+    // Past the last stretch there is only the finish, and no stretch or choice to go past.
+    #expect(there.allChoices == track.allChoices - (track.ways.count == track.allChoices - 1 ? 0 : 1))
     var game = Game(track: track)
     var pilot = Pilot(taking: .middle)
     game.place(on: track.nextChoice!.middlePlatform!)
