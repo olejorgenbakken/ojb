@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The app icon has a rounded mark
+
 ## 202612310025
 
 ### New

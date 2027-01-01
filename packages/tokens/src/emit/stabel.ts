@@ -8,13 +8,15 @@
 
 import { STABEL_PALETTE } from "../../../../products/stabel/brand/colours.ts";
 import {
+  STABEL_CORNER,
   STABEL_ICON,
+  STABEL_LAYER,
   STABEL_MARK,
 } from "../../../../products/stabel/brand/mark.ts";
 import type { ColourToken, Mode } from "../colour/index.ts";
 import { COLOUR_TOKENS } from "../colour/index.ts";
 import type { GeneratedFile } from "./file.ts";
-import { markIcon } from "./icon.ts";
+import { markIcon, roundedPath } from "./icon.ts";
 import { resolveColour } from "./resolved.ts";
 
 const STABEL = "products/stabel";
@@ -30,15 +32,33 @@ export function emitStabel(): ReadonlyArray<GeneratedFile> {
       text: markIcon(
         { brand: hex("brand", "light"), ink: hex("on-brand", "light") },
         { circles: ["watchOS"], squares: "shared" },
+        // Bottom of the stack first, so training sits on top.
+        [
+          { "image-name": "recovery.svg", name: "recovery" },
+          { "image-name": "food.svg", name: "food", opacity: 0.84 },
+          { "image-name": "training.svg", name: "training" },
+        ],
       ),
     },
-    {
-      path: `${STABEL}/watch/icons/AppIcon.icon/Assets/icon.svg`,
-      text: svg(true, `fill="black"`, paths()),
-    },
+    ...STABEL_MARK.map((plate, index) => {
+      const layer = STABEL_LAYER[index];
+      if (layer === undefined) {
+        throw new Error("Stabel has a plate with no layer");
+      }
+      return {
+        path: `${STABEL}/watch/icons/AppIcon.icon/Assets/${layer.name}.svg`,
+        text: svg(true, `fill="black"`, `  <path d="${platePath(plate)}" />`),
+      };
+    }),
     {
       path: `${WEB}/stabel-mark.svg`,
-      text: svg(false, `fill="currentColor"`, paths()),
+      text: svg(
+        false,
+        `fill="currentColor"`,
+        STABEL_MARK.map((plate) => `  <path d="${platePath(plate)}" />`).join(
+          "\n",
+        ),
+      ),
     },
     { path: `${WEB}/stabel-icon.svg`, text: favicon() },
   ];
@@ -112,24 +132,69 @@ ${plates.join("\n")}
     let side = min(rect.width, rect.height) / 100
     return Path { path in
       for plate in Self.all[which] {
-        path.addLines(
-          plate.map {
-            CGPoint(
-              x: rect.midX + ($0.x - 50) * side, y: rect.midY + ($0.y - 50) * side)
-          })
-        path.closeSubpath()
+        addRounded(plate, side: side, in: rect, to: &path)
       }
     }
+  }
+
+  private func addRounded(
+    _ plate: [(x: Double, y: Double)], side: Double, in rect: CGRect,
+    to path: inout Path
+  ) {
+    let radius = ${String(STABEL_CORNER)} * side
+    let points = plate.map {
+      CGPoint(
+        x: rect.midX + ($0.x - 50) * side, y: rect.midY + ($0.y - 50) * side)
+    }
+    guard points.count > 2 else { return }
+    func unit(_ from: CGPoint, _ to: CGPoint) -> CGPoint {
+      let dx = from.x - to.x
+      let dy = from.y - to.y
+      let size = max(hypot(dx, dy), 0.0001)
+      return CGPoint(x: dx / size, y: dy / size)
+    }
+    var starts: [CGPoint] = []
+    var ends: [CGPoint] = []
+    for index in points.indices {
+      let previous = points[(index + points.count - 1) % points.count]
+      let point = points[index]
+      let next = points[(index + 1) % points.count]
+      let incoming = unit(previous, point)
+      let outgoing = unit(next, point)
+      let angle = acos(min(1, max(-1, incoming.x * outgoing.x + incoming.y * outgoing.y)))
+      let reach = min(
+        radius / tan(max(angle / 2, 0.05)),
+        hypot(previous.x - point.x, previous.y - point.y) / 2.15,
+        hypot(next.x - point.x, next.y - point.y) / 2.15)
+      starts.append(
+        CGPoint(x: point.x + incoming.x * reach, y: point.y + incoming.y * reach))
+      ends.append(
+        CGPoint(x: point.x + outgoing.x * reach, y: point.y + outgoing.y * reach))
+    }
+    path.move(to: starts[0])
+    for index in points.indices {
+      path.addQuadCurve(to: ends[index], control: points[index])
+      path.addLine(to: starts[(index + 1) % points.count])
+    }
+    path.closeSubpath()
   }
 }
 `;
 }
 
+function platePath(plate: (typeof STABEL_MARK)[number]): string {
+  return roundedPath(plate, STABEL_CORNER);
+}
+
 function paths(): string {
-  return STABEL_MARK.map(
-    (plate) =>
-      `  <path d="M${plate.map(([x, y]) => `${String(x)} ${String(y)}`).join("L")}Z" />`,
-  ).join("\n");
+  return STABEL_MARK.map((plate, index) => {
+    const layer = STABEL_LAYER[index];
+    const opacity =
+      layer !== undefined && layer.opacity < 1
+        ? ` fill-opacity="${String(layer.opacity)}"`
+        : "";
+    return `  <path d="${platePath(plate)}"${opacity} />`;
+  }).join("\n");
 }
 
 function svg(isIcon: boolean, attributes: string, content: string): string {

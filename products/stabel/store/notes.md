@@ -7,6 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- The app icon has rounded plates
 - All sets of an exercise are done before the next one begins, so a session may have fewer sets or take a few minutes longer
 - Training says which muscle needs the longest rest before a session, and how many hours are left
 - A muscle in Training shows its rest and its sets as rings
