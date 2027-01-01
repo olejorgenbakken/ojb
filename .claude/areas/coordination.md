@@ -27,45 +27,25 @@ While it runs:
   Archived, not deleted, and only when what it holds is pushed or not wanted.
 - **`coordination` hands over to a new one** when its own conversation is long, and reads only what it needs.
 
-## The model for each subject
+## What each subject loads
 
-The repo owner asked on 2027-01-01 for the model that is best at each subject. The table in `CLAUDE.md` sets the
-model and the effort by the kind of work. This one says what the kickoff names for the subject, since no source
-we found ranks the models on 3D or SwiftUI. The rows and the trial are proposed by a session, not by the repo owner.
+The model and the effort come from the table in `CLAUDE.md` in Claude Code, where all are from Anthropic, and from the
+one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01). This
+table holds in both. Its rows are proposed by a session, not by the repo owner.
 
-| Subject                         | Writes | Loads                                                    | Judged by                                 |
-| ------------------------------- | ------ | -------------------------------------------------------- | ----------------------------------------- |
-| iPhone, Apple Watch             | Sonnet | `write-swift`, `apple-screen-check`, the file of the app | Opus, as `quality.md` says                |
-| 3D: models, bones, movements    | Sonnet | `3d.md`                                                  | Opus, blind, from the picture             |
-| UI and UX                       | Sonnet | `taste`, `adviser-ui.md`                                 | The repo owner, from the drawing          |
-| Websites                        | Sonnet | `taste`, `modern-web-guidance`, `websites.md`            | Opus, when code is changed                |
-| Words                           | Sonnet | `taste`, `adviser-writing.md`                            | `adviser-writing`                         |
-| Database                        | Sonnet | `supabase`, `supabase-postgres-best-practices`           | Opus, before the migration runs           |
-| Security, law, health, training | Opus   | The file of the adviser                                  | The adviser, and the repo owner if unsure |
+| Subject                      | Loads                                                    | Judged by                                     |
+| ---------------------------- | -------------------------------------------------------- | --------------------------------------------- |
+| iPhone, Apple Watch          | `write-swift`, `apple-screen-check`, the file of the app | A fresh reader, as `quality.md` says          |
+| 3D: models, bones, movements | `3d.md`                                                  | A fresh reader, blind, from the picture       |
+| UI and UX                    | `taste`, `adviser-ui.md`                                 | The repo owner, from the drawing              |
+| Websites                     | `taste`, `modern-web-guidance`, `websites.md`            | A fresh reader, when code is changed          |
+| Words                        | `taste`, `adviser-writing.md`                            | `adviser-writing`                             |
+| Database                     | `supabase`, `supabase-postgres-best-practices`           | A fresh reader, before the migration runs     |
+| Security, law, health        | The file of the adviser                                  | The adviser, and the repo owner when in doubt |
 
-- **The model is chosen when a session or helper starts, and not changed in it.** A change empties the cache.
 - **A task with two subjects follows the hardest one.** It is split only when the parts are in different files and
   each is large, since every new session reads the rules again.
-- **Searching and pictures inside a task** go to a helper on Haiku when that saves more than the helper reads.
-- **Sonnet that fails twice at the same fault stops.** It writes down what it tried, and a fresh helper on Opus
-  finds the cause. Sonnet makes the fix.
-
-**Trying another model, only in Copilot.** Claude Code has only the models from Anthropic. A small task that is
-to be done anyway goes to the other model in place of Sonnet, so that nothing is made twice. Opus reads it as
-always. One is tried at a time, and never on security, law, health or the database.
-
-| Try for | `model`       | Why                                                                    |
-| ------- | ------------- | ---------------------------------------------------------------------- |
-| iPhone  | `mai-code-2`  | A quarter of the price of Sonnet until 2027-05-17, and then half       |
-| 3D      | `gpt-6.2-sol` | The price of Sonnet. GitHub recommends it for complex code, not for 3D |
-
-Write here after each: the task, the rounds before the yes, and what it cost when that is shown. After three
-tasks `coordination` asks the repo owner whether the row is changed. Cheaper with more rounds is not cheaper.
-
-Prices and what GitHub says each model is good at were read on 2027-01-01, in
-[the prices](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing) and
-[the comparison](https://docs.github.com/en/copilot/reference/ai-models/model-comparison). For each token, Opus
-costs twice as much as Sonnet, and Sonnet 20 times as much as Haiku below 100,000 tokens.
+- **A writer that fails twice at the same fault stops.** It writes down what it tried, and a stronger model finds the cause.
 
 ## How it works
 

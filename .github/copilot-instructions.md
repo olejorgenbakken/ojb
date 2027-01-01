@@ -1,7 +1,7 @@
 # In GitHub Copilot
 
 `CLAUDE.md` holds for every agent here, also in Copilot. This file has only what
-is different. No rule is changed by it.
+is different. The only rule it changes is which model gets a task.
 
 ## Names of tools
 
@@ -16,24 +16,39 @@ A comment is public, so what cannot be public is never sent that way.
 
 ## The model of a session or a helper
 
-**A new one gets the model and effort of the one that starts it, unless they are
-given.** So `create_session` always has `kickoff.model` and
-`kickoff.reasoning_effort`, and `task` always has `model` and
-`reasoning_effort`, from the table in `CLAUDE.md`:
+The repo owner said on 2027-01-01 that an agent in Copilot chooses freely among the
+vendors. So this table replaces the one in `CLAUDE.md`, and the line there that Sonnet
+writes and Opus only reads. In Claude Code, `CLAUDE.md` holds.
 
-| In the table | `model`             |
-| ------------ | ------------------- |
-| Haiku        | `claude-haiku-5.5`  |
-| Sonnet       | `claude-sonnet-5.6` |
-| Opus         | `claude-opus-5.6`   |
+| Task                                                  | `model`             | `reasoning_effort` |
+| ----------------------------------------------------- | ------------------- | ------------------ |
+| Search, count, make pictures, follow a build          | `gpt-6.1-terra`     | low                |
+| Text, small fixes, small changes to websites          | `claude-sonnet-5.6` | medium             |
+| New features in the apps, SwiftUI, the database       | `claude-sonnet-5.6` | medium             |
+| A hard fault, or one that Sonnet failed at twice      | `claude-opus-5.6`   | low                |
+| UI and UX: a sketch, a new page, a new look           | `gpt-6.3-astra`     | medium             |
+| 3D: a new model, body, movement or scene              | `gpt-6.3-astra`     | high               |
+| 3D: a change to what is there                         | `gpt-6.2-sol`       | high               |
+| Reading and trying a change that Claude did not write | `claude-opus-5.6`   | medium             |
+| Reading and trying a change that Claude wrote         | `gpt-6.3-astra`     | medium             |
+| Security                                              | `gpt-6.2-astra`     | medium             |
+| Law, health, training and food                        | `claude-opus-5.6`   | high               |
+
+- **Model and effort are always given**, in `kickoff` for `create_session` and directly for
+  `task`. Left out, a new one gets those of the one that starts it.
+- **A session does not change its own model.** When its task belongs to another row, it
+  starts a helper if the piece is large, and else does it itself.
+- **A model that is not offered** is replaced by the one in the nearest row, and the pull
+  request says so.
+
+Why each was chosen is in `.claude/areas/adviser-efficiency.md`. What a subject loads is in
+`.claude/areas/coordination.md`.
 
 ## What costs
 
 - **The cache of Opus lasts five minutes.** After a longer pause the whole conversation
   is paid for again, at 25 times the price of reading it from the cache. So a
   finished session is not woken for a small thing, and a wait is one call.
-- **Haiku costs five times as much above 100,000 tokens.** A session or helper on Haiku
-  ends before that.
 - **The model and the effort are not changed in the middle of a session,** since
   that empties the cache too.
 
