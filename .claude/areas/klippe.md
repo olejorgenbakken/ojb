@@ -145,6 +145,11 @@ in `VOCABULARY.md`.
   where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
   The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
+- **The next ways are built in the background** from 150 metres before a choice (`Coming` in `Frame.swift`). The one that is the same track as
+  the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.
+- **The weather over a way grows from nothing at 235 metres and stays when the way is chosen** (#570), since no choice is nearer than 240 to the
+  one before it. Each drop becomes smaller the closer it is, down to what falls around the car, where the weather comes over a second. The
+  pillars of a duststorm rise and sink over two (#659), or fade with Reduce Motion, and the sky takes the colour of the dust with it. The sizes and times are provisional.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
   Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,

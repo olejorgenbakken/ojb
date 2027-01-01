@@ -557,7 +557,7 @@ nonisolated extension Log {
       let entries = parts.compactMap { part in
         log.fitted(part.id, in: plan, library).flatMap { library[$0] }.map {
           Workout.Entry(
-            lift: spot.lift($0, part.way), sets: part.sets, together: part.together,
+            lift: spot.lift($0, part.way), sets: part.sets,
             start: Workout.Start(kg: 0, reps: 0, isFirst: false, warmups: 0, gain: 0))
         }
       }

@@ -89,12 +89,17 @@ kept. Confirmed on 2026-12-28.
 
 **Eaten, Burned and A week are on Weight from the start, plainly marked as an estimate**, and change to what is
 measured when enough is known. He chose it on 2026-12-31 over a row that is hidden until then. Each figure is
-marked by itself with "Estimate" on a line under its name, so that a narrow iPhone does not cut it. Burned is known when it is learned from
-the food and the weight. A week is measured when the pace is known and there is a weighing in the last 7 days. The
+marked by itself with "Estimate" on a line under its name, so that a narrow iPhone does not cut it. Eaten is known when two of three
+days are written down. Burned is known when it is learned from the food and the weight. A week is measured when the pace is known and there is a weighing in the last 7 days. The
 row is left out with fewer than four whole days of food, when food is probably not written down, after a yes to the
 care question, and for somebody who is not known to be an adult. The words and the limits are from `adviser-nutrition`.
 
+**Weight shows the trend as the large number, with the word Trend under it, and the last weighing below** (#309).
+
 Provisional, chosen while he was away and not confirmed by him:
+
+- The line for weight has a gap after 14 days without a weighing. A day with much less food than usual says "Some food may
+  be missing", but not today, under 18 or after a yes to the care question. The limits are from `adviser-nutrition`.
 
 - Steps and cardio start a little over what was done the last weeks and grow to what research
   advises. Water follows sex and today's training. These, protein and sleep are the same for

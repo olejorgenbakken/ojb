@@ -124,6 +124,9 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   #expect(found.isEmpty, "\(found.sorted { $0.key < $1.key }.prefix(12).map { "\($0.key): \($0.value)" })")
 }
 
+/// The first choice leads into a duststorm, and the second out of it (#659).
+@Test func thePillarsOfDustRiseAndSink() { nothingChangesWhileItIsSeen(biome: .canyon, seed: 25) }
+
 /// Whoever chooses a way sees what lies on it.
 @Test(arguments: 1...6 as ClosedRange<UInt64>) func theNutsOfAllWaysAreSeen(seed: UInt64) throws {
   let track = Track(seed: seed)
