@@ -54,7 +54,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - At the finish the same nut counts, and what paid stands beside it. The plug pushes it up, and then it goes down and off the thread.
 - **The plug that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road, and is left behind
   (the repo owner, 2026-12-30). On a wide screen the thread hangs out past the road, so there it goes in as it falls and lands right inside the
-  edge (#549, `coordination`, provisional).
+  edge (#549, `coordination`, provisional). It falls past a road that has no room for it beside the car (#675).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
 - **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons

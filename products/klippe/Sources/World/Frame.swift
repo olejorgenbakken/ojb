@@ -251,6 +251,8 @@ public struct World: Sendable {
   public var paid: (before: Int, after: Int)?
   /// The place the nut goes to then, which is right below the thread. `Stand` says how it is measured.
   public var purse = Stand.phone.purse()
+  /// The screen is that of an iPhone on its side, as `Stand.isLow` says.
+  public var isLow = false
   /// The page of the workshop is there, or about to be, and has room for the nut, and how far that is turned there, in degrees.
   public var hasPurse = true
   /// What is on that page comes into view, or has. The nut is let go by this, and never by a time of its own.
@@ -403,7 +405,7 @@ public struct World: Sendable {
     moment.splash = splash
     let hasPlace = shot == .workshop && hasPurse && cloud == nil
     hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
-    hanging.aim(at: purse, half: moment.camera.half)
+    hanging.aim(at: purse, half: moment.camera.half, isLow: isLow)
     nutFall = hanging.fall(on: moment.camera.half)
     hanging.lose(from: moment.camera, beside: game, on: path, step: step)
     // The same nut all the way, for as long as the workshop is there.
