@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Fixed
+
+- On Apple Watch the crown could stop between two weights, and now only gives weights the equipment has
+
 ## 202612310212
 
 ### Fixed

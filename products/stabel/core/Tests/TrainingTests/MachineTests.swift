@@ -63,6 +63,25 @@ private let cable = "machine-seated-cable-row"
     let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
     #expect(read == log && read.workouts[1].entries[0].done[0].place == hotel.id)
   }
+  private func lift(_ id: String, _ unit: WeightUnit, _ weights: Weights) -> Lift {
+    var gym = Spot.usual(.gym)
+    let machine = Apparatus(name: "One", exercise: id, unit: unit, weights: weights, changed: now)
+    gym.put(machine, at: now)
+    gym.selectedMachines = [id: machine.id]
+    return gym.lift(byID[id]!)
+  }
+  @Test func aChosenWeightIsOneThereIs() {
+    let odd = lift(press, .kg, Weights(from: 7, to: 52, step: 5))
+    #expect([0, 9, 10, 11.9, 30, 90].map(odd.nearest) == [7, 7, 12, 12, 32, 52])
+    let pounds = lift(cable, .lb, Weights(from: 12.5, to: 100, step: 5))
+    for (turned, there) in [(13.0, 12.5), (21, 22.5), (24.9, 22.5), (25.1, 27.5), (300, 100)] {
+      let kg = pounds.nearest(WeightUnit.lb.kilograms(turned))
+      #expect(abs(WeightUnit.lb.value(kg) - there) < 0.000_001)
+    }
+    // The steps are not known here, so they are the usual ones, and none is allowed.
+    let bar = Lift(byID["barbell-bench-press"]!)
+    #expect([0, 21, 21.3, 61.2].map(bar.nearest) == [0, 20, 22.5, 60])
+  }
   @Test func aCableOnlyUsedWithPainIsNotANewOne() {
     var log = Log()
     log.save(.gym, at: now - 60 * day)

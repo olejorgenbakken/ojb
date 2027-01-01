@@ -867,7 +867,9 @@ struct SetPage: View {
       value: Binding {
         lift.unit.value(store.kg)
       } set: {
-        store.kg = lift.unit.kilograms($0)
+        let turned = lift.nearest(lift.unit.kilograms($0))
+        // The crown also answers when the number changes by itself, and a typed one stays.
+        if turned != lift.nearest(store.kg) { store.kg = turned }
       },
       range: lift.unit.value(lift.weights?.from ?? 0)...lift.unit.value(min(lift.heaviest, 500)),
       step: lift.unit.value(lift.step), field: $field)
