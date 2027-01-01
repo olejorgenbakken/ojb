@@ -28,6 +28,8 @@ public struct Camera: Equatable, Sendable {
   /// Radians it tilts and widens. It is not shaken by a landing, since the car is.
   private var tilt = 0.0
   private var widening = 0.0
+  /// How far the camera has pulled out with the speed, from 0 to 1.
+  private var pace = 0.0
   private var lastZ = Double.infinity
 
   mutating func follow(_ game: Game, on path: Path, step: Double, shape: Float) {
@@ -35,6 +37,7 @@ public struct Camera: Equatable, Sendable {
     let curvature = game.track.curvature(at: car.z)
     // It is there at once when the car is put back after a fall.
     let isPutBack = car.z < lastZ
+    let isSkipped = car.z > lastZ + 8
     func share(_ rate: Double) -> Double { isPutBack ? 1 : 1 - exp(-rate * step) }
 
     // The platforms and not the jump, so that a jump looks high and the landing stays still. It is
@@ -58,9 +61,20 @@ public struct Camera: Equatable, Sendable {
     let y = onTrack.y
     // Higher up in a slope, to see further down the road.
     let slope = max(0, game.track.steepness(at: car.z)) * 4
+    // Close at the start. Farther and higher as the speed rises, and farther still on the way down.
+    // The same seven metres as before in a tunnel, and after the finish, so the car stays in view.
+    var wanted = game.status == .driving ? min(1, max(0, game.speed / 24)) : 0
+    if let tunnel = game.track.tunnel, (tunnel.range.lowerBound - 16...tunnel.range.upperBound + 8).contains(car.z) {
+      wanted = 0
+    }
+    // Back in before a choice, so that the other way stays behind the haze.
+    if let choice = game.track.nextChoice, choice.z - car.z < 28 { wanted = 0 }
+    pace += (wanted - pace) * (isSkipped ? 1 : share(8))
+    let down = min(1, slope / 2)
+    let back = 7 + 3.2 * pace + 1.6 * pace * down
     // As much further back as the view is narrower, so that the car is as large on every screen.
     let away = Double(Self.narrowing(shape) - 1)
-    var eye = SIMD3(onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away)
+    var eye = SIMD3(onTrack.x, y + 3 * slope + 0.5 * away + 0.7 * pace, car.z - back - 2.5 * slope - 7 * away)
     if let tunnel = game.track.tunnel {
       // Between the walls and under the roof, and on its way there a little before.
       let platform = game.track.platforms[tunnel.platform]
@@ -76,7 +90,7 @@ public struct Camera: Equatable, Sendable {
   /// closer.
   mutating func stand(before car: SIMD3<Float>, heading: Float, on bench: Bench) {
     let (page, pitch) = (bench.stand, Float(Orbit.pitch))
-    (tilt, widening, lastZ) = (0, 0, .infinity)
+    (tilt, widening, pace, lastZ) = (0, 0, 0, .infinity)
     half = page.size / (2 * page.focus)
     let away = 9.6 * Float(bench.view.zoom)
     let lower = pitch + atan((page.size.y / 2 - page.car.y) / page.focus)
@@ -110,7 +124,7 @@ public struct Camera: Equatable, Sendable {
   mutating func hold(
     _ middle: SIMD3<Float>, as aim: Aim, heading: Float, shape: Float, lowest: (_ right: Float, _ ahead: Float) -> Float
   ) {
-    (tilt, widening, lastZ) = (0, 0, .infinity)
+    (tilt, widening, pace, lastZ) = (0, 0, 0, .infinity)
     let turn = Float.pi / 180
     let (from, roll) = (aim.eye, aim.roll * turn)
     let (ahead, side) = (SIMD3<Float>(sin(heading), 0, cos(heading)), SIMD3<Float>(cos(heading), 0, -sin(heading)))
@@ -132,7 +146,7 @@ public struct Camera: Equatable, Sendable {
 
   /// On the front page and the end page the eye stands still, and the car is where the words are not.
   mutating func look(at pose: Pose, from edge: Transform, shape: Float) {
-    (tilt, widening, lastZ) = (0, 0, .infinity)
+    (tilt, widening, pace, lastZ) = (0, 0, 0, .infinity)
     (eye, half) = (edge.point(pose.eye), Pose.half(shape))
     let ahead = (edge.point(pose.look) - eye).normalized
     let level = SIMD3<Float>(0, 1, 0).cross(ahead).normalized

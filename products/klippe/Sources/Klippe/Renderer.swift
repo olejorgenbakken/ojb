@@ -385,6 +385,29 @@ private let shader = """
     constexpr sampler nearest;
     return float4(page.sample(nearest, in.at).rgb, in.shade);
   }
+
+  // Soft cream streaks at the edges. The middle stays clear.
+  vertex SkyCorner streakCorner(uint vertexID [[vertex_id]]) {
+    float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
+    SkyCorner out;
+    out.position = float4(at, 0, 1);
+    out.ray = float3(at, 0);
+    return out;
+  }
+
+  fragment float4 streakFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
+    float rush = scene.light.w;
+    if (rush <= 0.02f) return 0;
+    float2 d = float2(in.ray.x, in.ray.y - 0.22f);
+    float radius = length(d);
+    float angle = atan2(d.y, d.x);
+    float spokes = 6 + 9 * rush;
+    float line = pow(abs(sin(angle * spokes)), 12.0f);
+    float edge = smoothstep(0.50f, 0.78f, radius) * (1 - smoothstep(1.12f, 1.52f, radius));
+    float sky = smoothstep(-0.02f, 0.32f, in.ray.y);
+    float alpha = line * edge * sky * (0.07f + 0.09f * rush);
+    return float4(0.93f, 0.86f, 0.72f, alpha);
+  }
   """
 
 /// The same layout as `Scene` in the shader.
@@ -418,7 +441,7 @@ private struct Scene {
     // Only the sky needs it, and there it is what is in the middle of the screen.
     forward = SIMD4(camera.forward - camera.right * camera.shift.x * camera.half.x - camera.up * camera.shift.y * camera.half.y, frame.sight)
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
-    light = SIMD4(frame.light.sun, 0)
+    light = SIMD4(frame.light.sun, frame.rush)
     ambient = SIMD4(frame.light.ambient, frame.dark)
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
@@ -501,6 +524,7 @@ final class Renderer {
   private let shadowPipeline: any MTLRenderPipelineState
   private let boardPipeline: any MTLRenderPipelineState
   private let veilPipeline: any MTLRenderPipelineState
+  private let streakPipeline: any MTLRenderPipelineState
   /// The largest is nearest in the picture, and the smallest in a shadow map.
   private let depth: any MTLDepthStencilState
   private let shadowDepth: any MTLDepthStencilState
@@ -553,6 +577,7 @@ final class Renderer {
     shadowPipeline = try pipeline("shadowCorner", nil)
     boardPipeline = try pipeline("boardCorner", "boardFill")
     veilPipeline = try pipeline("veilCorner", "veilFill", isVeil: true)
+    streakPipeline = try pipeline("streakCorner", "streakFill", isVeil: true)
 
     let nearest = MTLDepthStencilDescriptor()
     nearest.depthCompareFunction = .greaterEqual
@@ -666,6 +691,10 @@ final class Renderer {
         // Last, so that only the sky that is seen costs time.
         if !one.layer.isClear {
           encoder.setRenderPipelineState(skyPipeline)
+          encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+        if one.layer.frame.rush > 0.02 {
+          encoder.setRenderPipelineState(streakPipeline)
           encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
         }
       }
