@@ -5,6 +5,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Each tab has one job.** Plan says how it goes over time, Training has the session to do now, and Food has today.
   Decided on 2026-12-30 from a drawing: Plan did much of the work of the other two. Three small models that guessed
   from the names alone all looked for Start under Training.
+- **Squats and hip thrusts do not count for the hamstrings, and rows count for the shoulders.** Decided on 2027-01-01 (#606,
+  #607). The plans of two days have two sets of leg curls for it. `adviser-training.md` has the sources.
 - **The card of the next session is on Training, and has few things**: the name, how many exercises and the first of
   them, its picture, Start over the whole width, and under it the minutes, the place and Switch, which are quiet and
   alike. Decided on 2026-12-30 from a drawing, after the one before it was "litt rotete". It has no big body.

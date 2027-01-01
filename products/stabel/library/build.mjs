@@ -19,7 +19,7 @@ import {
   namedNeeds,
 } from "./words.mjs";
 import { equipmentFor, tiedIds } from "./equipment.mjs";
-import { facts, LEVELS } from "./facts.mjs";
+import { facts, helpsIn, LEVELS } from "./facts.mjs";
 import { checked, moveOf } from "./moves.mjs";
 import { missing } from "./pictures.mjs";
 
@@ -495,12 +495,6 @@ const exercises = [...new Set(group.values())]
       (withheld
         ? undefined
         : list.find((r) => short[`${r.from}/${r.id}`] && r.licence === "CC0"));
-    const kind =
-      family === "Stretch"
-        ? "stretch"
-        : family === "Foam rolling"
-          ? "mobility"
-          : list[0].kind;
     let id = old?.id ?? slug(name);
     if (!old) {
       for (let n = 2; taken.has(id) || previousIds.has(id); n += 1) {
@@ -511,6 +505,13 @@ const exercises = [...new Set(group.values())]
       throw new Error(`Existing exercise "${id}" split into several groups`);
     }
     taken.add(id);
+    const kind =
+      corrected.facts[id]?.kind ??
+      (family === "Stretch"
+        ? "stretch"
+        : family === "Foam rolling"
+          ? "mobility"
+          : list[0].kind);
     const load = only(list)[0] ?? "other";
     const level = first("level");
     let more = { level };
@@ -605,6 +606,7 @@ for (const exercise of exercises) {
     exercise.bends = [...new Set(["shoulder", ...(exercise.bends ?? [])])];
   }
   exercise.helps = corrected.helps[exercise.id] ?? exercise.helps;
+  exercise.helps = helpsIn(exercise);
 }
 
 for (const id of [

@@ -331,6 +331,7 @@ export const LOADED = {
   "reverse-hyperextension": "machine",
   "reverse-nordic-curl": "body",
   "seated-hip-abduction": "machine",
+  "single-arm-plank-to-row": "dumbbell",
   "single-leg-hamstring-curl": "machine",
   "sissy-squat": "body",
   "tempo-run": "body",
