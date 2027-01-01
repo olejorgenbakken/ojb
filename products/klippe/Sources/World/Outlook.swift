@@ -508,7 +508,8 @@ private struct Opening {
       sorted(frame) { batch, one in
         guard ground.isUnder(batch, one), !isSlab(one) else { return nil }
         let at = ground.at(one)
-        let up = at.z > 0.35 || abs(at.x) > Footing.wide / 2 ? ahead : lifts[place(at)]
+        // What is beside it falls with what is ahead, and comes with the nearest blocks.
+        let up = at.z > 0.35 || ahead < .infinity && abs(at.x) > Footing.wide / 2 ? ahead : lifts[place(at)]
         return up < .infinity ? Self.lifted(turned(one), up) : nil
       }
     }

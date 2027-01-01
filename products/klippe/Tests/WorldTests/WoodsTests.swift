@@ -158,6 +158,34 @@ func theSharesAreKept(type: Int) {
   }
 }
 
+/// In the wind all of a tree leans as much, from where it goes into the ground.
+@Test func aTreeBendsAsOne() {
+  for seed in 1...12 as ClosedRange<UInt64> {
+    let track = Track(seed: seed, biome: .forest)
+    let (path, game) = (Path(track), Game(track: track))
+    let blocks = Blocks(track: track, path: path)
+    var site = sites(track)[0]
+    Forest().surround(&site)
+    var moment = Moment(game: game, path: path, clock: 0, step: 0, camera: Camera(), dark: 0)
+    (moment.air.wind, moment.air.windy) = (8, 1)
+    let still = site.still
+    for tree in Woods.of(track).planted(on: site) {
+      let foot = site.path.place([tree.x, site.floor(tree.x, tree.z), tree.z])
+      let parts = still.filter { $0.mesh != Scenery.bush.mesh && ($0.block.transform.w.xyz - foot).length < 20 }
+        .filter { (($0.block.transform.w.xyz - foot) * [1, 0, 1]).length < 0.01 }
+      #expect(parts.count > 1)
+      let leans = parts.map { part in
+        var block = part.block
+        if let life = part.life { blocks.live(&block, life, part.z, moment) }
+        let lean = block.transform.y.xyz / block.transform.y.y
+        #expect((block.transform.w.xyz - lean * (block.transform.w.y - foot.y) - foot).length < 0.01)
+        return lean
+      }
+      #expect(leans.allSatisfy { ($0 - leans[0]).length < 0.001 && $0.x != 0 })
+    }
+  }
+}
+
 /// All that is built when a way is taken. It takes 5 to 10 ms on Linux, and the limit has room for a slow machine.
 @Test func theForestIsBuiltQuickly() {
   let track = Track(seed: 3, biome: .forest).taking(.left)

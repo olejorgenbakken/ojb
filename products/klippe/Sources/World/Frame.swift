@@ -298,6 +298,8 @@ public struct World: Sendable {
   public var paid: (before: Int, after: Int)?
   /// The place the nut goes to then, which is right below the thread. `Stand` says how it is measured.
   public var purse = Stand.phone.purse()
+  /// The screen is that of an iPhone on its side, as `Stand.isLow` says.
+  public var isLow = false
   /// The page of the workshop is there, or about to be, and has room for the nut, and how far that is turned there, in degrees.
   public var hasPurse = true
   /// What is on that page comes into view, or has. The nut is let go by this, and never by a time of its own.
@@ -450,7 +452,7 @@ public struct World: Sendable {
     moment.splash = splash
     let hasPlace = shot == .workshop && hasPurse && cloud == nil
     hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
-    hanging.aim(at: purse, half: moment.camera.half)
+    hanging.aim(at: purse, half: moment.camera.half, isLow: isLow)
     nutFall = hanging.fall(on: moment.camera.half)
     hanging.lose(from: moment.camera, beside: game, on: path, step: step)
     // The same nut all the way, for as long as the workshop is there.
@@ -641,10 +643,14 @@ public struct World: Sendable {
     } else if shot == .ledge, isUnderPictures {
       out = move.map { front.first + (Ledge.ahead - front.first) * Double($0.share) } ?? Ledge.ahead
       // As wide as the page is where the pictures end, which is the furthest away.
-      beside = max(0, min(Ledge.beside, 11.5 * Double(shape) - Ledge.wide / 2)) * Double(move?.share ?? 1)
+      beside = Ledge.beside(11.5 * Double(shape)) * Double(move?.share ?? 1)
     }
     front.now = out
-    return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0, $0 == ledge ? beside : 0) })
+    // A wide page shows more than all of the one a track begins on. It is there the whole time, so that nothing comes or goes.
+    let sides = Ledge.beside(8 * Double(shape))
+    return (twist, page, [before, after].compactMap { $0 }.map { one in
+      (one, one == ledge ? out : 0, max(one == ledge ? beside : 0, one == before ? sides : 0))
+    })
   }
 
   /// How low the eye can be there without going into the road or a ledge: over what it is above, and less the further beside it is.

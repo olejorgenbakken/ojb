@@ -347,7 +347,7 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
 }
 
 /// Nor does a wide page show where the ground ends to the sides, from the foot of the pictures and down.
-@Test(arguments: [0.46, 0.75, 1.33, 1.6, 2.17, 3] as [Float]) func theGroundReachesTheSides(_ shape: Float) throws {
+@Test(arguments: [0.46, 0.75, 1.33, 1.6, 2.17, 3, 4, 6] as [Float]) func theGroundReachesTheSides(_ shape: Float) throws {
   var outlook = outlook(from: .canyon, to: [.roofs, .peaks])
   for _ in 0..<3 { _ = outlook.layers(step: 1, sun: sun, on: page(shape)) }
   let car = try #require(outlook.see(nil, shape: shape).last)
@@ -357,6 +357,20 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   }
   let across = front.map { ($0.x / $0.w + 1) / 2 }
   #expect(try #require(across.min()) <= 0 && #require(across.max()) >= 1, "\(across)")
+}
+
+/// Nor does one see past the sides of the ledge a track begins on, and the strips beside it are not taken for its middle.
+@Test(arguments: [1.6, 2.17, 2.4, 4, 6] as [Float]) func theStartReachesTheSides(_ shape: Float) throws {
+  let track = Track(seed: 5, biome: .forest)
+  var world = World(track: track)
+  let frame = world.frame(Game(track: track), step: step, sun: sun, shape: shape, shot: .ledge)
+  let slabs = frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.z.xyz.length > 5 && $0.transform.y.xyz.length < 1 }
+  let front = slabs.flatMap { slab -> [SIMD4<Float>] in
+    [-0.5, 0.5].map { frame.camera.matrix * (slab.transform * SIMD4<Float>($0, 0.5, 0.5, 1)) }
+  }
+  let across = front.filter { $0.w > 0 }.map { ($0.x / $0.w + 1) / 2 }
+  #expect(try #require(across.min()) <= 0 && #require(across.max()) >= 1, "\(across)")
+  #expect(slabs.filter { $0.transform.x.xyz.length > Float(Ledge.wide) - 1 }.count == 1)
 }
 
 /// The boards by the sea go on from one part of the ground to the next, with no bare ground between.
@@ -372,7 +386,7 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
 }
 
 /// What lies on the ground stays where it is while more of the ground comes up under the pictures.
-@Test(arguments: [0.46, 2.17] as [Float]) func nothingSlidesUnderTheCar(_ shape: Float) {
+@Test(arguments: [0.46, 2.17, 4] as [Float]) func nothingSlidesUnderTheCar(_ shape: Float) {
   let track = Track(seed: 5, biome: .forest)
   var world = World(track: track)
   world.isUnderPictures = true

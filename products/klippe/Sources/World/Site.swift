@@ -142,8 +142,6 @@ struct Site {
 
   // MARK: What is put there
 
-  private static let plants: Set = Set([Scenery.trunk, .crown, .spruce, .bush, .fir, .pine, .birch, .marks, .beech, .aspen].map(\.mesh))
-
   /// What carries something. A test sees to it that all of it is held by the ground.
   mutating func add(
     _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true, isSecret: Bool = false
@@ -152,14 +150,13 @@ struct Site {
     looks.append((mesh, casts, colour, turn, isSecret))
   }
 
-  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. What grows bends in the wind, as if none were
-  /// over 20 metres high, and `life` is what else moves by itself.
+  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. `life` is how it
+  /// moves by itself.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
     glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false, isSecret: Bool = false, life: Life? = nil
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
-    let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(min(20, at.y - floor(at.x, at.z)))) : nil)
     loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret, nil))
   }
 

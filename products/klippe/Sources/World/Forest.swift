@@ -81,7 +81,9 @@ struct Forest: Setting {
     let (from, wide, look) = (tree.kind.crown.from, tree.kind.crown.wide * high, tree.kind.colours)
     /// Between two shares of its height.
     func part(_ mesh: Scenery, _ colour: SIMD3<Float>, _ low: Double, _ top: Double, _ wide: Double) {
-      site.put(mesh.mesh, [x, ground + high * (low + top) / 2, z], [wide, high * (top - low), wide], colour * shade, turn: turn)
+      let middle = high * (low + top) / 2
+      site.put(
+        mesh.mesh, [x, ground + middle, z], [wide, high * (top - low), wide], colour * shade, turn: turn, life: .bends(Float(middle), isLow: false))
     }
     // It goes a little into the ground, which slopes, and into the crown.
     part(.bole, SIMD3(hex: look.bark), -0.05, from + 0.3, thick * 1.5)
@@ -110,6 +112,8 @@ struct Forest: Setting {
     let shade = Float.random(in: 0.86...1.1, using: &random)
     guard site.isEmpty(x, z, wide / 2 + Woods.beside) else { return }
     let high = wide * low.kind.high
-    site.put(Scenery.bush.mesh, [x, site.floor(x, z) + high * 0.3, z], [wide, high, wide], SIMD3(hex: low.colour) * shade)
+    site.put(
+      Scenery.bush.mesh, [x, site.floor(x, z) + high * 0.3, z], [wide, high, wide], SIMD3(hex: low.colour) * shade,
+      life: .bends(Float(high * 0.3), isLow: true))
   }
 }
