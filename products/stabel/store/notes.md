@@ -12,6 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Two quick taps no longer log a set and skip its rest
 - A rest you skip on one device no longer ends a newer one on the other
 - "Rest is over" goes away from the Lock Screen when you log the next set
+- The platform turns together with the body
 
 ## 202612310212
 

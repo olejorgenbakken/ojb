@@ -18,7 +18,7 @@ enum Platform {
     node.addChildNode(logo)
     return node
   }
-  /// The front edge, for the camera to keep in the picture with the mark on it.
+  /// The edge nearest the camera, for it to keep in the picture. The mark is there at first.
   static func edge(_ turn: Float) -> V3 {
     Turn(angle: turn, axis: V3(0, 1, 0)).act(V3(0, Space.ground - high, wide))
   }
