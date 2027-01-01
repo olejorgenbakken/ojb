@@ -37,9 +37,8 @@ extension Frame {
 }
 
 /// Drives a whole track and looks at every tenth frame.
-@Test(arguments: Biome.allCases + Biome.coming)
-func everyFrameCanBeDrawn(biome: Biome) {
-  let seed = UInt64(biome.title.count)
+@Test(arguments: (Biome.allCases + Biome.coming).map { ($0, UInt64($0.title.count)) } + [(.forest, 26), (.forest, 31)])
+func everyFrameCanBeDrawn(biome: Biome, seed: UInt64) {
   let track = Track(seed: seed, biome: biome)
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: seed % 2 == 0)

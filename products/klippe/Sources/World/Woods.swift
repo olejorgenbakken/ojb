@@ -193,6 +193,15 @@ extension Woods {
       let cell = Self.cell(middle, step)
       for x in -around...around { for y in -around...around { cells.insert(cell &+ [x, y]) } }
     }
+    // By squares as wide as trees reach, or each place for a tree would be held against all of every way.
+    var (mineNear, theirsNear): ([SIMD2<Int>: [Int]], [SIMD2<Int>: [SIMD2<Double>]]) = ([:], [:])
+    func bucket(_ at: SIMD2<Double>) -> SIMD2<Int> { Self.group(at, Self.out) }
+    for index in own.indices { mineNear[bucket(own[index]), default: []].append(index) }
+    // Only of other ways.
+    for one in site.taken where one.piece == nil {
+      let at = SIMD2(Double(one.place.x), Double(one.place.z))
+      theirsNear[bucket(at), default: []].append(at)
+    }
     let seed = site.track.seed
     return cells.sorted { ($0.x, $0.y) < ($1.x, $1.y) }.compactMap { cell in
       var random = Self.random(cell, 1, seed)
@@ -208,14 +217,17 @@ extension Woods {
       let (high, trunk) = (Double.random(in: tree.high, using: &random), Double.random(in: tree.trunk, using: &random))
       guard Double.random(in: 0..<1, using: &random) < full.lowerBound + (full.upperBound - full.lowerBound) * open else { return nil }
       // It belongs to the way that is nearest.
-      let away = own.indices.min { Self.squared(own[$0] - at) < Self.squared(own[$1] - at) }!
-      let nearest = Self.squared(own[away] - at)
-      guard nearest < Self.out * Self.out, !site.taken.contains(where: { theirs in
-        // Only of other ways.
-        guard theirs.piece == nil else { return false }
-        let there = Self.squared(SIMD2(Double(theirs.place.x), Double(theirs.place.z)) - at)
-        return there < nearest || there == nearest && !site.isFirst
-      }) else { return nil }
+      let here = bucket(at)
+      var (away, nearest) = (-1, Double.infinity)
+      for x in -1...1 { for y in -1...1 { for index in mineNear[here &+ [x, y]] ?? [] {
+        let far = Self.squared(own[index] - at)
+        if far < nearest || far == nearest && index < away { (away, nearest) = (index, far) }
+      } } }
+      guard nearest < Self.out * Self.out else { return nil }
+      for x in -1...1 { for y in -1...1 { for other in theirsNear[here &+ [x, y]] ?? [] {
+        let there = Self.squared(other - at)
+        if there < nearest || there == nearest && !site.isFirst { return nil }
+      } } }
       var (x, z) = (0.0, zs[away])
       for _ in 0..<3 {
         let (heading, off) = (Double(site.path.heading(at: z)), at - site.path.flat(z))

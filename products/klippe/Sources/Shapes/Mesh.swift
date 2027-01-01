@@ -163,7 +163,11 @@ public struct Mesh: Equatable, Sendable {
     for side in 0..<UInt32(sides) {
       for index in 0..<(height - 1) {
         let a = side * height + index
-        mesh.indices += [a, a + 1, a + height, a + 1, a + height + 1, a + height]
+        let (low, high) = (outline[Int(index)], outline[Int(index) + 1])
+        // None without an area: along a sharp edge, and where the outline meets the middle.
+        guard low != high else { continue }
+        if low.x != 0 { mesh.indices += [a, a + 1, a + height] }
+        if high.x != 0 { mesh.indices += [a + 1, a + height + 1, a + height] }
       }
     }
     return mesh

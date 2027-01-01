@@ -75,9 +75,12 @@ struct Site {
     isFirst = !others.contains { order($0).lexicographicallyPrecedes(order(stretch)) && !order(stretch).starts(with: order($0)) }
     // As high as the ground that is drawn, for what stands on it.
     let wide = min(16, biome.setting.fine / 2)
-    for z in stride(from: max(-96, (from / wide).rounded(.down) * wide), to: last, by: wide) {
-      for x in stride(from: -80.0, to: 80, by: wide) {
-        let top = [floor(x, z), floor(x + wide, z), floor(x, z + wide), floor(x + wide, z + wide)].max()!
+    let xs = Array(stride(from: -80.0, to: 80 + wide, by: wide))
+    let zs = Array(stride(from: max(-96, (from / wide).rounded(.down) * wide), to: last + wide, by: wide))
+    let tops = zs.map { z in xs.map { floor($0, z) } }
+    for (j, z) in zs.enumerated() where z < last {
+      for i in xs.indices.dropLast() {
+        let (x, top) = (xs[i], max(tops[j][i], tops[j][i + 1], tops[j + 1][i], tops[j + 1][i + 1]))
         solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + wide, top, z + wide], isGround: true))
       }
     }
