@@ -828,7 +828,7 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   }
 }
 
-/// The turn stays. The tilt and the distance go back when the hand lets go, or the signs would not fit around the car.
+/// The turn stays. The distance goes back when the hand lets go, or the signs would not fit around the car.
 @Test func theCarStaysAsItWasTurned() {
   func wait(_ orbit: inout Orbit, _ seconds: Double, isStill: Bool = false) {
     for _ in 0..<Int(seconds * 60) { orbit.advance(by: 1.0 / 60, isStill: isStill) }
@@ -837,7 +837,7 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
     var orbit = Orbit()
     #expect(orbit.isAtRest)
     orbit.hold()
-    orbit.drag(-100, 200)
+    orbit.drag(-100)
     orbit.pinch(3)
     let held = orbit.view
     wait(&orbit, 1, isStill: isStill)
@@ -845,7 +845,7 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
     orbit.release()
     wait(&orbit, 2, isStill: isStill)
     #expect(orbit.isAtRest && orbit.view.yaw == held.yaw)
-    #expect(orbit.view.pitch == Orbit.home.pitch && orbit.view.zoom == Orbit.home.zoom)
+    #expect(orbit.view.zoom == Orbit.home.zoom)
     // A quarter of a turn by keys, and back the shortest way.
     orbit.turn(by: .pi / 4)
     orbit.turn(by: .pi / 4)
@@ -934,14 +934,14 @@ private let pages = [
   let base = Path(track).place(track.before.stand)
   for page in pages {
     var bench = Bench(stand: page)
-    for (pitch, zoom) in [(Orbit.home.pitch, 1.0), (0.16, 0.7), (0.6, 1.2)] {
-      (bench.view.pitch, bench.view.zoom) = (pitch, zoom)
+    for zoom in [1, 0.7, 1.2] {
+      bench.view.zoom = zoom
       let frame = world.frame(game, step: 0, sun: sun, shape: page.size.x / page.size.y, shot: .workshop, bench: bench)
       let seen = Around.View(frame.camera, size: page.size)
       let middle = seen.point(base + [0, 0.7, 0])
       #expect(abs(middle.x - (page.room.across.lowerBound + page.room.across.upperBound) / 2) < 1 && page.room.down.contains(middle.y))
       let stone = frame.batches.flatMap(\.instances).first { $0.transform.x.x == Float(Ledge.wide) }!.transform
-      #expect(abs(seen.point(stone.w.xyz + [0, stone.y.y / 2, stone.z.z / 2]).y - page.edge) < 6, "\(page.size) \(pitch)")
+      #expect(abs(seen.point(stone.w.xyz + [0, stone.y.y / 2, stone.z.z / 2]).y - page.edge) < 6, "\(page.size) \(zoom)")
     }
   }
   var orbit = Orbit()
@@ -951,9 +951,29 @@ private let pages = [
     return blocks[0].transform.point([0, 0, 0.5]).x
   }
   let before = nearest()
-  orbit.drag(20, 0)
+  orbit.drag(20)
   // The eye is ahead of it and looks back, so its left is towards the right of the track.
   #expect(nearest() < before)
+}
+
+/// A hand turns the car and not the eye, which would go through the ground.
+@Test func onlyTheCarIsTurned() {
+  let track = Track(seed: 3)
+  let game = Game(track: track)
+  func seen(_ orbit: Orbit) -> (eye: SIMD3<Float>, forward: SIMD3<Float>, nose: SIMD3<Float>) {
+    var world = World(track: track)
+    let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    let bench = Bench(view: orbit.view)
+    let camera = world.frame(game, step: 0, sun: sun, shape: 0.46, shot: .workshop, bench: bench).camera
+    return (camera.eye, camera.forward, Blocks(track: track, path: Path(track)).standing(game, on: bench)[0].transform.point([0, 0, 0.5]))
+  }
+  var orbit = Orbit()
+  let before = seen(orbit)
+  orbit.hold()
+  for _ in 0..<40 { orbit.drag(25) }
+  let after = seen(orbit)
+  #expect(after.eye == before.eye && after.forward == before.forward)
+  #expect((after.nose - before.nose).length > 0.1)
 }
 
 /// No sign covers the car or another sign, and no line crosses another, on any page, whatever is on the car and however it is
