@@ -1239,8 +1239,6 @@ struct Muscle: Identifiable {
     case .pain: "hurts"
     }
   }
-  /// Until it has all the sets in the goal.
-  func setsLeft(_ log: Log) -> Int { max(0, max(1, goal(log).lowerBound) - Int(sets(log))) }
   /// How much of most of the planned sets it has had in the last seven days, from none to all.
   /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.
   func filled(_ log: Log) -> Double {

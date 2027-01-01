@@ -326,57 +326,50 @@ private struct MuscleButton: View {
   }
 }
 
-/// What the state of a muscle means, its sets, strength and rest. Pulled up it shows the strength over time.
+/// How a muscle is, its sets and its rest, then its strength, then its exercises.
 private struct MuscleSheet: View {
   var muscle: Muscle, close: () -> Void
   private let store = Store.shared
   @State private var at: Date?
   @Environment(\.dynamicTypeSize) private var size
+  /// As wide as the pictures above, so that all the words start on one line.
+  @ScaledMetric(relativeTo: .body) private var side = 44.0
   var body: some View {
     let log = store.log
-    let state = muscle.state(log)
-    let left = muscle.setsLeft(log)
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.progress(of: $0, until: .now) } ?? []
-    let hours = muscle.hours(log)
     // With no session there is nothing to count or draw yet.
     let isEmpty = log.workouts.isEmpty && log.active == nil
-    let isFirst = isEmpty && state == .ready
     NavigationStack {
       List {
         Section {
-          VStack(alignment: .leading, spacing: 4) {
-            Label {
-              Text(isFirst ? "Ready" : words(state, left: left, hours: hours)).fontWeight(.semibold)
-            } icon: {
-              state.badge(24)
+          state(log)
+          sets(log, isEmpty: isEmpty)
+        }.listRowSeparator(.hidden)
+        if !isEmpty {
+          Section {
+            if let lift, best.count > 1 {
+              strength(lift, best)
+            } else {
+              Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
             }
-            Text(isFirst ? "The goal is \(count(left)) a week." : meaning(state, left: left))
-              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }.accessibilityElement(children: .combine)
-          ForEach(log.hurting.filter { muscle.parts.contains($0.part) }, id: \.key) {
-            PainRow(pain: $0)
           }
-          if !isEmpty { facts(log, best, hours: hours) }
+        }
+        Section {
           Button {
             close()
             Model.shared.trainingPath.append(Place.library(muscle.name))
           } label: {
             HStack {
-              Label("\(muscle.name) exercises", systemImage: "list.bullet")
+              IconRow(spacing: 12) {
+                Image(systemName: "list.bullet").foregroundStyle(.tint)
+                  .frame(width: size.isAccessibilitySize ? nil : side).accessibilityHidden(true)
+                Text("Exercises")
+              }
               Spacer()
               Sign("chevron.right")
             }.contentShape(.rect)
-          }.buttonStyle(.plain)
-        }.listRowSeparator(.hidden)
-        if !isEmpty {
-          Section {
-            if let lift, best.count > 1 {
-              chart(lift, best)
-            } else {
-              Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
-            }
-          }
+          }.buttonStyle(.plain).accessibilityLabel("\(muscle.name) exercises")
         }
       }
       .contentMargins(.top, 0, for: .scrollContent)
@@ -388,76 +381,89 @@ private struct MuscleSheet: View {
     }
     .onChange(of: muscle.name) { at = nil }
   }
-  private func facts(_ log: Log, _ best: [Exposure], hours: Int) -> some View {
+  @ViewBuilder private func state(_ log: Log) -> some View {
+    let hours = muscle.hours(log)
+    switch muscle.state(log) {
+    case .ready: MuscleLine("Ready", isStrong: true) { StateDisc(state: .ready) }
+    case .done: MuscleLine("Done", isStrong: true) { StateDisc(state: .done) }
+    case .resting: rest(log, hours, isStrong: true)
+    case .pain:
+      ForEach(log.hurting.filter { muscle.parts.contains($0.part) }, id: \.key) {
+        PainRow(pain: $0)
+      }
+      if hours > 0 { rest(log, hours, isStrong: false) }
+    }
+  }
+  private func rest(_ log: Log, _ hours: Int, isStrong: Bool) -> some View {
+    MuscleLine(
+      "Resting", "About \(hours) h left",
+      spoken: "about \(hours) \(hours == 1 ? "hour" : "hours") left",
+      isStrong: isStrong
+    ) {
+      Ring(
+        part: min(1, muscle.rested(log) / Log.isRested), symbol: "bed.double.fill",
+        color: .recovery)
+    }
+  }
+  private func sets(_ log: Log, isEmpty: Bool) -> some View {
     let goal = muscle.goal(log)
     let (least, most) = (max(1, goal.lowerBound), goal.upperBound)
-    let sets = most > least ? "\(least)–\(most) sets" : count(least)
-    return Facts {
-      Fact(.symbol("repeat", .brand), "\(Int(muscle.sets(log)))", "of \(sets)")
-      if let more = best.gain, let span = best.span {
-        Fact(
-          .symbol("chart.line.uptrend.xyaxis", .brand),
-          "\(more > 0 ? "+" : "")\(more) \(unit(best))", span)
-      }
-      Fact(
-        .symbol("bed.double.fill", .recovery), hours == 0 ? "Rested" : "\(hours) h",
-        hours == 0 ? "Estimate" : "Until rested")
+    func value(_ dash: String) -> String {
+      let range = most > least ? "\(least)\(dash)\(most)" : "\(least)"
+      return isEmpty
+        ? "\(range) \(most == 1 ? "set" : "sets")" : "\(Int(muscle.sets(log))) of \(range)"
+    }
+    return MuscleLine(
+      isEmpty ? "Weekly goal" : "Sets in 7 days", value("–"), spoken: value(" to ")
+    ) {
+      Ring(part: muscle.filled(log), symbol: "repeat", color: .brandText)
     }
   }
-  private func words(_ state: MuscleState, left: Int, hours: Int) -> String {
-    switch state {
-    case .ready: "Ready, \(count(left)) left"
-    case .done: "Done"
-    case .resting: "Resting, \(hours) h left"
-    case .pain: "Hurts"
-    }
-  }
-  private func meaning(_ state: MuscleState, left: Int) -> String {
-    switch state {
-    case .ready: "Rested, and short of the sets in the goal."
-    case .done: "Enough sets for the goal in the last 7 days."
-    case .resting:
-      "Not rested from the last sets yet. This is an estimate."
-        + (left > 0 ? " \(count(left)) left once rested." : "")
-    case .pain: "Pain is logged here."
-    }
-  }
-  private func count(_ sets: Int) -> String { sets == 1 ? "1 set" : "\(sets) sets" }
   private func unit(_ best: [Exposure]) -> String { best.contains { $0.body > 0 } ? "reps" : "kg" }
-  private func chart(_ lift: Lift, _ best: [Exposure]) -> some View {
+  private func strength(_ lift: Lift, _ best: [Exposure]) -> some View {
     let near =
       at.flatMap { at in
         best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
       } ?? best.last!
-    return VStack(alignment: .leading, spacing: 10) {
-      Ends {
-        VStack(alignment: .leading, spacing: 1) {
-          Text(lift.name)
-          Text(
-            (near.isFromRepsDone
-              ? "At least, from reps done"
-              : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
-              + (store.log.site(of: lift.id, until: .now).map { ", at \($0)" } ?? "")
-          )
-          .font(.sans(13, .caption)).foregroundStyle(.secondary)
-        }
-      } end: {
-        VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
-          Text("\(Int(near.best.rounded())) \(unit(best))").font(.sans(17, .body, bold: true))
+    let site = store.log.site(of: lift.id, until: .now).map { ", at \($0)" } ?? ""
+    return VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(lift.name).fontWeight(.medium)
+        let line =
+          size.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+          : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        line {
+          Text("\(Int(near.best.rounded())) \(unit(best))".whole)
+            .font(.sans(28, .title, bold: true)).monospacedDigit()
             .contentTransition(.numericText())
-          Text(near.date, format: .dateTime.day().month(.abbreviated))
-            .font(.sans(13, .caption)).foregroundStyle(.secondary)
+          if !size.isAccessibilitySize { Spacer(minLength: 8) }
+          // The day takes the place of the progress while a finger is on the line.
+          Group {
+            if at != nil {
+              Text(near.date, format: .dateTime.day().month(.abbreviated))
+            } else if let more = best.gain, let span = best.span {
+              Text("\(more > 0 ? "+" : "")\(more) \(unit(best)) in \(span)")
+            }
+          }.font(.sans(15, .subheadline)).fixedSize(horizontal: false, vertical: true)
         }
-      }
+        Text(
+          (near.isFromRepsDone
+            ? "At least, from reps done"
+            : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
+            + site
+        )
+        .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }.accessibilityElement(children: .combine)
       Chart(best, id: \.date) { one in
         LineMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
-          .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+          .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 2.5, lineCap: .round))
           .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
           .accessibilityValue(
             "\(one.isFromRepsDone ? "At least " : "")\(Int(one.best.rounded())) \(unit(best))")
         if one.date == near.date {
           PointMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
-            .foregroundStyle(Color.brandText).symbolSize(110)
+            .foregroundStyle(Color.brandText).symbolSize(80)
             .accessibilityHidden(true)
         }
       }
@@ -480,7 +486,64 @@ private struct MuscleSheet: View {
         }
       }
       .frame(height: size.isAccessibilitySize ? 220 : 140)
+    }.padding(.vertical, 4)
+  }
+}
+
+/// One answer about a muscle: a picture, its name and its figure at the end.
+private struct MuscleLine<Picture: View>: View {
+  /// `spoken` is the figure as VoiceOver says it, without short forms and dashes.
+  var name: String, value: String?, spoken: String?, isStrong: Bool
+  @ViewBuilder var picture: Picture
+  init(
+    _ name: String, _ value: String? = nil, spoken: String? = nil, isStrong: Bool = false,
+    @ViewBuilder picture: () -> Picture
+  ) {
+    self.name = name
+    self.value = value
+    self.spoken = spoken
+    self.isStrong = isStrong
+    self.picture = picture()
+  }
+  var body: some View {
+    IconRow(spacing: 12) {
+      picture
+      Ends {
+        Text(name).fontWeight(isStrong ? .semibold : .regular)
+      } end: {
+        if let value { Text(value.whole).foregroundStyle(.secondary).monospacedDigit() }
+      }
     }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel([name, spoken].compactMap(\.self).joined(separator: ", "))
+  }
+}
+/// The state, as by the body, in the size of the rings.
+private struct StateDisc: View {
+  var state: MuscleState
+  @ScaledMetric(relativeTo: .body) private var scale = 1.0
+  var body: some View { state.badge(44 * min(scale, 1.6)) }
+}
+/// The system's ring, in the size of the other icons in the list.
+private struct Ring: View {
+  var part: Double, symbol: String, color: Color
+  @State private var natural = 58.0
+  @ScaledMetric(relativeTo: .body) private var scale = 1.0
+  var body: some View {
+    let side = 44 * min(scale, 1.6)
+    // The round ends would close a ring that is almost full, and it would look done.
+    Gauge(value: part < 1 ? min(part, 0.92) : 1) {
+      EmptyView()
+    } currentValueLabel: {
+      Image(systemName: symbol).foregroundStyle(color)
+    }
+    .gaugeStyle(.accessoryCircularCapacity).tint(color).fixedSize()
+    .onGeometryChange(for: Double.self) {
+      $0.size.width
+    } action: {
+      natural = $0
+    }
+    .scaleEffect(side / max(1, natural)).frame(width: side, height: side)
   }
 }
 
