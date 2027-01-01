@@ -372,7 +372,7 @@ their tests at each change to them. When it does not answer, the job `app` does 
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
-Screens before and after a change are not made there. Ask `coordination` before starting `stabel.yml`.
+Ask `coordination` before starting `stabel.yml`.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
@@ -380,6 +380,12 @@ Screens before and after a change are not made there. Ask `coordination` before 
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
   `Shared Watch`.
 - **Open the app with `-example YES`**, so that nothing is saved.
+- **A sketch of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), with the system's own
+  parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page. Of one they said "det ser
+  ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.
+- **Pictures of a sketch may be taken in a simulator on a Mac at GitHub** (the repo owner, 2027-01-01), on `xcode-27`, a standard
+  machine. The run has no secret and only reads the repo. It shows example data only, since anyone can download the pictures,
+  and keeps them for a day.
 
 ## Commits
 

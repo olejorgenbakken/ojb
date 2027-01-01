@@ -28,10 +28,12 @@ Mostly read as abstracts. Bedtime, sleep, cardio and strength were not part of i
 
 In `Dietitian.swift`, `FoodPlan.swift` and `Diary.swift`. Most of the exact figures are judgements.
 
-- No food plan without a known age of 18 or more. No advice to someone known to be under 18; an unknown
-  age counts as 18 there.
+- No food plan without a known age of 18 or more, and no word that food may be missing. No advice to
+  someone known to be under 18; an unknown age counts as 18 there.
 - With a yes about pregnancy, breastfeeding or eating disorders: no plan for losing weight, calories
   hidden, no water target and no advice to move more. The answer stays out of the backup.
+- While that answer is missing, no body weight or goal weight is shown anywhere, and the weight page only
+  asks. A yes there closes the page.
 - No plan aims under a BMI of 18.5, or under 23 for losing from 65 years.
 - Losing is half a percent a week and at most 500 kcal under a day, never under rest and training.
 - When far too little food is written down, the app asks for all of it and does not lower the plan.

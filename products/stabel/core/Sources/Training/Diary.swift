@@ -95,12 +95,13 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// The days before today that seem to be written down whole. The others are unknown and are left
   /// out, never counted as little food. Two meals and half the energy that is needed: our judgement.
   /// `from` is the least energy such a day has, when it is not half of what is burned.
-  func wholeDays(_ count: Int, before now: Date, from kcal: Double? = nil) -> [(
-    date: Date, eaten: Nutrients
-  )] {
-    let calendar = Calendar.current
+  func wholeDays(
+    _ count: Int, before now: Date, from kcal: Double? = nil, _ calendar: Calendar = .current
+  ) -> [(date: Date, eaten: Nutrients)] {
     let today = calendar.startOfDay(for: now)
-    guard let first = calendar.date(byAdding: .day, value: -count, to: today) else { return [] }
+    guard let early = calendar.date(byAdding: .day, value: -count, to: today) else { return [] }
+    // Today begins at one where the clock skips midnight, and the first day does not.
+    let first = calendar.startOfDay(for: early)
     let least = kcal ?? (plan?.burned).map { Double($0) / 2 } ?? 1000
     let days = Dictionary(
       grouping: bites.filter { !$0.isGone && $0.at >= first && $0.at < today }
@@ -111,6 +112,17 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
       let meals = Serving.all(bites.filter { $0.nutrients.kcal > 0 })
       return total.kcal >= least && meals.count >= 2 ? (date, total) : nil
     }.sorted { $0.date < $1.date }
+  }
+  /// Whether some food on an earlier day is probably not written down. It is not said to somebody
+  /// who figures can do harm, or to somebody who is not known to be an adult.
+  func isPartial(_ day: Date, before now: Date, _ calendar: Calendar = .current) -> Bool {
+    let (day, today) = (calendar.startOfDay(for: day), calendar.startOfDay(for: now))
+    guard needsCare != true, person.isAdult(at: now), day < today,
+      bites.contains(where: {
+        !$0.isGone && $0.nutrients.kcal > 0 && calendar.isDate($0.at, inSameDayAs: day)
+      }), let next = calendar.date(byAdding: .day, value: 1, to: day)
+    else { return false }
+    return wholeDays(1, before: next, calendar).isEmpty
   }
   /// A usual day in the last week. Four whole days are the least that say it.
   func average(at now: Date) -> Nutrients? {
@@ -201,6 +213,17 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     }
     return days
   }
+  /// The trend in pieces. Nothing is known of a time without a weighing for 14 days, our own
+  /// judgement, so no line goes through it.
+  static func pieces(_ trend: [Vital.Day]) -> [[Vital.Day]] {
+    trend.reduce(into: []) { pieces, one in
+      if let last = pieces.last?.last, one.date.timeIntervalSince(last.date) <= 14 * day {
+        pieces[pieces.count - 1].append(one)
+      } else {
+        pieces.append([one])
+      }
+    }
+  }
   var kg: Double? { trend.last?.value }
   /// Kilos a day, as the straight line that fits best. Four weighings over ten days are the least.
   func slope(from: Date, to: Date) -> (perDay: Double, error: Double)? {
@@ -233,7 +256,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     /// Kilos a week.
     var pace: Double
     /// Each is an estimate until it is known.
-    var isBurnedKnown: Bool, isPaceMeasured: Bool
+    var isEatenKnown: Bool, isBurnedKnown: Bool, isPaceMeasured: Bool
   }
   /// What was eaten and burned on a usual day, and what the weight did. The pace is measured over four
   /// weeks when there is a weighing in the last one, and until then it follows from the food. Nothing
@@ -245,13 +268,15 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     let isRecent = weighings.contains { $0.at <= now && $0.at >= now - 7 * Self.day }
     let measured = isRecent ? pace(at: now) : nil
     // The same time for both, so that they fit together.
-    let days = wholeDays(measured == nil ? 7 : 28, before: now)
+    let count = measured == nil ? 7 : 28
+    let days = wholeDays(count, before: now)
     guard days.count >= 4 else { return nil }
     let eaten = days.reduce(0) { $0 + $1.eaten.kcal } / Double(days.count)
     return Balance(
       eaten: Int(eaten.rounded()), burned: plan.burned,
       pace: measured ?? (eaten - Double(plan.burned)) * 7 / FoodPlan.perKg,
-      isBurnedKnown: plan.isLearned, isPaceMeasured: measured != nil)
+      // Two of three days, as for what is burned. Our own judgement.
+      isEatenKnown: days.count * 3 >= count * 2, isBurnedKnown: plan.isLearned, isPaceMeasured: measured != nil)
   }
   /// When the goal is reached.
   enum Arrival: Hashable, Sendable {

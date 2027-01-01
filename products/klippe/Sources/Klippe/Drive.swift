@@ -316,8 +316,8 @@ final class Drive: NSObject, MTKViewDelegate {
     now.follow(world)
     let changed = isNew ? [] : run.plans.indices.filter { run.plans[$0] != made[$0] }
     for index in changed { now.renew(index, place(index)) }
-    // Something else was touched while it waited.
-    if isNew || going != menu.crossing.track.map(Run.Option.track) { going = nil }
+    // Something else was touched while it waited, or something lies over the page. No track starts behind that.
+    if isNew || menu.isSettingUp || menu.isGivingUp || going != menu.crossing.track.map(Run.Option.track) { going = nil }
     if isNew || !changed.isEmpty {
       (made, pictured, menu.games) = (run.plans, nil, now.places.map(\.game))
       // The time it took is not a part of any movement.

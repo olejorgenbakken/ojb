@@ -165,9 +165,9 @@ struct Hanging: Sendable {
     isLetGo = false
     let layout = Layout(half: half * Self.away, nut: purse.x, isAside: isAside)
     let (wide, k) = (Double(purse.z * half.y * Self.away), layout.size)
-    let height = Double(layout.top - down(k).end - purse.y * half.y * Self.away) / wide
+    let height = Double(layout.top - down(k).end + lift(layout) - purse.y * half.y * Self.away) / wide
     // In a window that is so low that there is nowhere to fall it is there at once.
-    if height > 1 { tumble = Tumble(from: height, pull: 30 * Double(k) / wide) } else { (paying, inPlace) = (nil, 1) }
+    if height > 1 { tumble = Tumble(from: height, pull: 30 * Double(layout.upright) / wide) } else { (paying, inPlace) = (nil, 1) }
   }
 
   private mutating func pay(_ paid: (before: Int, after: Int), step: Double) {
@@ -270,25 +270,38 @@ struct Hanging: Sendable {
     /// From its middle down to its lowest point.
     var low: Double { size * (abs(sin(tip)) / 2 + abs(cos(tip)) * (Double(Nut.Body.times.high) / 2 + (cos(tip) > 0 ? 0.63 : 0))) }
 
+    private static let weight = 40.0
+
+    /// On a wide screen the thread hangs out past the road. The plug then goes in as it falls, just so far that it lands right inside the edge
+    /// of the road the car is on.
+    mutating func comeIn(over platforms: [Box], from car: SIMD3<Double>) {
+      let under = platforms.filter { abs(car.x - $0.centre.x) < $0.size.x / 2 && car.z > $0.start && car.z < $0.end && $0.top < car.y + 0.4 }
+      guard let road = under.max(by: { $0.top < $1.top }) else { return }
+      let falls = (2 * max(0.1, place.y - road.top - size / 2) / Self.weight).squareRoot()
+      speed.x = min(speed.x, (road.centre.x + road.size.x / 2 - size - place.x) / falls)
+    }
+
     mutating func fall(on platforms: [Box], step: Double) {
       let was = place.y - low
-      speed.y -= 40 * step
+      speed.y -= Self.weight * step
       (place, tip) = (place + speed * step, tip + spin * step)
       let ground = platforms.filter { abs(place.x - $0.centre.x) < $0.size.x / 2 && place.z > $0.start && place.z < $0.end && was > $0.top - 0.4 }.map(\.top).max()
       guard let ground, place.y - low < ground else { return }
       place.y = ground + low
       guard speed.y < 0 else { return }
-      // It holds on to the road at each touch, and tumbles as fast as it goes. A slow one lies still.
+      // It holds on to the road at each touch, and tumbles as fast as it goes. A slow one lies still. To the side it stops at once, or it would
+      // go on into the car.
       let hold = min(1, 0.3 + 4 * step)
-      speed = [speed.x * (1 - hold), speed.y < -2 ? -0.42 * speed.y : 0, speed.z * (1 - hold)]
+      speed = [0, speed.y < -2 ? -0.42 * speed.y : 0, speed.z * (1 - hold)]
       spin = min(14, speed.z / size)
-      // It lies on its side.
-      if speed.y == 0, speed.z < 1 { (tip, spin) = ((tip / .pi - 0.5).rounded() * .pi + .pi / 2, 0) }
+      // It rolls over on its side and lies there.
+      if speed.y == 0, speed.z < 1 { spin = max(-14, min(14, ((tip / .pi - 0.5).rounded() * .pi + .pi / 2 - tip) * 12)) }
     }
   }
 
-  /// It comes off the thread, falls on the road or past it, and is left behind.
+  /// It comes off the thread, falls on the road, and is left behind.
   mutating func lose(from camera: Camera, beside game: Game, on path: Path, step: Double) {
+    let platforms = game.track.platforms + game.track.below
     if let lost, lost >= Self.off, !lostText.isEmpty, !isStill {
       let (layout, standing) = (Layout(camera, nut: purse.x, isAside: isAside), path.transform(at: game.car))
       let k = layout.size
@@ -296,10 +309,12 @@ struct Hanging: Sendable {
       let share = (standing.w.xyz - camera.eye).dot(camera.forward) / Self.away
       let off = camera.eye + hung * share - standing.w.xyz
       let place = SIMD3<Double>(Double(off.dot(standing.x.xyz)), Double(off.y), Double(off.dot(standing.z.xyz)))
-      left = Loose(words: lostText, size: Double(0.47 * k * share), place: game.car + place, speed: speed)
+      var loose = Loose(words: lostText, size: Double(0.47 * k * share), place: game.car + place, speed: speed)
+      loose.comeIn(over: platforms, from: game.car)
+      left = loose
       lostText = ""
     }
-    left?.fall(on: game.track.platforms + game.track.below, step: step)
+    left?.fall(on: platforms, step: step)
     // Behind the eye, or far down.
     if let one = left, one.place.z < game.car.z - 14 || one.place.y < game.car.y - 30 || isStill { left = nil }
   }
@@ -343,6 +358,8 @@ struct Hanging: Sendable {
     var left: Float, top: Float
     /// The axis of the thread.
     var thread: Float
+    /// An iPhone on its side, and the size when it is held upright.
+    var isLow: Bool, upright: Float
 
     /// `nut` is how far to the side the workshop has its nut, in halves of the screen.
     init(_ camera: Camera, nut: Float, isAside: Float) { self.init(half: camera.half * Hanging.away, nut: nut, isAside: isAside) }
@@ -352,6 +369,8 @@ struct Hanging: Sendable {
       let edge: Float = shape < 1 ? 0 : shape > 1.9 ? 0.33 : 0.06
       size = Self.size(half) * (1 - 0.18 * isAside)
       (left, top, thread) = (edge * half.y - half.x, half.y, nut * half.x)
+      isLow = shape > 1.9
+      upright = isLow ? Self.size([half.y, half.x]) : size
     }
 
     /// Upright, on its side, and in a window. In a narrow one there must be room for both.
@@ -392,11 +411,18 @@ struct Hanging: Sendable {
     return (low - high / 2, low + otherHigh / 2 + 0.004 * k, low + otherHigh + 0.1 * k, Self.travel * room * k)
   }
 
+  /// How far the thread is drawn up through the brass one while that comes off it. On an iPhone on its side the end of the thread is so near
+  /// the ground that the nut would not be seen to fall, so there it is let go from as high as the black one pushed it.
+  private func lift(_ layout: Layout) -> Float {
+    let on = down(layout.size)
+    return layout.isLow ? on.end - on.brass + on.travel * Self.top : 0
+  }
+
   /// Where the nut is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
   func fall(on half: SIMD2<Float>) -> SIMD2<Float>? {
     guard tumble != nil else { return nil }
     let layout = Layout(half: half * Self.away, nut: purse.x, isAside: isAside)
-    let place = dropped(from: layout.top - down(layout.size).end, x: layout.thread, wide: 0.51 * layout.size, half: half, roll: 0)
+    let place = dropped(from: layout.top - down(layout.size).end + lift(layout), x: layout.thread, wide: 0.51 * layout.size, half: half, roll: 0)
     return [place.w.y, place.x.xyz.length] / (half.y * Self.away)
   }
 
@@ -430,13 +456,14 @@ struct Hanging: Sendable {
     let (k, top, view) = (layout.size, layout.top, Self.view(camera))
     let (wide, other) = (0.51 * k, 0.47 * k)
     if isAlone {
-      let place = view * dropped(from: top - down(k).end, x: layout.thread, wide: wide, half: camera.half, roll: roll)
+      let place = view * dropped(from: top - down(k).end + lift(layout), x: layout.thread, wide: wide, half: camera.half, roll: roll)
       return Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
     }
     let pays = isStill ? -1 : paying ?? -1
     let comes = 1 - ease(isThere)
     // Up again when the nut is off, or when there is no workshop.
-    let pull = (comes + ease(max(gone, tumble == nil ? 0 : falling / 0.4))) * 1.6 * k
+    let (run, lift) = (ease(self.run), lift(layout))
+    let pull = (comes + ease(max(gone, tumble == nil ? 0 : falling / 0.4))) * 1.6 * k + run * lift
 
     // The way up and down is on the thread between the plate and the black one.
     let (high, otherHigh) = (wide * Nut.Body.brass.high, other * Nut.Body.times.high)
@@ -449,7 +476,6 @@ struct Hanging: Sendable {
     /// All the way around, so that what is cut in the front ends there too.
     func round(_ turns: Float) -> Transform { Transform(turn: turns * 2 * .pi) }
 
-    let run = ease(self.run)
     let rests = lowest - carried.x * travel
     let brassAt = rests + run * (long - rests) + sag
     let rise = climb.x
@@ -475,7 +501,7 @@ struct Hanging: Sendable {
     // It is the thread of the plug, so it ends in it.
     batches += Self.thread(hold, long: blackAt.map { min(long, $0 + sag + otherHigh / 2 + 0.1 * k) } ?? long, wide: 0.335 * k, under: covered, size: k, dark: dark)
     if tumble != nil {
-      let place = view * dropped(from: top - long, x: x, wide: wide, half: camera.half, roll: roll)
+      let place = view * dropped(from: top - long + lift, x: x, wide: wide, half: camera.half, roll: roll)
       batches += Nut.drawn(faces, at: place, size: 1, turn: turn.x, goal: goal, dark: dark)
     } else {
       let place = hold * Transform(at: [0, -brassAt - comes * (long - brassAt), 0]) * front * round(3 * run + comes)
@@ -489,8 +515,10 @@ struct Hanging: Sendable {
     }
     if let thrown {
       let time = Float(thrown)
+      // Where the end of the thread was when it came off.
+      let end = top - long + ease((ends - Self.running.brass) / Self.runs) * lift
       let place = Transform(
-        at: [x + 0.25 * k * time, top - long - (1.2 + 4.5 * time) * k * time, 9 * k * time * time], turn: 5 * time, pitch: 4 * time,
+        at: [x + 0.25 * k * time, end - (1.2 + 4.5 * time) * k * time, 9 * k * time * time], turn: 5 * time, pitch: 4 * time,
         roll: 2 * time)
       batches += Nut.times([0: others[otherGoal] ?? ""], at: view * place * front, size: other, dark: dark)
     }

@@ -258,7 +258,7 @@ Rest and Warm-up sets are in `core/Sources/Training/Options.swift`, saved with t
 other device the same way, where the newest counts. They change neither the plan, the sets nor the weights, and the
 time of a session follows. Longer is a third more rest. Shorter is a third less, and never under 60 seconds for one joint
 or 90 for the others, since [resting over a minute may give a little more growth](https://doi.org/10.3389/fspor.2024.1429789).
-The shares and the floors of 60 and 90 seconds are our own judgement. Stretches, the change-over in a pair and the rest after a warm-up set stay as they are. In a
+The shares and the floors of 60 and 90 seconds are our own judgement. Stretches and the rest after a warm-up set stay as they are. In a
 session that is on, a choice counts from the next rest and for the exercises that have not begun. With warm-up sets
 off, the first heavy lift of a session says that a few lighter reps first are advised.
 
@@ -1083,7 +1083,7 @@ same in Health is counted as read from there.
 What was typed in about the body is left out of the backup too: weighings, height, birth date and sex,
 and the food plan with its history, since it holds the weight. `FoodFiles` keeps them in
 `NotInBackup/body.json`, and moves what an older `food.json` had there. A file that cannot be read is
-put aside in the same folder. They do not follow to a new phone through a backup. A weight that was
+deleted, and the app says so. They do not follow to a new phone through a backup. A weight that was
 saved to Health is read from there again.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
@@ -1095,13 +1095,13 @@ A log that cannot be opened is not a broken one. iPhone and Apple Watch lock the
 until the first unlock, and the app may be started before that. `Store.isUnread` is then true: nothing
 is saved, sent or merged, and no session is ended, until the log is read. What comes from the other
 device waits in `NotInBackup/Inbox`, and is removed only after it is merged and saved. Only a file that
-opens but holds something else is put aside.
+opens but holds something else is deleted, and the app says so.
 
 Food follows the same rule. `Kitchen.isUnread` stays true until both `food.json` and `care.json` can
 be read. While they are unread, food is not saved, sent to Health or the watch, or shown as an empty
 log. The care answer stays in `NotInBackup/care.json`; an existing root `care.json` is moved there
-only after it is read and saved. A corrupt answer is kept in `NotInBackup`; no answer is presumed,
-and plan advice waits until the answer is given again. Step and cardio targets stay hidden when the
+only after it is read and saved. A corrupt answer is deleted, and an empty file in `NotInBackup`
+says that it was lost. No answer is presumed, no body weight is shown, and plan advice waits until the answer is given again. Step and cardio targets stay hidden when the
 answer says care is needed.
 
 It has not been tried with real health data, and neither has sending from a real phone to

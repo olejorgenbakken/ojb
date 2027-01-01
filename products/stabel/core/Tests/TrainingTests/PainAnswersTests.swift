@@ -22,7 +22,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       name: "Chest", plan: 0, began: date, changed: date,
       entries: [
         .init(
-          lift: bench, sets: sets, together: nil,
+          lift: bench, sets: sets,
           start: .init(kg: kg, reps: 8, isFirst: false, warmups: 0, gain: 0))
       ])
     workout.entries[0].done = (0..<done).map {
@@ -152,7 +152,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       let row = Lift(byID["barbell-curl"] ?? byID.values.first { $0.main == ["biceps"] }!)
       workout.entries.append(
         .init(
-          lift: row, sets: 2, together: nil,
+          lift: row, sets: 2,
           start: .init(kg: 20, reps: 10, isFirst: false, warmups: 0, gain: 0)))
       log.active = workout
       log.answer(bench, didHurt: true, at: now + 2 * day + 10)

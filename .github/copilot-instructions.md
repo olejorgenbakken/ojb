@@ -14,6 +14,27 @@ is different. No rule is changed by it.
 
 A comment is public, so what cannot be public is never sent that way.
 
+## The model of a session or a helper
+
+**A new one gets the model and effort of the one that starts it, unless they are
+given.** So `create_session` always has `kickoff.model` and
+`kickoff.reasoning_effort`, and `task` always has `model` and
+`reasoning_effort`, from the table in `CLAUDE.md`:
+
+| In the table | `model`             |
+| ------------ | ------------------- |
+| Haiku        | `claude-haiku-5.5`  |
+| Sonnet       | `claude-sonnet-5.6` |
+| Opus         | `claude-opus-5.6`   |
+
+## What costs
+
+- **The cache of Opus lasts five minutes.** After a longer pause the whole conversation
+  is paid for again, at 25 times the price of reading it from the cache. So a
+  finished session is not woken for a small thing, and a wait is one call.
+- **The model and the effort are not changed in the middle of a session,** since
+  that empties the cache too.
+
 ## Git
 
 - **The author is the repo owner's account**, with its `noreply` address, where the

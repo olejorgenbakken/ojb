@@ -247,7 +247,7 @@ private struct FoodWidget: Widget {
   private func details(_ food: WidgetData.Food, at date: Date, full: Bool) -> some View {
     VStack(alignment: .leading) {
       if let kcal = food.kcal, full || food.suggestion(at: date) == nil {
-        Text("\(kcal.formatted(.number.precision(.fractionLength(0)))) kcal")
+        Text("\(kcal.formatted(.number.precision(.fractionLength(0)))) kcal eaten")
       }
       if full, let protein = food.protein, let carbs = food.carbs, let fat = food.fat {
         Text(
