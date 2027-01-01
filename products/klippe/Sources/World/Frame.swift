@@ -224,6 +224,8 @@ public struct Frame: Sendable {
   public var beam: SIMD4<Float>
   public var beamWay: SIMD4<Float>
   public var batches: [Batch]
+  /// How much of the speed streaks to lay on the screen, from 0 to 1.
+  public var rush: Float = 0
 }
 
 /// The world after each of the next ways, built in the background before one is chosen, since that takes longer than a frame.
@@ -536,7 +538,8 @@ public struct World: Sendable {
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
       ledge: path.transform(at: ledge.edge), place: game.place, beam: SIMD4(lamp, reach),
-      beamWay: SIMD4((ahead - lamp).normalized, moment.dark), batches: batches)
+      beamWay: SIMD4((ahead - lamp).normalized, moment.dark), batches: batches,
+      rush: Self.rush(of: game, shot: shot, isStill: isStill))
   }
 
   /// Where the signs of what is on the car stand around it, on the page that `bench` has.
@@ -710,6 +713,13 @@ public struct World: Sendable {
     ]
     fog = now
     return now.y < 0.01 ? [now.x, 0] : now
+  }
+
+  /// Streaks while the car is on the road. None in a jump or before a choice, so the landing stays clear.
+  private static func rush(of game: Game, shot: Shot, isStill: Bool) -> Float {
+    guard shot == .driving, !isStill, game.isOnPlatform else { return 0 }
+    if let choice = game.track.nextChoice, choice.z - game.car.z < 28 { return 0 }
+    return Streaks.rush(speed: game.speed)
   }
 
   /// The track starts to the south, so the sun rises on the left and is ahead at midday.

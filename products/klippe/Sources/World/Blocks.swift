@@ -318,7 +318,7 @@ struct Blocks: Part {
       for index in Sock.platforms(of: way) {
         let here = way.track.platforms[index]
         guard here.end >= from, from == -.infinity || here.end < from + Self.beyond, moment.isNear(here.end, ahead: .infinity) else { continue }
-        let one = Sock.standing(on: here, wind: way.wind(from: index), path: path, clock: moment.idle, dark: moment.dark)
+        let one = Sock.standing(on: here, wind: way.wind(from: index), path: path, clock: moment.idle, dark: moment.dark, speed: game.speed)
         light.append(one.pole)
         cloth += one.cloth.instances
       }
@@ -477,8 +477,9 @@ struct Blocks: Part {
   private func spray(_ moment: Moment) -> [Instance] {
     let (game, air) = (moment.game, moment.air)
     guard game.isOnPlatform, !moment.isStill else { return [] }
-    let colour: SIMD3<Float> = air.dust > air.rain ? Palette.sand : [1, 1, 1]
-    return drops.prefix(Int(36 * max(air.rain, air.dust) * min(1, game.speed / 20))).enumerated().map { index, drop in
+    let wake = min(1, max(0, (game.speed - 12) / 12))
+    let colour: SIMD3<Float> = air.dust > air.rain || wake > air.rain ? Palette.sand : [1, 1, 1]
+    return drops.prefix(Int(36 * max(air.rain, air.dust, wake) * min(1, game.speed / 20))).enumerated().map { index, drop in
       let age = around(drop.x + moment.idle * 2.2)
       let side = index.isMultiple(of: 2) ? -0.75 : 0.75
       let place = game.car + [

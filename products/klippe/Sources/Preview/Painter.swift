@@ -63,6 +63,22 @@ struct Painter {
         for x in 0..<painter.width { pixels[y * painter.width + x] = painter.pixel(x, y) }
       }
     }
+    overlay()
+  }
+
+  /// Soft cream streaks at the edges. The middle of the picture stays as it was.
+  private mutating func overlay() {
+    guard frame.rush > 0.02 else { return }
+    for y in 0..<height {
+      for x in 0..<width {
+        let u = (Float(x) + 0.5) / Float(width) * 2 - 1
+        let v = 1 - (Float(y) + 0.5) / Float(height) * 2
+        let alpha = Streaks.alpha(u: u, v: v, rush: frame.rush)
+        guard alpha > 0 else { continue }
+        let at = y * width + x
+        pixels[at] += (Streaks.cream - pixels[at]) * alpha
+      }
+    }
   }
 
   private struct Triangle {

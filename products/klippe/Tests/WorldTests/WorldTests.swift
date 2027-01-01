@@ -1160,7 +1160,38 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
     "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "sight", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
-    "beamWay", "batches",
+    "beamWay", "batches", "rush",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)
+  #expect(frame.rush == 0)
+}
+
+/// Soft streaks at the edges, none at rest, and none over the middle of the picture.
+@Test func speedStreaksStayAtTheEdges() {
+  #expect(Streaks.alpha(u: 0, v: 0, rush: 1) == 0)
+  #expect(Streaks.alpha(u: 0.9, v: 0.7, rush: 0) == 0)
+  #expect(Streaks.rush(speed: 0) == 0)
+  #expect(Streaks.rush(speed: 14) == 0)
+  #expect(Streaks.rush(speed: 24) == 1)
+  let edge = (0..<40).map { Streaks.alpha(u: 0.92, v: Float($0) / 20 - 1, rush: 0.7) }.max() ?? 0
+  #expect(edge > 0.02 && edge < 0.18, "\(edge)")
+  #expect(Streaks.alpha(u: 0.92, v: -0.7, rush: 1) < Streaks.alpha(u: 0.92, v: 0.7, rush: 1))
+  #expect(Streaks.alpha(u: 0, v: -0.6, rush: 1) == 0)
+}
+
+/// The camera sits closer at rest, and farther back when the car is fast.
+@Test func theCameraPullsOutWithSpeed() {
+  let track = Track(seed: 3)
+  let path = Path(track)
+  var still = Game(track: track)
+  var fast = Game(track: track)
+  still.advance(by: 0, input: Input())
+  while fast.status == .driving, fast.speed < 20 { fast.advance(by: 1.0 / 60, input: Input()) }
+  var near = Camera(), far = Camera()
+  near.follow(still, on: path, step: 1, shape: 0.46)
+  far.follow(fast, on: path, step: 1, shape: 0.46)
+  #expect(still.speed < 1)
+  #expect(fast.speed > 16, "\(fast.speed)")
+  #expect(fast.status == .driving)
+  #expect(fast.car.z - Double(far.eye.z) > still.car.z - Double(near.eye.z) + 1, "\(near.eye) \(far.eye)")
 }

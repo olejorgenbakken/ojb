@@ -92,12 +92,14 @@ enum Sock {
   }
 
   /// On a pole near the edge the car jumps from, on the side the wind blows to, so that it never hangs over the road.
-  static func standing(on platform: Box, wind: Double, path: Path, clock: Double, dark: Float) -> (pole: Instance, cloth: Batch) {
+  static func standing(on platform: Box, wind: Double, path: Path, clock: Double, dark: Float, speed: Double = 0) -> (pole: Instance, cloth: Batch) {
     let side = wind < 0 ? -1.0 : 1
     let foot = SIMD3(platform.centre.x + side * (platform.size.x / 2 - 0.2), platform.top, platform.end - 5)
     let pole = Instance(path.transform(at: foot + [0, 1.9, 0], scale: [0.14, 3.8, 0.14]), grey: 1, glow: 0.1 + 0.2 * dark, colour: Palette.stone)
+    // The wind still tells the way. Speed fills the sock, so the place wakes as the car goes faster.
+    let lift = max(abs(wind), min(7, speed * 0.3))
     return (pole, hung(
-      from: [Float(side) * 0.15, -0.4, 0], ahead: [Float(side), 0, 0], radius: 0.4, long: 2.3, wind: wind, clock: clock, dark: dark,
+      from: [Float(side) * 0.15, -0.4, 0], ahead: [Float(side), 0, 0], radius: 0.4, long: 2.3, wind: wind < 0 ? -lift : lift, clock: clock, dark: dark,
       in: path.transform(at: foot + [0, 3.8, 0], scale: .one)))
   }
 }
