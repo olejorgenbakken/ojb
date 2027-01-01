@@ -252,6 +252,9 @@ Everything here is their own words or choices, gathered on 2026-12-30.
 
 - **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
   is not, and what they must do, with exact steps and links.
+- **What looks different is drawn before the task is settled** (the repo owner, 2027-01-01), in all the apps: a sketch with two
+  or three variants, they choose, the issue is written from the choice, and then it is built. What an issue only suggests
+  is not decided. A fault with no visible change of design goes straight to the fix.
 - **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
   private artifact. What moves is shown moving. This holds for all the apps.
 - **They want few buttons and few words**, and often choose the calmest option.
@@ -367,7 +370,7 @@ their tests at each change to them. When it does not answer, the job `app` does 
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
-Screens before and after a change are not made there. Ask `coordination` before starting `stabel.yml`.
+Ask `coordination` before starting `stabel.yml`.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
@@ -375,6 +378,12 @@ Screens before and after a change are not made there. Ask `coordination` before 
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
   `Shared Watch`.
 - **Open the app with `-example YES`**, so that nothing is saved.
+- **A sketch of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), with the system's own
+  parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page. Of one they said "det ser
+  ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.
+- **Pictures of a sketch may be taken in a simulator on a Mac at GitHub** (the repo owner, 2027-01-01), on `xcode-27`, a standard
+  machine. The run has no secret and only reads the repo. It shows example data only, since anyone can download the pictures,
+  and keeps them for a day.
 
 ## Commits
 
