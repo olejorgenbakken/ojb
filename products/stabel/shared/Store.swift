@@ -292,7 +292,7 @@ import UserNotifications
       let damaged = try files.mergeReceived(at: .now, into: &merged, save: files.write)
       if let damaged {
         problem =
-          "Some training from the other device could not be read. Nothing was deleted there. \(damaged.localizedDescription)"
+          "Some training from the other device could not be read and was not added. It is still on that device. \(damaged.localizedDescription)"
       }
     } catch {
       problem = "Training from the other device was not saved. \(error.localizedDescription)"
@@ -386,14 +386,21 @@ import UserNotifications
     func remove(_ sets: Set<String>? = nil, from workout: Workout) {
       removed = log.active?.id == workout.id ? workout : nil
       log.remove(sets, from: workout.id, at: .now)
-      if log.active?.id == workout.id { prepare() }
+      if log.active?.id == workout.id {
+        prepare()
+        // It names the exercise that comes now, which can be another one.
+        Bell.set(for: log.active?.restUntil)
+      }
       save()
     }
     func bringBack() {
       guard let workout = removed else { return }
       removed = nil
       log.bringBack(workout, at: .now)
-      if log.active?.id == workout.id { prepare() }
+      if log.active?.id == workout.id {
+        prepare()
+        Bell.set(for: log.active?.restUntil)
+      }
       save()
     }
   #endif
@@ -411,7 +418,10 @@ import UserNotifications
       guard log != before else { return }
       if let made, !log.spots.contains(where: { $0.id == made.spot.id }) { log.choose(made.before) }
       (pained, removed, made) = (nil, nil, nil)
-      if log.active != before.active { prepare() }
+      if log.active != before.active {
+        prepare()
+        Bell.set(for: log.active?.restUntil)
+      }
       save()
       Surfaces.shared.update(.forLog(log))
     }
@@ -846,6 +856,7 @@ import UserNotifications
     pained = nil
     log.end(at: .now, in: Library.shared.all)
     save()
+    Bell.clear()
     Bell.set(for: nil)
   }
   /// What was told last about pain, with what was there before it. Undo stands until something else is
@@ -927,6 +938,7 @@ import UserNotifications
     (pain.isGone, pain.at) = (true, .now)
     log.hurts(pain)
     prepare()
+    Bell.set(for: log.active?.restUntil)
     save()
   }
   func choose(_ spot: Spot) {

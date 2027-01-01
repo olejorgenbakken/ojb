@@ -7,13 +7,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- All sets of an exercise are done before the next one begins, with full rest between them. A session with a time limit may have fewer sets
-- Before a session, Training says which muscle needs the longest rest, and how many hours are left
-- Weight says that the large number is the trend, and shows the last weighing under it
+- All sets of an exercise are done before the next one begins, so a session may have fewer sets or take a few minutes longer
+- Training says which muscle needs the longest rest before a session, and how many hours are left
+- Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left
-- Saved data that cannot be read is deleted, and Stabel says so
-- The muscles of 32 exercises are corrected
 
 ### Fixed
 
@@ -21,13 +19,15 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Two quick taps could log a set and skip its rest
 - A rest you skipped on one device could end a newer one on the other
 - "Rest is over" stayed on the Lock Screen after the next set was logged
-- On Apple Watch the crown could stop between two weights, and now only gives weights the equipment has
-- After a change of machine the weight could be one it does not have, such as 22.05 lb, and is now one it has, such as 20
-- The mark under the body did not turn with the body
-- Done was too low on the smallest Apple Watch, and the symbol for the place could not be seen
+- On Apple Watch the crown gave weights the equipment does not have
+- After a change of machine, the weight could be one it does not have, such as 22.05 lb
+- The mark on the platform stood still when the body turned
+- Done was too low on the smallest Apple Watch
+- The symbol for the place could not be seen on Apple Watch
 - The line for weight went straight through weeks without a weighing
 - Eaten was shown as measured after only a few days of food
 - Weight was still shown when the answer about eating disorders was lost
+- 32 exercises showed the wrong muscles
 
 ### Try first
 

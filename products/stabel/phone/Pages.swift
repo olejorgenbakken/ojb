@@ -486,7 +486,7 @@ struct UpNext: View {
       } label: {
         Label {
           Text("\(muscle) resting, \("\(hours) h left".whole)")
-            .accessibilityLabel("\(muscle) resting, \(hours) hours left")
+            .accessibilityLabel("\(muscle) resting, \(hours) \(hours == 1 ? "hour" : "hours") left")
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
           Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
