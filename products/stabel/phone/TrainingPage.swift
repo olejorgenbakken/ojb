@@ -426,6 +426,10 @@ private struct MuscleSheet: View {
         best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
       } ?? best.last!
     let site = store.log.site(of: lift.id, until: .now).map { ", at \($0)" } ?? ""
+    let change = best.climb.map { climb in
+      climb.gain == 0
+        ? climb.text : climb.text + (climb.times.span.map { " in \($0)" } ?? "")
+    }
     return VStack(alignment: .leading, spacing: 12) {
       VStack(alignment: .leading, spacing: 2) {
         Text(lift.name).fontWeight(.medium)
@@ -438,18 +442,17 @@ private struct MuscleSheet: View {
             .font(.sans(28, .title, bold: true)).monospacedDigit()
             .contentTransition(.numericText())
           if !size.isAccessibilitySize { Spacer(minLength: 8) }
-          if let more = best.gain, let span = best.span {
-            // The day stands where the progress was while a finger is on the line. The progress keeps
-            // its room, so that the line does not move under the finger.
-            Text("\(more > 0 ? "+" : "")\(more) \(unit(best)) in \(span)")
-              .fixedSize(horizontal: false, vertical: true)
-              .opacity(at == nil ? 1 : 0).accessibilityHidden(at != nil)
-              .overlay(alignment: size.isAccessibilitySize ? .topLeading : .topTrailing) {
-                if at != nil {
-                  Text(near.date, format: .dateTime.day().month(.abbreviated)).fixedSize()
-                }
-              }.font(.sans(15, .subheadline))
-          }
+          // The day stands where the progress was while a finger is on the line. The room is kept, also
+          // when there is no progress to tell, so that the line does not move under the finger.
+          let isShown = at == nil && change != nil
+          Text(change ?? " ")
+            .fixedSize(horizontal: false, vertical: true)
+            .opacity(isShown ? 1 : 0).accessibilityHidden(!isShown)
+            .overlay(alignment: size.isAccessibilitySize ? .topLeading : .topTrailing) {
+              if at != nil {
+                Text(near.date, format: .dateTime.day().month(.abbreviated)).fixedSize()
+              }
+            }.font(.sans(15, .subheadline))
         }
         Text(
           (near.isFromRepsDone

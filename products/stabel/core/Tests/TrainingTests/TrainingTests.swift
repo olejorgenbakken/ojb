@@ -104,7 +104,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(!Coach.needsEasyWeek(Array(repeating: tired, count: 4), now: now))
     let weaker = times([10, 10, 8], left: [3, 3, nil], daysAgo: [10, 6, 2])
     #expect(Coach.needsEasyWeek(Array(repeating: weaker, count: 4), now: now))
-    #expect(tired.comparable.gain == 0)
+    #expect(Set(tired.comparable.map(\.strength)).count == 1)
     let count = weekly.count
     let one = times(
       (0..<count).map { 8 + $0 / 4 }, left: [4] + Array(repeating: nil, count: count - 1),
@@ -1266,19 +1266,53 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     ]
     let times = log.progress(of: bench, until: now)
     #expect(times.map { $0.sets.last?.kg } == [60, 72])
-    // Estimated from ten repetitions: 80 and 96.
-    #expect(times.gain == 16)
-    #expect(Array(times.prefix(1)).gain == nil)
     // The time is what it was, and not the eight weeks that were looked at.
     #expect(times.span == "6 weeks")
     #expect(Array(times.prefix(1)).span == nil)
-    // Without a weight it is repetitions, never kilos nobody lifted.
-    func pullUp(_ reps: Int, _ days: Double) -> Exposure {
-      Exposure(
-        date: now - days * day, sets: [Done(kg: 0, reps: reps, left: 2, at: now)], isEasy: false,
-        body: 70)
+  }
+  /// The best of each day, counted from the first one.
+  private func times(
+    _ best: [Double], every days: Double = 7, body: Double = 0, easy: Int = 0
+  ) -> [Exposure] {
+    best.enumerated().map { at, best in
+      let date = now + Double(at) * days * day
+      let left = at < easy ? 4 : 0
+      let set =
+        body > 0
+        ? Done(kg: 0, reps: Int(best) - left, left: left, at: date)
+        : Done(kg: best / (1 + Double(left) / 30), reps: 0, left: left, at: date)
+      return Exposure(date: date, sets: [set], body: body)
     }
-    #expect([pullUp(6, 30), pullUp(9, 2)].gain == 3)
+  }
+  @Test func aGainIsAlongTheLine() throws {
+    let climb = try #require(times([80, 82, 81, 84, 85, 86, 88, 89]).climb)
+    #expect(climb.text == "+9 kg")
+    #expect(climb.times.span == "7 weeks")
+    #expect(climb.ends.to - climb.ends.from == 9)
+  }
+  @Test func oneBadDayDoesNotUndoAGain() throws {
+    let best = [80.0, 82, 83, 85, 86, 88, 89, 91, 92, 94, 95, 80]
+    #expect(try #require(times(best, every: 4).climb).text == "+9 kg")
+  }
+  @Test func aChangeThatMayBeChanceIsAboutTheSame() throws {
+    let climb = try #require(times([100, 103, 98, 102, 99, 101, 103]).climb)
+    #expect(climb.text == "About the same")
+    #expect(climb.ends.from == climb.ends.to)
+  }
+  @Test func lessStrengthIsSaidToo() throws {
+    #expect(try #require(times([116, 112, 108, 104, 100]).climb).text == "\u{2212}16 kg")
+  }
+  @Test func withoutAWeightAGainIsRepetitions() throws {
+    #expect(try #require(times([6, 7, 7, 8, 9, 9, 10], body: 70).climb).text == "+4 reps")
+  }
+  @Test func carefulFirstTimesAreNotAGain() throws {
+    let climb = try #require(times([60, 65, 80, 81, 80, 82, 81, 82], easy: 2).climb)
+    #expect(climb.times.count == 6)
+    #expect(climb.text == "About the same")
+  }
+  @Test func nothingIsSaidFromFewTimesOrAShortTime() {
+    #expect(times([80, 84, 88, 92], every: 14).climb == nil)
+    #expect(times([80, 82, 84, 86, 88, 90], every: 5).climb == nil)
   }
   @Test func aMonthCountsOnlyItsOwnSets() {
     var utc = Calendar(identifier: .gregorian)
