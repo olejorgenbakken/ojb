@@ -10,8 +10,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - All sets of an exercise are done before the next one begins, so a session may have fewer sets or take a few minutes longer
 - Training says which muscle needs the longest rest before a session, and how many hours are left
 - A muscle in Training shows its rest and its sets as rings
-- Progress in strength is worked out from all your sessions, so one bad day no longer hides it
-- Progress in strength is shown from 5 sessions over 4 weeks, and says "About the same" when the change is too small to be sure of
+- Progress in strength now looks at your sessions from the last 8 weeks, not just the first and last, so one bad day counts for less
+- A change in strength takes at least 5 sessions of an exercise over 4 weeks, and "About the same" means no clear change
 - Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left

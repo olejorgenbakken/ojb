@@ -332,8 +332,8 @@ private struct Poster: View {
   var ends: [(kg: String, day: String)] {
     guard let climb = story.climb, let first = climb.times.first, let last = climb.times.last
     else { return [] }
-    return [(climb.from, first.date), (climb.to, last.date)].map { best, date in
-      ("\(Int(best.rounded())) kg", date.formatted(.dateTime.day().month(.abbreviated)))
+    return [(climb.ends.from, first.date), (climb.ends.to, last.date)].map { best, date in
+      ("\(best) kg", date.formatted(.dateTime.day().month(.abbreviated)))
     }
   }
   func text(_ row: Story.Row) -> String { weights ? row.weighed ?? row.text : row.text }

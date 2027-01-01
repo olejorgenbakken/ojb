@@ -1270,49 +1270,49 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(times.span == "6 weeks")
     #expect(Array(times.prefix(1)).span == nil)
   }
-  /// Once a week, the last time today. All have ten repetitions in them, so 75 kg is a best of 100.
-  private func weeks(_ kilos: [Double], left: [Int] = []) -> [Exposure] {
-    kilos.enumerated().map { at, kg in
-      let date = now - Double(kilos.count - 1 - at) * 7 * day
-      let left = at < left.count ? left[at] : 2
-      return Exposure(date: date, sets: [Done(kg: kg, reps: 10 - left, left: left, at: date)])
+  /// The best of each day, counted from the first one.
+  private func times(
+    _ best: [Double], every days: Double = 7, body: Double = 0, easy: Int = 0
+  ) -> [Exposure] {
+    best.enumerated().map { at, best in
+      let date = now + Double(at) * days * day
+      let left = at < easy ? 4 : 0
+      let set =
+        body > 0
+        ? Done(kg: 0, reps: Int(best) - left, left: left, at: date)
+        : Done(kg: best / (1 + Double(left) / 30), reps: 0, left: left, at: date)
+      return Exposure(date: date, sets: [set], body: body)
     }
+  }
+  @Test func aGainIsAlongTheLine() throws {
+    let climb = try #require(times([80, 82, 81, 84, 85, 86, 88, 89]).climb)
+    #expect(climb.text == "+9 kg")
+    #expect(climb.times.span == "7 weeks")
+    #expect(climb.ends.to - climb.ends.from == 9)
   }
   @Test func oneBadDayDoesNotUndoAGain() throws {
-    let steady = try #require(weeks([75, 77, 79, 81, 83, 85, 87]).climb)
-    #expect(steady.text == "+16 kg")
-    #expect(abs(steady.share - 0.16) < 0.001)
-    // The last time was under the first one.
-    let bad = try #require(weeks([75, 78, 81, 84, 87, 90, 93, 74]).climb)
-    #expect(bad.gain >= 0)
+    let best = [80.0, 82, 83, 85, 86, 88, 89, 91, 92, 94, 95, 80]
+    #expect(try #require(times(best, every: 4).climb).text == "+9 kg")
   }
   @Test func aChangeThatMayBeChanceIsAboutTheSame() throws {
-    for kilos in [[75.0, 75, 75, 75, 75], [75, 78, 73, 77, 76], [75, 75.5, 76, 76.5, 77]] {
-      #expect(try #require(weeks(kilos).climb).text == "About the same")
-    }
-    #expect(try #require(weeks([87, 84, 81, 78, 75]).climb).text == "\u{2212}16 kg")
+    let climb = try #require(times([100, 103, 98, 102, 99, 101, 103]).climb)
+    #expect(climb.text == "About the same")
+    #expect(climb.ends.from == climb.ends.to)
   }
-  @Test func nothingIsSaidFromFewTimesOrAShortTime() {
-    #expect(weeks([75, 80, 85, 90]).climb == nil)
-    let often = (0..<8).map {
-      Exposure(
-        date: now - Double(8 - $0) * 3 * day,
-        sets: [Done(kg: 75 + Double($0) * 2, reps: 8, left: 2, at: now)])
-    }
-    #expect(often.climb == nil)
-  }
-  @Test func carefulFirstTimesAreNotAGain() throws {
-    let climb = try #require(weeks([40, 55, 75, 75, 75, 75, 75], left: [4, 4]).climb)
-    #expect(climb.times.count == 5 && climb.gain == 0)
-    #expect(weeks([40, 45, 50, 55, 60], left: [4, 4, 4, 4, 4]).climb == nil)
+  @Test func lessStrengthIsSaidToo() throws {
+    #expect(try #require(times([116, 112, 108, 104, 100]).climb).text == "\u{2212}16 kg")
   }
   @Test func withoutAWeightAGainIsRepetitions() throws {
-    let times = (0..<6).map { at in
-      let date = now - Double(5 - at) * 7 * day
-      return Exposure(
-        date: date, sets: [Done(kg: 0, reps: 5 + at * 2, left: 2, at: date)], body: 70)
-    }
-    #expect(try #require(times.climb).text == "+10 reps")
+    #expect(try #require(times([6, 7, 7, 8, 9, 9, 10], body: 70).climb).text == "+4 reps")
+  }
+  @Test func carefulFirstTimesAreNotAGain() throws {
+    let climb = try #require(times([60, 65, 80, 81, 80, 82, 81, 82], easy: 2).climb)
+    #expect(climb.times.count == 6)
+    #expect(climb.text == "About the same")
+  }
+  @Test func nothingIsSaidFromFewTimesOrAShortTime() {
+    #expect(times([80, 84, 88, 92], every: 14).climb == nil)
+    #expect(times([80, 82, 84, 86, 88, 90], every: 5).climb == nil)
   }
   @Test func aMonthCountsOnlyItsOwnSets() {
     var utc = Calendar(identifier: .gregorian)

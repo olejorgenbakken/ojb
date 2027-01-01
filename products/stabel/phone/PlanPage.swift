@@ -189,7 +189,7 @@ private struct GoalCard: View {
         fill: .brand.opacity(0.35),
         now: "\(Int(best.best.rounded())) \(unit)", name: "\(first.lift.name), estimated best")
       Facts {
-        ForEach(climbs.prefix(2), id: \.lift.id) { one in
+        ForEach(climbs.filter { $0.times.climb != nil }.prefix(2), id: \.lift.id) { one in
           if let climb = one.times.climb { Moved(climb.text, one.lift.name) }
         }
         sessions

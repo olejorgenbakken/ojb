@@ -201,13 +201,9 @@ nonisolated extension Findings {
       let some = all.filter { $0.way == all.last?.way }.withoutCareful.comparable
       guard some.count >= 5 else { continue }
       let days = some.map { $0.date.timeIntervalSince(some[0].date) / 86_400 }
-      let x = days.reduce(0, +) / Double(days.count)
-      let y = some.reduce(0) { $0 + $1.strength } / Double(some.count)
-      let down = days.reduce(0) { $0 + pow($1 - x, 2) }
-      guard down > 0 else { continue }
-      let slope = zip(days, some).reduce(0) { $0 + ($1.0 - x) * ($1.1.strength - y) } / down
+      guard let line = Fitted(days, some.map(\.strength)) else { continue }
       for (at, (day, one)) in zip(days, some).enumerated() {
-        let expected = y + slope * (day - x)
+        let expected = line.at(day)
         guard expected > 0 else { continue }
         apart[one.date, default: []].append((one.strength / expected - 1) * 100)
         if at > 0 { rests[one.date, default: []].append(min(14, day - days[at - 1])) }
