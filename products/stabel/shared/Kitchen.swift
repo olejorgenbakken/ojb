@@ -21,6 +21,8 @@ import SwiftUI
   private(set) var isUnread = false
   /// A corrupt saved answer needs to be given again before using food-plan advice.
   private(set) var careNeedsAnswer = false
+  /// Kilos can do harm to somebody with an eating disorder, and an answer that was lost may be yes.
+  var hidesWeight: Bool { careNeedsAnswer || diary.needsCare == true }
   var plan: FoodPlan? {
     guard !isUnread, !careNeedsAnswer,
       !(diary.needsCare == true && diary.plan?.course == .lose)
@@ -71,7 +73,7 @@ import SwiftUI
   }
   private func load() {
     do {
-      let loaded = try files.read(at: .now)
+      let loaded = try files.read()
       diary = loaded.diary
       careNeedsAnswer = loaded.careNeedsAnswer
       isUnread = false
@@ -82,7 +84,7 @@ import SwiftUI
       storageProblem = nil
       if let error = loaded.problem {
         problem =
-          "Some food data could not be read. The file is kept. \(error.localizedDescription)"
+          "Some food data could not be read and was deleted. \(error.localizedDescription)"
         storageProblem = problem
       }
     } catch {

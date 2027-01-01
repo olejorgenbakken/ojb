@@ -5,6 +5,37 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- All sets of an exercise are done before the next one begins, so a session may have fewer sets or take a few minutes longer
+- Training says which muscle needs the longest rest before a session, and how many hours are left
+- Weight shows your last weighing under the trend
+- Earlier days say when some food may be missing
+- The Food widget says that the calories are eaten, not left
+
+### Fixed
+
+- Rest stopped when an exercise was swapped, left out or done earlier
+- Two quick taps could log a set and skip its rest
+- A rest you skipped on one device could end a newer one on the other
+- "Rest is over" stayed on the Lock Screen after the next set was logged
+- On Apple Watch the crown gave weights the equipment does not have
+- After a change of machine, the weight could be one it does not have, such as 22.05 lb
+- The mark on the platform stood still when the body turned
+- Done was too low on the smallest Apple Watch
+- The symbol for the place could not be seen on Apple Watch
+- The line for weight went straight through weeks without a weighing
+- Eaten was shown as measured after only a few days of food
+- Weight was still shown when the answer about eating disorders was lost
+- 32 exercises showed the wrong muscles
+
+### Try first
+
+1. Start a session on iPhone and do two exercises. Are all sets of the first one done before the second one comes?
+2. Swap an exercise while the rest is counting. Does the rest go on?
+3. Turn the body during a session. Does the mark turn with it?
+4. Open Apple Watch before a session. Can the symbol for the place be seen, and can Done be tapped without scrolling during a set?
+
 ## 202612310212
 
 ### Fixed

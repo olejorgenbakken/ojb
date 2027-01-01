@@ -212,16 +212,14 @@ struct Blocks: Part {
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
     var ledges: (boxes: [Instance], patches: [Instance]) = ([], [])
-    for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: .infinity) {
+    for (ledge, out, sides) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: .infinity) {
       // All of it lies still, and more of what is ahead is there the further out the front is.
-      for laid in [
-        laid(on: ledge, from: -Ledge.deep, to: 0, before: out < 0 ? out : .infinity), laid(on: ledge, from: -Ledge.deep - Ledge.behind, to: -Ledge.deep),
-        laid(on: ledge, from: 0, to: Ledge.ahead, before: out),
-      ] {
+      for (from, to) in [(-Ledge.deep, 0), (-Ledge.deep - Ledge.behind, -Ledge.deep), (0, Ledge.ahead)] {
+        let laid = laid(on: ledge, from: from, to: to, before: out, beside: sides)
         ledges.boxes += laid.boxes.map(beside)
         ledges.patches += laid.patches.map(beside)
       }
-      ledges.boxes += self.ledge(ledge, out: out).map(beside)
+      ledges.boxes += self.ledge(ledge, out: out, beside: sides).map(beside)
     }
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     func isHere(_ kerb: Kerb) -> Bool { kerb.biome == game.place && moment.isNear(kerb.z) }
@@ -335,54 +333,73 @@ struct Blocks: Part {
   }
 
   /// The rock where a track begins or ends. Its front can be some metres further out than its place.
-  private func ledge(_ ledge: Ledge, out: Double) -> [Instance] {
+  private func ledge(_ ledge: Ledge, out: Double, beside: Double) -> [Instance] {
     let palette = Palette(path.track.place(at: ledge.edge.z))
     var (front, top) = (out, 0.03)
     // Down into the ground, wherever that is.
     let deep = path.track.place(at: ledge.edge.z).setting.depth + 8
-    return [(high: 0.16, out: 0.0, colour: palette.strata[0]), (deep, 0.12, Self.dark(palette.strata[2]))].map { band in
+    return [(high: 0.16, out: 0.0, colour: palette.strata[0]), (deep, 0.12, Self.dark(palette.strata[2]))].flatMap { band in
       front += band.out
       let (long, middle) = (Ledge.deep + Ledge.behind + front, (front - Ledge.deep - Ledge.behind) / 2)
-      let place = path.transform(
-        at: ledge.edge + [0, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(Ledge.wide, band.high, long)))
-      top -= band.high
-      return Instance(place, grey: 1, colour: band.colour)
+      defer { top -= band.high }
+      let away = (Ledge.wide + beside) / 2
+      return ([(0, Ledge.wide)] + (beside > 0 ? [(-away, beside), (away, beside)] : [])).map { (x: Double, wide: Double) in
+        let place = path.transform(
+          at: ledge.edge + [x, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(wide, band.high, long)))
+        return Instance(place, grey: 1, colour: band.colour)
+      }
     }
   }
 
   /// What the ground is like there: boards by the sea, tiles on the roofs, ripples in the sand, and else patches of what grows or
   /// lies there. All of it is lower than what the wheels stand on.
-  private func laid(on ledge: Ledge, from rear: Double, to front: Double, before shown: Double = .infinity) -> (boxes: [Instance], patches: [Instance]) {
+  private func laid(
+    on ledge: Ledge, from rear: Double, to front: Double, before shown: Double, beside: Double
+  ) -> (boxes: [Instance], patches: [Instance]) {
     let palette = Palette(path.track.place(at: ledge.edge.z))
     var random = SeededRandom(state: UInt64(abs(ledge.edge.z) * 10) + 7 + UInt64(abs(rear + Ledge.deep) * 1000))
-    let (from, half, base) = (rear + 0.15, Ledge.wide / 2, palette.strata[0])
+    let (from, half, base) = (rear + 0.15, Ledge.wide / 2 + Ledge.beside, palette.strata[0])
+    // What is further out is not there, but all the rest lies where it does when it is.
+    let side = Ledge.wide / 2 + beside
     func flat(_ x: Double, _ z: Double, _ size: SIMD2<Float>, _ colour: SIMD3<Float>, turn: Float = 0, high: Float = 0.03, above: Double = 0) -> Instance {
       Instance(
         path.transform(at: ledge.edge + [x, 0.02 + above, z], turn: turn, scale: [size.x, high, size.y]), grey: 1, colour: colour, castsShadow: false)
     }
     /// How deep a row is, how much of it is seen, how long a piece can be and how much they differ.
     func rows(_ deep: Double, _ share: Double, _ long: ClosedRange<Double>, _ shade: ClosedRange<Float>) -> [Instance] {
-      stride(from: from + deep / 2, through: front - deep / 2, by: deep).flatMap { z -> [Instance] in
+      // They are counted from one place, so that they go on from one part of it to the next.
+      let first = -Ledge.deep + 0.15 + deep / 2
+      return stride(from: first + ((rear - first) / deep).rounded(.up) * deep, to: front, by: deep).flatMap { z -> [Instance] in
         var (x, row) = (-half - Double.random(in: 0...long.lowerBound, using: &random), [Instance]())
         while x < half {
-          let (start, end) = (max(x, -half), min(half, x + .random(in: long, using: &random)))
-          if end - start > 0.1 {
-            row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * Float.random(in: shade, using: &random)))
+          let next = x + .random(in: long, using: &random)
+          let (start, end, tone) = (max(x, -side), min(side, next), Float.random(in: shade, using: &random))
+          if end - start > 0.1, z + deep / 2 <= shown, z - deep / 2 >= -Ledge.deep - Ledge.behind {
+            row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * tone))
           }
-          x = end
+          x = next
         }
-        return z + deep / 2 > shown ? [] : row
+        return row
       }
     }
     func patches(_ count: Int, _ high: Float, _ colours: [SIMD3<Float>]) -> [Instance] {
-      (0..<Int((Double(count) * min(1, (front - rear) / Ledge.deep)).rounded())).compactMap { index in
-        var size = SIMD2<Float>(.random(in: 0.9...3.4, using: &random), .random(in: 0.5...1.6, using: &random))
-        // None is longer than there is room for, whichever way it lies.
-        size *= min(1, Float(front - from) * 0.98 / hypot(size.x, size.y))
-        let reach = Double(hypot(size.x, size.y)) / 2
-        let (x, z) = (Double.random(in: reach - half...half - reach, using: &random), Double.random(in: from + reach...front - reach, using: &random))
-        let turn = Float.random(in: -0.35...0.35, using: &random)
-        return z + reach > shown ? nil : flat(x, z, size, colours[index % colours.count], turn: turn, high: high, above: Double(index) * 0.0006)
+      // The middle and each side, where some reach in over the middle so that no plain band is between them.
+      let parts = [(-Ledge.wide / 2, Ledge.wide / 2), (-half, 1.5 - Ledge.wide / 2), (Ledge.wide / 2 - 1.5, half)]
+      return parts.enumerated().flatMap { part, across in
+        let share = min(1, (front - rear) / Ledge.deep) * (across.1 - across.0) / Ledge.wide
+        return (0..<Int((Double(count) * share).rounded())).compactMap { index -> Instance? in
+          var size = SIMD2<Float>(.random(in: 0.9...3.4, using: &random), .random(in: 0.5...1.6, using: &random))
+          // None is longer than there is room for, whichever way it lies.
+          size *= min(1, Float(front - from) * 0.98 / hypot(size.x, size.y))
+          let reach = Double(hypot(size.x, size.y)) / 2
+          let x = Double.random(in: across.0 + reach...across.1 - reach, using: &random)
+          let z = Double.random(in: from + reach...front - reach, using: &random)
+          let turn = Float.random(in: -0.35...0.35, using: &random)
+          // Two that lie over each other are never as high.
+          let above = (Double(index) + (part == 0 ? 0 : 0.5)) * 0.0006
+          guard z + reach <= shown, part == 0 || abs(x) + reach <= side else { return nil }
+          return flat(x, z, size, colours[index % colours.count], turn: turn, high: high, above: above)
+        }
       }
     }
     switch path.track.place(at: ledge.edge.z) {

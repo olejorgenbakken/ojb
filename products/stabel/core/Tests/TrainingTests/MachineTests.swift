@@ -29,7 +29,7 @@ private let cable = "machine-seated-cable-row"
     var workout = log.next(in: byID, now: at)
     let lift = log.spot.lift(byID[id]!)
     workout.entries = [
-      Workout.Entry(lift: lift, sets: 1, together: nil, start: log.start(lift, now: at))
+      Workout.Entry(lift: lift, sets: 1, start: log.start(lift, now: at))
     ]
     workout.entries[0].start.warmups = 0
     workout.log(kg: kg, reps: reps, left: 2, at: at)
@@ -63,6 +63,56 @@ private let cable = "machine-seated-cable-row"
     let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
     #expect(read == log && read.workouts[1].entries[0].done[0].place == hotel.id)
   }
+  private func lift(_ id: String, _ unit: WeightUnit, _ weights: Weights) -> Lift {
+    var gym = Spot.usual(.gym)
+    let machine = Apparatus(name: "One", exercise: id, unit: unit, weights: weights, changed: now)
+    gym.put(machine, at: now)
+    gym.selectedMachines = [id: machine.id]
+    return gym.lift(byID[id]!)
+  }
+  /// 10 kg was told for the machine in kilos, and was then 22.05 lb on the one in pounds.
+  @Test func aNumberForOneMachineIsNotUsedOnAnother() throws {
+    let kilos = Weights(from: 5, to: 100, step: 5), pounds = Weights(from: 10, to: 200, step: 2.5)
+    var workout = Log().next(in: byID, now: now)
+    workout.entries[0].lift = lift(cable, .kg, kilos)
+    workout.entries[0].start = Workout.Start(kg: 10, reps: 10, isFirst: true, warmups: 0, gain: 0)
+    let told = try #require(workout.planned)
+    #expect(told.kg == 10 && workout.allows(Wish(set: told.set, skips: false), at: now))
+
+    var other = workout
+    other.entries[0].lift = lift(cable, .lb, pounds)
+    other.entries[0].start = Log().start(other.entries[0].lift, now: now)
+    let planned = try #require(other.planned)
+    #expect(planned.hearing(told, after: planned) == planned && other.shown(told) == planned)
+    #expect(!other.allows(Wish(set: told.set, skips: false), at: now))
+    #expect(isThere(planned.kg, on: other.current.lift))
+
+    // The same machine is in pounds after a set in kilos.
+    workout.log(kg: 10, reps: 10, left: 2, at: now)
+    workout.at = 0
+    var machine = try #require(workout.current.lift.machine)
+    (machine.unit, machine.weights) = (.lb, pounds)
+    var gym = Spot.usual(.gym)
+    (gym.machines, gym.selectedMachines) = ([machine], [cable: machine.id])
+    workout.entries[0].lift = gym.lift(byID[cable]!)
+    #expect(workout.target.reason == .same && isThere(workout.target.kg, on: workout.current.lift))
+    #expect(abs(WeightUnit.lb.value(workout.target.kg) - 20) < 0.000_001)
+  }
+  private func isThere(_ kg: Double, on lift: Lift) -> Bool {
+    abs(lift.nearest(kg) - kg) < 0.000_001
+  }
+  @Test func aChosenWeightIsOneThereIs() {
+    let odd = lift(press, .kg, Weights(from: 7, to: 52, step: 5))
+    #expect([0, 9, 10, 11.9, 30, 90].map(odd.nearest) == [7, 7, 12, 12, 32, 52])
+    let pounds = lift(cable, .lb, Weights(from: 12.5, to: 100, step: 5))
+    for (turned, there) in [(13.0, 12.5), (21, 22.5), (24.9, 22.5), (25.1, 27.5), (300, 100)] {
+      let kg = pounds.nearest(WeightUnit.lb.kilograms(turned))
+      #expect(abs(WeightUnit.lb.value(kg) - there) < 0.000_001)
+    }
+    // The steps are not known here, so they are the usual ones, and none is allowed.
+    let bar = Lift(byID["barbell-bench-press"]!)
+    #expect([0, 21, 21.3, 61.2].map(bar.nearest) == [0, 20, 22.5, 60])
+  }
   @Test func aCableOnlyUsedWithPainIsNotANewOne() {
     var log = Log()
     log.save(.gym, at: now - 60 * day)
@@ -83,7 +133,7 @@ private let cable = "machine-seated-cable-row"
     let start = log.start(lift, now: now)
     #expect(start.isNewCable == true && start.kg <= 32.5 && start.kg >= 25)
     var workout = log.next(in: byID, now: now)
-    workout.entries = [Workout.Entry(lift: lift, sets: 3, together: nil, start: start)]
+    workout.entries = [Workout.Entry(lift: lift, sets: 3, start: start)]
     workout.entries[0].start.warmups = 0
     workout.log(kg: 30, reps: 12, left: 4, at: now)
     #expect(workout.target.kg == lift.round(45))

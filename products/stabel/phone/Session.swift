@@ -617,6 +617,8 @@ private struct Summary: View {
       }
       if !size.isAccessibilitySize { facts }
       Button {
+        // A second tap on the last set lands here.
+        guard !store.isJustTraded else { return }
         // It is not asked again, also when the page is left without an answer.
         if workout.sets > 0, NearQuestion.asks(store.log.spot) {
           NearQuestion.close(store.log.spot)

@@ -15,7 +15,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
 /// A session where the first lift is heavy enough to warm up for.
 private func strong() -> Log {
   let entry = Workout.Entry(
-    lift: bench, sets: 3, together: nil, start: .init(kg: 100, reps: 6, isFirst: false, warmups: 0, gain: 0),
+    lift: bench, sets: 3, start: .init(kg: 100, reps: 6, isFirst: false, warmups: 0, gain: 0),
     done: [Done(kg: 100, reps: 6, left: 2, at: now - 3 * 86_400)])
   var log = Log()
   log.workouts = [
