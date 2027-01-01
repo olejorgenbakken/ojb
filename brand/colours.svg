@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" width="960" height="960" font-family="system-ui, sans-serif" fill="#121212">
+  <rect width="960" height="960" fill="#FFFFFF"/>
+  <text x="24" y="40" font-size="22" font-weight="600">House greys</text>
+  <text x="24" y="64" font-size="14" fill="#3A3A3A">From packages/tokens. Pure white is allowed. Pure black is not. Values resolved from the seeds.</text>
+
+  <text x="24" y="104" font-size="14">Light</text>
+  <rect x="24" y="116" width="88" height="56" fill="#FFFFFF" stroke="#121212"/>
+  <text x="24" y="192" font-size="12">bg</text>
+  <text x="24" y="208" font-size="12">#FFFFFF</text>
+  <rect x="128" y="116" width="88" height="56" fill="#F2F2F2" stroke="#121212"/>
+  <text x="128" y="192" font-size="12">surface</text>
+  <text x="128" y="208" font-size="12">#F2F2F2</text>
+  <rect x="232" y="116" width="88" height="56" fill="#E4E4E4" stroke="#121212"/>
+  <text x="232" y="192" font-size="12">surface-2</text>
+  <text x="232" y="208" font-size="12">#E4E4E4</text>
+  <rect x="336" y="116" width="88" height="56" fill="#3A3A3A" stroke="#121212"/>
+  <text x="336" y="192" font-size="12" fill="#121212">fg-muted</text>
+  <text x="336" y="208" font-size="12">#3A3A3A</text>
+  <rect x="440" y="116" width="88" height="56" fill="#121212" stroke="#121212"/>
+  <text x="440" y="192" font-size="12">fg</text>
+  <text x="440" y="208" font-size="12">#121212</text>
+  <rect x="544" y="116" width="88" height="56" fill="#930416" stroke="#121212"/>
+  <text x="544" y="192" font-size="12">danger</text>
+  <text x="544" y="208" font-size="12">#930416</text>
+
+  <text x="24" y="252" font-size="14">Dark</text>
+  <rect x="24" y="264" width="88" height="56" fill="#121212" stroke="#121212"/>
+  <text x="24" y="340" font-size="12">bg</text>
+  <text x="24" y="356" font-size="12">#121212</text>
+  <rect x="128" y="264" width="88" height="56" fill="#1B1B1B" stroke="#121212"/>
+  <text x="128" y="340" font-size="12">surface</text>
+  <text x="128" y="356" font-size="12">#1B1B1B</text>
+  <rect x="232" y="264" width="88" height="56" fill="#242424" stroke="#121212"/>
+  <text x="232" y="340" font-size="12">surface-2</text>
+  <text x="232" y="356" font-size="12">#242424</text>
+  <rect x="336" y="264" width="88" height="56" fill="#B1B1B1" stroke="#121212"/>
+  <text x="336" y="340" font-size="12">fg-muted</text>
+  <text x="336" y="356" font-size="12">#B1B1B1</text>
+  <rect x="440" y="264" width="88" height="56" fill="#E8E8E8" stroke="#121212"/>
+  <text x="440" y="340" font-size="12">fg</text>
+  <text x="440" y="356" font-size="12">#E8E8E8</text>
+  <rect x="544" y="264" width="88" height="56" fill="#FF958E" stroke="#121212"/>
+  <text x="544" y="340" font-size="12">danger</text>
+  <text x="544" y="356" font-size="12">#FF958E</text>
+
+  <text x="24" y="404" font-size="22" font-weight="600">Product brand colours</text>
+  <text x="24" y="428" font-size="14" fill="#3A3A3A">Each product keeps its own. Values from the brand folders. Klippe’s brief is not written.</text>
+
+  <rect x="24" y="452" width="200" height="88" fill="#FAEE19" stroke="#121212"/>
+  <text x="40" y="492" font-size="16" fill="#10100A">Stabel</text>
+  <text x="40" y="516" font-size="14" fill="#10100A">#FAEE19</text>
+
+  <rect x="248" y="452" width="200" height="88" fill="#FF7955" stroke="#121212"/>
+  <text x="264" y="492" font-size="16" fill="#121212">Backrow</text>
+  <text x="264" y="516" font-size="14" fill="#121212">#FF7955</text>
+
+  <rect x="472" y="452" width="200" height="88" fill="#C9D24A" stroke="#121212"/>
+  <text x="488" y="492" font-size="16" fill="#2C2440">Klippe lichen</text>
+  <text x="488" y="516" font-size="14" fill="#2C2440">#C9D24A</text>
+
+  <rect x="696" y="452" width="200" height="88" fill="#2C2440" stroke="#121212"/>
+  <text x="712" y="492" font-size="16" fill="#F3E7D6">Klippe deep water</text>
+  <text x="712" y="516" font-size="14" fill="#F3E7D6">#2C2440</text>
+
+  <text x="24" y="580" font-size="14">Klippe also has pale stone #F3E7D6, evening #F0C3AE, rock #A9637A, brass #E3A733, night #1D1629.</text>
+  <text x="24" y="608" font-size="14">Those sit in products/klippe/brand/colours.ts. The direction of that brand is not chosen.</text>
+  <text x="24" y="652" font-size="14" fill="#3A3A3A">A brand colour is a fill. It is not body text, unless a product file says otherwise.</text>
+  <text x="24" y="680" font-size="14" fill="#3A3A3A">Red in the house palette is for text and icons only, never a fill.</text>
+</svg>
