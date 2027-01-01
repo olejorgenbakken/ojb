@@ -52,6 +52,18 @@ task costs here. Votes are blind, from [Intelligence.ai](https://intelligence.ai
 - **Health:** Opus and Sonnet 5.6 get 0.73 to 0.74 on HealthBench Professional, and GPT-6.2 and 6.3 from 0.62 to 0.65.
 - **Law:** all are weak. GPT-6.3 Astra on max is best with 0.18, but makes up more when it does not know. So it stays
   with Opus, and each answer needs its source.
+- **Icons:** GPT-6.2 Astra is best on [SVG](https://intelligence.ai/leaderboard/code/svgs) of those offered here.
+- **Games:** GPT-6.3 Astra is first on [games in the browser](https://intelligence.ai/leaderboard/code/game-dev) and on
+  [Godot](https://intelligence.ai/leaderboard/code/godot-game-dev), before Opus 5.6 on both.
+- **Data and PDFs:** GPT-6.2 Sol on max gets 0.45 on [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf), and the
+  whole test cost 15. GPT-6.3 Astra got 0.48 for 80, and Opus 5.6 0.42 for 143.
+- **Scripts and builds:** on [Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) Sol on max gets
+  0.60 for 85, and Sonnet 5.6 0.63 for 477. Opus 5.6 is best with 0.74, for 682.
+- **Research:** on [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) Opus 5.6 gets 69 for 149 and Sonnet
+  5.6 62 for 49. GPT-6.3 Astra gets 43, and makes up an answer in 64 % of what it does not know. Sonnet does it in 35 %.
+- **A method:** Opus 5.6 is close to GPT-6.3 Astra on [science](https://artificialanalysis.ai/evaluations/terminal-bench-science)
+  (0.80 and 0.83) and on [training models](https://artificialanalysis.ai/evaluations/tinkerbench-aa) (29 and 31), where it
+  cost a third.
 - **Another vendor reads what Claude wrote** is our own judgement, and not measured.
 
 **What this does not show:** nobody measures SwiftUI. Mobile apps are React Native there, and 3D is Blender and three.js.

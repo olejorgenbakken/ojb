@@ -197,8 +197,10 @@ without asking the repo owner, and picks the model and the effort:
 | Search, count, make pictures, follow a build | Haiku  | low    |
 | `coordination` itself                        | Sonnet | medium |
 | Text, small fixes, sketches, websites        | Sonnet | medium |
+| Research, data, scripts, builds, icons       | Sonnet | medium |
 | New features and hard faults in the apps     | Sonnet | medium |
 | Reading and trying a change in the apps      | Opus   | medium |
+| Choosing a method, such as for suggestions   | Opus   | medium |
 | Security, law and health                     | Opus   | high   |
 
 Sonnet writes the code and Opus only reads it (the repo owner, 2027-01-01), to use fewer tokens.

@@ -20,20 +20,26 @@ The repo owner said on 2027-01-01 that an agent in Copilot chooses freely among 
 vendors. So this table replaces the one in `CLAUDE.md`, and the line there that Sonnet
 writes and Opus only reads. In Claude Code, `CLAUDE.md` holds.
 
-| Task                                                  | `model`             | `reasoning_effort` |
-| ----------------------------------------------------- | ------------------- | ------------------ |
-| Search, count, make pictures, follow a build          | `gpt-6.1-terra`     | low                |
-| `coordination` itself                                 | `claude-sonnet-5.6` | medium             |
-| Text, small fixes, small changes to websites          | `claude-sonnet-5.6` | medium             |
-| New features in the apps, SwiftUI, the database       | `claude-sonnet-5.6` | medium             |
-| A hard fault, or one that Sonnet failed at twice      | `claude-opus-5.6`   | low                |
-| UI and UX: a sketch, a new page, a new look           | `gpt-6.3-astra`     | medium             |
-| 3D: a new model, body, movement or scene              | `gpt-6.3-astra`     | high               |
-| 3D: a change to what is there                         | `gpt-6.2-sol`       | high               |
-| Reading and trying a change that Claude did not write | `claude-opus-5.6`   | medium             |
-| Reading and trying a change that Claude wrote         | `gpt-6.3-astra`     | medium             |
-| Security                                              | `gpt-6.2-astra`     | medium             |
-| Law, health, training and food                        | `claude-opus-5.6`   | high               |
+| Task                                                     | `model`             | `reasoning_effort` |
+| -------------------------------------------------------- | ------------------- | ------------------ |
+| Search, count, make pictures, follow a build             | `gpt-6.1-terra`     | low                |
+| `coordination` itself                                    | `claude-sonnet-5.6` | medium             |
+| Text, small fixes, small changes to websites             | `claude-sonnet-5.6` | medium             |
+| New features in the apps, SwiftUI, the database          | `claude-sonnet-5.6` | medium             |
+| A hard fault, or one that Sonnet failed at twice         | `claude-opus-5.6`   | low                |
+| UI and UX: a sketch, a new page, a new look              | `gpt-6.3-astra`     | medium             |
+| 3D: a new model, body, movement or scene                 | `gpt-6.3-astra`     | high               |
+| 3D: a change to what is there                            | `gpt-6.2-sol`       | high               |
+| Icons and flat drawings, as SVG                          | `gpt-6.2-astra`     | medium             |
+| A game: how it plays, what is on the track, balance      | `gpt-6.3-astra`     | medium             |
+| Data: food tables, open data, counting, long PDFs, scans | `gpt-6.2-sol`       | high               |
+| Scripts, builds and workflows                            | `gpt-6.2-sol`       | medium             |
+| Research with sources, and the advisers not named here   | `claude-sonnet-5.6` | medium             |
+| A method: suggestions, counting reps, statistics         | `claude-opus-5.6`   | medium             |
+| Reading and trying a change that Claude did not write    | `claude-opus-5.6`   | medium             |
+| Reading and trying a change that Claude wrote            | `gpt-6.3-astra`     | medium             |
+| Security                                                 | `gpt-6.2-astra`     | medium             |
+| Law, health, training and food                           | `claude-opus-5.6`   | high               |
 
 - **Model and effort are always given**, in `kickoff` for `create_session` and directly for
   `task`. Left out, a new one gets those of the one that starts it.
