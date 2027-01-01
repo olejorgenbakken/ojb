@@ -372,17 +372,19 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
 }
 
 /// What lies on the ground stays where it is while more of the ground comes up under the pictures.
-@Test func nothingSlidesUnderTheCar() {
+@Test(arguments: [0.46, 2.17] as [Float]) func nothingSlidesUnderTheCar(_ shape: Float) {
   let track = Track(seed: 5, biome: .forest)
   var world = World(track: track)
   world.isUnderPictures = true
   func patches(_ shot: Shot, _ step: Double) -> [SIMD4<Float>] {
-    let frame = world.frame(Game(track: track), step: step, sun: sun, shape: 0.46, shot: shot)
-    return frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.x.xyz.length < 20 }.map(\.transform.w)
+    let frame = world.frame(Game(track: track), step: step, sun: sun, shape: shape, shot: shot)
+    // Not the ground itself, which grows.
+    return frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.z.xyz.length < 5 }.map(\.transform.w)
   }
   _ = patches(.workshop, 0)
   world.settle()
   var last = patches(.workshop, step)
+  #expect(!last.isEmpty)
   for _ in 0..<90 {
     let now = patches(.ledge, step)
     #expect(now.count >= last.count && last.allSatisfy(now.contains))
