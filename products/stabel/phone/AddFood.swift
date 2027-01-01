@@ -508,7 +508,7 @@ struct AmountPage: View {
           count.wrappedValue += step
         } onDecrement: {
           count.wrappedValue = max(0, count.wrappedValue - step)
-        }
+        }.id("weight")
         if orange && ["food-A", "off-A"].contains(sketch) {
           Toggle(isOn: $peel) {
             VStack(alignment: .leading, spacing: 3) {

@@ -50,16 +50,18 @@ for mode in light dark largest; do
     light|dark) xcrun simctl ui "$phone" appearance "$mode" ;;
     largest)
       xcrun simctl ui "$phone" appearance light
-      set -- -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+      set -- -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL -zoom YES
       ;;
   esac
   for version in today A B; do
-    shot "ask-$version" training "$@"
-    shot "week-$version" training -muscle Chest -state resting -nearer 34 "$@"
-    shot "food-$version" food -show orange "$@"
+    WAIT=16 shot "food-$version" food "$@"
+    WAIT=16 shot "week-$version" training -muscle Chest "$@"
+    if [ "$mode" = largest ]; then shot "ask-$version" training "$@"; fi
     if [ "$version" != today ]; then
-      shot "chosen-$version" training "$@"
-      shot "off-$version" food -show orange "$@"
+      if [ "$mode" = largest ] || [ "$mode-$version" = dark-B ]; then
+        shot "chosen-$version" training "$@"
+      fi
+      WAIT=16 shot "off-$version" food "$@"
     fi
   done
 done

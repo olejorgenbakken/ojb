@@ -6,6 +6,22 @@ struct Food: View {
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
   var body: some View {
+    if sketch.hasPrefix("food-") || sketch.hasPrefix("off-") {
+      if let orange = kitchen.table.first(where: { $0.id == "06.520" }) {
+        ScrollViewReader { page in
+          AmountPage(food: orange, grams: 250)
+            .task {
+              guard UserDefaults.standard.bool(forKey: "zoom") else { return }
+              try? await Task.sleep(for: .seconds(2))
+              page.scrollTo("weight", anchor: .top)
+            }
+        }
+      }
+    } else {
+      diaryPage
+    }
+  }
+  private var diaryPage: some View {
     let diary = kitchen.diary
     List {
       if kitchen.isUnread {
@@ -46,11 +62,6 @@ struct Food: View {
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { YourPlan() }
     #if DEBUG
-      .shows("orange") {
-        if let orange = kitchen.table.first(where: { $0.id == "06.520" }) {
-          AmountPage(food: orange, grams: 250)
-        }
-      }
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {
         let week = kitchen.diary.week(at: .now)

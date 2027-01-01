@@ -188,7 +188,7 @@ struct Training: View {
     case .muscle:
       let low = PresentationDetent.height(sheet)
       MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
-        .presentationDetents(covers ? [.large] : [low, .large])
+        .presentationDetents(covers || sketch.hasPrefix("week-") ? [.large] : [low, .large])
         .presentationBackgroundInteraction(covers ? .disabled : .enabled(upThrough: low))
         .presentationDragIndicator(.visible)
     }
@@ -409,9 +409,16 @@ private struct MuscleSheet: View {
     // With no session there is nothing to count or draw yet.
     let isEmpty = log.workouts.isEmpty && log.active == nil
     NavigationStack {
+      ScrollViewReader { page in
       List {
         Section {
-          state(log)
+          if ["week-A", "week-B"].contains(sketch) {
+            MuscleLine("Resting", "About 33 h left", spoken: "About 33 hours left", isStrong: true) {
+              Ring(part: 0.625, symbol: "bed.double.fill", color: .recovery)
+            }
+          } else {
+            state(log)
+          }
           if ["week-A", "week-B"].contains(sketch) {
             VStack(alignment: .leading, spacing: 6) {
               MuscleLine("Sets in 7 days", "About 9 of 10", spoken: "About 9 of 10") {
@@ -421,6 +428,11 @@ private struct MuscleSheet: View {
                 Text("About 5 sets from other apps").font(.subheadline).foregroundStyle(.secondary)
                   .padding(.leading, size.isAccessibilitySize ? 0 : 56)
               }
+            }
+            .id("estimate")
+          } else if sketch == "week-today" {
+            MuscleLine("Sets in 7 days", "4 of 10", spoken: "4 of 10") {
+              Ring(part: 0.4, symbol: "repeat", color: .brandText)
             }
           } else {
             sets(log, isEmpty: isEmpty)
@@ -455,6 +467,12 @@ private struct MuscleSheet: View {
         }
       }
       .contentMargins(.top, 0, for: .scrollContent)
+      .task {
+        guard size.isAccessibilitySize && ["week-A", "week-B"].contains(sketch) else { return }
+        try? await Task.sleep(for: .seconds(2))
+        page.scrollTo("estimate", anchor: .top)
+      }
+      }
       .labelStyle(.row)
       .navigationTitle(muscle.name).toolbarTitleDisplayMode(.inlineLarge)
       .toolbar {
