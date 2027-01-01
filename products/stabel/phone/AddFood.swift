@@ -457,6 +457,9 @@ struct AmountPage: View {
   private var previousTime: Bite.Approximate?
   private var previousDate: Date?
   @FocusState private var isTyping: Bool
+  @State private var peel = ["food-A", "food-B"].contains(sketch)
+  private var edible: Double { peel && orange ? grams * 0.78 : grams }
+  private var orange: Bool { food.id == "06.520" && unit == nil }
   init(
     food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
     approximate: Bite.Approximate? = nil,
@@ -477,7 +480,7 @@ struct AmountPage: View {
     previousDate = bite?.at ?? at
   }
   var body: some View {
-    let nutrients = food.per100 * (grams / 100)
+    let nutrients = food.per100 * (edible / 100)
     let portions = kitchen.diary.portions(of: food)
     List {
       Section {
@@ -506,7 +509,17 @@ struct AmountPage: View {
         } onDecrement: {
           count.wrappedValue = max(0, count.wrappedValue - step)
         }
+        if orange && ["food-A", "off-A"].contains(sketch) {
+          Toggle(isOn: $peel) {
+            Text("With peel")
+            if peel { Text("\(edible.amount("g")) to eat") }
+          }
+        }
         choice("Gram", nil)
+        if orange && ["food-B", "off-B"].contains(sketch) {
+          Toggle("With peel", isOn: $peel)
+          if peel { LabeledContent("To eat", value: edible.amount("g")) }
+        }
         ForEach(portions, id: \.self) { choice($0.name.capital, $0) }
         NavigationLink {
           ServingsPage(food: food)
@@ -519,7 +532,7 @@ struct AmountPage: View {
           Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
               Text("")
-              Text(grams.amount("g")).fontWeight(.medium)
+              Text(edible.amount("g")).fontWeight(.medium)
               Text("100 g")
             }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             if Shown.calories.isOn {
@@ -536,7 +549,7 @@ struct AmountPage: View {
             }
           }
         }
-        AllNutrients(name: food.short, bites: [Bite(food, grams, at: at)])
+        AllNutrients(name: food.short, bites: [Bite(food, edible, at: at)])
         NavigationLink {
           CorrectPage(food: food, bite: bite) { new in
             food = new
@@ -639,7 +652,7 @@ struct AmountPage: View {
         )
         kitchen.put([bite])
       } else {
-        let new = kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+        let new = kitchen.log(food, edible, at: time.date, approximate: time.approximate)
         done(Logged(bites: [new]))
       }
     }
@@ -663,6 +676,7 @@ struct AmountPage: View {
     Button {
       if let portion { grams = grams / (unit?.grams ?? grams) * portion.grams }
       unit = portion
+      peel = false
     } label: {
       HStack {
         Ends {
@@ -680,7 +694,7 @@ struct AmountPage: View {
   /// Left out when it is not known, as many labels say nothing about it.
   @ViewBuilder private func figure(_ one: Nutrient) -> some View {
     if let whole = food.more?[one] {
-      figure(one.name, whole * grams / 100, whole)
+      figure(one.name, whole * edible / 100, whole)
     }
   }
   private func figure(_ name: String, _ now: Double?, _ whole: Double?, _ unit: String = "g")

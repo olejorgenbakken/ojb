@@ -46,6 +46,11 @@ struct Food: View {
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { YourPlan() }
     #if DEBUG
+      .shows("orange") {
+        if let orange = kitchen.table.first(where: { $0.id == "06.520" }) {
+          AmountPage(food: orange, grams: 250)
+        }
+      }
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {
         let week = kitchen.diary.week(at: .now)
