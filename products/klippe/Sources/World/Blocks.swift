@@ -769,9 +769,10 @@ struct Blocks: Part {
         let turn = moment.idle * (1.6 - up) + Double(index) * 2.4
         let wide = 2.2 + 8 * up * up, thick = Float(wide * much)
         // How far each lump is from the middle, so that they also meet when they are thin.
-        let out = wide * (moment.isStill ? much : 1) * 0.16
+        let apart = moment.isStill ? much : 1
+        let out = wide * apart * 0.16
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * out
-        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * out
+        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up * apart)) + cos(turn) * out
         var one = Instance(
           storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)

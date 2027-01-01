@@ -4,8 +4,8 @@ import Shapes
 
 /// What a thing beside the road does by itself. All else stands still.
 enum Life: Sendable {
-  /// It bends from its foot, which is so far down.
-  case bends(Float)
+  /// It bends from its foot, which is so far down. What is low bends more, and all parts of one thing say the same.
+  case bends(Float, isLow: Bool)
   /// It goes up and down, so high over the water, and at its own time.
   case floats(Float, phase: Double)
   /// Somebody lives behind it.
@@ -195,10 +195,10 @@ extension Blocks {
   /// Moves what lives.
   func live(_ block: inout Instance, _ life: Life, _ z: Double, _ moment: Moment) {
     switch life {
-    case .bends(let high):
+    case .bends(let high, let isLow):
       // What a strong wind does all the time, and with Reduce Motion all that it does.
       let steady = moment.air.wind * (moment.isStill ? 0.4 + 0.6 * moment.air.windy : 0.6 * moment.air.windy)
-      let much = Float(0.014 * steady + 0.085 * moment.land.bent(at: z)) * (high < 4 ? 3.5 : 1)
+      let much = Float(0.014 * steady + 0.085 * moment.land.bent(at: z)) * (isLow ? 3.5 : 1)
       guard much != 0 else { return }
       let side = moment.side * much
       block.transform.y += SIMD4(side * block.transform.y.y, 0)
