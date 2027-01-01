@@ -29,6 +29,9 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - **The logo is the name in layers of rock, where the last letter falls** under the car. The type is Dela Gothic One.
 - **The world is layered rock above still, dark water**, with the light of the place and the hour. Nothing large is as
   pale as the road. Water stays in the background, since the game is not calm.
+- **Each biome moves in a natural way** (the repo owner, 2027-01-01). Water shows waves. The walls and the pale road
+  stay still. The next landing stays clear. What each place does is in `products/klippe/brand/world.md`. This look is
+  not built yet.
 - **The colours of the menus**: `#2C2440` deep water, `#F3E7D6` pale stone, `#F0C3AE` evening, `#C9D24A` lichen.
 
 **`products/klippe/brand/BRAND.md` leads to the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
