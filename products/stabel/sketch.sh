@@ -8,16 +8,18 @@ id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
 out=$PWD/build/sketch
 mkdir -p "$out"
 
-runtime=$(xcrun simctl list runtimes -j |
-  python3 -c 'import json,sys
-all=[r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"]=="iOS"]
-print(max(all,key=lambda r:[int(x) for x in r["version"].split(".")])["identifier"])')
-phone=
-for name in "iPhone 18" "iPhone 17" "iPhone 16"; do
-  if phone=$(xcrun simctl create Sketch "$name" "$runtime" 2>/dev/null); then break; fi
-done
-[ -n "$phone" ] || { xcrun simctl list devicetypes; exit 1; }
+# The newest plain iPhone that the newest system here can be.
+read -r runtime type name < <(xcrun simctl list runtimes -j | python3 -c '
+import json, re, sys
+all = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
+one = max(all, key=lambda r: [int(x) for x in r["version"].split(".")])
+phones = [d for d in one["supportedDeviceTypes"] if d["name"].startswith("iPhone")]
+print("\n".join(d["name"] for d in phones), file=sys.stderr)
+plain = [d for d in phones if re.fullmatch(r"iPhone \d+", d["name"])]
+best = max(plain, key=lambda d: int(d["name"].split()[1])) if plain else phones[0]
+print(one["identifier"], best["identifier"], best["name"])')
 echo "$name, $runtime"
+phone=$(xcrun simctl create Sketch "$type" "$runtime")
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --wifiBars 3 --cellularBars 4
