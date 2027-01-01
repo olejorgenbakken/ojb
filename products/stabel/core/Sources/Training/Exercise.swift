@@ -207,6 +207,11 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     let isBetween = here < 0 || kg > weight(at: here) + 0.000_001
     return weight(at: here + steps + (isBetween && steps < 0 ? 1 : 0))
   }
+  /// Where the crown can go from a weight. A typed one between the two lowest has one below it.
+  func positions(from kg: Double) -> ClosedRange<Int> {
+    let isBetween = position(of: kg) == 0 && turned(kg, by: -1) < kg - 0.000_001
+    return (isBetween ? -1 : 0)...max(1, position(of: min(heaviest, 500)))
+  }
   private var hasNone: Bool { weights == nil && lightest > 0 }
   private func weight(at position: Int) -> Double {
     if hasNone, position <= 0 { return 0 }
@@ -219,6 +224,7 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     let steps = (min(kg, heaviest) - lightest) / step
     let whole =
       kg < heaviest ? (steps + 0.000_001).rounded(.down) : (steps - 0.000_001).rounded(.up)
-    return Int(whole) + (hasNone ? 1 : 0)
+    // A typed number can be too large to count the steps to.
+    return Int(min(whole, 1_000_000)) + (hasNone ? 1 : 0)
   }
 }

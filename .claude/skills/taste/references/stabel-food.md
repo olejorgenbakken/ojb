@@ -99,7 +99,8 @@ care question, and for somebody who is not known to be an adult. The words and t
 Provisional, chosen while he was away and not confirmed by him:
 
 - The line for weight has a gap after 14 days without a weighing. A day with much less food than usual says "Some food may
-  be missing", but not today, under 18 or after a yes to the care question. The limits are from `adviser-nutrition`.
+  be missing", but not today, under 18, when the age is not known or after a yes to the care question. The limits are
+  from `adviser-nutrition`.
 
 - Steps and cardio start a little over what was done the last weeks and grow to what research
   advises. Water follows sex and today's training. These, protein and sleep are the same for

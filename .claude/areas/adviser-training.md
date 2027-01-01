@@ -37,6 +37,10 @@ Judgement. With a limit from pain, or in an easy session, a lower weight never g
 is done and the lightest is over the pain limit, the rest of the exercise is left out. An easy session without pain
 takes the lightest, with the fewest repetitions and the same sets.
 
+Provisional, from #682 and not confirmed: when the lightest is over the pain limit before the first set, that set is
+done with the lightest and the rest is then left out. Before the first set of an easy session, another machine never
+gives more repetitions either. A change of machine on one device stands, also when a set was logged on the other since.
+
 **Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
 by judgement.
 

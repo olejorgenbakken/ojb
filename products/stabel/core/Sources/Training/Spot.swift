@@ -269,7 +269,8 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
         to: machine.unit.kilograms(machine.weights.to),
         step: machine.unit.kilograms(machine.weights.step))
     }
-    lift.top = tops?[lift.stock]
+    // The machine can have got heavier weights after the heaviest was told.
+    lift.top = tops?[lift.stock].map { max($0, lift.weights?.from ?? 0) }
     return lift
   }
 }
@@ -417,12 +418,15 @@ nonisolated extension Log {
     spot.selectedMachines?[machine.exercise] = machine.id
     save(spot, at: now)
     guard let exercise = library[machine.exercise],
-      let entries = active?.entries,
-      let index = entries.firstIndex(where: { $0.lift.id == exercise.id })
+      let entries = active?.entries
     else { return }
-    let lift = spot.lift(exercise, entries[index].lift.way)
-    let start = start(lift, now: now)
-    active?.select(lift, start: start, for: index, at: now)
+    let same = entries.indices.filter { entries[$0].lift.id == exercise.id }
+    let left = same.filter { !entries[$0].isDone }
+    for index in left.isEmpty ? Array(same.prefix(1)) : left {
+      let lift = spot.lift(exercise, entries[index].lift.way)
+      let start = start(lift, now: now)
+      active?.select(lift, start: start, for: index, at: now)
+    }
   }
   /// The heaviest there is here of what an exercise is done with, or nothing when it is not. What is
   /// left of the session follows.

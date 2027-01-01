@@ -307,7 +307,12 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
-    func button() -> [Bool] { [log.active == nil, log.active?.isOver == true, rest != nil] }
+    func button() -> [Bool] {
+      let isStretch = log.active.map { !$0.isOver && $0.current.lift.way == .stretch } == true
+      return [
+        log.active == nil, log.active?.isOver == true, rest != nil, rest == nil && isStretch,
+      ]
+    }
     let oldButton = button()
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
@@ -848,6 +853,7 @@ import UserNotifications
   func end() {
     pained = nil
     log.end(at: .now, in: Library.shared.all)
+    traded = .now
     save()
     Bell.clear()
     Bell.set(for: nil)

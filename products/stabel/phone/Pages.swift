@@ -305,6 +305,8 @@ struct UpNext: View {
   /// Asks first when something has no equipment here.
   private func startButton(_ name: String, _ label: () -> some View) -> some View {
     Button {
+      // A tap on "Continue" when the session was just ended on the watch.
+      guard store.active != nil || !store.isJustTraded else { return }
       if store.active == nil, !missing.isEmpty { asking = true } else { begin() }
     } label: {
       label()

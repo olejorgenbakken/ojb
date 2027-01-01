@@ -10,6 +10,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var done: [Done] = []
     var replaced: String?
     var removed: [Done]?
+    /// When the machine was chosen or changed during the session.
+    var selected: Date?
 
     var working: [Done] { done.filter { !$0.isWarmup } }
     var currentWorking: [Done] {
@@ -18,6 +20,52 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var isDone: Bool { working.count >= sets }
     /// It is to be lighter, and there is nothing lighter, so there is less of it.
     var cannotBeLighter: Bool { start.most.map { $0 <= lift.lightest } ?? false }
+    /// The machine and its weights, as text that can be put in order.
+    fileprivate var machineKey: String {
+      guard let machine = lift.machine else { return "" }
+      let weights = machine.weights
+      return
+        "\(machine.id) \(machine.unit.rawValue) \(weights.from) \(weights.to) \(weights.step)"
+    }
+    fileprivate mutating func select(_ new: Lift, start fresh: Start, isEasy: Bool, at now: Date) {
+      let old = self
+      (lift, start, selected) = (new, fresh, now)
+      let isSame = old.lift.machine.map { $0.id == new.machine?.id } ?? true
+      if isEasy, new.isHard {
+        start.reps =
+          isSame && fresh.kg > old.start.kg
+          ? new.reps.lowerBound : min(fresh.reps, old.start.reps)
+      }
+      // A limit from pain stands. Weights on another machine cannot be compared with it.
+      guard isSame, let most = [old.start.most, fresh.most].compactMap({ $0 }).min() else { return }
+      let last = old.currentWorking.last
+      let limit = min(most, last?.kg ?? most)
+      let light = new.lighter(limit)
+      start.most = limit
+      start.reps = min(start.reps, old.start.reps)
+      if fresh.kg > light { (start.kg, start.gain) = (light, 0) }
+      guard light > limit + Self.slack, !old.isDone else { return }
+      // Nothing is light enough, and the last set was lighter than all there is.
+      if last != nil {
+        sets = working.count
+      } else {
+        (start.kg, start.reps) = (light, new.reps.lowerBound)
+        if !old.cannotBeLighter { sets = max(1, old.sets - 1) }
+      }
+    }
+    /// The rest is left out when a set is done and the next would be over the limit from pain.
+    fileprivate mutating func endIfTooHeavy() {
+      guard !isDone, let most = start.most, let last = currentWorking.last else { return }
+      let limit = min(most, last.kg)
+      // A weight that was lifted is there, also when it is not among those that are known.
+      let isOther =
+        (last.machine?.unit, last.machine?.weights) != (lift.machine?.unit, lift.machine?.weights)
+      if last.kg > most || isOther, lift.lighter(limit) > limit + Self.slack {
+        sets = working.count
+      }
+    }
+    /// Only for what is lost when a number is counted in another unit.
+    private static let slack = 0.000_01
   }
   struct Start: Codable, Hashable, Sendable {
     var kg: Double, reps: Int, isFirst: Bool, warmups: Int, gain: Double
@@ -118,6 +166,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     entries[at].done.append(set)
     changed = now
     let lift = current.lift
+    entries[at].endIfTooHeavy()
     if current.isDone { moveOn() }
     let until = isOver ? nil : now + (warming ? 60 : rest(after: lift))
     (restFrom, restUntil, restChanged) = (now, until, now)
@@ -222,29 +271,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// The exercise goes on with what a machine has now. `start` is how it would start with that.
   mutating func select(_ lift: Lift, start: Start, for index: Int, at now: Date) {
-    let old = entries[index]
-    (entries[index].lift, entries[index].start, changed) = (lift, start, now)
-    // A limit from pain stands. Weights on another machine cannot be compared with it.
-    if let was = old.lift.machine?.id, was != lift.machine?.id { return }
-    guard let most = old.start.most else { return }
-    let last = old.currentWorking.last
-    let limit = min(most, last?.kg ?? most, start.most ?? most)
-    let light = lift.lighter(limit)
-    entries[index].start.most = limit
-    entries[index].start.reps = min(start.reps, old.start.reps)
-    if start.kg > light {
-      (entries[index].start.kg, entries[index].start.gain) = (light, 0)
-    }
-    guard light > limit + 0.05, !old.isDone else { return }
-    // Nothing is light enough, and the last set was lighter than all there is.
-    if last != nil {
-      entries[index].sets = entries[index].working.count
-      if at == index { moveOn() }
-      if isOver { skipRest(at: now) }
-    } else {
-      (entries[index].start.kg, entries[index].start.reps) = (light, lift.reps.lowerBound)
-      if !old.cannotBeLighter { entries[index].sets = max(1, old.sets - 1) }
-    }
+    entries[index].select(lift, start: start, isEasy: isEasy, at: now)
+    changed = now
+    if at == index, current.isDone { moveOn() }
+    if isOver { skipRest(at: now) }
   }
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
@@ -376,10 +406,13 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   /// ended a rest on a device that had not heard of that set was for an earlier one.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
-    func rank(_ workout: Workout) -> (Date, String, Int, Date) {
+    func rank(_ workout: Workout) -> (Date, String, Int, Date, String) {
       (
         workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at,
-        workout.restUntil ?? .distantPast
+        workout.restUntil ?? .distantPast,
+        workout.entries.map {
+          "\($0.machineKey) \($0.start.kg) \($0.start.reps) \($0.sets)"
+        }.joined(separator: " ")
       )
     }
     let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
@@ -446,6 +479,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
+    if ends.isEmpty { followMachines(in: old) }
     (restFrom, restUntil, restChanged) = (rested.restFrom, rested.restUntil, rested.restChanged)
     // The set was undone.
     if !entries.contains(where: { $0.done.contains { $0.at == restFrom } }) { restUntil = nil }
@@ -456,6 +490,23 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       if restUntil != nil { (restUntil, restChanged) = (nil, changed) }
     } else if current.isDone {
       moveOn()
+    }
+  }
+  /// A machine that was changed in the older copy counts, whatever else was done since in this one.
+  private mutating func followMachines(in old: Workout) {
+    func order(_ entry: Entry) -> (Date, String) {
+      (entry.selected ?? .distantPast, entry.machineKey)
+    }
+    for index in entries.indices where !entries[index].isDone {
+      let mine = entries[index]
+      let theirs = old.entries.filter {
+        $0.selected != nil && $0.lift.id == mine.lift.id && $0.lift.way == mine.lift.way
+          && $0.replaced == mine.replaced
+      }.max { order($0) < order($1) }
+      if let theirs, let date = theirs.selected, order(theirs) > order(mine) {
+        entries[index].select(theirs.lift, start: theirs.start, isEasy: isEasy, at: date)
+      }
+      entries[index].endIfTooHeavy()
     }
   }
   /// Leaves out the exercises without a set. The sets that were undone are still known, so an older

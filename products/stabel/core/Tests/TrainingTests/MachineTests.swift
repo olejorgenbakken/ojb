@@ -168,6 +168,70 @@ private let cable = "machine-seated-cable-row"
     let entry = try #require(log.active?.entries[0])
     #expect(entry.sets == 2 && entry.start.kg == 25 && entry.start.most == 20)
     #expect(entry.start.reps == entry.lift.reps.lowerBound)
+    // The next set is not asked for with a weight that is not there.
+    log.active?.log(kg: 25, reps: entry.start.reps, left: 2, at: now + 60)
+    #expect(log.active?.entries[0].isDone == true && log.active?.at == 1)
+  }
+  @Test func aLimitFromPainHasNoSlack() throws {
+    var log = Log()
+    log.save(.gym, at: now - day)
+    log.choose(Spot.gym.id, at: now - day)
+    select(&log, Weights(from: 5, to: 100, step: 5))
+    log = going(log, kg: 20, most: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    select(&log, Weights(from: 20.04, to: 100, step: 5))
+    #expect(log.active?.entries[0].isDone == true)
+  }
+  @Test func aHeaviestUnderTheNewLightestDoesNotHideThatItIsTooHeavy() throws {
+    var log = Log()
+    log.save(.gym, at: now - day)
+    log.choose(Spot.gym.id, at: now - day)
+    select(&log, Weights(from: 5, to: 100, step: 5))
+    log = going(log, kg: 20, most: 20)
+    log.cap(log.spot.lift(byID[cable]!), at: 20, byID, now: now)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    select(&log, Weights(from: 25, to: 100, step: 5))
+    #expect(log.active?.entries[0].isDone == true)
+    #expect(log.spot.lift(byID[cable]!).heaviest == 25)
+  }
+  @Test func anEasySessionThatHasNotBegunGetsNoMoreRepetitions() throws {
+    var log = Log()
+    log.save(.gym, at: now - day)
+    log.choose(Spot.gym.id, at: now - day)
+    select(&log, Weights(from: 5, to: 100, step: 5))
+    log = going(log, kg: 20, reps: 7)
+    log.active?.isEasy = true
+    var lighter = log
+    select(&lighter, Weights(from: 4, to: 18, step: 7))
+    #expect(try #require(lighter.active?.target).reps == 7)
+    select(&log, Weights(from: 40, to: 100, step: 5))
+    let target = try #require(log.active?.target)
+    #expect(target.kg == 40 && target.reps == log.active?.current.lift.reps.lowerBound)
+  }
+  @Test func theMachineIsChangedWhereItIsLeftToDo() throws {
+    var log = Log()
+    log.save(.gym, at: now - day)
+    log.choose(Spot.gym.id, at: now - day)
+    select(&log, Weights(from: 5, to: 100, step: 5))
+    log = going(log, kg: 20)
+    let again = try #require(log.active?.entries[0])
+    log.active?.entries.append(again)
+    log.active?.entries[0].sets = 1
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let new = Weights(from: 4, to: 100, step: 7)
+    select(&log, new)
+    #expect(log.active?.entries[0].lift.weights?.from == 5)
+    #expect(log.active?.entries[2].lift.weights == new)
+  }
+  @Test func aNumberTooLargeToCountIsNotACrash() {
+    let bar = Lift(byID["barbell-bench-press"]!)
+    #expect(bar.position(of: 1e20) > 0 && bar.turned(1e20, by: -1) < 1e20)
+  }
+  @Test(arguments: [(21.0, -1, 20.0), (20, 0, 20), (15, 0, 20), (26, 0, 25)])
+  func theCrownReachesTheLightestFromATypedWeight(kg: Double, first: Int, down: Double) {
+    let lift = lift(press, .kg, Weights(from: 20, to: 50, step: 5))
+    #expect(lift.positions(from: kg) == first...6)
+    #expect(lift.turned(kg, by: -1) == down)
   }
   @Test func lessWeightInAnEasySessionIsNotMoreRepetitions() throws {
     var log = Log()

@@ -45,7 +45,7 @@ private struct TwoDevices {
     clock += Double.random(in: 1...60, using: &dice)
     let me = Int.random(in: 0...1, using: &dice)
     let before = Set(Self.sets(logs[me]).map(\.key))
-    switch Int.random(in: 0...18, using: &dice) {
+    switch Int.random(in: 0...19, using: &dice) {
     case 0...4:
       if let active = logs[me].active {
         guard !active.isOver else { return }
@@ -76,6 +76,15 @@ private struct TwoDevices {
       }
     case 7: logs[me].end(at: clock, in: [])
     case 18: logs[me].active?.skipRest(at: clock)
+    case 19:
+      guard let active = logs[me].active, !active.isOver else { return }
+      var (lift, start) = (active.current.lift, active.current.start)
+      let weights = Weights(from: Double(Int.random(in: 1...9, using: &dice)) * 5, to: 90, step: 5)
+      lift.machine = Apparatus(
+        id: Spot.gym.id, name: "One", exercise: lift.id, unit: .kg, weights: weights, changed: clock)
+      lift.weights = weights
+      start.most = Bool.random(using: &dice) ? start.kg : nil
+      logs[me].active?.select(lift, start: start, for: active.at, at: clock)
     case 8: logs[me].active?.later(at: clock)
     case 9:
       guard let active = logs[me].active, !active.isOver else { return }
@@ -158,6 +167,58 @@ private struct TwoDevices {
       #expect(phone.active == watch.active, "The session going on differs, seed \(seed)")
       #expect(phone.otherSessions == watch.otherSessions, "Waiting sessions differ, seed \(seed)")
     }
+  }
+  /// A set is logged on the watch before it hears that the machine has other weights.
+  @Test(arguments: [0.0, 60], [false, true])
+  func aMachineChangedOnOneDeviceStands(later: Double, isBegun: Bool) throws {
+    func lift(_ weights: Weights) -> Lift {
+      var gym = Spot.usual(.gym)
+      let id = "machine-seated-cable-row"
+      let machine = Apparatus(
+        id: Spot.gym.id, name: "Cable", exercise: id, unit: .kg, weights: weights, changed: now)
+      (gym.machines, gym.selectedMachines) = ([machine], [id: machine.id])
+      return gym.lift(byID[id]!)
+    }
+    let start = Workout.Start(
+      kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0, most: 20)
+    var phone = Log().next(in: byID, now: now)
+    phone.entries[0] = .init(lift: lift(.init(from: 5, to: 100, step: 5)), sets: 3, start: start)
+    // One that was not changed in the session has no date.
+    #expect(phone.entries[0].selected == nil)
+    var watch = phone
+    let new = lift(.init(from: 25, to: 100, step: 5))
+    phone.select(new, start: start, for: 0, at: now + 30)
+    if isBegun { watch.log(kg: 20, reps: 8, left: 2, at: now + 30 + later) }
+    watch.changed = now + 30 + later
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone == watch && phone.entries[0].lift == new)
+    // Nothing there is as light as the limit, so it is the lightest once, or no more.
+    #expect(phone.entries[0].sets == (isBegun ? 1 : 2))
+    #expect(phone.entries[0].start.kg == 25 && phone.entries[0].isDone == isBegun)
+    let before = phone
+    phone.merge(sent)
+    #expect(phone == before)
+  }
+  @Test func twoMachinesChosenAtTheSameTimeBecomeTheSame() {
+    var phone = Log().next(in: byID, now: now)
+    var watch = phone
+    let (id, start) = (phone.entries[0].lift.id, phone.entries[0].start)
+    func choose(_ from: Double, in workout: inout Workout) {
+      var lift = workout.entries[0].lift
+      let weights = Weights(from: from, to: 100, step: 5)
+      lift.machine = Apparatus(
+        id: Spot.gym.id, name: "One", exercise: id, unit: .kg, weights: weights, changed: now)
+      lift.weights = weights
+      workout.select(lift, start: start, for: 0, at: now + 30)
+    }
+    choose(5, in: &phone)
+    choose(10, in: &watch)
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone == watch)
   }
   @Test func onlyTheRestThatWasSkippedEnds() throws {
     var phone = Log().next(in: byID, now: now)

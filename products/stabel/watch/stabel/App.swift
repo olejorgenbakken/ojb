@@ -183,6 +183,8 @@ struct Ready: View {
           }
           Spacer()
           Button("Start", systemImage: "play.fill") {
+            // A tap meant for the session that was just ended on the iPhone lands here.
+            guard !store.isJustTraded else { return }
             missing = store.missing
             if missing.isEmpty {
               store.start()
@@ -869,7 +871,8 @@ struct SetPage: View {
     store.done(left: left)
   }
   private func kg(_ lift: Lift) -> some View {
-    Dial(
+    let positions = lift.positions(from: store.kg)
+    return Dial(
       unit: lift.unit.rawValue,
       text: lift.unit.value(store.kg).formatted(.number.precision(.fractionLength(0...2))),
       value: Binding {
@@ -879,7 +882,7 @@ struct SetPage: View {
         let steps = Int($0.rounded()) - lift.position(of: store.kg)
         if steps != 0 { store.kg = lift.turned(store.kg, by: steps) }
       },
-      range: 0...Double(max(1, lift.position(of: min(lift.heaviest, 500)))),
+      range: Double(positions.lowerBound)...Double(positions.upperBound),
       step: 1, field: $field)
   }
   private var reps: some View {

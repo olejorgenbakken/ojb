@@ -26,6 +26,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - On Apple Watch the crown gave weights the equipment does not have
 - After a change of machine, the weight could be one it does not have, such as 22.05 lb
 - After a change of a machine's weights, Stabel could suggest too much for pain or an easy session
+- A machine changed on one device could change back after a set on the other
+- A tap just as the other device ended a session could start a new one
 - The mark on the platform stood still when the body turned
 - Done was too low on the smallest Apple Watch
 - The symbol for the place could not be seen on Apple Watch
