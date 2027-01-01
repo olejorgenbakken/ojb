@@ -73,6 +73,7 @@ struct Sea: Setting {
   }
 
   func surround(_ site: inout Site) {
+    let kind = Self.kinds[Nature.of(site.track, among: Self.kinds.count)]
     for z in site.places(from: -48, every: 38) {
       var random = site.random(z, 27)
       for side in [-1.0, 1] {
@@ -80,12 +81,13 @@ struct Sea: Setting {
         let x = side * .random(in: 22...62, using: &random)
         let turn = Double.random(in: 0...0.6, using: &random)
         if Double.random(in: 0...1, using: &random) < 0.8, site.isEmpty(x, z, 15) {
-          for (index, wide) in [17.0, 12, 7].enumerated() {
+          if kind == "columns" { columns(x, z, &site) } else if kind == "islands" { island(x, z, &site) }
+          for (index, wide) in [17.0, 12, 7].enumerated() where kind == "skerries" {
             let colour = site.palette.strata[[3, 1, 0][index]] * (index == 2 ? 0.95 : 0.8)
             let up = site.floor(x, z) + 0.4 + Double(index) * 1.3
             site.put(Blocks.stone, [x + Double(index), up, z], [wide, 1.6, wide * 0.7], colour, turn: turn)
           }
-          site.ring(x, z, 11)
+          if kind == "skerries" { site.ring(x, z, 11) }
         }
         // Red on the left and green on the right, now and then.
         let (buoy, along) = (side * .random(in: 9...15, using: &random), z + 9)

@@ -3,7 +3,7 @@ import Driving
 /// Flat stones in layers above still water, between walls that were one rock once.
 struct Canyon: Setting {
   let depth = 20.0
-  let reach = 80.0
+  let reach = 200.0
   let isWater = true
   let isClose = true
   /// Red dust.
@@ -36,6 +36,10 @@ struct Canyon: Setting {
 
   /// Steps of rock on both sides, higher further out, and never near the way.
   func surround(_ site: inout Site) {
+    let kind = Self.kinds[Nature.of(site.track, among: Self.kinds.count)]
+    if kind == "buttes" { return buttes(&site) }
+    if kind == "narrows" { return narrows(&site) }
+    if kind == "riverside" { riverside(&site) }
     // The same layers go through all of it.
     var layering = site.random(0, 13)
     let deep = site.bands(&layering, 2.2...4.6, out: 0...0, growth: 0)
@@ -43,10 +47,10 @@ struct Canyon: Setting {
       var random = site.random(z, 7)
       let top = site.top(z)
       for side in [-1.0, 1] {
-        for step in 0..<3 {
+        for step in 0..<(kind == "riverside" ? 2 : 3) {
           let high = top - 5 + Double(step) * 14 + .random(in: -3...3, using: &random)
           let below = site.track.below.filter { $0.start < z + 9 && $0.end > z - 9 }.map { side * $0.centre.x + $0.size.x / 2 }.max() ?? 0
-          let near = max(below + 2, 15 + Double(step) * 13 + .random(in: 0...4, using: &random))
+          let near = max(below + 2, (kind == "riverside" ? 33 : 15) + Double(step) * 13 + .random(in: 0...4, using: &random))
           let x = side < 0 ? (-near - 16)...(-near) : near...(near + 16)
           // Only low rock where another way goes, until there is room for a wall between them.
           guard site.isFree(side * (near + 8), z, 24) else { continue }
@@ -60,7 +64,7 @@ struct Canyon: Setting {
             from = ends
           }
           // What is behind another is only seen above it.
-          let seen = 4
+          let seen = kind == "riverside" ? 3 : 4
           if layers.count > seen { layers[seen].high = 100 }
           site.stack(x, (z - 8.5)...(z + 8.5), top: high, layers, uneven: 0.3, &random)
           if step == 0, Int(z / 16).isMultiple(of: 2) { site.ring(x.lowerBound + 8, z, 11) }

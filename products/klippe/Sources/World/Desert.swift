@@ -31,7 +31,14 @@ struct Desert: Setting {
   }
 
   func surround(_ site: inout Site) {
-    for z in site.places(every: 27) {
+    let kind = Self.kinds[Nature.of(site.track, among: Self.kinds.count)]
+    switch kind {
+    case "stones": stones(&site)
+    case "clay": clay(&site)
+    case "river": river(&site)
+    default: break
+    }
+    for z in site.places(every: 27) where kind == "dunes" {
       var random = site.random(z, 21)
       for side in [-1.0, 1] {
         for (step, (near, wide, high)) in [(24.0, 34.0, 6.0), (48, 52, 12), (92, 80, 26)].enumerated() {

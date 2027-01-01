@@ -10,7 +10,7 @@ struct Blocks: Part {
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ] + signs.meshes + [Nut.mesh, flatStone, rings, corner] + Self.more
-  private static let more: [Mesh] = Form.meshes + Scenery.meshes + [Sock.sleeve] + Nut.pieces
+  private static let more: [Mesh] = Form.meshes + Scenery.meshes + [Sock.sleeve] + Nut.pieces + Wild.meshes
   /// Where each of the last ones is.
   static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
@@ -22,6 +22,7 @@ struct Blocks: Part {
   static let scenery = forms + Form.allCases.count
   static let sock = scenery + Scenery.meshes.count
   static let engraved = sock + 1
+  static let wild = sock + 1 + Nut.pieces.count
   static let cylinder = 1
   /// Half a square of the ground, one metre along two of its sides.
   private static let corner: Mesh = {

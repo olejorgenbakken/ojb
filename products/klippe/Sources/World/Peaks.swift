@@ -32,6 +32,12 @@ struct Peaks: Setting {
   }
 
   func surround(_ site: inout Site) {
+    switch Self.kinds[Nature.of(site.track, among: Self.kinds.count)] {
+    case "glacier": return glacier(&site)
+    case "fells": return fells(&site)
+    case "towers": return towers(&site)
+    default: break
+    }
     for z in site.places(every: 26) {
       var random = site.random(z, 25)
       for side in [-1.0, 1] {

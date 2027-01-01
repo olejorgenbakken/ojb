@@ -9,8 +9,8 @@ struct Roofs: Setting {
   /// Leaves.
   let carried = Carried(size: [0.22, 0.05, 0.16], colour: SIMD3(hex: 0xE0A050), high: 9, tumbles: true)
 
-  private static let walls: [SIMD3<Float>] = [0xB87C62, 0xA86454, 0x8E7484, 0x9A5862, 0xB08A6C, 0x726C8A].map { SIMD3(hex: $0) }
-  private static let brick = SIMD3<Float>(hex: 0x7C4A50)
+  static let walls: [SIMD3<Float>] = [0xB87C62, 0xA86454, 0x8E7484, 0x9A5862, 0xB08A6C, 0x726C8A].map { SIMD3(hex: $0) }
+  static let brick = SIMD3<Float>(hex: 0x7C4A50)
 
   func carry(_ platform: Platform, on site: inout Site) {
     let (box, left, right, under) = (platform.box, platform.left, platform.right, platform.under)
@@ -30,6 +30,7 @@ struct Roofs: Setting {
   }
 
   func surround(_ site: inout Site) {
+    let kind = Self.kinds[Nature.of(site.track, among: Self.kinds.count)]
     for z in site.places(every: 13) {
       var random = site.random(z, 29)
       let top = site.top(z)
@@ -40,6 +41,7 @@ struct Roofs: Setting {
           let up = top - 7 + Double(step) * 2.6 + .random(in: -3.5...3, using: &random)
           // Another way can swing out from its middle.
           guard site.isEmpty(x, z, 7), site.isFree(x, z, 17) else { continue }
+          if other(kind, x, z, step: step, wide: wide, top: up, &site) { continue }
           house(x, z, wide: wide, top: up, isNear: step < 2, &site, &random)
         }
       }
@@ -64,7 +66,7 @@ struct Roofs: Setting {
   }
 
   /// On the end that is seen, and on the side towards the road. Two of five have somebody at home.
-  private func windows(
+  func windows(
     _ x: Double, _ z: Double, wide: Double, long: Double, top: Double, _ site: inout Site, _ random: inout SeededRandom
   ) {
     for floor in 0..<2 {

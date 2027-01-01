@@ -19,6 +19,9 @@ if CommandLine.arguments.contains("sheet=1") {
   try Sheet.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
   exit(0)
 }
+// SKETCH: `nature=1` asks for a kind of nature in its place.
+Nature.asked = CommandLine.arguments.compactMap { $0.hasPrefix("nature=") ? Int($0.dropFirst(7)) : nil }.last
+Paving.isAsked = CommandLine.arguments.contains("paved=1")
 let scenario = Scenario(CommandLine.arguments.dropFirst(2))
 let began = Date.now
 var frame = scenario.frame

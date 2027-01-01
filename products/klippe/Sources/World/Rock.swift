@@ -65,7 +65,8 @@ struct Rock {
           site.add([left, platform.top - 0.1, from], [platform.centre.x - 0.3, platform.top + 0.02, to], SIMD3(hex: 0x9CC8E4), casts: false)
         }
       }
-      for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) {
+      Paving.lay(platform, isIcy: track.isIcy(platform), on: &site)
+      for z in stride(from: platform.start + 3, to: platform.end - 3, by: 5) where Paving.hasLine(stretch.biome) || track.tunnel?.range.contains(z) == true {
         let (low, high): (SIMD3, SIMD3) = ([platform.centre.x - 0.14, platform.top - 0.1, z], [platform.centre.x + 0.14, platform.top + 0.025, z + 1.6])
         if let tunnel = track.tunnel, tunnel.range.contains(z) {
           Mountain.pave(low, high, isLine: true, in: tunnel, on: &site)
