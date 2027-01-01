@@ -86,9 +86,28 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+## The forest
+
+- **The seed picks one type for a track** (`Woods.swift`), from a draw of its own, so that nothing else on the track changes. A
+  type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
+- **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
+- No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
+- **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
+  six types. The trees are to have the height and the width they have in nature.
+- **The look of all six is approved by the repo owner on 2026-12-31**, also Mixed and Wet as they are:
+  https://claude.ai/artifact/2sSzEQDZfBDUp6idixFTik (private).
+- **The ground goes between a ravine and a hillside along a track, from the seed** (the repo owner, 2026-12-30), with trees of 9 to 16
+  metres, and 5 to 9 in the mountain birch. `rise` in `Forest.swift` is the shape, by the place in the world, so that it is the same
+  for all ways at a choice. The side that goes up is one for each track (provisional). Between two ways it is a mean of both.
+- **`fine` is the metres between two corners of the ground**, 12 in the forest and 40 elsewhere, so no mesh for each track is needed.
+- **The ground knows the ways after the next choice too** (`coming` in `Blocks.swift`), since that choice can be as near as 255 metres when the one
+  before it is made. Without them the ground past it moved by up to 17 metres while it was seen.
+- **No tree stands within 9 metres of where a way is chosen**, since the same place belongs to another way after it. A tree as near to two ways
+  is always of the first of them (`isFirst`).
+
 ## Places that are coming
 
-Sky, Mine, Night city and the Moon are drawn (#572), and no track goes there until the repo owner has said yes to the pictures.
+Sky, Mine, Night city and the Moon are drawn (#572), and the repo owner said yes to the pictures on 2026-12-31. No track goes there before their rules are built.
 
 - **`Biome.allCases` is where a track can go, and `Biome.coming` is what is only drawn.** A place that is moved from one to the other gives other
   tracks for every code, which `ComingTests` says.

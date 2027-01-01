@@ -70,10 +70,10 @@ struct Blocks: Part {
     let rocks: [Rock]
     let ground: Ground
 
-    fileprivate init(_ all: [Stretch], in biome: Biome) {
+    /// Only the ground goes under what is `coming`.
+    fileprivate init(_ all: [Stretch], coming: [Stretch], in biome: Biome) {
       let stretches = all.filter { $0.biome == biome }
-      let setting = biome.setting
-      let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(biome).ground)
+      let ground = Ground(stretches + coming.filter { $0.biome == biome }, in: biome)
       rocks = stretches.indices.map { index in
         Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
       }
@@ -103,18 +103,28 @@ struct Blocks: Part {
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
     // all of the next ones.
-    var stretches: [Stretch] = []
-    func add(_ track: Track, _ path: Path, from: Double, to: Double) {
+    func split(_ track: Track, _ path: Path, from: Double, to: Double) -> [Stretch] {
       let turn = track.tunnel?.turn ?? .infinity
-      if from < turn { stretches.append(Stretch(track: track, path: path, from: from, to: to, biome: track.biome, roadEnds: turn)) }
-      if let tunnel = track.tunnel, to > turn { stretches.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
+      var parts: [Stretch] = []
+      if from < turn { parts.append(Stretch(track: track, path: path, from: from, to: to, biome: track.biome, roadEnds: turn)) }
+      if let tunnel = track.tunnel, to > turn { parts.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
+      return parts
     }
-    add(track, path, from: -.infinity, to: .infinity)
+    var stretches = split(track, path, from: -.infinity, to: .infinity)
+    var coming: [Stretch] = []
     let own = stretches.count
     var others: [(track: Track, path: Path, from: Double)] = []
     func addWay(_ track: Track, from end: Double) {
       others.append((track, Path(track), end))
-      add(track, others.last!.path, from: end, to: end + Self.beyond)
+      let to = end + Self.beyond
+      stretches += split(track, others.last!.path, from: end, to: to)
+      // A choice can be nearer than the haze when the one before it is made. The ground there is shaped by the ways after it, so it must
+      // know them already, or it moves while it is seen.
+      guard let next = track.nextChoice, next.end < to else { return }
+      for side in next.sides {
+        let way = track.taking(side)
+        coming += split(way, Path(way), from: next.end, to: to + Ground.near)
+      }
     }
     for (index, side) in track.ways.enumerated() {
       let before = Track.before(track, choice: index)
@@ -136,7 +146,7 @@ struct Blocks: Part {
     }
     self.others = others
     markers = stretches.flatMap(Signs.markers)
-    sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
+    sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, coming: coming, in: $1) }
     kerbs = (stretches.prefix(own).flatMap(Self.kerbs), stretches.dropFirst(own).flatMap(Self.kerbs))
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
