@@ -296,6 +296,9 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     var diary = Diary()
     #expect(!diary.isPartial(now - day, before: now))
     diary.log(Bite(dinner, 100, at: now - day))
+    // Nobody has said how old they are.
+    #expect(!diary.isPartial(now - day, before: now))
+    diary.person = person(age: 30)
     #expect(diary.isPartial(now - day, before: now))
     var careful = diary
     careful.needsCare = true

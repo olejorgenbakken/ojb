@@ -409,6 +409,21 @@ nonisolated extension Log {
     for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
     choose(saving: spot, at: now)
   }
+  /// A machine is used from now on, or has other weights. The session that is going on follows.
+  mutating func select(_ machine: Apparatus, _ library: [String: Exercise], now: Date) {
+    var spot = spot
+    spot.put(machine, at: now)
+    spot.selectedMachines = spot.selectedMachines ?? [:]
+    spot.selectedMachines?[machine.exercise] = machine.id
+    save(spot, at: now)
+    guard let exercise = library[machine.exercise],
+      let entries = active?.entries,
+      let index = entries.firstIndex(where: { $0.lift.id == exercise.id })
+    else { return }
+    let lift = spot.lift(exercise, entries[index].lift.way)
+    let start = start(lift, now: now)
+    active?.select(lift, start: start, for: index, at: now)
+  }
   /// The heaviest there is here of what an exercise is done with, or nothing when it is not. What is
   /// left of the session follows.
   mutating func cap(_ lift: Lift, at kg: Double?, _ library: [String: Exercise], now: Date) {

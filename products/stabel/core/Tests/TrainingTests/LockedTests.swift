@@ -195,6 +195,16 @@ import Testing
     #expect(!FileManager.default.fileExists(atPath: old.path))
     #expect(try foodFiles.read().careNeedsAnswer)
   }
+  @Test func aSavedAnswerIsReadWithOldOnesLeftBesideIt() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try foodFiles.write(Diary())
+    try foodFiles.writeCare(true)
+    let old = ["care.json", "NotInBackup/care-unread-1.json"].map { folder.appending(path: $0) }
+    for file in old { try JSONEncoder().encode(false).write(to: file) }
+    let read = try foodFiles.read()
+    #expect(read.diary.needsCare == true && !read.careNeedsAnswer)
+    #expect(!old.contains { FileManager.default.fileExists(atPath: $0.path) })
+  }
   @Test func oldCareIsMovedIntoBackupExcludedFolder() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
