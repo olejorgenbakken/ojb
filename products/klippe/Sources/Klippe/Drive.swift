@@ -126,7 +126,7 @@ final class Drive: NSObject, MTKViewDelegate {
       guard let self else { return }
       #if os(macOS)
         // The finger is there only when it has pressed something.
-        guard [.fastened, .bought, .welded, .signPutUp, .trackChosen, .switchedOn].contains(haptic) else { return }
+        guard [.fastened, .bought, .trackChosen, .switchedOn].contains(haptic) else { return }
       #endif
       palm.feel(haptic, isStill: world.isStill)
     }

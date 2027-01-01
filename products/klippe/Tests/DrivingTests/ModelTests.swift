@@ -112,6 +112,16 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
     return game.speed
   }
   #expect(speed(.commuter) < 12 && speed(.bus) > 24)
+  // Up by the front after a short gap costs a bus no revs.
+  func revs(_ model: Model) -> Double {
+    var track = Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, -0.5, 332.5], size: [8, 1, 400])], length: 500)
+    track.winds = [0, 0]
+    var game = Game(track: track, model: model)
+    game.tally.times = 2
+    while game.car.z < 136 { game.advance(by: 1.0 / 120, input: Input()) }
+    return game.tally.times
+  }
+  #expect(revs(.commuter) < 2 && revs(.bus) == 2)
 }
 
 /// Downhill gives a cart and a paper plane more than the others.

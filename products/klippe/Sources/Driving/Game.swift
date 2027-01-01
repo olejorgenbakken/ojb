@@ -947,7 +947,8 @@ public struct Game: Equatable, Sendable {
   /// Adds to the revs, and gives how much it was.
   @discardableResult private mutating func multiply(by more: Double) -> Double {
     let before = tally.times
-    tally.times = min(mostTimes, tally.times + more)
+    // In hundredths, or what is taken and given back leaves a little over the start, and a fall is free.
+    tally.times = min(mostTimes, ((tally.times + more) * 100).rounded() / 100)
     tally.mostTimes = max(tally.mostTimes, tally.times)
     return tally.times - before
   }
@@ -980,7 +981,7 @@ public struct Game: Equatable, Sendable {
   private mutating func lower(to revs: Double) {
     let share = tally.times > Feel.firstTimes ? (revs - Feel.firstTimes) / (tally.times - Feel.firstTimes) : 0
     tally.given[.tuneUp] = tally.given[.tuneUp].flatMap { share > 0 ? $0 * share : nil }
-    tally.times = revs
+    tally.times = (revs * 100).rounded() / 100
   }
 
   /// Halves the revs, to the nearest quarter. With none above the first it takes all the nuts, and without nuts it ends the run.
@@ -1010,9 +1011,10 @@ public struct Game: Equatable, Sendable {
 
   /// Right at an edge, or up by the front, but for a bus. A monster is made to land past the side.
   private func isBadLanding(on platform: Box, from before: Double) -> Bool {
+    if model == .bus, before < platform.top { return false }
     let side = platform.size.x / 2 - abs(car.x - platform.centre.x)
     let along = min(car.z - platform.start, platform.end - car.z)
-    return (before < platform.top && model != .bus) || along < Feel.badLanding || (model == .monster ? 0...Feel.badLanding ~= side : side < Feel.badLanding)
+    return before < platform.top || along < Feel.badLanding || (model == .monster ? 0...Feel.badLanding ~= side : side < Feel.badLanding)
   }
 
   private enum Third {
