@@ -93,7 +93,7 @@ struct Painter {
     var triangles: [Triangle] = []
     for batch in frame.drawn(shadowView, isWhole: isWhole) {
       for (index, var instance) in batch.instances.enumerated() {
-        if index >= batch.casting { instance.look.w = 0 }
+        if index >= batch.casting { instance.look.w = min(0, instance.look.w) }
         let first = all.indices.count
         all.add(meshes[batch.mesh], at: instance.transform)
         for index in stride(from: first, to: all.indices.count, by: 3) {
@@ -454,7 +454,7 @@ struct Painter {
           let nearness: Float = a.z * one + b.z * two + c.z * three
           let depth = 1 / nearness
           let at = y * width + x
-          guard depth < seen[at].depth else { return }
+          guard depth < seen[at].depth, look.w >= 0 || Self.grain(x, y) < 1 + look.w else { return }
           var normal: SIMD3<Float> = na * (a.z * one)
           normal += nb * (b.z * two)
           normal += nc * (c.z * three)
@@ -492,6 +492,12 @@ struct Painter {
         }
       }
     }
+  }
+
+  private static func grain(_ x: Int, _ y: Int) -> Float {
+    let across = (Float(x) + 0.5) * 0.06711056 + (Float(y) + 0.5) * 0.00583715
+    let spread = 52.9829189 * (across - across.rounded(.down))
+    return spread - spread.rounded(.down)
   }
 
   /// Every pixel in a triangle, with how much of each corner it is.

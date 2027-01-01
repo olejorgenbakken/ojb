@@ -94,6 +94,10 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+**The privacy page** (#488) is `PrivacyView.swift`, and shows `ios/store/privacy.md` with the form of Stabel's. The row in
+Settings and the page are not there while the text has something in square brackets. The Mac build from SwiftPM has no
+text, so it never shows them.
+
 ## The road
 
 Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the first part of package 3.
@@ -119,6 +123,7 @@ Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the firs
   type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
 - **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
 - No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
+- No tree rises through the ledge, also where only a wide page draws it (#690).
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
   six types. The trees are to have the height and the width they have in nature.
 - **The look of all six is approved by the repo owner on 2026-12-31**, also Mixed and Wet as they are:
@@ -196,7 +201,7 @@ in `VOCABULARY.md`.
   the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.
 - **The weather over a way grows from nothing at 235 metres and stays when the way is chosen** (#570), since no choice is nearer than 240 to the
   one before it. Each drop becomes smaller the closer it is, down to what falls around the car, where the weather comes over a second. The
-  pillars of a duststorm rise and sink over two (#659), or become thicker and thinner where they stand with Reduce Motion, and the sky takes the colour of the dust with it. The sizes and times are provisional.
+  pillars of a duststorm rise and sink over two (#659), or fade in and out where they stand with Reduce Motion, and go over to the next way when it has the storm too, and the sky takes the colour of the dust with it. The sizes and times are provisional.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
   Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
