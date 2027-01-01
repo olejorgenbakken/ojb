@@ -252,6 +252,9 @@ Everything here is their own words or choices, gathered on 2026-12-30.
 
 - **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
   is not, and what they must do, with exact steps and links.
+- **What looks different is drawn before the task is settled** (the repo owner, 2027-01-01), in all the apps: a sketch with two
+  or three variants, they choose, the issue is written from the choice, and then it is built. What an issue only suggests
+  is not decided. A fault with no visible change of design goes straight to the fix.
 - **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
   private artifact. What moves is shown moving. This holds for all the apps.
 - **They want few buttons and few words**, and often choose the calmest option.

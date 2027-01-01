@@ -32,13 +32,15 @@ full screen, with calm movement, and all but the chosen part in black and white 
 ## How to judge a screen
 
 1. Say in one sentence what the page is for. That comes first, and one button is the main one.
-2. Look for the system's control before drawing one. Glass is for what floats, not for the content.
-3. Try it empty, with one thing, with very many, offline, and while it is fetching.
-4. See it at 375 points wide, in light, in dark and at the largest text.
-5. Follow the way in and the way back. Back returns to the same place, and focus to what was opened.
-6. Nothing moves unless the person did something. Load websites slowly, with the cache off.
-7. Remove what nobody acts on, before anything is added.
-8. Answer with what is wrong, where, the source and the smallest fix. Say what is your own judgement and
+2. Read the screen somebody comes from, and take into account what it already said. When much text, many actions or several
+   long lists gather on one screen, it is a question to the repo owner if it should be split (`form-space-motion.md`).
+3. Look for the system's control before drawing one. Glass is for what floats, not for the content.
+4. Try it empty, with one thing, with very many, offline, and while it is fetching.
+5. See it at 375 points wide, in light, in dark and at the largest text.
+6. Follow the way in and the way back. Back returns to the same place, and focus to what was opened.
+7. Nothing moves unless the person did something. Load websites slowly, with the cache off.
+8. Remove what nobody acts on, before anything is added.
+9. Answer with what is wrong, where, the source and the smallest fix. Say what is your own judgement and
    what was not seen. There is no simulator here, so ask for pictures of apps.
 
 A choice of taste goes to `coordination` with two or three options, a picture and a recommendation.

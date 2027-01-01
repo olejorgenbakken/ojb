@@ -133,6 +133,18 @@ between stacked prose blocks. Reaching for px means the value does not belong to
 the text — which usually means it belongs to a border width, and there are only
 three of those.
 
+## What a screen carries
+
+Stated on 2026-12-31, as an instruction to every agent that makes or changes UI (#652).
+
+- **Start from the screen somebody comes from.** What it already said, and how the two belong together, decides what
+  this one shows.
+- **When many actions and much text gather on one screen, ask the repo owner if it should be split.**
+- **The same for a screen with several long lists.** They make it hard to discover a feature, and annoying to get back
+  to it later.
+
+Not decided: how much is too much.
+
 ## Motion
 
 A duration is never written into a component. It comes from the voice, which is
