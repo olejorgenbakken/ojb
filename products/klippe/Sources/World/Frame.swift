@@ -105,19 +105,40 @@ struct Air: Sendable {
   }
 }
 
-/// The pillars of dust along one way. Those of a way that is left sink where they are, before there are any along the next.
+/// The pillars of dust along one way. They go over to the next way when it has the storm too, and otherwise sink where
+/// they are, before there are any along another.
 struct Storm: Sendable {
-  private(set) var path: Path
+  private var path: Path
   private var ways: Int
+  /// The way before the last choice, and how far they have come from it, from 0 to 1.
+  private var from: Path?
+  private var over = 1.0
   /// How much they have risen, from 0 to 1.
   private(set) var share = 0.0
 
   init(_ path: Path, ways: Int) { (self.path, self.ways) = (path, ways) }
 
   mutating func follow(_ track: Track, on path: Path, step: Double) {
-    if share == 0 { (self.path, ways) = (path, track.ways.count) }
-    let isThere = ways == track.ways.count && track.phenomena.contains(.duststorm)
+    let isDusty = track.phenomena.contains(.duststorm)
+    if share == 0 {
+      (self.path, ways, from) = (path, track.ways.count, nil)
+    } else if isDusty, ways != track.ways.count {
+      (from, self.path, ways, over) = (self.path, path, track.ways.count, 0)
+    }
+    over = min(1, over + step / 2)
+    let isThere = ways == track.ways.count && isDusty
     share = max(0, min(1, share + (isThere ? step : -step) / 2))
+  }
+
+  func transform(at place: SIMD3<Double>, turn: Float, scale: SIMD3<Float>) -> Transform {
+    var to = path.transform(at: place, turn: turn, scale: scale)
+    guard let from, over < 1 else { return to }
+    let was = from.transform(at: place, turn: turn, scale: scale)
+    let much = Float(over * over * (3 - 2 * over))
+    (to.x, to.y, to.z, to.w) = (
+      was.x + (to.x - was.x) * much, was.y + (to.y - was.y) * much, was.z + (to.z - was.z) * much,
+      was.w + (to.w - was.w) * much)
+    return to
   }
 }
 
@@ -227,7 +248,7 @@ public struct Frame: Sendable {
 }
 
 /// The world after each of the next ways, built in the background before one is chosen, since that takes longer than a frame.
-private final class Coming: Sendable {
+final class Coming: Sendable {
   /// Metres before the choice where it begins, some seconds at full speed.
   static let before = 150.0
   private let built = Mutex<[(track: Track, blocks: Blocks)]>([])
@@ -262,7 +283,9 @@ public struct World: Sendable {
   private(set) var path: Path
   private var ways: Int
   private var parts: [any Part]
-  private var coming: Coming?
+  private(set) var coming: Coming?
+  /// How many worlds were taken from those built ahead.
+  private(set) var taken = 0
   private var camera = Camera()
   /// On the way to the road, what is seen is not yet what the camera behind the car sees.
   private var shownCamera: Camera?
@@ -408,7 +431,9 @@ public struct World: Sendable {
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
-      let blocks = coming?.blocks(for: game.track) ?? Blocks(track: game.track, path: Path(game.track))
+      let ahead = coming?.blocks(for: game.track)
+      taken += ahead == nil ? 0 : 1
+      let blocks = ahead ?? Blocks(track: game.track, path: Path(game.track))
       (path, parts, coming) = (blocks.path, [blocks], nil)
       // The way had this haze already when it was seen from the other.
       let seen = Blocks.haze(dust: Float(game.strength(of: .dust) * (weather?.throughLamps ?? 1)))

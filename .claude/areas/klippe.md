@@ -192,7 +192,7 @@ in `VOCABULARY.md`.
   the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.
 - **The weather over a way grows from nothing at 235 metres and stays when the way is chosen** (#570), since no choice is nearer than 240 to the
   one before it. Each drop becomes smaller the closer it is, down to what falls around the car, where the weather comes over a second. The
-  pillars of a duststorm rise and sink over two (#659), or become thicker and thinner where they stand with Reduce Motion, and the sky takes the colour of the dust with it. The sizes and times are provisional.
+  pillars of a duststorm rise and sink over two (#659), or fade in and out where they stand with Reduce Motion, and go over to the next way when it has the storm too, and the sky takes the colour of the dust with it. The sizes and times are provisional.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
   Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
