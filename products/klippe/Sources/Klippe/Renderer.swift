@@ -404,7 +404,8 @@ private let shader = """
     float spokes = 6 + 9 * rush;
     float line = pow(abs(sin(angle * spokes)), 12.0f);
     float edge = smoothstep(0.50f, 0.78f, radius) * (1 - smoothstep(1.12f, 1.52f, radius));
-    float sky = smoothstep(-0.02f, 0.32f, in.ray.y);
+    float side = smoothstep(0.42f, 0.78f, abs(in.ray.x));
+    float sky = max(smoothstep(-0.08f, 0.30f, in.ray.y), side * (0.28f + 0.32f * rush));
     float alpha = line * edge * sky * (0.07f + 0.09f * rush);
     return float4(0.93f, 0.86f, 0.72f, alpha);
   }

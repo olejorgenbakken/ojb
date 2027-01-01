@@ -20,8 +20,9 @@ public enum Streaks {
     let spokes = 6 + 9 * rush
     let line = pow(abs(sin(angle * spokes)), 12)
     let edge = smooth(0.50, 0.78, radius) * (1 - smooth(1.12, 1.52, radius))
-    // The next landing is in the lower picture, and stays clear.
-    let sky = smooth(-0.02, 0.32, v)
+    // Soft streaks on the sky and the canyon walls. The road and the next landing stay clear.
+    let side = smooth(0.42, 0.78, abs(u))
+    let sky = max(smooth(-0.08, 0.30, v), side * (0.28 + 0.32 * rush))
     return line * edge * sky * (0.07 + 0.09 * rush)
   }
 
