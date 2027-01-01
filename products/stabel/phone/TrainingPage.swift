@@ -5,31 +5,38 @@ let sketch = UserDefaults.standard.string(forKey: "sketch") ?? ""
 
 private struct ImportedSession: View {
   @Binding var showing: Bool
-  @State private var selected: Set<Area> = [.chest, .shoulders, .triceps]
+  @State private var selected: Set<Area> = sketch.hasPrefix("ask-") ? [] : [.chest, .shoulders, .triceps]
+  private var question: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text("Which muscles were trained?").font(.headline)
+      Text("Adds to muscle rest and this week's sets").font(.subheadline).foregroundStyle(.secondary)
+    }.fixedSize(horizontal: false, vertical: true)
+  }
   private func choose(_ area: Area) {
     if !selected.insert(area).inserted { selected.remove(area) }
   }
   var body: some View {
-    if sketch == "ask-A" {
+    if sketch.hasSuffix("-A") {
       Section {
-        Text("Which muscles did you train?").font(.headline)
+        question
         MuscleGrid {
           ForEach(Area.allCases, id: \.self) { area in
             Choice(.muscle(area.name), area.name, isOn: selected.contains(area)) { choose(area) }
           }
         }
         HStack {
-          Button("Skip") { showing = false }
+          if selected.isEmpty { Button("Skip") { showing = false } }
           Spacer()
           Button("Done") { showing = false }.disabled(selected.isEmpty)
         }.buttonStyle(.borderless)
       } header: {
-        Text("Fitness, today, 60 min")
+        Text("Strength training, today, 60 min")
       }
     } else {
       NavigationStack {
         List {
           Section {
+            question
             ForEach(Area.allCases, id: \.self) { area in
               Button { choose(area) } label: {
                 HStack {
@@ -40,15 +47,17 @@ private struct ImportedSession: View {
               }.buttonStyle(.plain).accessibilityAddTraits(selected.contains(area) ? .isSelected : [])
             }
           } header: {
-            Text("Which muscles did you train?")
+            Text("Today, 60 min")
           }
         }
-        .navigationTitle("Fitness, 60 min")
+        .navigationTitle("Strength training")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) { Button("Skip") { showing = false } }
+          if selected.isEmpty {
+            ToolbarItem(placement: .cancellationAction) { Button("Skip") { showing = false } }
+          }
           ToolbarItem(placement: .confirmationAction) {
-            Button(role: .confirm) { showing = false }.disabled(selected.isEmpty)
+            Button("Done") { showing = false }.disabled(selected.isEmpty)
           }
         }
       }
@@ -75,8 +84,8 @@ struct Training: View {
   /// What cannot be done where the session is.
   @State private var missing: [Ask.Missing] = []
   @State private var picking = false
-  @State private var inline = sketch == "ask-A"
-  @State private var asking = sketch == "ask-B"
+  @State private var inline = ["ask-A", "chosen-A"].contains(sketch)
+  @State private var asking = ["ask-B", "chosen-B"].contains(sketch)
   @State private var isWhole = false
   private enum Open: Identifiable {
     case muscle, pain
@@ -403,14 +412,21 @@ private struct MuscleSheet: View {
       List {
         Section {
           state(log)
-          sets(log, isEmpty: isEmpty)
-          if sketch == "week-B" {
-            MuscleLine("From Fitness", "About 5 sets", spoken: "About 5 sets") {
-              Image(systemName: "figure.strengthtraining.traditional").frame(width: 44)
+          if ["week-A", "week-B"].contains(sketch) {
+            VStack(alignment: .leading, spacing: 6) {
+              MuscleLine("Sets in 7 days", "About 9 of 10", spoken: "About 9 of 10") {
+                Ring(part: 0.9, symbol: "repeat", color: .brandText)
+              }
+              if sketch == "week-B" {
+                Text("About 5 sets from other apps").font(.subheadline).foregroundStyle(.secondary)
+                  .padding(.leading, size.isAccessibilitySize ? 0 : 56)
+              }
             }
+          } else {
+            sets(log, isEmpty: isEmpty)
           }
         } footer: {
-          if sketch == "week-A" { Text("Includes about 5 sets from Fitness.") }
+          if sketch == "week-A" { Text("About 5 sets from other apps") }
         }.listRowSeparator(.hidden)
         if !isEmpty {
           Section {
@@ -474,17 +490,15 @@ private struct MuscleSheet: View {
   private func sets(_ log: Log, isEmpty: Bool) -> some View {
     let goal = muscle.goal(log)
     let (least, most) = (max(1, goal.lowerBound), goal.upperBound)
-    let extra = ["week-A", "week-B"].contains(sketch) ? 5 : 0
-    let total = Int(muscle.sets(log)) + extra
     func value(_ dash: String) -> String {
       let range = most > least ? "\(least)\(dash)\(most)" : "\(least)"
       return isEmpty
-        ? "\(range) \(most == 1 ? "set" : "sets")" : "\(total) of \(range)"
+        ? "\(range) \(most == 1 ? "set" : "sets")" : "\(Int(muscle.sets(log))) of \(range)"
     }
     return MuscleLine(
       isEmpty ? "Weekly goal" : "Sets in 7 days", value("–"), spoken: value(" to ")
     ) {
-      Ring(part: min(1, Double(total) / Double(least)), symbol: "repeat", color: .brandText)
+      Ring(part: muscle.filled(log), symbol: "repeat", color: .brandText)
     }
   }
   private func unit(_ best: [Exposure]) -> String { best.contains { $0.body > 0 } ? "reps" : "kg" }

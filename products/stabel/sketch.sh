@@ -58,6 +58,7 @@ for mode in light dark largest; do
     shot "week-$version" training -muscle Chest -state resting -nearer 34 "$@"
     shot "food-$version" food -show orange "$@"
     if [ "$version" != today ]; then
+      shot "chosen-$version" training "$@"
       shot "off-$version" food -show orange "$@"
     fi
   done

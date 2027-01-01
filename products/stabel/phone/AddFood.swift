@@ -511,14 +511,16 @@ struct AmountPage: View {
         }
         if orange && ["food-A", "off-A"].contains(sketch) {
           Toggle(isOn: $peel) {
-            Text("With peel")
-            if peel { Text("\(edible.amount("g")) to eat") }
+            VStack(alignment: .leading, spacing: 3) {
+              Text("Weighed with peel")
+              if peel { withoutPeel.font(.subheadline).foregroundStyle(.secondary) }
+            }.fixedSize(horizontal: false, vertical: true)
           }
         }
+        if orange && peel && sketch == "food-B" { withoutPeel }
         choice("Gram", nil)
         if orange && ["food-B", "off-B"].contains(sketch) {
-          Toggle("With peel", isOn: $peel)
-          if peel { LabeledContent("To eat", value: edible.amount("g")) }
+          Toggle("Weighed with peel", isOn: $peel)
         }
         ForEach(portions, id: \.self) { choice($0.name.capital, $0) }
         NavigationLink {
@@ -627,6 +629,10 @@ struct AmountPage: View {
     bite.flatMap { bite in kitchen.diary.bites.first { $0.id == bite.id } }
   }
   private var step: Double { unit == nil ? 10 : 0.5 }
+  private var withoutPeel: some View {
+    Text("\(edible.amount("g")) without peel")
+      .accessibilityLabel("\(Int(edible.rounded())) grams without peel")
+  }
   private var count: Binding<Double> {
     Binding {
       grams / (unit?.grams ?? 1)
