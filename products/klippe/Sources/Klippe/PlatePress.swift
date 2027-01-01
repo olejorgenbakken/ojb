@@ -337,6 +337,11 @@ final class PlatePress {
     case .mine: 0x3A2C2A
     case .nightCity: 0x2A2836
     case .moon: 0x7C7A82
+    case .harbour: 0x3A3638
+    case .beach: 0xD2B07C
+    case .fjord: 0x4C5A48
+    case .swamp: 0x3E3A28
+    case .ruins: 0x5A4A34
     case nil: 0x6E6470
     }
   }

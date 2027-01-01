@@ -437,7 +437,7 @@ private struct Veil: View {
     case .canyon where !isFront && fit.isWide: 0.48
     // And the ribs when it is on the edge.
     case .desert where isFront: 0.38
-    case .canyon, .desert, .peaks, .sea, .roofs, .sky, .mine, .nightCity, .moon: 0.24
+    case .canyon, .desert, .peaks, .sea, .roofs, .sky, .mine, .nightCity, .moon, .harbour, .beach, .fjord, .swamp, .ruins: 0.24
     case nil: 0.4
     }
   }

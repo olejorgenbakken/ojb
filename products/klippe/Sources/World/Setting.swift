@@ -98,6 +98,11 @@ extension Biome {
     case .mine: Mine()
     case .nightCity: NightCity()
     case .moon: Moon()
+    case .harbour: Harbour()
+    case .beach: Beach()
+    case .fjord: Fjord()
+    case .swamp: Swamp()
+    case .ruins: Ruins()
     }
   }
 }

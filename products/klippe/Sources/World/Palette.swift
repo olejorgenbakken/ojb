@@ -63,6 +63,31 @@ struct Palette {
       (road, strata) = (SIMD3(hex: 0xFFF8EC), colours([0x8E8C92, 0x6E6C76, 0x504E5A, 0x7C7A84]))
       (cap, ground, ring) = (SIMD3(hex: 0x8A8892), SIMD3(hex: 0x7A7884), SIMD3(hex: 0x504E5A))
       sky = colours([0x030308, 0x030308, 0x030308, 0x030308])
+    case .harbour:
+      // Concrete, steel, and water that oil has made dark.
+      (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0x8C8686, 0x66666E, 0x484C56, 0x746E72]))
+      (cap, ground, ring) = (SIMD3(hex: 0x77747A), SIMD3(hex: 0x22323E), SIMD3(hex: 0x4E6474))
+      sky = colours([0x181B30, 0xDC9C80, 0xC0AEA8, 0x8CAFBC])
+    case .beach:
+      // Wood that the sun has worn, and shallow water.
+      (road, strata) = (SIMD3(hex: 0xFFF5E2), colours([0x9A8068, 0x74604F, 0x5A4C46, 0x84705C]))
+      (cap, ground, ring) = (SIMD3(hex: 0xB4905F), SIMD3(hex: 0x2C6474), SIMD3(hex: 0x6FA0A4))
+      sky = colours([0x17203E, 0xE8A682, 0xD4B896, 0x86BCCC])
+    case .fjord:
+      // Wet rock, grass, and deep water.
+      (road, strata) = (SIMD3(hex: 0xFBF3E2), colours([0x77808A, 0x646E78, 0x4E5862, 0x59636C]))
+      (cap, ground, ring) = (SIMD3(hex: 0x64804A), SIMD3(hex: 0x1E3F4C), SIMD3(hex: 0x50727E))
+      sky = colours([0x141E36, 0xD09C90, 0xA8B0B4, 0x86AABC])
+    case .swamp:
+      // Roots, moss, and water that leaves have made brown.
+      (road, strata) = (SIMD3(hex: 0xF8F0D8), colours([0x85705C, 0x64524A, 0x4A3E3C, 0x74624C]))
+      (cap, ground, ring) = (SIMD3(hex: 0x6C7C3E), SIMD3(hex: 0x2C3326), SIMD3(hex: 0x59624A))
+      sky = colours([0x141F2A, 0xC89A70, 0xA8AC80, 0x93A88C])
+    case .ruins:
+      // Old stone with a little moss in it.
+      (road, strata) = (SIMD3(hex: 0xFBF2DE), colours([0x9A8C70, 0x857860, 0x5C5648, 0x776C58]))
+      (cap, ground, ring) = (SIMD3(hex: 0x66803C), SIMD3(hex: 0x40542C), SIMD3(hex: 0x66803C))
+      sky = colours([0x17243A, 0xDC9C74, 0xBAB488, 0x8EB49C])
     }
     edge = biome == .canyon ? ground : strata[2] * 0.6
   }

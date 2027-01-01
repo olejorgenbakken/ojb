@@ -135,7 +135,7 @@ extension Blocks {
       case .forest: (shape, colours) = ([0.6, 0.25, 1.9], [colours[1], colours[3]])
       case .peaks: (shape, colours) = ([1, 0.8, 1], [[0.86, 0.92, 1]])
       case .roofs: (shape, colours) = ([1.1, 0.25, 1.5], [colours[0]])
-      case .canyon, .desert, .sea, .sky, .mine, .nightCity, .moon: break
+      case .canyon, .desert, .sea, .sky, .mine, .nightCity, .moon, .harbour, .beach, .fjord, .swamp, .ruins: break
       }
     }
   }

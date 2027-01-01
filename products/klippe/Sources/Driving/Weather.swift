@@ -60,19 +60,20 @@ public enum Biome: String, Named, CaseIterable, Codable, Sendable {
   /// Rain never makes the road slippery.
   case roofs
   case sky, mine, nightCity, moon
+  case harbour, beach, fjord, swamp, ruins
 
   /// Those a track can go to. A code and a saved run draw from these, so one more gives other tracks.
   public static let allCases: [Biome] = [.canyon, .desert, .forest, .peaks, .sea, .roofs]
   /// Drawn, and out of sight. No track goes there yet.
-  public static let coming: [Biome] = [.sky, .mine, .nightCity, .moon]
+  public static let coming: [Biome] = [.sky, .mine, .nightCity, .moon, .harbour, .beach, .fjord, .swamp, .ruins]
 
   public var title: String { self == .nightCity ? "Night city" : rawValue.asName }
 
   /// How much of the wind there is.
   var wind: Double {
     switch self {
-    case .canyon, .desert, .sea, .roofs, .sky, .nightCity: 1
-    case .forest: 0.5
+    case .canyon, .desert, .sea, .roofs, .sky, .nightCity, .harbour, .beach, .fjord: 1
+    case .forest, .swamp, .ruins: 0.5
     case .peaks: 1.5
     // Under the ground, and where there is no air.
     case .mine, .moon: 0
@@ -83,7 +84,7 @@ public enum Biome: String, Named, CaseIterable, Codable, Sendable {
   public var kinds: [Weather] {
     switch self {
     case .canyon, .desert: [.rain, .dust, .windy]
-    case .forest, .peaks, .sea, .roofs, .sky, .nightCity: [.rain, .windy]
+    case .forest, .peaks, .sea, .roofs, .sky, .nightCity, .harbour, .beach, .fjord, .swamp, .ruins: [.rain, .windy]
     case .mine, .moon: []
     }
   }
@@ -101,6 +102,7 @@ public enum Biome: String, Named, CaseIterable, Codable, Sendable {
     case .roofs: [.clear, .clear, .rain, .rain, .rain, .windy]
     case .sky: [.clear, .clear, .clear, .windy, .windy, .rain]
     case .nightCity: [.clear, .clear, .rain, .rain, .windy]
+    case .harbour, .beach, .fjord, .swamp, .ruins: [.clear, .clear, .rain, .windy]
     case .mine, .moon: [.clear]
     }
   }

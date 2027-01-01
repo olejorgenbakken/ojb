@@ -178,6 +178,11 @@ struct Mixer {
     case .nightCity: (1.1, 1.1, 1.4, 0.95, 1350, 1500)
     // Only what comes up through the car.
     case .moon: (0.6, 0.5, 0.2, 1.1, 1400, 2100)
+    case .harbour: (1.2, 1.1, 1.2, 1, 1350, 900)
+    case .beach: (0.85, 0.7, 0.4, 1.1, 1150, 600)
+    case .fjord: (1, 1.1, 1.7, 0.9, 1100, 1300)
+    case .swamp: (0.7, 0.65, 0.5, 1.15, 1100, 1700)
+    case .ruins: (1, 0.95, 0.9, 1.05, 1250, 1700)
     }
   }
 

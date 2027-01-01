@@ -71,6 +71,11 @@ extension Biome {
     case .mine: [.taper, .drops]
     case .nightCity: [.hops, .leap]
     case .moon: [.leap, .climb]
+    case .harbour: [.hops, .climb]
+    case .beach: [.weave, .islands]
+    case .fjord: [.leap, .taper]
+    case .swamp: [.weave, .limp]
+    case .ruins: [.climb, .limp]
     }
   }
 }

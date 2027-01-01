@@ -10,7 +10,7 @@ struct Blocks: Part {
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ] + signs.meshes + [Nut.mesh, flatStone, rings, corner] + Self.more
-  private static let more: [Mesh] = Form.meshes + Scenery.meshes + [Sock.sleeve] + Nut.pieces + Wild.meshes
+  private static let more: [Mesh] = Form.meshes + Scenery.meshes + [Sock.sleeve] + Nut.pieces + Wild.meshes + Coast.meshes
   /// Where each of the last ones is.
   static let nut = 2 + signs.meshes.count
   static let stone = nut + 1
@@ -23,6 +23,7 @@ struct Blocks: Part {
   static let sock = scenery + Scenery.meshes.count
   static let engraved = sock + 1
   static let wild = sock + 1 + Nut.pieces.count
+  static let coast = wild + Wild.meshes.count
   static let cylinder = 1
   /// Half a square of the ground, one metre along two of its sides.
   private static let corner: Mesh = {
@@ -420,6 +421,10 @@ struct Blocks: Part {
     case .sky, .moon: return ([], patches(44, 0.05, [palette.cap, palette.cap * 0.88, base * 0.9]))
     case .mine: return (rows(0.7, 0.8, 4...9, 0.8...1.04), [])
     case .nightCity: return (rows(1.7, 0.94, 1.7...1.9, 0.9...1.05), [])
+    case .harbour: return (rows(2.4, 0.96, 2.3...2.6, 0.92...1.04), [])
+    case .beach: return (rows(0.5, 0.9, 5...9, 0.88...1.06), [])
+    case .fjord, .ruins: return ([], patches(40, 0.05, [palette.cap, palette.cap * 0.84, base * 0.88]))
+    case .swamp: return (rows(0.7, 0.86, 4...8, 0.82...1.04), [])
     }
   }
 

@@ -113,6 +113,33 @@ public enum Pictures {
       case .moon:
         pen.ring([0, 0], 0.34, width: 0.07)
         for (at, radius) in [(SIMD2<Float>(-0.1, 0.1), Float(0.1)), ([0.13, -0.03], 0.07), ([-0.06, -0.16], 0.05)] { pen.fill(Self.round(at, radius)) }
+      // A crane, a parasol, a mountain over water, a tree with roots, and a temple.
+      case .harbour:
+        pen.line([[-0.14, -0.4], [-0.14, 0.34]], width: 0.07)
+        pen.line([[0.12, -0.4], [0.12, 0.16]], width: 0.07)
+        pen.line([[-0.36, 0.16], [0.42, 0.16]], width: 0.07)
+        pen.line([[-0.14, 0.34], [0.38, 0.16]], width: 0.05)
+        pen.line([[0.34, 0.16], [0.34, -0.06]], width: 0.04)
+        pen.fill([[0.22, -0.06], [0.46, -0.06], [0.46, -0.22], [0.22, -0.22]])
+      case .beach:
+        pen.fill((0...12).map { Float($0) / 12 * .pi }.map { [cos($0) * 0.4, 0.04 + sin($0) * 0.34] })
+        pen.line([[0, 0.04], [0, -0.38]], width: 0.06)
+        pen.line([[-0.36, -0.38], [0.36, -0.38]], width: 0.07)
+      case .fjord:
+        pen.fill([[-0.44, -0.12], [-0.44, 0.38], [-0.24, 0.26], [-0.06, -0.12]])
+        pen.fill([[0.44, -0.12], [0.44, 0.3], [0.3, 0.36], [0.08, -0.12]])
+        for up in [Float(-0.24), -0.38] { pen.line([[-0.4, up], [0.4, up]], width: 0.06) }
+      case .swamp:
+        pen.fill(Self.round([0, 0.2], 0.24))
+        pen.line([[0, 0.1], [0, -0.26]], width: 0.1)
+        for side in [Float(-0.24), 0.24] { pen.line([[0, -0.08], [side * 0.7, -0.16], [side, -0.3]], width: 0.06) }
+        pen.line([[-0.42, -0.36], [0.42, -0.36]], width: 0.06)
+      case .ruins:
+        for (index, wide) in [Float(0.44), 0.33, 0.22].enumerated() {
+          let low = -0.38 + Float(index) * 0.2
+          pen.fill([[-wide, low], [wide, low], [wide, low + 0.15], [-wide, low + 0.15]])
+        }
+        pen.fill([[-0.1, 0.22], [0.1, 0.22], [0.1, 0.38], [-0.1, 0.38]])
       }
     }
   }
