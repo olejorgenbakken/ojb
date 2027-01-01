@@ -12,7 +12,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left
-- Squats, lunges and hip thrusts no longer count for the hamstrings, rows count for the shoulders, and new plans of two days have more leg curls
+- Squats, lunges and hip thrusts no longer count for the hamstrings, rows count for the shoulders, and plans of two days have leg curls
 
 ### Fixed
 
