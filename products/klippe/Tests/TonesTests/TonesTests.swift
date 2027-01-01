@@ -483,7 +483,7 @@ private func plainTrack() -> Track {
   var track = Track(platforms: [Box(centre: [0, -0.5, 1000], size: [8, 1, 2040])], length: 1500)
   track.bends = [Bend(start: 100, length: 50, sharpest: 1 / 50)]
   var (game, cue) = (Game(track: track), Cue())
-  drive(&game, &cue, while: { $0.car.z < 170 }) { Input(steer: $0.car.x < 3 ? 1 : 0) }
+  drive(&game, &cue, while: { $0.car.z < 170 }) { Input(steer: max(-1, min(1, (3 - $0.car.x) * 0.5 - $0.slide * 0.3))) }
   #expect(cue.boosts == 1 && cue.times == 1 && cue.chain == 0 && cue.boost > 0.3)
 }
 

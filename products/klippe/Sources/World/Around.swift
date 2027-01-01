@@ -114,9 +114,10 @@ public struct Around: Equatable, Sendable {
       let limit = isUnder ? room.down.upperBound - half : room.down.lowerBound + half
       let wanted = those.map(\.part.x)
       var xs = Self.apart(wanted, step: room.step, in: range)
-      // What is too tall has the signs at its two sides, and not over it.
-      if !isUnder, xs.contains(where: { edge($0, false) < limit }) {
-        let tall = over.indices.filter { over[$0] - room.gap - half < limit }
+      // What reaches too far up or down has the signs at its two sides.
+      func isTooFar(_ y: Float) -> Bool { isUnder ? y > limit : y < limit }
+      if xs.contains(where: { isTooFar(edge($0, isUnder)) }) {
+        let tall = over.indices.filter { isTooFar(isUnder ? below[$0] + room.gap + half : over[$0] - room.gap - half) }
         let (from, to) = (Float(tall.first!) - half - 4, Float(tall.last!) + half + 4)
         var best = Float.infinity
         for left in 0...those.count {
@@ -146,7 +147,8 @@ public struct Around: Equatable, Sendable {
     }
     func wrong(_ signs: [Sign]) -> Problems {
       let covering = signs.filter { sign in
-        sign.at.x + half > room.nut.x && sign.at.y + half > room.nut.y
+        // A row that is kept clear of the nut ends just there, and rounding must not count it.
+        sign.at.x + half > room.nut.x + 0.01 && sign.at.y + half > room.nut.y
           || (Int(sign.at.x - half)...Int(sign.at.x + half)).contains { sign.at.y + half > over[$0] && sign.at.y - half < below[$0] }
       }.count
       var close = 0, hidden = 0

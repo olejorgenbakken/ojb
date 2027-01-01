@@ -81,6 +81,10 @@ private func name(_ kinds: Set<Kind>) -> String { kinds.isEmpty ? "easy" : Kind.
     for _ in 0..<40 { game.advance(by: 1.0 / 60, input: input) }
     #expect((game.car.x - leaning.platforms[other].centre.x) * (tilt > 0 ? 1 : -1) > 0.5)
   }
+  // The mine cart is held by its rails.
+  var cart = Game(track: leaning, model: .cart)
+  cart.place(on: other)
+  #expect(cart.tilting == 0)
 }
 
 /// How often the drivers fall on each kind of way and each two and three together. `ROAD=8` prints it for that track.

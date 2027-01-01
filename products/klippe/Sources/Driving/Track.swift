@@ -468,20 +468,23 @@ public struct Track: Equatable, Sendable {
       // Each track begins easier than the one before it ended. How far it is does not matter, or a short track
       // would always be easy.
       let progress = Double(stretches - 1) / Double(count)
-      let usual = 0.7 * difficulty + 0.3 * progress
+      let usual = 0.77 * difficulty + 0.13 * progress
       // Each kind is easier when there are more of them, or three at once could not be driven.
       let hard = isEasy ? usual * (kinds.isEmpty && trait != .easy ? 0.7 : 0.3) : min(1, usual * (1.25 - Feel.kindsHelp * Double(kinds.count - 1)))
       let easier = isEasy ? 1.5 : 0
       maker.isWarm = lucky.contains(.dustdevil) && Phenomenon.dustdevil.fits(weather, in: place, at: daytime)
       maker.kinds = kinds
       // Metres from where a jump can first reach the next platform, to the edge.
-      let slack = 9 + easier - 7.1 * hard
+      let slack = 11 + easier - 9.1 * hard
       let stretchStart = maker.z
       // A track begins level, or a fast car would be at the first edge before the thumbs are on the screen. So is a tunnel, and the road from it.
       let isLevel = stretches == 1 || goal != nil && stretches == 2
-      maker.lean(to: isLevel ? 0 : Slope.all.randomElement(using: &random)!)
+      // The land past a choice is taken to go on level until a way is chosen. Past the first one the start is still
+      // near, and a steep way would move the ground far off.
+      let slope = isLevel ? 0 : Slope.all.randomElement(using: &random)!
+      maker.lean(to: stretches == 2 ? min(slope, 0.1) : slope)
       // Fewer rests, and a longer way back after a fall.
-      let jumps = Int.random(in: kinds.contains(.bends) ? 1...2 : character.jumps, using: &random) + Int(5 * hard)
+      let jumps = Int.random(in: kinds.contains(.bends) ? 1...2 : character.jumps, using: &random) + Int(6 * hard)
       let first = maker.platforms.count
       // The rest and the wide platform before the next choice take 110 metres at the least.
       let least = maker.parted.map { $0.z + Track.ahead - 110 - maker.z } ?? 0
@@ -571,7 +574,7 @@ public struct Track: Equatable, Sendable {
               ? [here.centre.x, here.top, here.end - 0.5]
               : [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.1]))
       }
-      if random.happens(0.25) {
+      if random.happens(0.2) {
         all.append(
           Pickup(
             kind: .nut,

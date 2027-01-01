@@ -541,7 +541,7 @@ public struct Game: Equatable, Sendable {
   public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
   /// How fast the platform it is on pushes it to the right.
   var tilting: Double {
-    guard isOnPlatform, !isBelow, let tilt = track.tilts[lastPlatform] else { return 0 }
+    guard isOnPlatform, !isBelow, model != .cart, let tilt = track.tilts[lastPlatform] else { return 0 }
     return (tilt > 0 ? 1 : -1) * Feel.tiltPush * track.platforms[lastPlatform].size.x
   }
   /// The side in the morning shade is icy, on a platform with room to drive beside it.

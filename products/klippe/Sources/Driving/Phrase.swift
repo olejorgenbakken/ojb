@@ -139,7 +139,7 @@ extension Track {
     ) -> Double {
       var used = 0.0
       // The first tracks are a little kinder, since there is more to read.
-      let (slack, wide, long) = (9 + easier + max(0, 1.2 - 4 * hard) - 7.1 * hard, 6 + easier - 3 * hard, 24 - 10 * hard)
+      let (slack, wide, long) = (11 + easier + max(0, 1.2 - 4 * hard) - 9.1 * hard, 6 + easier - 3 * hard, 24 - 10 * hard)
       let heat = maker.isHot ? Feel.airTime(lift: Feel.heatLift) : 1
       // It stays on a line of its own, one jump closer to the middle of the road than the last one.
       let before = maker.platforms.last?.centre.x ?? 0

@@ -73,10 +73,11 @@ struct Site {
     func order(_ one: Stretch) -> [Int] { one.track.ways.map { [Side.left, .middle, .right].firstIndex(of: $0)! } }
     // The way that this one goes out from ends where it begins.
     isFirst = !others.contains { order($0).lexicographicallyPrecedes(order(stretch)) && !order(stretch).starts(with: order($0)) }
-    // As high as the ground that is drawn, for what stands on it, and under all of a platform that goes on past what is built.
+    // As high as the ground that is drawn, for what stands on it, and under all of a platform that begins before what is built or goes on past it.
     let end = track.platforms.filter { $0.start < stretch.last }.map(\.end).max() ?? 0
     let wide = min(16, biome.setting.fine / 2)
-    for z in stride(from: max(-96, (from / wide).rounded(.down) * wide), to: max(last, end), by: wide) {
+    let begin = track.platforms.first { $0.end > from }.map { min(from, $0.start) } ?? from
+    for z in stride(from: max(-96, (begin / wide).rounded(.down) * wide), to: max(last, end), by: wide) {
       for x in stride(from: -80.0, to: 80, by: wide) {
         let top = [floor(x, z), floor(x + wide, z), floor(x, z + wide), floor(x + wide, z + wide)].max()!
         solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + wide, top, z + wide], isGround: true))

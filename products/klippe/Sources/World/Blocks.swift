@@ -769,9 +769,12 @@ struct Blocks: Part {
         let out = wide * apart * 0.16
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * out
         let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up * apart)) + cos(turn) * out
+        let y = moment.air.ground - 8 + 36 * up * high
         var one = Instance(
-          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
+          storm.path.transform(at: [x, y, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
+        // A lump that only thickens also spreads along the road, and on a hill that would lift it.
+        if moment.isStill { one.transform.w.y = Float(storm.path.place([x, y, moment.game.car.z + 74 + side * 14]).y) }
         one.colour.w = 0.6 + 0.35 * Float(up)
         return one
       }

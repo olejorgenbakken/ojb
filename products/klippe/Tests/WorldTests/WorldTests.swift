@@ -697,7 +697,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 /// What is drawn of a platform that slides is where the rules have it, also on a way that is not chosen, and one that leans is lower where
 /// the car slides to.
 @Test func aPlatformIsDrawnWhereItIs() throws {
-  let track = Track(seed: 5, weather: .clear, kinds: [.moving, .tilted, .kicker])
+  let track = Track(seed: 7, weather: .clear, kinds: [.moving, .tilted, .kicker])
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: true)
   var (checked, seenLast) = (0, 0)
