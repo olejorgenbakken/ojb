@@ -95,7 +95,7 @@ import UserNotifications
       #endif
       if let error = read.problem {
         problem =
-          "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
+          "Some training data could not be read and was deleted. \(error.localizedDescription)"
         storageProblem = problem
       }
       prepare()
@@ -292,7 +292,7 @@ import UserNotifications
       let damaged = try files.mergeReceived(at: .now, into: &merged, save: files.write)
       if let damaged {
         problem =
-          "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
+          "Some training from the other device could not be read. Nothing was deleted there. \(damaged.localizedDescription)"
       }
     } catch {
       problem = "Training from the other device was not saved. \(error.localizedDescription)"
@@ -1264,20 +1264,12 @@ extension Workout {
     return trained
   }
   /// Until all it trains can be trained hard again. The muscle that takes longest decides.
-  func hours(_ log: Log) -> Int {
-    Muscle.trained.filter { !Set(entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts) }
-      .map { $0.hours(log) }.max() ?? 0
-  }
-  func rested(_ log: Log) -> Double {
-    let rested = log.rested(at: .now)
+  func hours(_ log: Log) -> Int { leastRested(log)?.hours ?? 0 }
+  /// That muscle and its hours.
+  func leastRested(_ log: Log) -> (name: String, hours: Int)? {
     let parts = Set(entries.flatMap(\.lift.main))
-    return parts.map { rested[$0, default: 1] }.min() ?? 1
-  }
-  /// The muscle that decides how rested the session is.
-  func leastRested(_ log: Log) -> String? {
-    let rested = log.rested(at: .now)
-    return entries.flatMap(\.lift.main).min { rested[$0, default: 1] < rested[$1, default: 1] }
-      .map(Muscle.group)
+    return Muscle.trained.filter { !parts.isDisjoint(with: $0.parts) }
+      .map { (name: $0.name, hours: $0.hours(log)) }.max { $0.hours < $1.hours }
   }
   var seenFromBehind: Bool { ["Back", "Traps", "Lower back"].contains(groups.first) }
 }

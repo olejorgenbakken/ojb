@@ -1,7 +1,7 @@
 import SceneKit
 
 /// What an exercise stands on during a session: a round platform of rubber with the mark pressed
-/// into its front. It moves in and out with the exercise.
+/// into its front. It turns with the body, and moves in and out with the exercise.
 enum Platform {
   static let wide: Float = 8.6, high: Float = 0.3
   private static let rubber = SCNMaterial(), mark = SCNMaterial()

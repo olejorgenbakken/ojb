@@ -606,7 +606,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// Where the last seven days begin: today and the six before, as the week is shown.
   static func week(to now: Date, _ calendar: Calendar = .current) -> Date {
     let today = calendar.startOfDay(for: now)
-    return calendar.date(byAdding: .day, value: -6, to: today) ?? today
+    // Today begins at one where the clock skips midnight.
+    return calendar.startOfDay(for: calendar.date(byAdding: .day, value: -6, to: today) ?? today)
   }
   /// The next session, with every weight decided. When pain takes most of one, the next comes first.
   func next(in library: [String: Exercise], now: Date) -> Workout {
@@ -651,7 +652,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let isHalf = part.way != .stretch && (easy || isUnused(lift, at: now))
       var entry = Workout.Entry(
         lift: lift, sets: isHalf ? (part.sets + 1) / 2 : part.sets,
-        together: part.together,
         start: start)
       if entry.cannotBeLighter { entry.sets = max(1, entry.sets - 1) }
       // A muscle that has been warmed up is warm.

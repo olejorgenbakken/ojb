@@ -295,6 +295,12 @@ struct DaysPage: View {
           Text(day.day)
           Text(facts.isEmpty ? "Nothing logged" : facts.joined(separator: ", "))
             .font(.sans(15, .subheadline)).foregroundStyle(.secondary).monospacedDigit()
+          if hasFood, Shown.calories.isOn, !kitchen.careNeedsAnswer,
+            kitchen.diary.isPartial(day, before: .now)
+          {
+            Text("Some food may be missing")
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
         }
       }
     }

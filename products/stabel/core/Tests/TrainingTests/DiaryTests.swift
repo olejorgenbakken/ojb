@@ -275,6 +275,45 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     diary.log(Bite(dinner, 50, at: now - day - 7200))
     #expect(diary.wholeDays(7, before: now).count == 1)
   }
+  /// Chile skips from midnight to one on 6 September 2026.
+  @Test func aDayIsWholeAlsoWhenMidnightIsSkippedLater() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "America/Santiago"))
+    let noon = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 9, day: 6, hour: 12)))
+    let today = calendar.startOfDay(for: noon)
+    #expect(calendar.component(.hour, from: today) == 1)
+    let first = calendar.startOfDay(for: try #require(calendar.date(byAdding: .day, value: -7, to: noon)))
+    let dinner = Edible(id: "dinner", name: "Dinner", per100: Nutrients(kcal: 600))
+    var diary = Diary()
+    // The first meal is before one at night.
+    diary.log(Bite(dinner, 100, at: first + 1800))
+    diary.log(Bite(dinner, 100, at: first + 12 * 3600))
+    #expect(diary.wholeDays(7, before: noon, calendar).count == 1)
+  }
+  @Test func anEarlierDayWithLittleFoodIsPartial() {
+    let dinner = Edible(id: "dinner", name: "Dinner", per100: Nutrients(kcal: 600))
+    var diary = Diary()
+    #expect(!diary.isPartial(now - day, before: now))
+    diary.log(Bite(dinner, 100, at: now - day))
+    #expect(diary.isPartial(now - day, before: now))
+    var careful = diary
+    careful.needsCare = true
+    #expect(!careful.isPartial(now - day, before: now))
+    var young = diary
+    young.person = person(age: 17)
+    #expect(!young.isPartial(now - day, before: now))
+    diary.log(Bite(dinner, 100, at: now - day - 7200))
+    #expect(!diary.isPartial(now - day, before: now))
+    // Today is not over.
+    diary.log(Bite(dinner, 100, at: now))
+    #expect(!diary.isPartial(now, before: now))
+  }
+  @Test func noLineGoesThroughWeeksWithoutAWeighing() {
+    let trend = [0.0, 1, 15, 30].map { Vital.Day(date: now + $0 * day, value: 80) }
+    #expect(Diary.pieces(trend).map(\.count) == [3, 1])
+    #expect(Diary.pieces([]).isEmpty)
+  }
   @Test func approximateMealsStaySeparateWithoutSplittingKnownMeals() {
     let food = Edible(id: "test", name: "Food", per100: Nutrients(kcal: 600))
     var diary = Diary()
@@ -1243,7 +1282,13 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let known = try #require(balanced(4, weighed: [0]).balance(.low, at: now))
     #expect(known.eaten == 2600 && known.burned == 2800)
     #expect(abs(known.pace - -200 * 7 / FoodPlan.perKg) < 0.001)
-    #expect(!known.isBurnedKnown && !known.isPaceMeasured)
+    #expect(!known.isEatenKnown && !known.isBurnedKnown && !known.isPaceMeasured)
+    #expect(try #require(balanced(5, weighed: [0]).balance(.low, at: now)).isEatenKnown)
+    // Four days say little of the four weeks the pace is measured over.
+    let few = try #require(balanced(4, weighed: often).balance(.low, at: now))
+    #expect(few.isPaceMeasured && !few.isEatenKnown)
+    #expect(try #require(balanced(19, weighed: often).balance(.low, at: now)).isEatenKnown)
+    #expect(try !#require(balanced(18, weighed: often).balance(.low, at: now)).isEatenKnown)
     #expect(balanced(3, weighed: [0]).balance(.low, at: now) == nil)
   }
   @Test func eachFigureOfTheBalanceChangesWhenItIsKnown() throws {

@@ -7,6 +7,12 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 The following were approved for logging on 2026-12-28 and are implemented.
 Delivery between real paired devices and VoiceOver on real devices remain unverified.
 
+- **All the sets of an exercise are done before the next one begins**, with the full rest between them. The plan no longer
+  goes back and forth between two exercises (#641), so a session holds fewer sets in the same time, and two days a
+  week for strength or power take up to 64 minutes when 60 is chosen. `adviser-training` said yes.
+- **Before a session it says when the muscle that takes longest is rested**: "Chest resting, 12 h left". It is the same muscle
+  and the same hours on both devices, in place of a percentage. Read by `adviser-training` (#309).
+
 - **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
 
 - **A proposed weight between available steps goes down**, with repetitions adjusted. After
@@ -57,7 +63,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **The next weight can be changed during the rest**, by a tap on the next set, on both devices. Decided on
   2026-12-29. Provisional: on the watch it is the number for the crown, since a watch has no number pad.
 - **Skip in the rest ends that rest and nothing else, and moving to another exercise never ends it** (#642).
-  Decided on 2027-01-01. Provisional: a tap within a second after Start, Done and Skip have changed place is ignored,
+  That is also when one is swapped or left out. Decided on 2027-01-01. Provisional: a tap within a second after Start, Done and Skip have changed place is ignored,
   since it was for the one that was there before.
 - **The plates on each side of a bar are shown**: "20 + 10 each side". Nothing is shown when it is not known what the
   bar weighs. Kilos first. Decided on 2026-12-29. Provisional: they are the plates the figure has on, 25 and 15 kg

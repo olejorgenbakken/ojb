@@ -29,7 +29,7 @@ private let cable = "machine-seated-cable-row"
     var workout = log.next(in: byID, now: at)
     let lift = log.spot.lift(byID[id]!)
     workout.entries = [
-      Workout.Entry(lift: lift, sets: 1, together: nil, start: log.start(lift, now: at))
+      Workout.Entry(lift: lift, sets: 1, start: log.start(lift, now: at))
     ]
     workout.entries[0].start.warmups = 0
     workout.log(kg: kg, reps: reps, left: 2, at: at)
@@ -133,7 +133,7 @@ private let cable = "machine-seated-cable-row"
     let start = log.start(lift, now: now)
     #expect(start.isNewCable == true && start.kg <= 32.5 && start.kg >= 25)
     var workout = log.next(in: byID, now: now)
-    workout.entries = [Workout.Entry(lift: lift, sets: 3, together: nil, start: start)]
+    workout.entries = [Workout.Entry(lift: lift, sets: 3, start: start)]
     workout.entries[0].start.warmups = 0
     workout.log(kg: 30, reps: 12, left: 4, at: now)
     #expect(workout.target.kg == lift.round(45))

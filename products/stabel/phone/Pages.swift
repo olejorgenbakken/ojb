@@ -477,15 +477,16 @@ struct UpNext: View {
     }
   }
   @ViewBuilder private var warning: some View {
-    let rested = workout.rested(store.log)
     // The sets of the session itself count as tired, so it is not said while it is on.
-    if store.active == nil, rested <= 0.8, !store.log.isNew {
-      let percent = "\(Int((rested * 100).rounded())) %".whole
+    if store.active == nil, !store.log.isNew, let (muscle, hours) = workout.leastRested(store.log),
+      hours > 0
+    {
       Button {
         isPicking = true
       } label: {
         Label {
-          Text("\(workout.leastRested(store.log) ?? "Chest") \(percent) rested")
+          Text("\(muscle) resting, \("\(hours) h left".whole)")
+            .accessibilityLabel("\(muscle) resting, \(hours) hours left")
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
           Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
