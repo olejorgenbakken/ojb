@@ -652,6 +652,38 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(game.track.ways.count == 2)
 }
 
+/// Past a tunnel there are other walls than those beside the way that was not taken.
+@Test func theDustBeforeATunnelHidesNoWallAfterIt() throws {
+  let track = Track(seed: 28, biome: .canyon, tunnel: .desert, difficulty: 0.5).taking(.right)
+  var game = Game(track: track)
+  game.put(at: [0, 0, try #require(track.tunnel).turn + 60])
+  #expect(game.place == .desert)
+  var world = World(track: track)
+  let frame = world.frame(game, step: 0, sun: Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10)), shape: 0.46)
+  #expect(!frame.batches.flatMap(\.instances).contains { $0.colour.w > 1 })
+}
+
+/// With Reduce Motion the pillars of dust stand still and come out of the haze.
+@Test func thePillarsOfDustDoNotRiseWithReduceMotion() throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = Track(seed: 25, biome: .canyon)
+  var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: false), World(track: track))
+  world.isStill = true
+  var before = game
+  while game.track.ways.isEmpty, game.status == .driving {
+    before = game
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+  }
+  _ = world.frame(before, step: 0, sun: sun, shape: 0.46)
+  func pillars(_ step: Double) -> [Instance] {
+    let blocks = world.frame(game, step: step, sun: sun, shape: 0.46).batches.flatMap(\.instances)
+    return blocks.filter { $0.look.x == 0.7 && $0.colour.xyz == Palette.sand * 0.8 }
+  }
+  let (first, last) = (pillars(0.1), pillars(3))
+  #expect(!first.isEmpty && first.map(\.transform) == last.map(\.transform))
+  #expect(first.allSatisfy { $0.colour.w > 1.3 } && last.allSatisfy { $0.colour.w < 0.96 })
+}
+
 /// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
 @Test func theWeatherDoesNotJumpWithTheCar() {
   var game = Game(track: Track(seed: 4, weather: [.rain, .windy], biome: .peaks))

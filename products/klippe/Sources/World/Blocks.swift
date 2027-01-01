@@ -82,11 +82,13 @@ struct Blocks: Part {
   }
   let sides: [Biome: Built]
   let path: Path
-  /// One of the ways at the next choice or the last one, with other weather than before it: where it begins, and which of `rocks` it is.
+  /// One of the ways at the next choice or the last one, with other weather than before it: where it begins, and which of the `rocks`
+  /// in `place` it is.
   private struct Way {
     var track: Track
     var path: Path
     var start: SIMD3<Double>
+    var place: Biome
     /// Nothing for the way that is driven, which has its haze in all of the view.
     var rock: Int?
   }
@@ -123,7 +125,8 @@ struct Blocks: Part {
       let weather = way.weather(at: choice.end)
       guard weather != before.weather(at: choice.end), !weather.isEmpty else { return }
       let platform = before.platforms[choice.platform(side)]
-      weathered.append(Way(track: way, path: path, start: [platform.centre.x, platform.top, platform.start], rock: rock))
+      let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
+      weathered.append(Way(track: way, path: path, start: start, place: way.place(at: choice.end), rock: rock))
     }
     for (index, side) in track.ways.enumerated() {
       let (before, choice, isLast) = (Track.before(track, choice: index), track.choices[index], index == track.ways.count - 1)
@@ -181,7 +184,7 @@ struct Blocks: Part {
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
       // Dust hides the way that has it, also from here.
-      let dust = weathered.first { $0.rock == index }.map { Self.haze(dust: moment.dust(over: $0.track)) } ?? 0
+      let dust = weathered.first { $0.rock == index && $0.place == game.place }.map { Self.haze(dust: moment.dust(over: $0.track)) } ?? 0
       // All that is built, so that nothing comes from nowhere. Only thin rings are not there further away, where they would flicker.
       for one in rock.still {
         guard moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : .infinity) else { continue }
@@ -735,9 +738,10 @@ struct Blocks: Part {
   }
 
   /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up. They rise
-  /// from the ground and sink into it.
+  /// from the ground and sink into it, or come out of the haze with Reduce Motion.
   private func dustPillars(of storm: Storm, _ moment: Moment) -> [Instance] {
     let much = storm.share * storm.share * (3 - 2 * storm.share)
+    let high = moment.isStill ? 1 : much
     return [-1.0, 1].flatMap { side in
       (0..<14).map { index in
         let up = Double(index) / 13
@@ -746,9 +750,11 @@ struct Blocks: Part {
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * wide * 0.16
         let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * wide * 0.16
         var one = Instance(
-          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * much, z], turn: Float(turn), scale: SIMD3(Float(wide), 4.6, Float(wide)) * Float(much)),
+          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: SIMD3(Float(wide), 4.6, Float(wide)) * Float(high)),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
         one.colour.w = 0.6 + 0.35 * Float(up)
+        // So thick that nothing is seen through it, as near as they are.
+        if moment.isStill { one.colour.w += (1.35 - one.colour.w) * Float(1 - much) }
         return one
       }
     }
