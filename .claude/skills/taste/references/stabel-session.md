@@ -14,6 +14,10 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   would not be reached, the weight stays and repetitions go up. Four reps left means four or
   more, so this is not applied to smaller steps. The 34% limit is the training agent's
   judgement, not a research finding.
+- **The weight shown is one the equipment has**, such as 20 or 22.5 lb, and never only a rounded 22 (#647).
+  Decided on 2027-01-01. The calculation keeps the exact number. What is turned to on the watch goes to the
+  nearest, and what the app suggests still goes down. What somebody types stays as typed. Not decided: what is shown when the steps are
+  not known, and how an old set in another unit is shown.
 - Provisional, chosen by `coordination` on 2026-12-29 and not confirmed by him: the icons at the top
   of the session open "This session", where a tap does an exercise now and a swipe leaves it out,
   with Undo. Swap begins with "Back to" the exercise that was swapped out. A session with nothing

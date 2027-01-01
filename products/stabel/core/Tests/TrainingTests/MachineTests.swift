@@ -70,6 +70,37 @@ private let cable = "machine-seated-cable-row"
     gym.selectedMachines = [id: machine.id]
     return gym.lift(byID[id]!)
   }
+  /// 10 kg was told for the machine in kilos, and was then 22.05 lb on the one in pounds.
+  @Test func aNumberForOneMachineIsNotUsedOnAnother() throws {
+    let kilos = Weights(from: 5, to: 100, step: 5), pounds = Weights(from: 10, to: 200, step: 2.5)
+    var workout = Log().next(in: byID, now: now)
+    workout.entries[0].lift = lift(cable, .kg, kilos)
+    workout.entries[0].start = Workout.Start(kg: 10, reps: 10, isFirst: true, warmups: 0, gain: 0)
+    let told = try #require(workout.planned)
+    #expect(told.kg == 10 && workout.allows(Wish(set: told.set, skips: false), at: now))
+
+    var other = workout
+    other.entries[0].lift = lift(cable, .lb, pounds)
+    other.entries[0].start = Log().start(other.entries[0].lift, now: now)
+    let planned = try #require(other.planned)
+    #expect(planned.hearing(told, after: planned) == planned && other.shown(told) == planned)
+    #expect(!other.allows(Wish(set: told.set, skips: false), at: now))
+    #expect(isThere(planned.kg, on: other.current.lift))
+
+    // The same machine is in pounds after a set in kilos.
+    workout.log(kg: 10, reps: 10, left: 2, at: now)
+    workout.at = 0
+    var machine = try #require(workout.current.lift.machine)
+    (machine.unit, machine.weights) = (.lb, pounds)
+    var gym = Spot.usual(.gym)
+    (gym.machines, gym.selectedMachines) = ([machine], [cable: machine.id])
+    workout.entries[0].lift = gym.lift(byID[cable]!)
+    #expect(workout.target.reason == .same && isThere(workout.target.kg, on: workout.current.lift))
+    #expect(abs(WeightUnit.lb.value(workout.target.kg) - 20) < 0.000_001)
+  }
+  private func isThere(_ kg: Double, on lift: Lift) -> Bool {
+    abs(lift.nearest(kg) - kg) < 0.000_001
+  }
   @Test func aChosenWeightIsOneThereIs() {
     let odd = lift(press, .kg, Weights(from: 7, to: 52, step: 5))
     #expect([0, 9, 10, 11.9, 30, 90].map(odd.nearest) == [7, 7, 12, 12, 32, 52])

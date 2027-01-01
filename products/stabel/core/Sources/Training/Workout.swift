@@ -75,6 +75,17 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       return entry.start.warmups > count && warmups.indices.contains(done)
         ? warmups[done] : first
     }
+    let next = target(after: last, in: entry)
+    guard let old = last.machine, let machine = lift.machine,
+      (old.unit, old.weights) != (machine.unit, machine.weights)
+    else { return next }
+    // The machine got other weights after the last set, so that one may not be there any more.
+    var there = Coach.fitted(next, to: lift)
+    if there.kg != next.kg { there.reason = .same }
+    return there
+  }
+  private func target(after last: Done, in entry: Entry) -> Target {
+    let lift = entry.lift
     if let most = entry.start.most.map({ min($0, last.kg) }) {
       let next = Coach.next(lift, after: last)
       return next.kg <= most && last.kg <= most

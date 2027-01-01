@@ -310,12 +310,17 @@ import UserNotifications
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
-    let sameSet =
-      previous?.id == log.active?.id && previous?.at == log.active?.at
-      && previous?.current.lift.id == log.active?.current.lift.id
-      && previous?.current.lift.way == log.active?.current.lift.way
-      && previous?.current.done.map(\.key) == log.active?.current.done.map(\.key)
-    if !sameSet { prepare() }
+    /// Whether the numbers that were chosen are still for what comes now.
+    func isSameSet() -> Bool {
+      guard previous?.id == log.active?.id, previous?.at == log.active?.at else { return false }
+      let (old, new) = (previous?.current, log.active?.current)
+      guard old?.lift.id == new?.lift.id, old?.lift.way == new?.lift.way else { return false }
+      guard old?.lift.machine?.id == new?.lift.machine?.id, old?.lift.unit == new?.lift.unit,
+        old?.lift.weights == new?.lift.weights
+      else { return false }
+      return old?.done.map(\.key) == new?.done.map(\.key)
+    }
+    if !isSameSet() { prepare() }
     if log.active == nil { hold = nil }
     if wasResting != (rest != nil) { traded = .now }
     let known = Set(previous?.entries.flatMap(\.done).map(\.key) ?? [])
