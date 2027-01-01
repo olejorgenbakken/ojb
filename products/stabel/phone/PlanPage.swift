@@ -178,7 +178,7 @@ private struct GoalCard: View {
       if !signs.contains(where: { $0 != .little }) {
         Facts {
           Moved("\((kg - trend[0].value).signed) kg", "Weight")
-          if climbs.count > 1 { Moved(strength(climbs), "Strength") }
+          if let strength = strength(climbs) { Moved(strength, "Strength") }
           sessions
         }.accessibilityElement(children: .combine)
       }
@@ -190,10 +190,7 @@ private struct GoalCard: View {
         now: "\(Int(best.best.rounded())) \(unit)", name: "\(first.lift.name), estimated best")
       Facts {
         ForEach(climbs.prefix(2), id: \.lift.id) { one in
-          let gain = one.times.gain ?? 0
-          Moved(
-            "\(gain > 0 ? "+" : "")\(gain) \((one.times.last?.body ?? 0) > 0 ? "reps" : "kg")"
-              .replacing("-", with: "\u{2212}"), one.lift.name)
+          if let climb = one.times.climb { Moved(climb.text, one.lift.name) }
         }
         sessions
       }.accessibilityElement(children: .combine)
@@ -201,16 +198,12 @@ private struct GoalCard: View {
       Facts { figures(aim) }
     }
   }
-  /// The middle one, so that a single exercise that is new does not decide it.
-  private func strength(_ climbs: [(lift: Lift, times: [Exposure])]) -> String {
-    let parts = climbs.compactMap { one -> Double? in
-      guard let first = one.times.first, let last = one.times.last, first.strength > 0 else {
-        return nil
-      }
-      return last.strength / first.strength - 1
-    }.sorted()
-    guard !parts.isEmpty else { return "" }
+  /// The middle one, so that a single exercise does not decide it. One without a clear change is none.
+  private func strength(_ climbs: [(lift: Lift, times: [Exposure])]) -> String? {
+    let parts = climbs.compactMap(\.times.climb).map { $0.isClear ? $0.share : 0 }.sorted()
+    guard parts.count > 1 else { return nil }
     let middle = (parts[(parts.count - 1) / 2] + parts[parts.count / 2]) / 2
+    guard abs(middle) >= 0.005 else { return "About the same" }
     return middle.formatted(
       .percent.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false)))
   }

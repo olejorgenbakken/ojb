@@ -13,15 +13,16 @@ struct Story {
   }
   var name: String, note: String
   var rows: [Row] = []
-  /// The times one exercise was done, for the line.
-  var times: [Exposure] = []
+  /// How one exercise went, for the line.
+  var climb: Climb?
   var hasWeights = false
   var colours: [String: Color], isBehind: Bool
 
-  /// The way from the first time to the last, by the dates it really was.
+  var times: [Exposure] { climb?.times ?? [] }
+  /// How much it went up, and the time by the dates it really was.
   var gain: (more: String, time: String)? {
-    guard let gain = times.gain, let span = times.span, let last = times.last else { return nil }
-    return ("+\(gain) \(last.body == 0 ? "kg" : gain == 1 ? "rep" : "reps")", "in \(span)")
+    guard let climb, let span = climb.times.span else { return nil }
+    return (climb.text, "in \(span)")
   }
 }
 extension Story {
@@ -36,12 +37,12 @@ extension Story {
     colours = workout.colours
     isBehind = workout.seenFromBehind
   }
-  /// Eight weeks of one exercise. There is nothing to share before it has gone up.
+  /// Eight weeks of one exercise. There is nothing to share before it has clearly gone up.
   init?(strength exercise: Exercise, in log: Log) {
     guard let last = log.history(of: exercise.id).last else { return nil }
     let lift = Lift(exercise, last.way)
-    times = log.progress(of: lift, until: .now)
-    guard let gain = times.gain, gain > 0 else { return nil }
+    guard let climb = log.progress(of: lift, until: .now).climb, climb.gain > 0 else { return nil }
+    self.climb = climb
     name = lift.name
     let isBody = times.contains { $0.body > 0 }
     note = isBody ? "Estimated repetitions, without a weight" : "Estimated one-rep max"
@@ -327,13 +328,12 @@ private struct Poster: View {
       }
     }
   }
-  /// The first and the last time, which are what the line goes between.
+  /// The first and the last day, with the weights that the gain is the difference between.
   var ends: [(kg: String, day: String)] {
-    [story.times.first, story.times.last].compactMap(\.self).map {
-      (
-        "\(Int($0.best.rounded())) kg",
-        $0.date.formatted(.dateTime.day().month(.abbreviated))
-      )
+    guard let climb = story.climb, let first = climb.times.first, let last = climb.times.last
+    else { return [] }
+    return [(climb.from, first.date), (climb.to, last.date)].map { best, date in
+      ("\(Int(best.rounded())) kg", date.formatted(.dateTime.day().month(.abbreviated)))
     }
   }
   func text(_ row: Story.Row) -> String { weights ? row.weighed ?? row.text : row.text }
