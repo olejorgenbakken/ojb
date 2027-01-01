@@ -7,6 +7,13 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 The following were approved for logging on 2026-12-28 and are implemented.
 Delivery between real paired devices and VoiceOver on real devices remain unverified.
 
+- **All the sets of an exercise are done before the next one begins**, with the full rest between them. The plan no longer
+  goes back and forth between two exercises (#641), so a session holds fewer sets in the same time, and two days a
+  week for strength or power take up to 64 minutes when 60 is chosen. `adviser-training` said yes.
+- **Rest goes on when an exercise is done now, swapped or left out** (#642).
+- **Before a session it says when the muscle that takes longest is rested**: "Chest resting, 12 h left". It is the same muscle
+  and the same hours on both devices, in place of a percentage. Read by `adviser-training` (#309).
+
 - **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
 
 - **A proposed weight between available steps goes down**, with repetitions adjusted. After

@@ -53,7 +53,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
         name: "Test", plan: 0, began: now, changed: now,
         entries: [
           .init(
-            lift: push, sets: 1, together: nil,
+            lift: push, sets: 1,
             start: .init(kg: 0, reps: 10, isFirst: false, warmups: 0, gain: 0),
             done: [Done(kg: 0, reps: 10, left: 2, at: now)])
         ])
@@ -133,7 +133,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       name: "Test", plan: 0, began: now, changed: now,
       entries: [
         .init(
-          lift: bench, sets: 3, together: nil,
+          lift: bench, sets: 3,
           start: .init(kg: 80, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [set])
       ])
   }
@@ -478,8 +478,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
   @Test func anotherExerciseCanComeFirst() {
     var workout = three
+    workout.log(kg: 10, reps: 8, left: 2, at: now)
+    let until = workout.restUntil
     workout.go(to: workout.entries[2], at: now + 1)
-    #expect(workout.at == 2)
+    // The rest after the last set goes on.
+    #expect(workout.at == 2 && until != nil && workout.restUntil == until)
     for _ in 0..<workout.entries[2].sets {
       workout.log(kg: 10, reps: 8, left: 2, at: now + 2)
     }
@@ -759,7 +762,8 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect((8...16).contains(sets(["hamstring"])))
     #expect((6...14).contains(sets(["abs"])))
   }
-  @Test func pairsAreDoneInTurnAndEverythingIsDoneInTheEnd() {
+  /// Two of them used to be done in turn, which looked like going on too early (#641).
+  @Test func allSetsOfAnExerciseAreDoneBeforeTheNext() {
     var workout = Log().next(in: byID, now: now)
     var order: [String] = []
     var clock = now
@@ -770,21 +774,14 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       workout.log(kg: target.kg, reps: target.reps, left: 2, at: clock)
     }
     #expect(workout.isOver && workout.restUntil == nil)
-    let pair = order.filter {
-      ["dumbbell-curl", "cable-rope-overhead-triceps-extension"].contains($0)
-    }
-    #expect(
-      pair == [
-        "dumbbell-curl", "cable-rope-overhead-triceps-extension", "dumbbell-curl",
-        "cable-rope-overhead-triceps-extension", "dumbbell-curl",
-        "cable-rope-overhead-triceps-extension",
-      ])
+    let wanted = workout.entries.flatMap { Array(repeating: $0.lift.id, count: $0.done.count) }
+    #expect(order == wanted)
   }
   @Test func undoTakesBackTheLastSetEvenInAnotherExercise() {
     var workout = Log().next(in: byID, now: now)
     workout.at = 2
     workout.log(kg: 12, reps: 12, left: 2, at: now)
-    #expect(workout.at == 3)
+    workout.go(to: workout.entries[3], at: now)
     workout.undo(at: now)
     #expect(workout.at == 2 && workout.current.done.isEmpty && workout.restUntil == nil)
   }
@@ -1145,7 +1142,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
   @Test func aReceiptBringsTheSetsAndTheEndOfASession() throws {
     let lift = Workout.Entry(
-      lift: bench, sets: 3, together: nil,
+      lift: bench, sets: 3,
       start: .init(kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [])
     var phone = Log()
     phone.active = Workout(name: "A", plan: 0, began: now, changed: now, entries: [lift])
@@ -1182,7 +1179,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       name: "A", plan: 0, began: now, changed: now,
       entries: [
         .init(
-          lift: bench, sets: 3, together: nil,
+          lift: bench, sets: 3,
           start: .init(kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0))
       ])
     let first = try #require(workout.planned?.set)
@@ -1207,7 +1204,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     var lift = bench
     lift.way = way
     let entry = Workout.Entry(
-      lift: lift, sets: 1, together: nil,
+      lift: lift, sets: 1,
       start: .init(kg: kg, reps: 8, isFirst: false, warmups: 0, gain: 0),
       done: [
         Done(kg: kg / 2, reps: 8, left: 9, at: date, isWarmup: true),

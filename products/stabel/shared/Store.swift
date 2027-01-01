@@ -803,7 +803,7 @@ import UserNotifications
     let lift = log.spot.lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
-    Bell.set(for: nil)
+    Bell.set(for: log.active?.restUntil)
   }
   /// The heaviest there is here of what the exercise is done with. Nothing takes it back.
   func cap(at top: Double?) {

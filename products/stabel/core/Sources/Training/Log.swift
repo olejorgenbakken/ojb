@@ -651,7 +651,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let isHalf = part.way != .stretch && (easy || isUnused(lift, at: now))
       var entry = Workout.Entry(
         lift: lift, sets: isHalf ? (part.sets + 1) / 2 : part.sets,
-        together: part.together,
         start: start)
       if entry.cannotBeLighter { entry.sets = max(1, entry.sets - 1) }
       // A muscle that has been warmed up is warm.

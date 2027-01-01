@@ -23,7 +23,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       name: "Chest", plan: 0, began: date, changed: date,
       entries: [
         .init(
-          lift: bench, sets: 2, together: nil,
+          lift: bench, sets: 2,
           start: .init(kg: kg, reps: reps, isFirst: false, warmups: 0, gain: 0))
       ])
     workout.entries[0].done = (0..<2).map {
@@ -202,7 +202,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       name: "One", plan: 0, began: now, changed: now,
       entries: [
         .init(
-          lift: dip, sets: 3, together: nil,
+          lift: dip, sets: 3,
           start: .init(kg: 0, reps: 8, isFirst: false, warmups: 0, gain: 0))
       ])
     log.hurts(Pain(part: dip.main[0], level: .mild, at: now + 1))
@@ -295,7 +295,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       name: "Chest", plan: 0, began: date, changed: date,
       entries: [
         .init(
-          lift: bench, sets: sets, together: nil,
+          lift: bench, sets: sets,
           start: .init(kg: 80, reps: 8, isFirst: false, warmups: 0, gain: 0))
       ])
     workout.entries[0].done = (0..<sets).map { _ in Done(kg: 80, reps: 8, left: 2, at: date) }
@@ -353,7 +353,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
           name: "Chest", plan: 0, began: at, changed: at,
           entries: [
             .init(
-              lift: bench, sets: 1, together: nil,
+              lift: bench, sets: 1,
               start: .init(kg: 80, reps: 8, isFirst: false, warmups: 0, gain: 0))
           ])
         workout.entries[0].done = [Done(kg: 80 + Double(index) * 2.5, reps: 8, left: 2, at: at)]

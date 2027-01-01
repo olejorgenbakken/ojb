@@ -4,7 +4,7 @@ import Foundation
 /// tap and sent between the phone and the watch.
 nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   struct Entry: Codable, Hashable, Sendable {
-    var lift: Lift, sets: Int, together: String?
+    var lift: Lift, sets: Int
     /// What the first set is, decided when the session starts.
     var start: Start
     var done: [Done] = []
@@ -97,12 +97,6 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     entries[at].done.append(set)
     changed = now
     let lift = current.lift
-    // The other in the pair is ready while this one rests.
-    if !warming, let next = partner() {
-      at = next
-      rest(entries[next].working.count == current.working.count ? 20 : rest(after: lift), from: now)
-      return
-    }
     if current.isDone { moveOn() }
     if isOver {
       (restFrom, restUntil) = (nil, nil)
@@ -114,13 +108,6 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     (restFrom, restUntil) = (now, now + seconds)
   }
   private func rest(after lift: Lift) -> TimeInterval { (options ?? Options()).rest(after: lift) }
-  private func partner() -> Int? {
-    guard let letter = current.together else { return nil }
-    return entries.indices.filter {
-      $0 != at && entries[$0].together == letter && !entries[$0].isDone
-    }
-    .min { entries[$0].working.count < entries[$1].working.count }
-  }
   private mutating func moveOn() {
     if let next = entries.indices.first(where: { !entries[$0].isDone }) { at = next }
   }
@@ -168,11 +155,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// The exercises with something left to do.
   var undoneCount: Int { entries.count { !$0.isDone } }
-  /// Another exercise comes now. The first that is not done comes after it.
+  /// Another exercise comes now, and the rest goes on. The first that is not done comes after it.
   mutating func go(to entry: Entry, at now: Date) {
     guard let index = index(of: entry), index != at, !entries[index].isDone else { return }
-    at = index
-    skipRest(at: now)
+    (at, changed) = (index, now)
   }
   /// Leaves one out of this session. The last one is not, since that is to end the session.
   mutating func leaveOut(_ entry: Entry, at now: Date) {
@@ -216,7 +202,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries.firstIndex { $0.lift == doing && !$0.isDone }
       ?? entries.firstIndex { !$0.isDone } ?? 0
     changed = now
-    if isOver || current.lift != doing { skipRest(at: now) }
+    if isOver { skipRest(at: now) }
   }
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
@@ -276,7 +262,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   mutating func swap(to lift: Lift, start: Start, at now: Date) {
     let old = current
     var new = Entry(
-      lift: lift, sets: max(1, old.sets - old.working.count), together: old.together, start: start)
+      lift: lift, sets: max(1, old.sets - old.working.count), start: start)
     new.replaced = old.lift.id
     if old.done.isEmpty {
       new.removed = old.removed
@@ -286,7 +272,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries.insert(new, at: at + 1)
       at += 1
     }
-    skipRest(at: now)
+    changed = now
   }
 
   /// The exercises with more than last time, and how much. An easy session is meant to be less, so
@@ -317,13 +303,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     return left.minutes
   }
   var seconds: TimeInterval {
-    let kept = entries.filter { $0.sets > 0 }
-    return kept.reduce(0) { sum, entry in
-      let isPaired = entry.together != nil && kept.count { $0.together == entry.together } > 1
-      let alone = rest(after: entry.lift)
-      let rest = isPaired ? (20 + alone) / 2 : alone
-      return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
-        + 60
+    entries.filter { $0.sets > 0 }.reduce(0) { sum, entry in
+      sum + Double(entry.sets) * (entry.lift.work + rest(after: entry.lift))
+        + Double(entry.start.warmups) * 85 + 60
     }
   }
 

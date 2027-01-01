@@ -12,7 +12,7 @@ private let bench: Lift = {
 }()
 private func workout(_ at: Date, sets: Int = 3) -> Workout {
   var entry = Workout.Entry(
-    lift: bench, sets: sets, together: nil,
+    lift: bench, sets: sets,
     start: .init(kg: 100, reps: 6, isFirst: false, warmups: 0, gain: 0))
   entry.done = (0..<sets).map {
     Done(kg: 100, reps: 6, left: 2, at: at + Double($0) * 180, id: UUID(), revision: UUID())
