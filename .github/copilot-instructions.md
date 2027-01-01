@@ -32,6 +32,8 @@ given.** So `create_session` always has `kickoff.model` and
 - **The cache of Opus lasts five minutes.** After a longer pause the whole conversation
   is paid for again, at 25 times the price of reading it from the cache. So a
   finished session is not woken for a small thing, and a wait is one call.
+- **Haiku costs five times as much above 100,000 tokens.** A session or helper on Haiku
+  ends before that.
 - **The model and the effort are not changed in the middle of a session,** since
   that empties the cache too.
 

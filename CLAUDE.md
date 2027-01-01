@@ -201,6 +201,7 @@ without asking the repo owner, and picks the model and the effort:
 | Security, law and health                     | Opus   | high   |
 
 Sonnet writes the code and Opus only reads it (the repo owner, 2027-01-01), to use fewer tokens.
+What each subject loads, such as iOS, 3D or UI, is in `.claude/areas/coordination.md`.
 
 - **A task is one pull request.** Small things in the same app are gathered in one task.
 - **At most one task in each app at a time**, since two would edit the same files.
