@@ -302,14 +302,14 @@ Upgrades stay when the car is rebuilt, but what the new car has no room for come
 for 6 upgrades of any kind, and some more of one kind. The run starts with the `Commuter`. A car is for sale only after a track in
 the place it is from. Only the `Monster` has a place now, the canyon.
 
-| Name          | Slots and kinds       | Effect line                                                                                                | Rarity    | Price    | Swift name |
-| ------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- | --------- | -------- | ---------- |
-| `Commuter`    | 6                     | Turns faster. Room for 6 upgrades                                                                          | Common    | not sold | `commuter` |
-| `Mine cart`   | 6, +1 air, no speed   | Fast downhill, no sliding on tilted road. Slow uphill. Room for 1 more air upgrade. No speed upgrades      | Rare      | 16       | `cart`     |
-| `Monster`     | 6, +1 nuts, no safety | Lands even if it just misses the side. Jumps 10 % shorter. Room for 1 more nut upgrade. No safety upgrades | Common    | 22       | `monster`  |
-| `Paper plane` | 6, +1 speed, no air   | Glides, but not in rain. Wind and hills move it more. Room for 1 more speed upgrade. No air upgrades       | Rare      | 28       | `paper`    |
-| `Bus`         | 6, +2 safety, no nuts | Long, and rolls over steps. Turns worse. Room for 2 more safety upgrades. No nut upgrades                  | Uncommon  | 28       | `bus`      |
-| `Moon buggy`  | 7                     | Jumps again in the air. Room for 1 more upgrade                                                            | Legendary | 36       | `buggy`    |
+| Name          | Slots and kinds       | Effect line                                                                | Rarity    | Price    | Swift name |
+| ------------- | --------------------- | -------------------------------------------------------------------------- | --------- | -------- | ---------- |
+| `Commuter`    | 6                     | Turns faster. Room for 6 upgrades                                          | Common    | not sold | `commuter` |
+| `Mine cart`   | 6, +1 air, no speed   | Fast downhill, slow uphill. Holds on tilted road. +1 air upgrade, no speed | Rare      | 16       | `cart`     |
+| `Monster`     | 6, +1 nuts, no safety | Can land just off the side. Jumps 10 % shorter. +1 nut upgrade, no safety  | Common    | 22       | `monster`  |
+| `Paper plane` | 6, +1 speed, no air   | Glides, not in rain. Wind and hills move it more. +1 speed upgrade, no air | Rare      | 28       | `paper`    |
+| `Bus`         | 6, +2 safety, no nuts | Long, rolls over steps. Turns worse. +2 safety upgrades, no nuts           | Uncommon  | 28       | `bus`      |
+| `Moon buggy`  | 7                     | Jumps again in the air. Room for 1 more upgrade                            | Legendary | 36       | `buggy`    |
 
 ## Road types
 

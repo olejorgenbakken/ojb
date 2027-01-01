@@ -33,10 +33,10 @@ extension Model {
   public var effect: String {
     switch self {
     case .commuter: "Turns faster. Room for 6 upgrades"
-    case .cart: "Fast downhill, no sliding on tilted road. Slow uphill. Room for 1 more air upgrade. No speed upgrades"
-    case .monster: "Lands even if it just misses the side. Jumps 10 % shorter. Room for 1 more nut upgrade. No safety upgrades"
-    case .paper: "Glides, but not in rain. Wind and hills move it more. Room for 1 more speed upgrade. No air upgrades"
-    case .bus: "Long, and rolls over steps. Turns worse. Room for 2 more safety upgrades. No nut upgrades"
+    case .cart: "Fast downhill, slow uphill. Holds on tilted road. +1 air upgrade, no speed"
+    case .monster: "Can land just off the side. Jumps 10 % shorter. +1 nut upgrade, no safety"
+    case .paper: "Glides, not in rain. Wind and hills move it more. +1 speed upgrade, no air"
+    case .bus: "Long, rolls over steps. Turns worse. +2 safety upgrades, no nuts"
     case .buggy: "Jumps again in the air. Room for 1 more upgrade"
     }
   }
