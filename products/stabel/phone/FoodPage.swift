@@ -21,7 +21,7 @@ struct Food: View {
       diaryPage
     }
   }
-  private var diaryPage: some View {
+  @ViewBuilder private var diaryPage: some View {
     let diary = kitchen.diary
     List {
       if kitchen.isUnread {
