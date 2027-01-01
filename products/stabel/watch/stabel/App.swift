@@ -57,7 +57,10 @@ import WatchKit
           if !wantsRecovery {
             training =
               Store.shared.active != nil || UserDefaults.standard.string(forKey: "show") == "session"
-            if training { Store.shared.start() }
+            if training {
+              Store.shared.start()
+              training = Store.shared.active != nil
+            }
           }
           await Awake.shared.follow()
         }

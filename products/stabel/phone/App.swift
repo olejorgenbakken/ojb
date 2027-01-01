@@ -212,7 +212,7 @@ enum Page: String {
           }
           starts = false
           Store.shared.start()
-          model.training = true
+          if Store.shared.active != nil { model.training = true }
         } content: {
           Welcome {
             starts = $0
@@ -236,7 +236,7 @@ enum Page: String {
           Task { await arrive() }
           if ProcessInfo.processInfo.arguments.contains("-session") {
             Store.shared.start()
-            model.training = true
+            if Store.shared.active != nil { model.training = true }
           } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil, !addsFood,
             UserDefaults.standard.string(forKey: "tab") == nil
           {
