@@ -177,7 +177,9 @@ struct Ready: View {
                 .font(.body.weight(.semibold)).fixedSize()
             }.accessibilityElement(children: .ignore)
               .accessibilityLabel(
-                hours == 0 ? "The muscles are rested" : "The muscles are rested in \(hours) hours")
+                hours == 0
+                  ? "The muscles are rested"
+                  : "The muscles are rested in \(hours) \(hours == 1 ? "hour" : "hours")")
           }
           Spacer()
           Button("Start", systemImage: "play.fill") {
@@ -403,6 +405,8 @@ struct SessionPage: View {
         if let workout = store.active {
           if workout.isOver {
             Finished(workout: workout, isBehindMusic: page == 3) {
+              // A second tap on the last set lands here.
+              guard !store.isJustTraded else { return }
               store.end()
               end()
             }
