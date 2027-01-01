@@ -247,6 +247,10 @@ public struct Game: Equatable, Sendable {
   /// The middle of the car's underside.
   public private(set) var car: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
+  /// The speed at the finish, before the car brakes to a stop.
+  public private(set) var finishSpeed = 0.0
+  /// Speed from the track before, kept through the leap onto this one.
+  private var heldSpeed = 0.0
   public private(set) var status = Status.driving
   public internal(set) var tally = Tally()
 
@@ -364,13 +368,17 @@ public struct Game: Equatable, Sendable {
   /// How fast the speed falls after the finish.
   private var brake = 0.0
 
-  public init(track: Track, upgrades: [Upgrade: Int] = [:], nuts: Int = 0, hasUsedSpare: Bool = false, model: Model = .commuter) {
+  public init(
+    track: Track, upgrades: [Upgrade: Int] = [:], nuts: Int = 0, hasUsedSpare: Bool = false, model: Model = .commuter,
+    speed: Double = 0
+  ) {
     self.model = model
     (self.nuts, self.hasUsedSpare) = (nuts, hasUsedSpare)
     self.track = track
     self.upgrades = upgrades
     airJumpsLeft = airJumps
     car = [0, 0, track.start]
+    (self.speed, heldSpeed) = (speed, speed)
     // It has not jumped there, also when it does not leap down from the ledge.
     leftAt = car.z
     farthest = car.z
@@ -447,7 +455,8 @@ public struct Game: Equatable, Sendable {
     arrival = before + time
     if hasBegun {
       impact = max(0, impact - 30 * time)
-      speed = max(0, speed - Feel.arrivalBrake * time)
+      // The first track brakes to a stop when nobody drives. A later one keeps the speed it brought.
+      speed = heldSpeed > 0 ? heldSpeed : max(0, speed - Feel.arrivalBrake * time)
       car.z += speed * time
     } else if before < Feel.rollTime {
       let share = min(1, (before + time) / Feel.rollTime)
@@ -461,6 +470,7 @@ public struct Game: Equatable, Sendable {
       (impact, lastPlatform, checkpoint, hasBegun, leftAt) = (-climb, 0, 0, true, car.z)
       (aim, slide) = (car.x, 0)
       rest(on: track.platforms[0])
+      if heldSpeed > 0 { speed = heldSpeed }
     }
   }
 
@@ -818,6 +828,7 @@ public struct Game: Equatable, Sendable {
     }
     if status == .driving, track.nextChoice == nil, car.z >= track.length {
       status = .finished
+      finishSpeed = speed
       let room = (track.platforms.last?.end ?? car.z) - Ends.stop - car.z
       brake = speed * speed / (2 * max(1, room))
       finish()

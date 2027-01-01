@@ -94,6 +94,8 @@ public struct Run: Codable, Equatable, Sendable {
   /// The level of `satnav` when the track began. The next places are seen behind the finish, so what is bought after it counts from
   /// the next track.
   private var searching: Int?
+  /// Speed at the finish of the last track, which the next one starts with. Nothing for a run that was saved before it was kept.
+  private var speed: Double?
   private(set) var story = Story()
 
   /// With some changes from the start, to try them.
@@ -158,7 +160,7 @@ public struct Run: Codable, Equatable, Sendable {
         seed: plan.seed, weather: plan.weather, daytime: daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room, reach: reach,
         difficulty: difficulty)
       track.horizon = horizon
-      return Game(track: track, upgrades: upgrades, nuts: nuts, hasUsedSpare: hasUsedSpare, model: model)
+      return Game(track: track, upgrades: upgrades, nuts: nuts, hasUsedSpare: hasUsedSpare, model: model, speed: speed ?? 0)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
@@ -291,6 +293,7 @@ public struct Run: Codable, Equatable, Sendable {
   public mutating func end(_ game: Game) {
     guard stage == .driving, game.status != .driving else { return }
     towed = game.hasUsedSpare
+    if game.status == .finished { speed = game.finishSpeed }
     if game.tally.isBroke { nuts = 0 }
     pay = []
     var best = record
@@ -477,6 +480,7 @@ extension Run {
     commonWorkshops = try saved.decodeIfPresent(Int.self, forKey: .commonWorkshops)
     towed = try saved.decodeIfPresent(Bool.self, forKey: .towed)
     searching = try saved.decodeIfPresent(Int.self, forKey: .searching)
+    speed = try saved.decodeIfPresent(Double.self, forKey: .speed)
     story = (try? saved.decodeIfPresent(Story.self, forKey: .story)) ?? .unknown
     // This car can have less room for them. They were paid for in a car that did, so they are paid back too.
     for upgrade in lost(in: model) {
