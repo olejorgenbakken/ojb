@@ -748,7 +748,8 @@ struct Blocks: Part {
   }
 
   /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up. They rise
-  /// from the ground and sink into it, or come out of the haze with Reduce Motion.
+  /// from the ground and sink into it, or only become thicker and thinner where they stand with Reduce Motion. Haze cannot hide them,
+  /// since the view behind them clears first.
   private func dustPillars(of storm: Storm, _ moment: Moment) -> [Instance] {
     let much = storm.share * storm.share * (3 - 2 * storm.share)
     let high = moment.isStill ? 1 : much
@@ -756,15 +757,13 @@ struct Blocks: Part {
       (0..<14).map { index in
         let up = Double(index) / 13
         let turn = moment.idle * (1.6 - up) + Double(index) * 2.4
-        let wide = 2.2 + 8 * up * up
+        let wide = 2.2 + 8 * up * up, thick = Float(wide * much)
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * wide * 0.16
         let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * wide * 0.16
         var one = Instance(
-          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: SIMD3(Float(wide), 4.6, Float(wide)) * Float(high)),
+          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
         one.colour.w = 0.6 + 0.35 * Float(up)
-        // So thick that nothing is seen through it, as near as they are.
-        if moment.isStill { one.colour.w += (1.35 - one.colour.w) * Float(1 - much) }
         return one
       }
     }

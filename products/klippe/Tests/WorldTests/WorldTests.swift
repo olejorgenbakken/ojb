@@ -663,7 +663,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(!frame.batches.flatMap(\.instances).contains { $0.colour.w > 1 })
 }
 
-/// With Reduce Motion the pillars of dust stand still and come out of the haze.
+/// With Reduce Motion the pillars of dust stand still and become thicker, from nothing. They are never a pale shape in front of clear rock.
 @Test func thePillarsOfDustDoNotRiseWithReduceMotion() throws {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let track = Track(seed: 25, biome: .canyon)
@@ -679,9 +679,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let blocks = world.frame(game, step: step, sun: sun, shape: 0.46).batches.flatMap(\.instances)
     return blocks.filter { $0.look.x == 0.7 && $0.colour.xyz == Palette.sand * 0.8 }
   }
-  let (first, last) = (pillars(0.1), pillars(3))
-  #expect(!first.isEmpty && first.map(\.transform) == last.map(\.transform))
-  #expect(first.allSatisfy { $0.colour.w > 1.3 } && last.allSatisfy { $0.colour.w < 0.96 })
+  func wide(_ one: Instance) -> Float { one.transform.x.xyz.length }
+  let (first, last) = (pillars(1.0 / 60), pillars(3))
+  #expect(!first.isEmpty && first.map(\.transform.w) == last.map(\.transform.w) && first.map(\.transform.y) == last.map(\.transform.y))
+  #expect(first.allSatisfy { wide($0) < 0.01 } && last.allSatisfy { wide($0) > 2 })
+  #expect((first + last).allSatisfy { $0.colour.w < 0.96 })
 }
 
 /// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
