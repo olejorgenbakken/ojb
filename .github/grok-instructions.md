@@ -3,8 +3,10 @@
 `CLAUDE.md` holds for every agent here, also in Grok Build. This file has only
 what is different. The only rule it changes is which model gets a task.
 
-Until the repo owner chooses otherwise, the work stays where issue #482 says.
-A Grok Build session reads that issue before it starts, merges or uploads.
+The repo owner said on 2027-01-01 that the work moves to Grok Build now.
+New work starts here. A Copilot session that is already running finishes its
+pull request, and starts nothing new. A Grok Build session reads issue #482
+before it starts, merges or uploads.
 
 ## Names of tools
 
@@ -38,41 +40,48 @@ stuck, or needs the repo owner.
 
 ## The model of a session or a helper
 
-The repo owner has not chosen models for Grok Build. Until they do, this table
-is provisional. It follows the table in `.github/copilot-instructions.md`, with
-each model replaced by the nearest one Grok Build offers here. In Claude Code,
-`CLAUDE.md` holds. In Copilot, `.github/copilot-instructions.md` holds.
+The repo owner asked on 2027-01-01 for a draft of the right model, effort and
+context. This table is that draft. It follows the measured rows in
+`.github/copilot-instructions.md`, with each model replaced by the nearest one
+Grok Build offers here. In Claude Code, `CLAUDE.md` holds. In Copilot,
+`.github/copilot-instructions.md` holds.
 
-| Task                                                     | `model`             | effort |
-| -------------------------------------------------------- | ------------------- | ------ |
-| Search, count, make pictures, follow a build             | `composer-2.5`      | —      |
-| `coordination` itself                                    | `claude-sonnet-5-6` | medium |
-| Text, small fixes, small changes to websites             | `claude-sonnet-5-6` | medium |
-| New features in the apps, SwiftUI, the database          | `claude-sonnet-5-6` | medium |
-| A hard fault, or one that Sonnet failed at twice         | `claude-opus-5-6`   | low    |
-| UI and UX: a sketch, a new page, a new look              | `gpt-6.3-astra`     | medium |
-| 3D: a new model, body, movement or scene                 | `gpt-6.3-astra`     | high   |
-| 3D: a change to what is there                            | `gpt-6.2-sol`       | high   |
-| Icons and flat drawings, as SVG                          | `gpt-6.3-astra`     | medium |
-| A game: how it plays, what is on the track, balance      | `gpt-6.3-astra`     | medium |
-| Data: food tables, open data, counting, long PDFs, scans | `gpt-6.2-sol`       | high   |
-| Scripts, builds and workflows                            | `gpt-6.2-sol`       | medium |
-| Research with sources, and the advisers not named here   | `claude-sonnet-5-6` | medium |
-| A method: suggestions, counting reps, statistics         | `claude-opus-5-6`   | medium |
-| Reading and trying a change that Claude did not write    | `claude-opus-5-6`   | medium |
-| Reading and trying a change that Claude wrote            | `gpt-6.3-astra`     | medium |
-| Security                                                 | `gpt-6.3-astra`     | medium |
-| Law, health, training and food                           | `claude-opus-5-6`   | high   |
+| Task                                                     | `model`             | effort | context |
+| -------------------------------------------------------- | ------------------- | ------ | ------- |
+| Search, count, make pictures, follow a build             | `composer-2.5`      | —      | 200k    |
+| `coordination` itself                                    | `claude-sonnet-5-6` | medium | 300k    |
+| Text, small fixes, small changes to websites             | `claude-sonnet-5-6` | medium | 300k    |
+| New features in the apps, SwiftUI, the database          | `claude-sonnet-5-6` | medium | 300k    |
+| A hard fault, or one that Sonnet failed at twice         | `claude-opus-5-6`   | low    | 300k    |
+| UI and UX: a sketch, a new page, a new look              | `gpt-6.3-astra`     | medium | 272k    |
+| 3D: a new model, body, movement or scene                 | `gpt-6.3-astra`     | high   | 272k    |
+| 3D: a change to what is there                            | `gpt-6.2-sol`       | high   | 272k    |
+| Icons and flat drawings, as SVG                          | `gpt-6.3-astra`     | medium | 272k    |
+| A game: how it plays, what is on the track, balance      | `gpt-6.3-astra`     | medium | 272k    |
+| Data: food tables, open data, counting, long PDFs, scans | `gpt-6.2-sol`       | high   | 1m      |
+| Scripts, builds and workflows                            | `gpt-6.2-sol`       | medium | 272k    |
+| Research with sources, and the advisers not named here   | `claude-sonnet-5-6` | medium | 300k    |
+| A method: suggestions, counting reps, statistics         | `claude-opus-5-6`   | medium | 300k    |
+| Reading and trying a change that Claude did not write    | `claude-opus-5-6`   | medium | 300k    |
+| Reading and trying a change that Claude wrote            | `gpt-6.3-astra`     | medium | 272k    |
+| Security                                                 | `gpt-6.3-astra`     | medium | 272k    |
+| Law, health, training and food                           | `claude-opus-5-6`   | high   | 300k    |
 
-- **Model and effort are always given.** Left out, a new one gets those of the
-  one that starts it. Effort goes in `model_options`. Composer has no effort.
+- **Model, effort and context are always given.** Left out, a new one gets
+  those of the one that starts it. They go in `model_options`. Composer has no
+  effort and no context option.
+- **The effort key follows the model.** Claude takes `reasoning_effort`. GPT
+  takes `reasoning`. Grok 4.7 takes `reasoning_effort`.
+- **The long window is used only where the table says 1m.** Above 272k, GPT
+  bills the whole request at the long-context rate. Claude has no such extra
+  rate, and still stays at 300k unless the files to read do not fit.
 - **A session does not change its own model.** When its task belongs to another
   row, it starts a helper if the piece is large, and else does it itself.
 - **A model that is not offered** is replaced by the one in the nearest row, and
-  the pull request says so.
+  the pull request says so. GPT-6.1 Terra and GPT-6.2 Astra are not offered
+  here. Haiku 5.5 is not offered here either.
 - **Included usage** covers Grok 4.7 and Composer 2.5. The others are paid from
-  prepaid credit. The table above prefers the measured Copilot choice over the
-  included pool, until the repo owner says otherwise.
+  prepaid credit. The table prefers the measured choice over the included pool.
 
 Why the Copilot rows were chosen is in `.claude/areas/adviser-efficiency.md`.
 What a subject loads is in `.claude/areas/coordination.md`.
@@ -81,9 +90,11 @@ What a subject loads is in `.claude/areas/coordination.md`.
 
 Grok Build does not show a token count the way Claude Code does. The limits in
 `CLAUDE.md` still hold: a conversation stays short, and `coordination` hands
-over when it can no longer hold what runs. The new one reads `CLAUDE.md`, this
-file, `.claude/areas/coordination.md`, issue #482 and the open pull requests,
-and not the old conversation. Its own ID goes at the top of #482.
+over when it can no longer hold what runs. `coordination` stays on 300k, so
+that reading its own conversation again does not grow with a 1m window. The
+new one reads `CLAUDE.md`, this file, `.claude/areas/coordination.md`, issue
+#482 and the open pull requests, and not the old conversation. Its own ID goes
+at the top of #482.
 
 ## Machines
 
@@ -93,8 +104,9 @@ then a session runs `pnpm install` when it starts, as `CLAUDE.md` says, and
 tells the repo owner. GitHub's Mac jobs use Xcode 27.3, so a green build here
 is not the merge gate. The gate is still the one in `CLAUDE.md`.
 
-watchOS is not on the machine until it is downloaded. A screen on Apple Watch
-is not seen before that.
+watchOS is not on the machine until it is downloaded. A session that must see
+an Apple Watch screen runs `xcodebuild -downloadPlatform watchOS` first. The
+environment does not download it, since the runtime is several GB.
 
 On Linux there is no Xcode. Docker does not run on the macOS machines.
 

@@ -208,7 +208,7 @@ without asking the repo owner, and picks the model and the effort:
 Sonnet writes the code and Opus only reads it (the repo owner, 2027-01-01), to use fewer tokens.
 What each subject loads, such as iOS, 3D or UI, is in `.claude/areas/coordination.md`.
 In Copilot, the table in `.github/copilot-instructions.md` replaces this one, with models from several vendors.
-In Grok Build, the table in `.github/grok-instructions.md` replaces this one, until the repo owner chooses.
+In Grok Build, the table in `.github/grok-instructions.md` replaces this one. It is a draft the repo owner asked for on 2027-01-01.
 
 - **A task is one pull request.** Small things in the same app are gathered in one task.
 - **At most one task in each app at a time**, since two would edit the same files.
