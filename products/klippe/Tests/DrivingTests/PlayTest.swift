@@ -138,7 +138,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       ]
       let jump: [String] = [
         tenth(abs(one.game.wind)), tenth(to.size.x), tenth(to.start - from.end), tenth(to.top - from.top), isAfterBend ? "1" : "0",
-        "\(Int(100 * edgeSpeed / one.game.topSpeed))", "\(one.game.parts)", "\(row)", tenth(clock), tenth(lastFall < 0 ? -1 : clock - lastFall),
+        "\(Int(100 * edgeSpeed / one.game.topSpeed))", "\(one.game.tally.times)", "\(row)", tenth(clock), tenth(lastFall < 0 ? -1 : clock - lastFall),
         run.changes.map(\.rawValue).sorted().joined(separator: ","),
       ]
       let result: [String] = [
@@ -189,7 +189,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
           (one, isUp, crossing, jumped, isOff) = (nil, false, nil, nil, false)
         }
       }
-      // To choose a way, to go for a `×` or to take a bend on its inside is a decision. A plain jump is not.
+      // To choose a way, to go for a spark plug or to take a bend on its inside is a decision. A plain jump is not.
       let isDeciding = game.track.ways.count > before.track.ways.count || game.track.curvature(at: game.car.z) != 0
         || game.track.pickups.contains { $0.kind == .times && $0.toll == 0 && $0.place.z > before.car.z && $0.place.z <= game.car.z }
       if isDeciding || game.status != .driving { decided = 0 } else { decided += 1.0 / 60 }
@@ -202,7 +202,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
     let y = game.tally
     if game.status == .finished { (finishedNuts, finishedTime, finishedBoosts) = (finishedNuts + y.nuts, finishedTime + clock, finishedBoosts + y.boosts) }
     run.end(game)
-    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, y.found, y.boosts, y.fastBoosts, game.track.spot == nil ? 0 : 1, game.track.pickups.contains { $0.kind == .oldCar } ? 1 : 0, y.skips, y.mended, Int(clock), game.status == .finished ? 1 : 0, run.parts, run.nuts].map(String.init).joined(separator: ":"))
+    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, y.boosts, y.fastBoosts, y.skips, Int(clock), game.status == .finished ? 1 : 0, y.isBroke ? 1 : 0, run.nuts].map(String.init).joined(separator: ":"))
     falls.append(game.tally.falls)
     if game.status == .finished { earned += run.pay.reduce(0) { $0 + $1.nuts } }
     if setup.isEndless, run.stage == .won { run.choose(.endless) }
@@ -270,7 +270,7 @@ private func shop(_ run: inout Run, _ buying: Buying) -> [String] {
 
 /// Whole runs, written to the directory in `PLAYTEST`. `SEEDS=1-250` is which runs, and `LEVEL` only one of the three.
 /// `SET` is `main`, or words with `/` between: `kind` and `harsh` for less and more human players, `loose`, `perfect`, a
-/// way to buy, `hard` or `soft` for always or never into a hard way, `greedy` or `never` for the `×`, `quick` without the
+/// way to buy, `hard` or `soft` for always or never into a hard way, `greedy` or `never` for spark plugs, `quick` without the
 /// causes, and changes from the start as in `MEASURE`, after a `+`: `repairs/quick/+springs:1`.
 @Test(.enabled(if: environment["PLAYTEST"] != nil))
 func playTest() async throws {

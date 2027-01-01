@@ -38,7 +38,7 @@ public enum Trait: String, Named, CaseIterable, Codable, Sendable {
 public enum Burden: String, Named, CaseIterable, Codable, Sendable {
   /// Turns slower.
   case trailer
-  /// Two parts are lost in a fall.
+  /// Two parts were lost in a fall. No track has it now, and a run that was saved with it goes on as without.
   case fragile
   /// The wind pushes harder, which a sail likes.
   case crosswind

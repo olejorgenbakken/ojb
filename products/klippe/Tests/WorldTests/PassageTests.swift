@@ -80,7 +80,7 @@ private struct Watch {
 private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 
 /// From the ledge down to the road and off, or to a stop when no thumb is there, and never through rock.
-@Test(arguments: Biome.allCases, shapes) func theCarIsAlwaysSeenFromTheFrontPageToTheRoad(biome: Biome, shape: Float) {
+@Test(arguments: Biome.allCases + Biome.coming, shapes) func theCarIsAlwaysSeenFromTheFrontPageToTheRoad(biome: Biome, shape: Float) {
   for (seed, model) in zip(1...7 as ClosedRange<UInt64>, Model.allCases) {
     let track = Track(seed: seed, biome: biome)
     for isDriven in [true, false] {
@@ -97,7 +97,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 }
 
 /// Over the finish, around to the workshop, and back to where the next track is chosen. Or off the ledge, after the last one.
-@Test(arguments: Biome.allCases, shapes) func theCarIsAlwaysSeenAfterTheFinish(biome: Biome, shape: Float) {
+@Test(arguments: Biome.allCases + Biome.coming, shapes) func theCarIsAlwaysSeenAfterTheFinish(biome: Biome, shape: Float) {
   for (seed, model) in zip(1...7 as ClosedRange<UInt64>, Model.allCases) {
     let track = whole(seed, biome)
     var game = Game(track: track, changes: [.sail, .towing], model: model)
@@ -119,7 +119,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 }
 
 /// A saved run goes on from the front page, and one that is won goes on as an endless one.
-@Test(arguments: Biome.allCases, shapes) func theCarIsAlwaysSeenBetweenThePages(biome: Biome, shape: Float) {
+@Test(arguments: Biome.allCases + Biome.coming, shapes) func theCarIsAlwaysSeenBetweenThePages(biome: Biome, shape: Float) {
   let track = whole(4, biome)
   var game = Game(track: track, changes: [.wings], model: .bus)
   var watch = Watch(track, game: game, shape: shape)
@@ -136,11 +136,11 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 }
 
 /// Wherever it is lost, nothing comes between it and the eye.
-@Test(arguments: Biome.allCases, [0.46, 2.17] as [Float]) func theCarIsAlwaysSeenInTheLastFall(biome: Biome, shape: Float) {
+@Test(arguments: Biome.allCases + Biome.coming, [0.46, 2.17] as [Float]) func theCarIsAlwaysSeenInTheLastFall(biome: Biome, shape: Float) {
   for seed in 1...12 as ClosedRange<UInt64> {
     let track = whole(seed, biome)
     var random = SeededRandom(state: seed)
-    var game = Game(track: track, changes: [.springs, .wings], parts: 1)
+    var game = Game(track: track, changes: [.springs, .wings])
     game.place(on: Int.random(in: 1..<track.platforms.count - 2, using: &random))
     let (steer, jumps) = (Double.random(in: -1...1, using: &random), Bool.random(using: &random))
     while !game.isDone { game.advance(by: step, input: Input(steer: game.car.z > game.platform.end - 9 ? steer : 0, jump: jumps)) }
@@ -259,4 +259,27 @@ extension Mesh {
     let signs = world.around(game, on: bench).signs.count
     #expect(!frame.batches.isEmpty && (signs == 4 || stand.size.min() < 320), "\(stand.size)")
   }
+}
+
+/// Beside the car another way can be higher, or lower and begin later, and the eye goes by neither of them.
+@Test func theEyeFollowsTheWayTheCarIsAt() throws {
+  var (high, escapes) = (0, 0)
+  for seed in 1...600 as ClosedRange<UInt64> {
+    let track = Track(seed: seed, weather: .clear)
+    let choice = try #require(track.nextChoice), path = Path(track)
+    guard let middle = choice.middlePlatform.map({ track.platforms[$0] }) else { continue }
+    for index in [choice.leftPlatform, choice.rightPlatform] {
+      let side = track.platforms[index]
+      for z in stride(from: side.start - 6, to: side.end, by: 1) {
+        var (game, camera) = (Game(track: track), Camera())
+        game.put(at: [side.centre.x, side.top, z])
+        camera.follow(game, on: path, step: 1, shape: 1)
+        let up = Double(camera.eye.y) - Double(path.height(at: game.car.z - 7)) - side.top
+        #expect(abs(up - 5) < 0.01, "seed \(seed), \(z - side.start) metres in, \(up) over the road")
+      }
+    }
+    high += middle.top > track.platforms[choice.leftPlatform].top + 1 ? 1 : 0
+    escapes += choice.isEscape ? 1 : 0
+  }
+  #expect(high > 20 && escapes > 20, "\(high) and \(escapes)")
 }

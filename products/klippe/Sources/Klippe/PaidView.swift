@@ -45,7 +45,7 @@ struct PaidView: View {
     VStack(spacing: 5) {
       SignView(change: share.change, level: game.level(share.change), size: 44)
       HStack(spacing: 3) {
-        if case .nuts = share.gift { NutView(size: 15) }
+        if case .nuts = share.gift { NutView(size: 15) } else { PlugView(high: 17) }
         Text(share.number)
       }
       .displayFont(15, nil)
@@ -62,14 +62,14 @@ extension Game.Share {
   fileprivate var number: String {
     switch gift {
     case .nuts(let nuts): "+\(nuts)"
-    case .times(let times): "+\(times.formatted(Self.style))×"
+    case .times(let times): "+\(times.formatted(Self.style))"
     }
   }
 
   fileprivate var words: String {
     switch gift {
     case .nuts(let nuts): "\(nuts) nuts"
-    case .times(let times): "\(times.formatted(Self.style)) times more"
+    case .times(let times): "\(times.formatted(Self.style)) revs"
     }
   }
 }

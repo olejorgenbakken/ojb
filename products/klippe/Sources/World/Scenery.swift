@@ -5,6 +5,9 @@ import Shapes
 /// What the biomes are built of besides boxes and stones. Each is about one metre across, with its middle at zero.
 enum Scenery: Int, CaseIterable {
   case post, trunk, crown, bush, spruce, dune, mountain, snow, hull, gable, window
+  case gore, kite, crystal, panes, hoop, crater, ball, puff
+  /// Trees, each with the shape of its kind, and the marks on a birch.
+  case fir, pine, birch, beech, aspen, bole, marks
 
   /// Where it is among the meshes of `Blocks`.
   var mesh: Int { Blocks.scenery + rawValue }
@@ -23,11 +26,143 @@ enum Scenery: Int, CaseIterable {
     case .hull: .hull
     case .gable: .gable
     case .window: .roundedBox(radius: 0, steps: 1)
+    case .gore: .gore
+    case .kite: .kite
+    case .crystal: .turned([[0.3, -0.5], [0.5, 0.12], [0.5, 0.12], [0, 0.5]], sides: 6).faceted
+    case .panes: .panes
+    case .hoop: .hoop
+    case .crater: .turned([[0.5, -0.5], [0.4, 0.42], [0.36, 0.5], [0.31, 0.3], [0.24, -0.34], [0, -0.42]], sides: 14).faceted
+    case .ball: .ball(sides: 20)
+    // Soft, as nothing that is made of stone.
+    case .puff: .ball(sides: 10)
+    case .fir: .fir
+    case .pine: .leaves([([0.02, 0.26, 0], [0.34, 0.24, 0.33]), ([-0.24, 0.02, 0.1], [0.26, 0.17, 0.24]), ([0.24, -0.16, -0.1], [0.25, 0.18, 0.27])], 5)
+    case .birch: .leaves(
+      [([0, 0.3, 0], [0.2, 0.2, 0.2]), ([0.14, 0.05, 0.08], [0.28, 0.22, 0.28]), ([-0.18, -0.08, -0.06], [0.27, 0.22, 0.28]), ([0.06, -0.28, 0.02], [0.3, 0.2, 0.3])], 9)
+    case .beech: .leaves(
+      [([0, 0.26, 0], [0.34, 0.24, 0.34]), ([0.26, 0.02, 0.1], [0.27, 0.2, 0.3]), ([-0.26, 0.04, -0.04], [0.27, 0.22, 0.32]), ([-0.08, -0.22, 0.2], [0.3, 0.18, 0.28]),
+        ([0.1, -0.24, -0.2], [0.3, 0.18, 0.26])], 14)
+    case .aspen: .leaves([([0, 0.27, 0], [0.3, 0.23, 0.3]), ([0.1, -0.02, -0.08], [0.36, 0.23, 0.36]), ([-0.08, -0.28, 0.08], [0.34, 0.2, 0.34])], 21)
+    case .bole: .turned([[0.62, -0.5], [0.44, -0.4], [0.3, 0.5]], sides: 6)
+    case .marks: .marks
     }
   }
 }
 
 extension Mesh {
+  /// The same with every side flat.
+  fileprivate var faceted: Mesh {
+    var mesh = Mesh()
+    for first in stride(from: 0, to: indices.count, by: 3) {
+      let corners = (0..<3).map { vertices[Int(indices[first + $0])] }
+      let out = corners.reduce(SIMD3<Float>.zero) { $0 + $1.normal }
+      guard (corners[1].position - corners[0].position).cross(corners[2].position - corners[0].position).length > 0.0001 else { continue }
+      mesh.add(corners.map(\.position), out: out)
+    }
+    return mesh
+  }
+
+  /// One of the eight pieces that a balloon is sewn from. It is only as large as its part of the balloon.
+  fileprivate static let gore: Mesh = {
+    let outline: [SIMD2<Float>] = [[0.07, -0.5], [0.24, -0.3], [0.42, -0.05], [0.5, 0.15], [0.44, 0.34], [0.26, 0.46], [0, 0.5]]
+    func at(_ point: SIMD2<Float>, _ side: Float) -> SIMD3<Float> { [sin(side * .pi / 8) * point.x, point.y, -cos(side * .pi / 8) * point.x] }
+    var mesh = Mesh()
+    for (low, high) in zip(outline, outline.dropFirst()) {
+      let corners = [at(low, -1), at(low, 1), at(high, 1), at(high, -1)]
+      mesh.add(high.x > 0 ? corners : Array(corners.dropLast()), out: at(low, 0) + at(high, 0))
+    }
+    return mesh
+  }()
+
+  /// Two sticks and a cloth, with its front the way that is driven from.
+  fileprivate static let kite: Mesh = {
+    let (top, bottom, middle): (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) = ([0, 0.5, 0], [0, -0.5, 0], [0, 0.18, -0.5])
+    var mesh = Mesh()
+    for side in [Float(-0.4), 0.4] {
+      for end in [top, bottom] {
+        for out in [Float(-1), 1] { mesh.add([end, [side, 0.18, 0], middle], out: [side, 0, out * 2]) }
+      }
+    }
+    return mesh
+  }()
+
+  /// The windows of a high house where somebody is home. The front is the way that is driven from.
+  fileprivate static let panes: Mesh = {
+    var (mesh, random) = (Mesh(), SeededRandom(state: 5))
+    for row in 0..<9 {
+      for column in 0..<5 where Double.random(in: 0...1, using: &random) < 0.42 {
+        let (x, y) = (Float(column) / 5 - 0.4, Float(row) / 9 - 0.444)
+        mesh.add([[x - 0.065, y - 0.034, 0], [x + 0.065, y - 0.034, 0], [x + 0.065, y + 0.034, 0], [x - 0.065, y + 0.034, 0]], out: [0, 0, -1])
+      }
+    }
+    return mesh
+  }()
+
+  /// A flat ring, with its front the way that is driven from.
+  fileprivate static let hoop: Mesh = {
+    var mesh = Mesh()
+    for side in 0..<16 {
+      let (from, to) = (Float(side) / 8 * .pi, Float(side + 1) / 8 * .pi)
+      let (one, two): (SIMD3<Float>, SIMD3<Float>) = ([cos(from) / 2, sin(from) / 2, 0], [cos(to) / 2, sin(to) / 2, 0])
+      mesh.add([one, two, two * 0.8, one * 0.8], out: [0, 0, -1])
+    }
+    return mesh
+  }()
+
+  /// Branches that hang in tiers with uneven ends.
+  fileprivate static let fir: Mesh = {
+    var (mesh, random) = (Mesh(), SeededRandom(state: 77))
+    let (tiers, sides) = (5, 7)
+    for tier in 0..<tiers {
+      let share = Float(tier) / Float(tiers), low = share * 0.93 - 0.5, start = Float.random(in: 0...1, using: &random)
+      let top: Float = tier == tiers - 1 ? 0.5 : low + 1.75 / Float(tiers)
+      let edge = (0..<sides).map { side -> SIMD3<Float> in
+        let angle = (Float(side) + start) / Float(sides) * 2 * .pi, isLong = side.isMultiple(of: 2)
+        let out = 0.5 * pow(1 - share, 0.85) * Float.random(in: isLong ? 0.9...1 : 0.66...0.8, using: &random)
+        return [cos(angle) * out, low + (isLong ? 0 : 0.03), sin(angle) * out]
+      }
+      for side in 0..<sides {
+        let (a, b) = (edge[side], edge[(side + 1) % sides])
+        mesh.add([a, b, [0, top, 0]], out: (a + b) * [1, 0, 1] + [0, 0.3, 0])
+        if tier == 0 { mesh.add([a, b, [0, low + 0.05, 0]], out: [0, -1, 0]) }
+      }
+    }
+    return mesh
+  }()
+
+  /// Lumps of leaves, each an uneven ball with twenty flat sides.
+  fileprivate static func leaves(_ lumps: [(at: SIMD3<Float>, size: SIMD3<Float>)], _ seed: UInt64) -> Mesh {
+    let t: Float = 1.618
+    let corners: [SIMD3<Float>] = [
+      [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
+    ]
+    let faces = [
+      [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2],
+      [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+    ]
+    var (mesh, random) = (Mesh(), SeededRandom(state: seed))
+    for lump in lumps {
+      let points = corners.map { corner -> SIMD3<Float> in
+        let point = lump.at + corner.normalized * lump.size * Float.random(in: 0.8...1.12, using: &random)
+        return [max(-0.5, min(0.5, point.x)), max(-0.5, min(0.5, point.y)), max(-0.5, min(0.5, point.z))]
+      }
+      for face in faces { mesh.add(face.map { points[$0] }, out: points[face[0]] + points[face[1]] + points[face[2]] - lump.at * 3) }
+    }
+    return mesh
+  }
+
+  /// The dark marks on the bark of a birch, right outside `bole`.
+  fileprivate static let marks: Mesh = {
+    var mesh = Mesh()
+    for index in 0..<9 {
+      let (angle, up) = (Float(index) * 2.4, Float(index) / 9 * 0.86 - 0.36), radius: Float = 0.47 - (up + 0.4) * 0.155
+      func point(_ turn: Float, _ y: Float) -> SIMD3<Float> { [cos(angle + turn) * radius, y, sin(angle + turn) * radius] }
+      let high: Float = index.isMultiple(of: 3) ? 0.03 : 0.014
+      mesh.add([point(-0.5, up), point(0.5, up), point(0.5, up + high), point(-0.5, up + high)], out: [cos(angle), 0, sin(angle)])
+    }
+    return mesh
+  }()
+
   /// Flat, with its front towards `out`.
   fileprivate mutating func add(_ corners: [SIMD3<Float>], out: SIMD3<Float>) {
     var normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized

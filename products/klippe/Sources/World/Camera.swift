@@ -39,8 +39,8 @@ public struct Camera: Equatable, Sendable {
 
     // The platforms and not the jump, so that a jump looks high and the landing stays still. It is
     // already on its way up or down to the next platform before the car is.
-    let above = car.y - ground(at: car.z, on: game.road)
-    let aim = ground(at: car.z + 3, on: game.road) + (above > 0 ? 0.45 * above : above)
+    let above = car.y - ground(at: car.z, by: car.x, on: game.road)
+    let aim = ground(at: car.z + 3, by: car.x, on: game.road) + (above > 0 ? 0.45 * above : above)
     // Faster in a fall, to keep the car in view.
     onTrack.y += (aim + 5 - onTrack.y) * share(above < -0.5 ? 20 : 8)
     // Outwards in a bend, where the view turns away from the car.
@@ -178,9 +178,14 @@ public struct Camera: Equatable, Sendable {
   }
 
   /// The top of the platform there, and an even slope across a gap.
-  private func ground(at z: Double, on platforms: [Box]) -> Double {
-    let before = platforms.last { $0.start <= z } ?? platforms[0]
-    guard z > before.end, let after = platforms.first(where: { $0.start > z }) else { return before.top }
+  private func ground(at z: Double, by x: Double, on platforms: [Box]) -> Double {
+    // Where ways part, the one in the middle can be higher or lower than the others and begin later, and only the one the car is at counts.
+    func own(_ one: Box, among all: [Box]) -> Box {
+      all.filter { $0.start < one.end && $0.end > one.start }.min { abs($0.centre.x - x) < abs($1.centre.x - x) } ?? one
+    }
+    let (behind, ahead) = (platforms.filter { $0.start <= z }, platforms.filter { $0.start > z })
+    let before = behind.last.map { own($0, among: behind) } ?? platforms[0]
+    guard z > before.end, let after = ahead.first.map({ own($0, among: ahead) }) else { return before.top }
     let share = (z - before.end) / (after.start - before.end)
     return before.top + (after.top - before.top) * share
   }

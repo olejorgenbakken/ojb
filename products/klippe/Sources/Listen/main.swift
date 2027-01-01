@@ -80,7 +80,7 @@ struct Script {
     for (happened, text) in [
       (new.jumps != old.jumps, "jump"), (new.landings != old.landings, "land"),
       (new.boosts != old.boosts, "boost"), (new.falls != old.falls, "back on the road"),
-      (new.parts < old.parts, "a part is torn off"), (new.signs != old.signs, "signs"),
+      (new.misfires != old.misfires, "a misfire"), (new.signs != old.signs, "signs"),
       (new.gifts != old.gifts, "a way is taken"), (new.bend > 0 && old.bend <= 0, "the inside of a bend"),
     ] where happened { recording.note("  " + text) }
     recording.play()
@@ -162,7 +162,6 @@ func singles(_ style: Style) -> Recording {
   var driving = Cue()
   driving.stage = .driving
   driving.speed = 1
-  driving.parts = 4
   driving.hasMusic = false
   recording.cue = driving
   recording.play(seconds: 1)
@@ -212,13 +211,12 @@ func singles(_ style: Style) -> Recording {
       }
     }
   }
-  for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
-  play("a fall tears off a part", seconds: 2) { cue in cue.parts -= 1 }
+  play("a misfire after a fall", seconds: 2) { cue in cue.misfires &+= 1 }
   play("Towing takes it") { cue in cue.shields &+= 1 }
   hold("missing the road", seconds: 0.5) { $0.isInAir = true; $0.depth = 10 * $1 }
   play("back on the road after a fall") { cue in cue.falls &+= 1; cue.row = 0 }
   play("a nut", seconds: 0.6) { cue in cue.nuts &+= 1 }
-  play("one more time for all nuts") { cue in cue.multiplier += 1 }
+  play("a spark plug") { cue in cue.multiplier += 1 }
   play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
   let gifts: [(String, Cue.Gift, Int)] = [
     ("Turbo", .speed, 1), ("Weld", .safety, 1),

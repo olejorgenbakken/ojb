@@ -120,7 +120,7 @@ struct WorkshopView: View {
         .allowsHitTesting(false)
     }
     .accessibilityElement()
-    .accessibilityLabel("\(run.model.title), \(run.parts) of \(run.mostParts) parts left")
+    .accessibilityLabel(run.model.title)
     .accessibilityHint("Swipe up or down to turn it")
     .accessibilityAdjustableAction { menu.orbit.turn(by: $0 == .increment ? .pi / 4 : -.pi / 4) }
     .accessibilityAction(named: "As it was") { menu.orbit.reset() }
@@ -212,7 +212,7 @@ struct WorkshopView: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) { name(words) }
         VStack(alignment: .leading, spacing: 0) { name(words) }
       }
-      Text(words.effect).textFont(16, .callout)
+      EffectText(words.effect)
       Text(words.note).textFont(15, .subheadline, isStrong: true)
     }
     .fixedSize(horizontal: false, vertical: true)

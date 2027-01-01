@@ -45,6 +45,24 @@ struct Palette {
       (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xB8564A, 0x9A4450, 0xB56C50, 0x7C3C50]))
       (cap, ground, ring) = (SIMD3(hex: 0x7C6C80), SIMD3(hex: Brand.deepWater), SIMD3(hex: 0x6E5A82))
       sky = colours([0x1E1D3A, 0xE8A486, 0xD0AE98, 0x8FB6C4])
+    case .sky:
+      // Clouds with the evening in them, from the lightest, and at last what is far down.
+      (road, strata) = (SIMD3(hex: 0xFFF6E8), colours([0xB49CB4, 0x9A90BA, 0x8E98C4, 0xA89EC0]))
+      (cap, ground, ring) = (SIMD3(hex: 0xBAAEB2), SIMD3(hex: 0x3F78A8), SIMD3(hex: 0xA58CB4))
+      sky = colours([0x1C1F4A, 0xF0A07C, 0xB9A4CC, 0x3E88BE])
+    case .mine:
+      // Rust, timber and rock.
+      (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xA8643A, 0x6E4A38, 0x4A3638, 0x7E5638]))
+      (cap, ground, ring) = (SIMD3(hex: 0x82685E), SIMD3(hex: 0x1A151C), SIMD3(hex: 0x2A2430))
+      sky = colours([0x0C090E, 0x0C090E, 0x0C090E, 0x0C090E])
+    case .nightCity:
+      (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0x6A5AA0, 0x46407A, 0x34305E, 0x5A3E78]))
+      (cap, ground, ring) = (SIMD3(hex: 0x46407A), SIMD3(hex: 0x17152E), SIMD3(hex: 0x34305E))
+      sky = colours([0x4A2458, 0x4A2458, 0x4A2458, 0x4A2458])
+    case .moon:
+      (road, strata) = (SIMD3(hex: 0xFFF8EC), colours([0x8E8C92, 0x6E6C76, 0x504E5A, 0x7C7A84]))
+      (cap, ground, ring) = (SIMD3(hex: 0x8A8892), SIMD3(hex: 0x7A7884), SIMD3(hex: 0x504E5A))
+      sky = colours([0x030308, 0x030308, 0x030308, 0x030308])
     }
     edge = biome == .canyon ? ground : strata[2] * 0.6
   }

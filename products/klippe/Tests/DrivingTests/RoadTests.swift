@@ -97,7 +97,8 @@ private func name(_ kinds: Set<Kind>) -> String { kinds.isEmpty ? "easy" : Kind.
         var player = Player(level, seed: seed)
         var (falls, platforms, last) = (0, 0, 0)
         for _ in 0..<60 * 150 where game.status == .driving {
-          game.parts = 4
+          // So that a fall never ends it.
+          if game.tally.earned == 0 { game.tally.nuts = 1 }
           let before = (game.tally.falls, game.track.ways.count)
           game.advance(by: 1.0 / 60, input: player.input(for: game))
           // Not before the first fork, where the road has no kind.
