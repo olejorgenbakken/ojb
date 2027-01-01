@@ -937,6 +937,14 @@ public struct Game: Equatable, Sendable {
     track = track.fitting(reach.ride)
   }
 
+  /// The track as it is when that way is taken with the car as it is now.
+  public func track(after side: Side) -> Track {
+    guard let choice = track.nextChoice else { return track }
+    var next = self
+    next.take(side, at: choice)
+    return next.track
+  }
+
   /// The most nuts this car can get on the way, whichever ways it takes: every nut on the road and beside it, a hard way and each
   /// hazard that is done, and what Radar gives when every platform is a boost. Nothing that
   /// happens on the track changes it.

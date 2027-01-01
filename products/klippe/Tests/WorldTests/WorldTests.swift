@@ -581,6 +581,43 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(checked > 0 || biome.kinds.isEmpty)
 }
 
+/// The dust over a way was seen as boulders beside the car, and all of it was gone in the frame where the way was chosen (#570).
+@Test func theWeatherOfAWayBecomesSmallAndStaysWhenItIsChosen() throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = try #require((1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, biome: .desert) }.first { $0.nextChoice?.left.weather == .dust })
+  var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: true), World(track: track))
+  var last = 0
+  while game.track.ways.isEmpty, game.status == .driving {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.5)
+    let grains = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.x == 0.42 && $0.look.w == 0 }
+    let car = world.path.place(game.car)
+    #expect(grains.allSatisfy { ($0.transform.w.xyz - car).length > 35 || $0.transform.x.xyz.length < 0.3 })
+    // Dust over the ways at the choice after this one is there too, behind the haze.
+    let near = grains.count { ($0.transform.w.xyz - car).length < 200 }
+    if !game.track.ways.isEmpty { #expect(near > 50 && near == last) }
+    last = near
+  }
+  #expect(game.track.ways == [.left])
+}
+
+/// What is built before a choice is used only when it is the same track, also when the way changes the car.
+@Test func theTrackAfterAWayIsKnownBeforeItIsChosen() {
+  var changed = 0
+  let levels: [Change: Int] = [.rocket: 1, .piston: 1, .splash: 1]
+  for seed in UInt64(1)...20 {
+    var (game, pilot) = (Game(track: Track(seed: seed), changes: Set(levels.keys), levels: levels), Pilot(takingLeft: seed % 2 == 0))
+    while game.status == .driving {
+      let before = game
+      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+      guard let side = game.track.ways.dropFirst(before.track.ways.count).first else { continue }
+      #expect(before.track(after: side) == game.track)
+      if game.raised != nil { changed += 1 }
+    }
+  }
+  #expect(changed > 0)
+}
+
 @Test func weatherComesOverSomeSecondsAndTheRoadIsWetThen() throws {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let dry = try #require((1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.left.weather == .rain })

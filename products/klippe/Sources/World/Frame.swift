@@ -2,6 +2,7 @@ import Driving
 import Foundation
 import Shapes
 import Sky
+import Synchronization
 
 /// One drawing of a mesh. 96 bytes, laid out as `float4x4` and two `float4` in Metal.
 public struct Instance: Equatable, Sendable {
@@ -201,6 +202,26 @@ public struct Frame: Sendable {
   public var batches: [Batch]
 }
 
+/// The world after each of the next ways, built in the background before one is chosen, since that takes longer than a frame.
+private final class Coming: Sendable {
+  /// Metres before the choice where it begins, some seconds at full speed.
+  static let before = 150.0
+  private let built = Mutex<[(track: Track, blocks: Blocks)]>([])
+
+  init(_ game: Game) {
+    Task.detached(priority: .userInitiated) { [weak self] in
+      for side in game.track.nextChoice?.sides ?? [] where self != nil {
+        let track = game.track(after: side)
+        let blocks = Blocks(track: track, path: Path(track))
+        self?.built.withLock { $0.append((track, blocks)) }
+      }
+    }
+  }
+
+  /// Nothing when it is not finished, or when the car has changed since and the track with it.
+  func blocks(for track: Track) -> Blocks? { built.withLock { $0.first { $0.track == track }?.blocks } }
+}
+
 /// The whole world for one track.
 public struct World: Sendable {
   /// How steep the mountain is, in radians.
@@ -217,6 +238,7 @@ public struct World: Sendable {
   private(set) var path: Path
   private var ways: Int
   private var parts: [any Part]
+  private var coming: Coming?
   private var camera = Camera()
   /// On the way to the road, what is seen is not yet what the camera behind the car sees.
   private var shownCamera: Camera?
@@ -359,12 +381,13 @@ public struct World: Sendable {
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
-      path = Path(game.track)
-      parts = [Blocks(track: game.track, path: path)]
+      let blocks = coming?.blocks(for: game.track) ?? Blocks(track: game.track, path: Path(game.track))
+      (path, parts, coming) = (blocks.path, [blocks], nil)
       // The way had this haze already when it was seen from the other.
       if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
       weather?.enter(game)
     }
+    if shot == .driving, coming == nil, let choice = game.track.nextChoice, game.car.z > choice.z - Coming.before { coming = Coming(game) }
     clock += step
     let sun = moved(sun, in: game.track, at: game.place, step: step)
     let fog = sea(game, step: step)
