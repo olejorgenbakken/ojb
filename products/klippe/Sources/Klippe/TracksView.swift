@@ -3,7 +3,7 @@ import SwiftUI
 import World
 
 /// Two or three tracks, each a picture of its place over the car. The pictures are drawn with the world, and here is what lies on
-/// them: what a track gives and the wind on it. When one is chosen its place is all there is, with its name and its signs, and then
+/// them: what a track gives. When one is chosen its place is all there is, with its name and its signs, and then
 /// there are two buttons, back to all of them and on to the track, and nothing else is touched. Nothing says what fits the car, and there is
 /// no way back to the workshop. `Outlook` says how the world moves.
 struct TracksView: View {
@@ -122,11 +122,7 @@ struct TracksView: View {
   /// What everybody else sees in the picture is said too.
   private func label(_ index: Int) -> String {
     let plan = run.plans[index]
-    let wind = game(index).map { game -> String in
-      let wind = game.strongestWind
-      return abs(wind) < 0.5 ? "No wind" : "Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second"
-    }
-    return [plan.biome.title, game(index)?.track.daytime.title, "\(run.pay(for: plan)) nuts", wind].compactMap { $0 }.joined(separator: ", ")
+    return [plan.biome.title, game(index)?.track.daytime.title, "\(run.pay(for: plan)) nuts"].compactMap { $0 }.joined(separator: ", ")
   }
 
   private func game(_ index: Int) -> Game? { menu.games.indices.contains(index) ? menu.games[index] : nil }
@@ -138,7 +134,7 @@ struct TracksView: View {
 
   // MARK: What is said of the chosen one
 
-  /// The world has the nut and the windsock at the top of the page, and this is beside and below them.
+  /// The world has the nut at the top of the page, and this is beside and below it.
   private func tells(_ index: Int, on page: Page) -> some View {
     let inset = page.drawn.inset(index, of: run.plans.count, isOpen: true)
     // With the largest letters there can be more than there is room for over the car.
@@ -148,8 +144,7 @@ struct TracksView: View {
     }
     .padding(.top, Double(inset.top))
     .padding(.leading, Double(inset.leading))
-    // What the sock needs, whichever way it blows.
-    .padding(.trailing, Double(inset.trailing) + 50 * fit.scale)
+    .padding(.trailing, Double(inset.trailing))
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -174,13 +169,12 @@ struct TracksView: View {
     var id: String { name }
   }
 
-  /// What each does is learned on the way. Wind is on the sock and the hour in the picture, so they have no sign, and neither
-  /// has what is as usual.
+  /// What each does is learned on the way. The hour is in the picture, so it has no sign, and neither has what is as usual.
   private func facts(_ index: Int) -> [Fact] {
     let (plan, size) = (run.plans[index], 34.0)
     var all: [Fact] = []
     if let trait = plan.trait { all.append(Fact(name: trait.title, sign: SignView(road: trait.roadType, size: size))) }
-    for part in plan.weather.parts where ![.clear, .windy].contains(part) {
+    for part in plan.weather.parts where part != .clear {
       all.append(Fact(name: part.title(in: plan.biome), sign: SignView(weather: part, in: plan.biome, size: size)))
     }
     return all

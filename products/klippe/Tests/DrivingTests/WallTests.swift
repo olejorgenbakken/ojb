@@ -205,7 +205,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 /// what can only come with luck does come.
 @Test func whatIsFoundFitsWhatIsAskedFor() async {
   let all = await withTaskGroup(of: [(Achievement, Game)].self) { group in
-    for seed in UInt64(1)...360 {
+    for seed in UInt64(1)...1040 {
       group.addTask {
         let biome = Biome.allCases[Int(seed) % 6]
         let model = Model.allCases[Int(seed / 6) % 6]

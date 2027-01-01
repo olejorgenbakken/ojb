@@ -15,6 +15,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- Wind only blows when the weather is windy
+- The windsock is gone from the tracks to choose from
 - Saved signs, tools and harder tracks with drawbacks are gone
 - You get the nuts back for saved upgrades that are gone or no longer fit
 - The first hill after your first choice is gentle

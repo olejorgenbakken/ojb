@@ -205,7 +205,7 @@ public struct Track: Equatable, Sendable {
   public var bends: [Bend] = []
   /// In order. When there is one more of them than `ways`, the track ends there until a way is taken.
   public var choices: [Choice] = []
-  /// For each platform, the wind in the jump from it: metres a second to the right.
+  /// For each platform, the wind in the jump from it when the weather is windy: metres a second to the right.
   public var winds: [Double] = []
   public var length: Double
   /// Where the car stands before it is driven.
@@ -217,7 +217,7 @@ public struct Track: Equatable, Sendable {
     guard nextChoice == nil, let last = platforms.last else { return nil }
     return Ledge(edge: [last.centre.x, last.top, last.end])
   }
-  public private(set) var weather = Weather.clear
+  public internal(set) var weather = Weather.clear
   public internal(set) var biome = Biome.canyon
   public private(set) var daytime = Daytime.midday
   /// It has had a way into another time than the real one.

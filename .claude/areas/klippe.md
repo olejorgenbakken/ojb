@@ -82,7 +82,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - **Nuts are the lives.** A fall halves the revs. With the revs at 1 it takes all the nuts, also those from the tracks before. With no nuts it ends
   the run. A run begins with none.
 - **The misfire is only seen and heard**: a cough, and a sooty plug for two seconds. The car looks the same after a fall.
-- **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen or in the workshop.
+- **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen, in the workshop, or on the tracks to choose from.
+- **Wind is only weather**, the same kind of thing as rain and dust. It pushes only when the weather is windy, and a chosen track shows `Windy` as a sign.
 - **The parts of the car, the lost parts on the road and the old car are gone**, and so are the upgrades that did nothing without them or without a
   start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A saved run gets back what they cost. Soapbox is no longer for sale,
   and Fragile is on no new track. `Spare wheel` takes one fall in a run.
