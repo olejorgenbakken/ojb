@@ -281,9 +281,9 @@ private func read(_ batches: [Batch]) -> String {
   #expect(changes > 1)
 }
 
-/// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it, and is left behind. Beside the
-/// road it falls past. With Reduce Motion it is only gone.
-@Test(arguments: sizes) func whatAFallTakesIsLeftBehind(size: SIMD2<Float>) throws {
+/// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it or the car, and is left
+/// behind. Also on a wide screen, where the thread hangs out past the road. With Reduce Motion it is only gone.
+@Test(arguments: sizes + [[1180, 820]]) func whatAFallTakesIsLeftBehind(size: SIMD2<Float>) throws {
   let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
     track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
   })
@@ -301,12 +301,12 @@ private func read(_ batches: [Batch]) -> String {
     while game.tally.times <= 1 { _ = next(pilot.input(for: game)) }
     for _ in 0..<40 { _ = next(pilot.input(for: game)) }
     while game.tally.falls == 0 { _ = next(Input(steer: 1)) }
-    var way: [(loose: Hanging.Loose, at: SIMD2<Float>, under: Double?)] = []
+    var way: [(loose: Hanging.Loose, at: SIMD2<Float>, under: Double?, car: SIMD3<Double>)] = []
     for _ in 0..<300 {
       let (loose, at) = next(pilot.input(for: game))
       guard let loose, let at else { continue }
       let under = track.platforms.first { abs(loose.place.x - $0.centre.x) < $0.size.x / 2 && loose.place.z > $0.start && loose.place.z < $0.end }
-      way.append((loose, at, under?.top))
+      way.append((loose, at, under?.top, game.car))
     }
     guard !isStill else { #expect(way.isEmpty); continue }
     let first = try #require(way.first)
@@ -314,7 +314,12 @@ private func read(_ batches: [Batch]) -> String {
     #expect(abs(first.at.x - (world.purse.x + 1) / 2 * size.x) < 30 && first.at.y > 0 && first.at.y < size.y / 2, "\(size) \(first.at)")
     #expect(way.allSatisfy { $0.at.x > size.x * 0.6 || $0.loose.place.z < game.car.z }, "\(size)")
     #expect(way.allSatisfy { one in one.under.map { one.loose.place.y - one.loose.low > $0 - 0.001 } ?? true })
-    if first.under != nil { #expect(way.contains { $0.loose.speed.y > 1 }) } else { #expect(way.last!.loose.place.y < first.loose.place.y - 5) }
+    let touch = try #require(way.first { $0.loose.speed.y > 1 }, "\(size) \(first.loose.place)")
+    #expect(touch.under != nil)
+    #expect(zip(way, way.dropFirst()).allSatisfy { abs($1.loose.tip - $0.loose.tip) < 0.25 })
+    for one in way where size.x > size.y && abs(one.loose.place.z - one.car.z) < 2.2 {
+      #expect(one.loose.place.x - one.car.x > 1 + one.loose.size / 2, "\(size) \(one.loose.place)")
+    }
     // It is gone in the end, and not while it is seen.
     #expect(world.loose == nil && way.count > 30 && way.count < 299, "\(way.count)")
   }
@@ -425,7 +430,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
 
 /// From the first frame of the track until the workshop is left there is one brass nut and never two or none. It hangs right above its place,
 /// goes up when the black one pushes it, and then down, off the end and straight to where the workshop has it.
-@Test(arguments: sizes) func theNutFallsStraightToItsPlaceInTheWorkshop(size: SIMD2<Float>) throws {
+@Test(arguments: sizes + [[1180, 820]]) func theNutFallsStraightToItsPlaceInTheWorkshop(size: SIMD2<Float>) throws {
   let track = Track(seed: 3)
   let stand = Stand(size: size)
   var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
@@ -455,6 +460,8 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   for _ in 0..<150 { way.append(try next(.workshop)) }
   let waits = way[way.count - 1]
   #expect((way[way.count - 60].at - waits.at).length < 1 && place.y - waits.at.y > 40 && waits.wide > way[0].wide - 1, "\(waits)")
+  // On an iPhone on its side it is let go from high up, or it would not be seen to fall.
+  if size.x > 1.9 * size.y { #expect(place.y - waits.at.y > 0.4 * size.y, "\(waits)") }
   world.isPageOpen = true
   var hits: [Double] = []
   for _ in 0..<120 {
@@ -474,6 +481,13 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   world.purse = stand.purse(down: place.y + 20)
   let lower = try next(.workshop).at - place
   #expect(abs(lower.x) < 1 && abs(lower.y - 20) < 1, "\(lower)")
+}
+
+/// An iPhone pulls the nut down as hard on its side as upright, in points, and the other screens as before.
+@Test func theNutFallsAsHardHoweverThePhoneIsHeld() {
+  func pull(_ size: SIMD2<Float>) -> Float { Hanging.Layout(half: size / 2, nut: 0.8, isAside: 0).upright }
+  #expect(pull([874, 402]) == pull([402, 874]))
+  for size in sizes where size.x < 1.9 * size.y { #expect(pull(size) == Hanging.Layout.size(size / 2)) }
 }
 
 /// What is on the page lets the nut go, whenever it comes: the first frame of it is the first frame that the nut falls.

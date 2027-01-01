@@ -51,7 +51,9 @@ struct Site {
   let last: Double
   private let ground: Ground
   /// Where the ways go, and which piece of this one it is.
-  private let taken: [(place: SIMD3<Float>, piece: Range<Double>?)]
+  let taken: [(place: SIMD3<Float>, piece: Range<Double>?)]
+  /// It has what is as near to another way as to this one, also when one of them is taken.
+  let isFirst: Bool
   private let roads: [(place: SIMD3<Float>, side: Double, piece: Range<Double>?)]
 
   private(set) var solids: [Rock.Solid] = []
@@ -68,11 +70,15 @@ struct Site {
     }
     taken = others.flatMap(\.middle).map { ($0.place, nil) } + stretch.middle.map { ($0.place, $0.piece) }
     roads = others.flatMap(\.road).map { ($0.place, $0.side, nil) } + stretch.road.map { ($0.place, $0.side, $0.piece) }
+    func order(_ one: Stretch) -> [Int] { one.track.ways.map { [Side.left, .middle, .right].firstIndex(of: $0)! } }
+    // The way that this one goes out from ends where it begins.
+    isFirst = !others.contains { order($0).lexicographicallyPrecedes(order(stretch)) && !order(stretch).starts(with: order($0)) }
     // As high as the ground that is drawn, for what stands on it.
-    for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: last, by: 16) {
-      for x in stride(from: -80.0, to: 80, by: 16) {
-        let top = [floor(x, z), floor(x + 16, z), floor(x, z + 16), floor(x + 16, z + 16)].max()!
-        solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + 16, top, z + 16], isGround: true))
+    let wide = min(16, biome.setting.fine / 2)
+    for z in stride(from: max(-96, (from / wide).rounded(.down) * wide), to: last, by: wide) {
+      for x in stride(from: -80.0, to: 80, by: wide) {
+        let top = [floor(x, z), floor(x + wide, z), floor(x, z + wide), floor(x + wide, z + wide)].max()!
+        solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + wide, top, z + wide], isGround: true))
       }
     }
   }
@@ -108,22 +114,31 @@ struct Site {
 
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
+    isFree(x, z, room + 5) && hasNoRoad(x, z, room)
+  }
+
+  /// Whether no road, on this way or another, is within so many metres.
+  func hasNoRoad(_ x: Double, _ z: Double, _ room: Double) -> Bool {
     let place = path.place([x, 0, z])
     return !(track.platforms + kept + track.below).contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
-    } && isFree(x, z, room + 5)
-      && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) && $0.piece?.contains(z) != true }
+    } && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) && $0.piece?.contains(z) != true }
+  }
+
+  /// Where what stands beside the road ends.
+  var end: Double {
+    let opens = track.nextChoice == nil && !track.horizon.isEmpty && biome.setting.isClose
+    return opens ? min(last, track.length + Horizon.opens) : last
   }
 
   /// Along the part that is built here, at the same places also when more is built later.
   func places(from first: Double = -60, every step: Double) -> [Double] {
-    let opens = track.nextChoice == nil && !track.horizon.isEmpty && biome.setting.isClose
-    return stride(from: first, to: opens ? min(last, track.length + Horizon.opens) : last, by: step).filter { $0 >= from }
+    stride(from: first, to: end, by: step).filter { $0 >= from }
   }
 
   // MARK: What is put there
 
-  private static let plants: Set = [Scenery.trunk.mesh, Scenery.crown.mesh, Scenery.spruce.mesh, Scenery.bush.mesh]
+  private static let plants: Set = Set([Scenery.trunk, .crown, .spruce, .bush, .fir, .pine, .birch, .marks, .beech, .aspen].map(\.mesh))
 
   /// What carries something. A test sees to it that all of it is held by the ground.
   mutating func add(
@@ -142,6 +157,14 @@ struct Site {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
     let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(at.y - floor(at.x, at.z))) : nil)
     loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret))
+  }
+
+  /// One thin thing from one place to another.
+  mutating func rod(_ from: SIMD3<Double>, _ to: SIMD3<Double>, _ thick: Double, _ colour: SIMD3<Float>, glow: Float = 0, mesh: Int = 0) {
+    let along = to - from
+    let across = hypot(along.x, along.z)
+    put(
+      mesh, (from + to) / 2, [thick, thick, hypot(across, along.y)], colour, turn: atan2(along.x, along.z), glow: glow, pitch: -atan2(along.y, across))
   }
 
   /// Three thin rings on the water around what stands in it.

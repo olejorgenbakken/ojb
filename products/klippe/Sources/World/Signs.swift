@@ -76,7 +76,7 @@ public struct Signs: Sendable {
   static let plates = Look.allCases.count * 2
   private static let marker = plates + plateWidths.count
   static let pictures = marker + 2
-  private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
+  private static let weathers = (Biome.allCases + Biome.coming).flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
   private static let names = pictures + RoadType.allCases.count + weathers.count + Daytime.allCases.count
 
   /// As with real plates there are a few sizes.

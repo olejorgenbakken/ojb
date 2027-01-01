@@ -82,7 +82,7 @@ private struct Places {
 /// Trees became other trees 65 metres ahead, and signs and hills came from nowhere. Nothing that is as large as a letter on the phone may
 /// come, go or become another shape in the middle of the picture, on the way or when a way is chosen. What is behind the next choice is first
 /// built when this one is made, and comes behind the haze. The first two are driven all the way, and the others looked at where a way is chosen.
-@Test(arguments: Biome.allCases, 1...12 as ClosedRange<UInt64>)
+@Test(arguments: Biome.allCases + Biome.coming, 1...12 as ClosedRange<UInt64>)
 func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   let track = Track(seed: seed, biome: biome)
   var game = Game(track: track)
@@ -106,7 +106,8 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
     let now = (frame: frame, places: Places(standing(frame)), game: game)
     if let last {
       func look(_ from: Frame, _ others: Places, _ how: String) {
-        for (mesh, one) in standing(from) where isLarge(one, mesh) || mesh == Blocks.nut && how == "comes" {
+        // The Earth goes with the eye, and is all that is round on the Moon.
+        for (mesh, one) in standing(from) where (biome != .moon || ![Scenery.ball.mesh, Scenery.puff.mesh].contains(mesh)) && (isLarge(one, mesh) || mesh == Blocks.nut && how == "comes") {
           guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, seen.left > 0.02, !others.has(mesh, at: seen.at) else { continue }
           // The post of a part is gone when the car takes it.
           if mesh == Blocks.cylinder, seen.away < 12 { continue }
@@ -122,6 +123,32 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   }
   #expect(found.isEmpty, "\(found.sorted { $0.key < $1.key }.prefix(12).map { "\($0.key): \($0.value)" })")
 }
+
+/// A choice can be nearer than the haze when the one before it is made, and the ground past it is seen. It is measured here on every way, since
+/// the one above only sees what is in the middle of the picture on one of them.
+@Test(arguments: 1...12 as ClosedRange<UInt64>) func theGroundStaysWhenAWayIsTaken(seed: UInt64) {
+  var track = Track(seed: seed, biome: .forest)
+  func corners(_ track: Track) -> [SIMD2<Float>: Float] {
+    let ground = Blocks(track: track, path: Path(track)).sides[.forest]!.ground
+    return Dictionary(ground.still.map { ([$0.block.transform.w.x, $0.block.transform.w.z], $0.block.transform.w.y) }) { one, _ in one }
+  }
+  while let choice = track.nextChoice {
+    let before = corners(track)
+    for side in choice.sides {
+      let way = track.taking(side)
+      let eye = Path(way).place([0, 0, choice.end - 20])
+      let moved = corners(way).compactMap { at, height -> Float? in
+        guard let old = before[at], (SIMD3(at.x - eye.x, 0, at.y - eye.z)).length < way.biome.setting.sight - 5 else { return nil }
+        return abs(height - old)
+      }.max()
+      #expect(moved! < 1, "\(track.ways.count) \(side)")
+    }
+    track = track.taking(choice.sides[Int(seed) % choice.sides.count])
+  }
+}
+
+/// The first choice leads into a duststorm, and the second out of it (#659).
+@Test func thePillarsOfDustRiseAndSink() { nothingChangesWhileItIsSeen(biome: .canyon, seed: 25) }
 
 /// Whoever chooses a way sees what lies on it.
 @Test(arguments: 1...6 as ClosedRange<UInt64>) func theNutsOfAllWaysAreSeen(seed: UInt64) throws {
@@ -156,7 +183,7 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
 }
 
 /// What is not drawn has no corner in the picture that is nearer than the full haze, and no shadow there.
-@Test(arguments: Biome.allCases) func onlyWhatIsNotSeenIsLeftOut(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func onlyWhatIsNotSeenIsLeftOut(biome: Biome) {
   let track = Track(seed: 4, biome: biome)
   var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
@@ -186,7 +213,7 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
 }
 
 /// The places behind the finish come out of the haze before the car is there, and until then nothing further away than the haze is seen.
-@Test(arguments: Biome.allCases) func theHazeOpensBeforeTheFinish(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func theHazeOpensBeforeTheFinish(biome: Biome) {
   var track = Track(seed: 3, biome: biome)
   var game = Game(track: track)
   #expect(Blocks.air(game).z == biome.setting.sight && Double(biome.setting.sight) < Blocks.beyond - 60)

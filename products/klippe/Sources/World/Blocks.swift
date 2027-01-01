@@ -70,10 +70,10 @@ struct Blocks: Part {
     let rocks: [Rock]
     let ground: Ground
 
-    fileprivate init(_ all: [Stretch], in biome: Biome) {
+    /// Only the ground goes under what is `coming`.
+    fileprivate init(_ all: [Stretch], coming: [Stretch], in biome: Biome) {
       let stretches = all.filter { $0.biome == biome }
-      let setting = biome.setting
-      let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(biome).ground)
+      let ground = Ground(stretches + coming.filter { $0.biome == biome }, in: biome)
       rocks = stretches.indices.map { index in
         Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
       }
@@ -82,14 +82,17 @@ struct Blocks: Part {
   }
   let sides: [Biome: Built]
   let path: Path
-  /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
+  /// One of the ways at the next choice or the last one, with other weather than before it: where it begins, and which of the `rocks`
+  /// in `place` it is.
   private struct Way {
     var track: Track
     var path: Path
     var start: SIMD3<Double>
-    var rock: Int
+    var place: Biome
+    /// Nothing for the way that is driven, which has its haze in all of the view.
+    var rock: Int?
   }
-  private var ahead: [Way] = []
+  private let weathered: [Way]
   /// The painted stones of the way that is driven, and those of the others.
   let kerbs: (own: [Kerb], other: [Kerb])
   private let drops: [SIMD3<Double>]
@@ -103,40 +106,60 @@ struct Blocks: Part {
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
     // all of the next ones.
-    var stretches: [Stretch] = []
-    func add(_ track: Track, _ path: Path, from: Double, to: Double) {
+    func split(_ track: Track, _ path: Path, from: Double, to: Double) -> [Stretch] {
       let turn = track.tunnel?.turn ?? .infinity
-      if from < turn { stretches.append(Stretch(track: track, path: path, from: from, to: to, biome: track.biome, roadEnds: turn)) }
-      if let tunnel = track.tunnel, to > turn { stretches.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
+      var parts: [Stretch] = []
+      if from < turn { parts.append(Stretch(track: track, path: path, from: from, to: to, biome: track.biome, roadEnds: turn)) }
+      if let tunnel = track.tunnel, to > turn { parts.append(Stretch(track: track, path: path, from: max(from, turn), to: to, biome: tunnel.to)) }
+      return parts
     }
-    add(track, path, from: -.infinity, to: .infinity)
+    var stretches = split(track, path, from: -.infinity, to: .infinity)
+    var coming: [Stretch] = []
     let own = stretches.count
     var others: [(track: Track, path: Path, from: Double)] = []
     func addWay(_ track: Track, from end: Double) {
       others.append((track, Path(track), end))
-      add(track, others.last!.path, from: end, to: end + Self.beyond)
+      let to = end + Self.beyond
+      stretches += split(track, others.last!.path, from: end, to: to)
+      // A choice can be nearer than the haze when the one before it is made. The ground there is shaped by the ways after it, so it must
+      // know them already, or it moves while it is seen.
+      guard let next = track.nextChoice, next.end < to else { return }
+      for side in next.sides {
+        let way = track.taking(side)
+        coming += split(way, Path(way), from: next.end, to: to + Ground.near)
+      }
+    }
+    var weathered: [Way] = []
+    /// Other weather is seen over the way that has it, long before its sign can be read, and until the car is past where it begins.
+    func addWeather(_ way: Track, _ path: Path, _ side: Side, at choice: Choice, of before: Track, rock: Int?) {
+      let weather = way.weather(at: choice.end)
+      guard weather != before.weather(at: choice.end), !weather.isEmpty else { return }
+      let platform = before.platforms[choice.platform(side)]
+      let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
+      weathered.append(Way(track: way, path: path, start: start, place: way.place(at: choice.end), rock: rock))
     }
     for (index, side) in track.ways.enumerated() {
-      let before = Track.before(track, choice: index)
-      for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
+      let (before, choice, isLast) = (Track.before(track, choice: index), track.choices[index], index == track.ways.count - 1)
+      if isLast { addWeather(track, path, side, at: choice, of: before, rock: nil) }
+      for other in choice.sides where other != side {
+        let way = before.taking(other)
+        let rock = stretches.count { $0.biome == way.place(at: choice.end) }
+        addWay(way, from: choice.end)
+        if isLast { addWeather(way, others.last!.path, other, at: choice, of: before, rock: rock) }
+      }
     }
     if let choice = track.nextChoice {
       for side in choice.sides {
         let way = track.taking(side)
         let rock = stretches.count { $0.biome == way.place(at: choice.end) }
         addWay(way, from: choice.end)
-        // Other weather is seen over the way that has it, long before its sign can be read.
-        let weather = way.weather(at: choice.end)
-        if weather != track.weather(at: choice.end), !weather.isEmpty {
-          let platform = track.platforms[choice.platform(side)]
-          let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
-          ahead.append(Way(track: way, path: Path(way), start: start, rock: rock))
-        }
+        addWeather(way, others.last!.path, side, at: choice, of: track, rock: rock)
       }
     }
     self.others = others
+    self.weathered = weathered
     markers = stretches.flatMap(Signs.markers)
-    sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
+    sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, coming: coming, in: $1) }
     kerbs = (stretches.prefix(own).flatMap(Self.kerbs), stretches.dropFirst(own).flatMap(Self.kerbs))
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
@@ -171,7 +194,7 @@ struct Blocks: Part {
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
       // Dust hides the way that has it, also from here.
-      let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
+      let dust = weathered.first { $0.rock == index && $0.place == game.place }.map { Self.haze(dust: moment.dust(over: $0.track)) } ?? 0
       // All that is built, so that nothing comes from nowhere. Only thin rings are not there further away, where they would flicker.
       for one in rock.still {
         guard moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : .infinity) else { continue }
@@ -191,6 +214,7 @@ struct Blocks: Part {
         still[one.mesh, default: []].append(block)
       }
     }
+    for far in game.place.setting.afar(moment.camera) { still[far.mesh, default: []].append(far.block) }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
     let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: .infinity) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
@@ -198,18 +222,17 @@ struct Blocks: Part {
     // A drop close to the eye would lie across all of a picture that stands still.
     boxes += weather(moment).filter { moment.page == 0 || ($0.transform.w.xyz - moment.camera.eye).length > 6 * moment.page }
     var ledges: (boxes: [Instance], patches: [Instance]) = ([], [])
-    for (ledge, out) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: .infinity) {
+    for (ledge, out, sides) in moment.ledges where moment.isNear(ledge.edge.z, behind: 60, ahead: .infinity) {
       // All of it lies still, and more of what is ahead is there the further out the front is.
-      for laid in [
-        laid(on: ledge, from: -Ledge.deep, to: 0, before: out < 0 ? out : .infinity), laid(on: ledge, from: -Ledge.deep - Ledge.behind, to: -Ledge.deep),
-        laid(on: ledge, from: 0, to: Ledge.ahead, before: out),
-      ] {
+      for (from, to) in [(-Ledge.deep, 0), (-Ledge.deep - Ledge.behind, -Ledge.deep), (0, Ledge.ahead)] {
+        let laid = laid(on: ledge, from: from, to: to, before: out, beside: sides)
         ledges.boxes += laid.boxes.map(beside)
         ledges.patches += laid.patches.map(beside)
       }
-      ledges.boxes += self.ledge(ledge, out: out).map(beside)
+      ledges.boxes += self.ledge(ledge, out: out, beside: sides).map(beside)
     }
-    for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
+    // As far behind the car as the eye is, too.
+    for way in weathered where moment.isNear(way.start.z, behind: Self.overWay + 15, ahead: Self.seesWeather) { boxes += weather(over: way, moment) }
     func isHere(_ kerb: Kerb) -> Bool { kerb.biome == game.place && moment.isNear(kerb.z) }
     boxes += kerbs.other.filter(isHere).map { beside($0.block) }
     boxes += kerbs.own.filter(isHere).map { lit($0, moment) }
@@ -297,7 +320,7 @@ struct Blocks: Part {
         cloth += one.cloth.instances
       }
     }
-    if game.track.phenomena.contains(.duststorm) { still[Scenery.bush.mesh, default: []] += dustPillars(moment) }
+    if let storm = moment.storm, storm.share > 0 { still[Scenery.bush.mesh, default: []] += dustPillars(of: storm, moment) }
     plates += [Batch(mesh: Self.floor, instances: floor, of: .floor), Batch(mesh: Self.ring, instances: rings)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
@@ -314,54 +337,73 @@ struct Blocks: Part {
   }
 
   /// The rock where a track begins or ends. Its front can be some metres further out than its place.
-  private func ledge(_ ledge: Ledge, out: Double) -> [Instance] {
+  private func ledge(_ ledge: Ledge, out: Double, beside: Double) -> [Instance] {
     let palette = Palette(path.track.place(at: ledge.edge.z))
     var (front, top) = (out, 0.03)
     // Down into the ground, wherever that is.
     let deep = path.track.place(at: ledge.edge.z).setting.depth + 8
-    return [(high: 0.16, out: 0.0, colour: palette.strata[0]), (deep, 0.12, Self.dark(palette.strata[2]))].map { band in
+    return [(high: 0.16, out: 0.0, colour: palette.strata[0]), (deep, 0.12, Self.dark(palette.strata[2]))].flatMap { band in
       front += band.out
       let (long, middle) = (Ledge.deep + Ledge.behind + front, (front - Ledge.deep - Ledge.behind) / 2)
-      let place = path.transform(
-        at: ledge.edge + [0, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(Ledge.wide, band.high, long)))
-      top -= band.high
-      return Instance(place, grey: 1, colour: band.colour)
+      defer { top -= band.high }
+      let away = (Ledge.wide + beside) / 2
+      return ([(0, Ledge.wide)] + (beside > 0 ? [(-away, beside), (away, beside)] : [])).map { (x: Double, wide: Double) in
+        let place = path.transform(
+          at: ledge.edge + [x, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(wide, band.high, long)))
+        return Instance(place, grey: 1, colour: band.colour)
+      }
     }
   }
 
   /// What the ground is like there: boards by the sea, tiles on the roofs, ripples in the sand, and else patches of what grows or
   /// lies there. All of it is lower than what the wheels stand on.
-  private func laid(on ledge: Ledge, from rear: Double, to front: Double, before shown: Double = .infinity) -> (boxes: [Instance], patches: [Instance]) {
+  private func laid(
+    on ledge: Ledge, from rear: Double, to front: Double, before shown: Double, beside: Double
+  ) -> (boxes: [Instance], patches: [Instance]) {
     let palette = Palette(path.track.place(at: ledge.edge.z))
     var random = SeededRandom(state: UInt64(abs(ledge.edge.z) * 10) + 7 + UInt64(abs(rear + Ledge.deep) * 1000))
-    let (from, half, base) = (rear + 0.15, Ledge.wide / 2, palette.strata[0])
+    let (from, half, base) = (rear + 0.15, Ledge.wide / 2 + Ledge.beside, palette.strata[0])
+    // What is further out is not there, but all the rest lies where it does when it is.
+    let side = Ledge.wide / 2 + beside
     func flat(_ x: Double, _ z: Double, _ size: SIMD2<Float>, _ colour: SIMD3<Float>, turn: Float = 0, high: Float = 0.03, above: Double = 0) -> Instance {
       Instance(
         path.transform(at: ledge.edge + [x, 0.02 + above, z], turn: turn, scale: [size.x, high, size.y]), grey: 1, colour: colour, castsShadow: false)
     }
     /// How deep a row is, how much of it is seen, how long a piece can be and how much they differ.
     func rows(_ deep: Double, _ share: Double, _ long: ClosedRange<Double>, _ shade: ClosedRange<Float>) -> [Instance] {
-      stride(from: from + deep / 2, through: front - deep / 2, by: deep).flatMap { z -> [Instance] in
+      // They are counted from one place, so that they go on from one part of it to the next.
+      let first = -Ledge.deep + 0.15 + deep / 2
+      return stride(from: first + ((rear - first) / deep).rounded(.up) * deep, to: front, by: deep).flatMap { z -> [Instance] in
         var (x, row) = (-half - Double.random(in: 0...long.lowerBound, using: &random), [Instance]())
         while x < half {
-          let (start, end) = (max(x, -half), min(half, x + .random(in: long, using: &random)))
-          if end - start > 0.1 {
-            row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * Float.random(in: shade, using: &random)))
+          let next = x + .random(in: long, using: &random)
+          let (start, end, tone) = (max(x, -side), min(side, next), Float.random(in: shade, using: &random))
+          if end - start > 0.1, z + deep / 2 <= shown, z - deep / 2 >= -Ledge.deep - Ledge.behind {
+            row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * tone))
           }
-          x = end
+          x = next
         }
-        return z + deep / 2 > shown ? [] : row
+        return row
       }
     }
     func patches(_ count: Int, _ high: Float, _ colours: [SIMD3<Float>]) -> [Instance] {
-      (0..<Int((Double(count) * min(1, (front - rear) / Ledge.deep)).rounded())).compactMap { index in
-        var size = SIMD2<Float>(.random(in: 0.9...3.4, using: &random), .random(in: 0.5...1.6, using: &random))
-        // None is longer than there is room for, whichever way it lies.
-        size *= min(1, Float(front - from) * 0.98 / hypot(size.x, size.y))
-        let reach = Double(hypot(size.x, size.y)) / 2
-        let (x, z) = (Double.random(in: reach - half...half - reach, using: &random), Double.random(in: from + reach...front - reach, using: &random))
-        let turn = Float.random(in: -0.35...0.35, using: &random)
-        return z + reach > shown ? nil : flat(x, z, size, colours[index % colours.count], turn: turn, high: high, above: Double(index) * 0.0006)
+      // The middle and each side, where some reach in over the middle so that no plain band is between them.
+      let parts = [(-Ledge.wide / 2, Ledge.wide / 2), (-half, 1.5 - Ledge.wide / 2), (Ledge.wide / 2 - 1.5, half)]
+      return parts.enumerated().flatMap { part, across in
+        let share = min(1, (front - rear) / Ledge.deep) * (across.1 - across.0) / Ledge.wide
+        return (0..<Int((Double(count) * share).rounded())).compactMap { index -> Instance? in
+          var size = SIMD2<Float>(.random(in: 0.9...3.4, using: &random), .random(in: 0.5...1.6, using: &random))
+          // None is longer than there is room for, whichever way it lies.
+          size *= min(1, Float(front - from) * 0.98 / hypot(size.x, size.y))
+          let reach = Double(hypot(size.x, size.y)) / 2
+          let x = Double.random(in: across.0 + reach...across.1 - reach, using: &random)
+          let z = Double.random(in: from + reach...front - reach, using: &random)
+          let turn = Float.random(in: -0.35...0.35, using: &random)
+          // Two that lie over each other are never as high.
+          let above = (Double(index) + (part == 0 ? 0 : 0.5)) * 0.0006
+          guard z + reach <= shown, part == 0 || abs(x) + reach <= side else { return nil }
+          return flat(x, z, size, colours[index % colours.count], turn: turn, high: high, above: above)
+        }
       }
     }
     switch path.track.place(at: ledge.edge.z) {
@@ -371,6 +413,9 @@ struct Blocks: Part {
     case .canyon: return (patches(34, 0.03, [base * 0.9, palette.cap, base * 1.08]), [])
     case .forest: return ([], patches(46, 0.05, [palette.cap, palette.cap * 0.8, base * 0.88]))
     case .peaks: return ([], patches(40, 0.05, [palette.cap, palette.cap * 1.25, base * 0.88]))
+    case .sky, .moon: return ([], patches(44, 0.05, [palette.cap, palette.cap * 0.88, base * 0.9]))
+    case .mine: return (rows(0.7, 0.8, 4...9, 0.8...1.04), [])
+    case .nightCity: return (rows(1.7, 0.94, 1.7...1.9, 0.9...1.05), [])
     }
   }
 
@@ -618,10 +663,14 @@ struct Blocks: Part {
   }
 
   /// The weather over one of the next ways, seen from here: out over its own side, and as high as the walls.
-  /// Each drop is larger than it is around the car, or it would be too small to see from so far away.
+  /// A drop far away is larger than one around the car, or it would be too small to see, and becomes as small as those on the way there.
+  private static let overWay = 90.0
+  /// It grows from nothing here. No choice is as near to the one before it, so none of it is there at once when a way is chosen.
+  private static let seesWeather = 235.0
   private func weather(over way: Way, _ moment: Moment) -> [Instance] {
     let (track, clock) = (way.track, moment.idle)
-    let dust = Self.haze(dust: Float(moment.game.dust(on: track)))
+    let dust = Self.haze(dust: moment.dust(over: track))
+    let grown = Float(min(1, (Self.seesWeather - way.start.z + moment.game.car.z) / 40))
     let wide = 34.0
     let middle = way.start.x + (way.start.x < 0 ? -9 : 9)
     let wind = way.start.x < 0 ? 4.0 : -4
@@ -634,9 +683,10 @@ struct Blocks: Part {
         let place: SIMD3<Double> = [
           middle - wide / 2 + around(drop.x * wide + speed.x * clock, wide),
           way.start.y - 6 + around(drop.y * high + speed.y * clock, high),
-          way.start.z + around(drop.z * 90 + speed.z * clock, 90),
+          way.start.z + around(drop.z * Self.overWay + speed.z * clock, Self.overWay),
         ]
-        var one = Instance(way.path.transform(at: place, scale: size), grey: grey, glow: 0.12, colour: colour, castsShadow: false)
+        let far = Float(max(0.22, min(1, (place.z - moment.game.car.z) / Self.overWay)))
+        var one = Instance(way.path.transform(at: place, scale: size * far * grown), grey: grey, glow: 0.12, colour: colour, castsShadow: false)
         one.colour.w = dust * 0.7
         return one
       }
@@ -689,17 +739,23 @@ struct Blocks: Part {
     }
   }
 
-  /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up.
-  private func dustPillars(_ moment: Moment) -> [Instance] {
+  /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up. They rise
+  /// from the ground and sink into it, or only become thicker and thinner where they stand with Reduce Motion. Haze cannot hide them,
+  /// since the view behind them clears first.
+  private func dustPillars(of storm: Storm, _ moment: Moment) -> [Instance] {
+    let much = storm.share * storm.share * (3 - 2 * storm.share)
+    let high = moment.isStill ? 1 : much
     return [-1.0, 1].flatMap { side in
       (0..<14).map { index in
         let up = Double(index) / 13
         let turn = moment.idle * (1.6 - up) + Double(index) * 2.4
-        let wide = 2.2 + 8 * up * up
-        let z = moment.game.car.z + 74 + side * 14 + sin(turn) * wide * 0.16
-        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * wide * 0.16
+        let wide = 2.2 + 8 * up * up, thick = Float(wide * much)
+        // How far each lump is from the middle, so that they also meet when they are thin.
+        let out = wide * (moment.isStill ? much : 1) * 0.16
+        let z = moment.game.car.z + 74 + side * 14 + sin(turn) * out
+        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * out
         var one = Instance(
-          path.transform(at: [x, moment.air.ground - 8 + 36 * up, z], turn: Float(turn), scale: [Float(wide), 4.6, Float(wide)]),
+          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
         one.colour.w = 0.6 + 0.35 * Float(up)
         return one
@@ -756,7 +812,7 @@ struct Blocks: Part {
     }
   }
 
-  private static func haze(dust: Float) -> Float { 0.12 + 1.03 * dust }
+  static func haze(dust: Float) -> Float { 0.12 + 1.03 * dust }
 
   /// How thick the haze is, how much of the sun is left, and how many metres one can see.
   static func air(_ game: Game) -> SIMD3<Float> {

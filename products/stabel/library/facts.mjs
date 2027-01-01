@@ -207,6 +207,9 @@ const OF_EXACT = {
   "Crossbody leg swings": "hip-flexion",
   "Standing leg lift with external rotation": "hip-extension",
   "45° roman chair side bend (oblique hyperextension)": "side-bend",
+  "Bent high pulls": "row",
+  "Box handstand push-up": "overhead-press",
+  "Leg wheel": "hip-flexion",
 };
 
 const OF_MUSCLE = {
@@ -268,6 +271,26 @@ export function jointsOf({ name, movement, family, isHeld }) {
     return;
   }
   return MOVEMENTS[movement][0].length > 1 ? "compound" : "isolation";
+}
+
+const BENT_KNEES = /thrust|bridge|frog pump|glute drive|hip (lift|raise)/i;
+
+/**
+ * What helps, by the same rule for every exercise of a kind. Squats, leg presses and hip thrusts
+ * hardly grow the hamstrings (10.1007/s00421-019-04181-y, 10.1249/mss.0000000000003957 and
+ * 10.3389/fphys.2023.1279170). That lunges, split squats and step-ups do not count either, and that
+ * the rear of the shoulder helps in every row, is judgement: only activity was measured.
+ */
+export function helpsIn({ name, movement, main, helps }) {
+  if (movement === "row") {
+    return [...new Set([...helps, "deltoids"])].filter(
+      (muscle) => !main.includes(muscle),
+    );
+  }
+  const isBent =
+    ["squat", "lunge"].includes(movement) ||
+    (movement === "hip-extension" && BENT_KNEES.test(name));
+  return isBent ? helps.filter((muscle) => muscle !== "hamstring") : helps;
 }
 
 const HOLDS =

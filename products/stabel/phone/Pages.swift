@@ -387,10 +387,7 @@ struct UpNext: View {
     let ready = Date.now + Double(workout.hours(store.log)) * 3600
     guard ready >= after else { return nil }
     let day = ready.formatted(.dateTime.weekday(.wide))
-    let parts = Set(workout.entries.flatMap(\.lift.main))
-    let last = Muscle.trained.filter { !parts.isDisjoint(with: $0.parts) }
-      .max { $0.hours(store.log) < $1.hours(store.log) }
-    return last.map { "\($0.name): rested on \(day)" }
+    return workout.leastRested(store.log).map { "\($0.name): rested on \(day)" }
   }
   /// Less time is chosen by a tap on it, for this session only.
   @ViewBuilder private var minutes: some View {
@@ -477,15 +474,16 @@ struct UpNext: View {
     }
   }
   @ViewBuilder private var warning: some View {
-    let rested = workout.rested(store.log)
     // The sets of the session itself count as tired, so it is not said while it is on.
-    if store.active == nil, rested <= 0.8, !store.log.isNew {
-      let percent = "\(Int((rested * 100).rounded())) %".whole
+    if store.active == nil, !store.log.isNew, let (muscle, hours) = workout.leastRested(store.log),
+      hours > 0
+    {
       Button {
         isPicking = true
       } label: {
         Label {
-          Text("\(workout.leastRested(store.log) ?? "Chest") \(percent) rested")
+          Text("\(muscle) resting, \("\(hours) h left".whole)")
+            .accessibilityLabel("\(muscle) resting, \(hours) \(hours == 1 ? "hour" : "hours") left")
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
           Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)

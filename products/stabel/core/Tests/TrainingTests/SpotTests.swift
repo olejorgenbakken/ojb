@@ -234,7 +234,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
         name: "Test", plan: 0, began: date, changed: date,
         entries: [
           .init(
-            lift: before, sets: 3, together: nil,
+            lift: before, sets: 3,
             start: .init(kg: 40, reps: 12, isFirst: false, warmups: 0, gain: 0), done: sets)
         ])
     ]
@@ -333,7 +333,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(!log.isOut && log.spot.swaps[0] == elsewhere)
     agree()
     let thighs = log.plans.indices.flatMap { log.session($0, in: byID, now: now).entries }
-      .filter { $0.lift.main.first == "quadriceps" }.reduce(0) { $0 + $1.sets }
+      .filter { $0.lift.main.contains("quadriceps") }.reduce(0) { $0 + $1.sets }
     #expect(thighs >= 4)
   }
   @Test func oneTapIsEnoughAfterSomethingWasLeftOut() {
@@ -555,7 +555,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     let press = byID["dumbbell-bench-press"]!
     let sets = (1...3).map { Done(kg: 40, reps: 10, left: 2, at: now - 86_400 + Double($0)) }
     let lift = log.spot.lift(press)
-    var entry = Workout.Entry(lift: lift, sets: 3, together: nil, start: log.start(lift, now: now))
+    var entry = Workout.Entry(lift: lift, sets: 3, start: log.start(lift, now: now))
     entry.done = sets
     log.workouts = [
       Workout(name: "Chest", plan: 0, began: now - 86_400, changed: now, entries: [entry])
@@ -564,7 +564,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(start.kg == 40)
     log.active = Workout(
       name: "Chest", plan: 0, began: now, changed: now,
-      entries: [Workout.Entry(lift: lift, sets: 3, together: nil, start: start)])
+      entries: [Workout.Entry(lift: lift, sets: 3, start: start)])
     log.cap(lift, at: 30, byID, now: now)
     var active = try #require(log.active)
     #expect(active.target.kg == 30 && active.target.reps > lift.reps.upperBound)

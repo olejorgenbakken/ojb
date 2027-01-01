@@ -90,8 +90,32 @@ public enum Pictures {
         pen.fill([[-0.31, -0.03], [-0.31, -0.4], [-0.08, -0.4], [-0.08, -0.03]])
         pen.fill([[0.31, -0.03], [0.31, -0.4], [0.08, -0.4], [0.08, -0.03]])
         pen.fill([[-0.08, -0.03], [0.08, -0.03], [0.08, -0.16], [-0.08, -0.16]])
+      // A cloud, a lantern, a house with many floors, and the moon.
+      case .sky:
+        pen.fill(Self.round([-0.2, -0.04], 0.2) )
+        pen.fill(Self.round([0.04, 0.08], 0.26))
+        pen.fill(Self.round([0.26, -0.06], 0.18))
+        pen.fill([[-0.2, -0.24], [0.26, -0.24], [0.26, 0], [-0.2, 0]])
+      case .mine:
+        pen.ring([0, 0.3], 0.1, width: 0.06)
+        pen.fill([[-0.22, 0.12], [-0.12, 0.22], [0.12, 0.22], [0.22, 0.12]])
+        for side in [Float(-0.19), 0.19] { pen.line([[side, 0.12], [side, -0.26]], width: 0.05) }
+        pen.fill([[0, 0.06], [-0.09, -0.12], [0, -0.22], [0.09, -0.12]])
+        pen.fill([[-0.26, -0.26], [0.26, -0.26], [0.26, -0.38], [-0.26, -0.38]])
+      case .nightCity:
+        for (x, up) in [(Float(-0.27), Float(0.06)), (0, 0.4), (0.27, 0.2)] {
+          for side in [Float(-0.09), 0.09] { pen.line([[x + side, -0.4], [x + side, up]], width: 0.05) }
+          for row in 0..<5 where -0.3 + Float(row) * 0.16 < up { pen.line([[x - 0.09, -0.3 + Float(row) * 0.16], [x + 0.09, -0.3 + Float(row) * 0.16]], width: 0.06) }
+        }
+      case .moon:
+        pen.ring([0, 0], 0.34, width: 0.07)
+        for (at, radius) in [(SIMD2<Float>(-0.1, 0.1), Float(0.1)), ([0.13, -0.03], 0.07), ([-0.06, -0.16], 0.05)] { pen.fill(Self.round(at, radius)) }
       }
     }
+  }
+
+  private static func round(_ middle: SIMD2<Float>, _ radius: Float) -> [SIMD2<Float>] {
+    (0..<20).map { Float($0) / 20 * 2 * .pi }.map { middle + SIMD2(cos($0), sin($0)) * radius }
   }
 
   private static func wave(at up: Float) -> [SIMD2<Float>] {

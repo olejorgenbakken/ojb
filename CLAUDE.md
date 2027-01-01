@@ -1,5 +1,7 @@
 # Working in this monorepo
 
+In GitHub Copilot, `.github/copilot-instructions.md` says what is different there, such as the names of tools.
+
 ## Load the `taste` skill before the first judgement call
 
 `.claude/skills/taste/` holds every aesthetic and technical decision the owner
@@ -163,7 +165,7 @@ pnpm install   # also points core.hooksPath at .githooks/
 before a push, and what is pushed is public.
 
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
-contents. Claude cannot write that file, so it is made by hand.
+contents. Claude cannot write that file, so it is made by hand. Copilot has the same hook in `.github/hooks/`.
 
 ## Working together in git
 
@@ -195,7 +197,7 @@ without asking the repo owner, and picks the model and the effort:
 | Search, count, make pictures, follow a build                  | Haiku  | low    |
 | Text, small fixes, sketches, websites                         | Sonnet | medium |
 | New features and hard faults in the apps, and trying a change | Opus   | medium |
-| Security, law, health, and what can lose somebody's data      | Opus   | high   |
+| Security, law and health                                      | Opus   | high   |
 
 - **A task is one pull request.** Small things in the same app are gathered in one task.
 - **At most one task in each app at a time**, since two would edit the same files.
@@ -236,12 +238,25 @@ one first, so that the repo owner answers with a tap. The rest of the work goes 
   before a question in the same turn does not reach them, and a link inside it cannot be opened on a phone (the repo
   owner, 2026-12-30). A background `sleep 5`, started before the message, wakes the session to ask.
 
+### Nobody has to think about lost data yet
+
+Only the repo owner uses Stabel, Backrow and Klippe, and it does not matter if the apps lose what they have saved, until
+the repo owner says that an app is to be shared (the repo owner, 2026-12-31).
+
+- **No code, test or review keeps what an older build saved.** What cannot be read is thrown away, and the app starts anew
+  without crashing.
+- **It is only about what the apps save on a device.** The hosted database and accounts at other services are as before.
+- **When an app is to be shared, this is taken up again first,** and what can lose somebody's data is then for Opus, high.
+
 ### How the repo owner works
 
 Everything here is their own words or choices, gathered on 2026-12-30.
 
 - **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
   is not, and what they must do, with exact steps and links.
+- **What looks different is drawn before the task is settled** (the repo owner, 2027-01-01), in all the apps: a sketch with two
+  or three variants, they choose, the issue is written from the choice, and then it is built. What an issue only suggests
+  is not decided. A fault with no visible change of design goes straight to the fix.
 - **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
   private artifact. What moves is shown moving. This holds for all the apps.
 - **They want few buttons and few words**, and often choose the calmest option.
@@ -280,7 +295,7 @@ messages cost the most (the repo owner, 2026-12-28).
 - **A helper is started when it saves more than it reads.** At most two at once, each with one question and
   the files to read. A lighter model searches, makes pictures and runs checks. Code, security, law and health
   keep the strongest.
-- **At most one build of each app a day**, with what is ready. A crash or lost data does not wait.
+- **At most one build of each app a day**, with what is ready. A crash does not wait.
 
 ### Messages
 
@@ -357,7 +372,7 @@ their tests at each change to them. When it does not answer, the job `app` does 
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
-Screens before and after a change are not made there. Ask `coordination` before starting `stabel.yml`.
+Ask `coordination` before starting `stabel.yml`.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
@@ -365,6 +380,12 @@ Screens before and after a change are not made there. Ask `coordination` before 
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
   `Shared Watch`.
 - **Open the app with `-example YES`**, so that nothing is saved.
+- **A sketch of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), with the system's own
+  parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page. Of one they said "det ser
+  ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.
+- **Pictures of a sketch may be taken in a simulator on a Mac at GitHub** (the repo owner, 2027-01-01), on `xcode-27`, a standard
+  machine. The run has no secret and only reads the repo. It shows example data only, since anyone can download the pictures,
+  and keeps them for a day.
 
 ## Commits
 

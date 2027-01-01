@@ -11,11 +11,11 @@ nonisolated struct LogFiles: Sendable {
   private var pain: URL { hidden.appending(path: "pain.json") }
 
   /// Throws, and changes nothing, when a file cannot be opened now, such as while the device is locked.
-  /// A file that opens but holds something else is kept aside, and `problem` says why.
+  /// A file that opens but holds something else is deleted, and `problem` says why.
   func read(at now: Date) throws -> (log: Log, problem: (any Error)?) {
-    // Both are opened before anything is moved.
+    // Both are opened before anything is deleted.
     let (trained, hurt) = (try Self.contents(of: training), try Self.contents(of: pain))
-    try? hideOldUnread()
+    try? removeUnread()
     var (log, problem): (Log, (any Error)?) = (Log(), nil)
     func decoded<Kept: Decodable>(_ data: Data?, from file: URL) throws -> Kept? {
       guard let data else { return nil }
@@ -23,7 +23,7 @@ nonisolated struct LogFiles: Sendable {
         return try JSONDecoder().decode(Kept.self, from: data)
       } catch {
         problem = error
-        try setAside(file, at: now)
+        try FileManager.default.removeItem(at: file)
         return nil
       }
     }
@@ -56,7 +56,7 @@ nonisolated struct LogFiles: Sendable {
     try FileManager.default.moveItem(at: file, to: inbox.appending(path: name))
   }
   /// Merges what waits, oldest first, and removes it only after `save` has succeeded. What is not a
-  /// log is kept aside, and the answer says why.
+  /// log is deleted, and the answer says why.
   @discardableResult func mergeReceived(
     at now: Date, into log: inout Log, save: (Log) throws -> Void
   ) throws -> (any Error)? {
@@ -72,7 +72,7 @@ nonisolated struct LogFiles: Sendable {
         done.append(file)
       } catch {
         problem = error
-        try setAside(file, at: now, as: "training")
+        try FileManager.default.removeItem(at: file)
       }
     }
     if done.isEmpty { return problem }
@@ -90,30 +90,10 @@ nonisolated struct LogFiles: Sendable {
     kept.pains = []
     try JSONEncoder().encode(kept).write(to: training, options: .atomic)
   }
-  /// It may hold pain, so it is left out of the backup too.
-  private func setAside(_ file: URL, at now: Date, as name: String? = nil) throws {
-    try Self.leaveOutOfBackup(hidden)
-    let name = [name, file.deletingPathExtension().lastPathComponent].compactMap(\.self)
-      .joined(separator: "-unread-")
-    try FileManager.default.moveItem(
-      at: file, to: hidden.appending(path: "\(name)-unread-\(now.timeIntervalSince1970).json"))
-  }
-  /// They were kept beside the log before.
-  private func hideOldUnread() throws {
-    let old = try FileManager.default.contentsOfDirectory(
-      at: folder, includingPropertiesForKeys: nil
-    ).filter { $0.lastPathComponent.hasPrefix("training-unread-") }
-    if old.isEmpty { return }
-    try Self.leaveOutOfBackup(hidden)
-    for file in old {
-      try FileManager.default.moveItem(
-        at: file, to: hidden.appending(path: file.lastPathComponent))
-    }
-  }
-  /// Deletes what could not be read and was kept aside. Nothing else does. What came from the other
-  /// device had other names before, so it is all that is not food.
+  /// Deletes what an older app could not read and kept aside, since it may hold pain. What came from
+  /// the other device had other names, so it is all that is not food.
   func removeUnread() throws {
-    try Self.removeUnread(in: [hidden, inbox]) { name in
+    try Self.removeUnread(in: [folder, hidden, inbox]) { name in
       !FoodFiles.names.contains { name.hasPrefix($0) }
     }
   }

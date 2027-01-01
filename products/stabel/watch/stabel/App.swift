@@ -156,6 +156,8 @@ struct Ready: View {
           Button("Place, \(store.log.spot.kind.name)", systemImage: store.log.spot.kind.symbol) {
             place()
           }.labelStyle(.iconOnly)
+            // Without its own tint the symbol and what is behind it are the same yellow.
+            .tint(.gray).foregroundStyle(.white)
         }
         ToolbarItemGroup(placement: .bottomBar) {
           // Everything is rested before the first session, so the goal it was made for is shown.
@@ -167,7 +169,7 @@ struct Ready: View {
             let hours = workout?.hours(store.log) ?? 0
             HStack(spacing: 5) {
               Icon(
-                .muscle(workout?.leastRested(store.log) ?? "Chest"),
+                .muscle(workout?.leastRested(store.log)?.name ?? "Chest"),
                 // It grows with the text, and would squeeze the button.
                 size: textSize.isAccessibilitySize ? 22 : 34,
                 status: .muscle(hours == 0 ? .ready : .resting))
@@ -175,7 +177,9 @@ struct Ready: View {
                 .font(.body.weight(.semibold)).fixedSize()
             }.accessibilityElement(children: .ignore)
               .accessibilityLabel(
-                hours == 0 ? "The muscles are rested" : "The muscles are rested in \(hours) hours")
+                hours == 0
+                  ? "The muscles are rested"
+                  : "The muscles are rested in \(hours) \(hours == 1 ? "hour" : "hours")")
           }
           Spacer()
           Button("Start", systemImage: "play.fill") {
@@ -401,6 +405,8 @@ struct SessionPage: View {
         if let workout = store.active {
           if workout.isOver {
             Finished(workout: workout, isBehindMusic: page == 3) {
+              // A second tap on the last set lands here.
+              guard !store.isJustTraded else { return }
               store.end()
               end()
             }
@@ -781,7 +787,8 @@ struct SetPage: View {
         stretch
       } else {
         let isAsked = !isWarmup && entry.lift.way != .fast && Shown.repsLeft.isOn
-        VStack(spacing: 6) {
+        // One line more than else, so Done needs the room on the smallest watch.
+        VStack(spacing: workout.isUnwarmed ? 2 : 6) {
           if isNew { name(entry.lift) }
           if entry.start.tooHeavy == true {
             Text("Lightest exceeds estimate. Choose other equipment.")
@@ -857,6 +864,7 @@ struct SetPage: View {
     }
   }
   private func log(_ left: Int?) {
+    guard !store.isJustTraded else { return }
     Haptic.done.play()
     store.done(left: left)
   }
@@ -865,12 +873,14 @@ struct SetPage: View {
       unit: lift.unit.rawValue,
       text: lift.unit.value(store.kg).formatted(.number.precision(.fractionLength(0...2))),
       value: Binding {
-        lift.unit.value(store.kg)
+        Double(lift.position(of: store.kg))
       } set: {
-        store.kg = lift.unit.kilograms($0)
+        // The crown also answers when the number changes by itself, and a typed one stays.
+        let steps = Int($0.rounded()) - lift.position(of: store.kg)
+        if steps != 0 { store.kg = lift.turned(store.kg, by: steps) }
       },
-      range: lift.unit.value(lift.weights?.from ?? 0)...lift.unit.value(min(lift.heaviest, 500)),
-      step: lift.unit.value(lift.step), field: $field)
+      range: 0...Double(max(1, lift.position(of: min(lift.heaviest, 500)))),
+      step: 1, field: $field)
   }
   private var reps: some View {
     Dial(

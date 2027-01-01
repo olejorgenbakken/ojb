@@ -135,6 +135,9 @@ public struct Ledge: Equatable, Sendable {
   public static let behind = 2.4
   /// And so long ahead, from its edge to under the pictures of the tracks to choose from, while they hang there.
   public static let ahead = 4.8
+  /// And at the most so long to each side, so that a wide page does not show where it ends. It is less than `wide`, since that is
+  /// how `Opening` knows the ledge from what lies beside it.
+  public static let beside = 24.0
   /// The middle of its front, at the top.
   public let edge: SIMD3<Double>
   /// How far along the track the finish before it is.
@@ -596,7 +599,8 @@ public struct Track: Equatable, Sendable {
       case 0..<4:
         // It comes on top of what is there, and two kinds are the most.
         let more = weather.isPair ? [] : biome.weathers.filter { !weather.contains($0) }
-        return Way(weather: (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random)!)
+        // Some places have no weather.
+        if let next = (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random) { return Way(weather: next) }
       case 4..<6: return Way(daytime: Daytime.allCases.filter { $0 != daytime }.randomElement(using: &random)!)
       default: break
       }

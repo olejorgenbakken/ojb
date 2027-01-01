@@ -45,7 +45,7 @@ private struct TwoDevices {
     clock += Double.random(in: 1...60, using: &dice)
     let me = Int.random(in: 0...1, using: &dice)
     let before = Set(Self.sets(logs[me]).map(\.key))
-    switch Int.random(in: 0...17, using: &dice) {
+    switch Int.random(in: 0...18, using: &dice) {
     case 0...4:
       if let active = logs[me].active {
         guard !active.isOver else { return }
@@ -75,6 +75,7 @@ private struct TwoDevices {
         corrected.insert(set.key)
       }
     case 7: logs[me].end(at: clock, in: [])
+    case 18: logs[me].active?.skipRest(at: clock)
     case 8: logs[me].active?.later(at: clock)
     case 9:
       guard let active = logs[me].active, !active.isOver else { return }
@@ -157,6 +158,43 @@ private struct TwoDevices {
       #expect(phone.active == watch.active, "The session going on differs, seed \(seed)")
       #expect(phone.otherSessions == watch.otherSessions, "Waiting sessions differ, seed \(seed)")
     }
+  }
+  @Test func onlyTheRestThatWasSkippedEnds() throws {
+    var phone = Log().next(in: byID, now: now)
+    phone.log(kg: 20, reps: 8, left: 2, at: now + 10)
+    var watch = phone
+    // The iPhone has not heard of the second set when the first rest is skipped there.
+    watch.skipRest(at: now + 100)
+    watch.log(kg: 20, reps: 8, left: 2, at: now + 110)
+    phone.skipRest(at: now + 111)
+    let (sent, until) = (phone, try #require(watch.restUntil))
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone == watch && phone.restUntil == until)
+    let before = phone
+    phone.skipRest(at: now + 120)
+    watch.merge(phone)
+    phone.merge(before)
+    #expect(phone == watch && phone.restUntil == nil)
+  }
+  @Test func aRestThatWasSkippedDoesNotComeBack() {
+    var phone = Log().next(in: byID, now: now)
+    phone.log(kg: 20, reps: 8, left: 2, at: now + 10)
+    var watch = phone
+    watch.log(kg: 20, reps: 8, left: 2, at: now + 110)
+    let resting = watch
+    watch.skipRest(at: now + 115)
+    // The iPhone has not heard of the second set, and skips the rest after the first.
+    phone.skipRest(at: now + 120)
+    var direct = phone
+    direct.merge(watch)
+    phone.merge(resting)
+    #expect(phone.restUntil == resting.restUntil)
+    phone.merge(watch)
+    #expect(phone == direct && phone.restUntil == nil)
+    // An older copy comes late.
+    phone.merge(resting)
+    #expect(phone.restUntil == nil)
   }
   @Test func aPlaceKeepsWhatWasChangedOnEach() {
     var phone = Log()

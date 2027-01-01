@@ -7,13 +7,13 @@ struct Balance: View {
   /// Kilos a week.
   var pace: Double
   /// Said under each figure that is not known yet.
-  var isBurnedEstimate = false, isPaceEstimate = false
+  var isEatenEstimate = false, isBurnedEstimate = false, isPaceEstimate = false
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    let hasMark = isBurnedEstimate || isPaceEstimate
+    let hasMark = isEatenEstimate || isBurnedEstimate || isPaceEstimate
     func note(_ isEstimate: Bool) -> String? { hasMark ? isEstimate ? "Estimate" : "" : nil }
     return Facts {
-      Fact(.topic(.food), eaten.formatted(), "Eaten", note: note(false))
+      Fact(.topic(.food), eaten.formatted(), "Eaten", note: note(isEatenEstimate))
       if !size.isAccessibilitySize { Sign("minus") }
       Fact(.topic(.burned), burned.formatted(), "Burned", note: note(isBurnedEstimate))
       if !size.isAccessibilitySize { Sign("arrow.right") }
@@ -32,11 +32,28 @@ struct KnownBalance: View {
     {
       Balance(
         eaten: known.eaten, burned: known.burned, pace: known.pace,
-        isBurnedEstimate: !known.isBurnedKnown, isPaceEstimate: !known.isPaceMeasured)
+        isEatenEstimate: !known.isEatenKnown, isBurnedEstimate: !known.isBurnedKnown,
+        isPaceEstimate: !known.isPaceMeasured)
     }
   }
 }
 
+/// A line with a gap where nothing is known. A day alone is no line.
+struct PiecesMark: ChartContent {
+  var pieces: [[Vital.Day]]
+  var body: some ChartContent {
+    ForEach(pieces, id: \.first?.date) { piece in
+      ForEach(piece) {
+        LineMark(
+          x: .value("Day", $0.date), y: .value("Value", $0.value),
+          series: .value("", "way \(piece[0].date)"))
+      }
+    }
+    ForEach(pieces.filter { $0.count == 1 }.flatMap(\.self)) {
+      PointMark(x: .value("Day", $0.date), y: .value("Value", $0.value)).symbolSize(40)
+    }
+  }
+}
 /// How something went over eight weeks, and where it goes from here.
 struct WayChart: View {
   var points: [Vital.Day]
@@ -49,6 +66,9 @@ struct WayChart: View {
   var goal: (value: Double, name: String)?
   /// When the goal is reached, as a span. Without it the goal is a line and has no date.
   var span: ClosedRange<Date>?, when: String?
+  /// Whether the line has a gap where there was no weighing for long.
+  var isWeight = false
+  private var pieces: [[Vital.Day]] { isWeight ? Diary.pieces(points) : [points] }
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     if let first = points.first, let last = points.last {
@@ -61,10 +81,12 @@ struct WayChart: View {
       let end = span?.upperBound ?? last.date
       let part = last.date.timeIntervalSince(first.date) / max(1, end.timeIntervalSince(first.date))
       Chart {
-        ForEach(points) {
-          AreaMark(
-            x: .value("Day", $0.date), yStart: .value("From", bottom),
-            yEnd: .value("Value", $0.value), series: .value("", "under"))
+        ForEach(pieces, id: \.first?.date) { piece in
+          ForEach(piece) {
+            AreaMark(
+              x: .value("Day", $0.date), yStart: .value("From", bottom),
+              yEnd: .value("Value", $0.value), series: .value("", "under \(piece[0].date)"))
+          }
         }.foregroundStyle(fill)
         if let goal {
           if let span {
@@ -75,11 +97,9 @@ struct WayChart: View {
               .annotation(position: .top, alignment: .trailing, spacing: 2) { word(goal.name) }
           }
         }
-        ForEach(points) {
-          LineMark(
-            x: .value("Day", $0.date), y: .value("Value", $0.value), series: .value("", "way"))
-        }
-        .foregroundStyle(color).lineStyle(.init(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+        PiecesMark(pieces: pieces)
+          .foregroundStyle(color)
+          .lineStyle(.init(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
         PointMark(x: .value("Day", last.date), y: .value("Now", last.value))
           .foregroundStyle(color).symbolSize(110)
           .annotation(
@@ -245,7 +265,11 @@ struct WeighSheet: View {
 /// Every weighing, and where the weight is going.
 struct WeightPage: View {
   @Environment(\.dynamicTypeSize) private var size
+  @Environment(\.dismiss) private var dismiss
   private let kitchen = Kitchen.shared
+  /// The answer that was lost may have been yes. It stands while the page closes after a yes, so that
+  /// no weight is seen by somebody who did not open the page for it.
+  @State private var isAsking = Kitchen.shared.careNeedsAnswer
   @State private var days = 30
   @State private var at: Date?
   @State private var weighing = false
@@ -261,15 +285,28 @@ struct WeightPage: View {
       } else if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      weight.listRowSeparator(.hidden)
-      if let reweighed { told(reweighed) }
-      if kitchen.isWeightRead { weighings }
+      if kitchen.careNeedsAnswer || isAsking {
+        CareQuestion()
+      } else {
+        weight.listRowSeparator(.hidden)
+        if let reweighed { told(reweighed) }
+        if kitchen.isWeightRead { weighings }
+      }
+    }
+    .onChange(of: kitchen.careNeedsAnswer) { _, isMissing in
+      if isMissing {
+        (isAsking, weighing, correcting) = (true, false, nil)
+      } else if kitchen.diary.needsCare == true {
+        dismiss()
+      } else {
+        isAsking = false
+      }
     }
     .listSectionSpacing(22)
     .navigationTitle("Weight")
     .toolbar {
       Button("Add weight", systemImage: "plus") { weighing = true }
-        .tint(.primary).disabled(kitchen.isUnread)
+        .tint(.primary).disabled(kitchen.isUnread || kitchen.careNeedsAnswer || isAsking)
     }
     .sheet(isPresented: $weighing) { WeighSheet() }
     .sheet(item: $correcting) { WeighSheet($0) { reweighed = $0 ?? reweighed } }
@@ -342,6 +379,12 @@ struct WeightPage: View {
       if !one.canChange { Text("From another app") }
     }
   }
+  /// With the year when it is not this one.
+  private func date(_ date: Date) -> String {
+    let isNow = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
+    return date.formatted(
+      isNow ? .dateTime.day().month(.wide) : .dateTime.day().month(.wide).year())
+  }
   @ViewBuilder private var weight: some View {
     let from = Date.now - Double(days) * Diary.day
     let trend = kitchen.diary.trend.filter { $0.date > from }
@@ -352,8 +395,11 @@ struct WeightPage: View {
     Section {
       if let last = kitchen.diary.trend.last {
         Ends {
-          Text("\((near ?? last).value.weight) kg")
-            .font(.sans(40, .largeTitle, bold: true)).contentTransition(.numericText())
+          VStack(alignment: .leading, spacing: 2) {
+            Text("\((near ?? last).value.weight) kg")
+              .font(.sans(40, .largeTitle, bold: true)).contentTransition(.numericText())
+            Text("Trend").foregroundStyle(.secondary)
+          }.accessibilityElement(children: .combine)
         } end: {
           if let near {
             Text(near.date, format: .dateTime.day().month(.wide)).foregroundStyle(.secondary)
@@ -361,6 +407,10 @@ struct WeightPage: View {
             Label("\(goal.formatted()) kg", systemImage: "flag.fill").labelIconToTitleSpacing(6)
               .foregroundStyle(.secondary)
           }
+        }
+        if let one = kitchen.diary.weighings.last {
+          Text("Last weighed \(one.kg.weight) kg, \(date(one.at))")
+            .foregroundStyle(.secondary).monospacedDigit()
         }
         if points.isEmpty {
           Text("No weight in these days").foregroundStyle(.secondary)
@@ -371,11 +421,8 @@ struct WeightPage: View {
                 Color.secondary.opacity(0.5)
               ).symbolSize(18).accessibilityHidden(true)
             }
-            ForEach(trend) {
-              LineMark(x: .value("Day", $0.date), y: .value("Trend", $0.value)).foregroundStyle(
-                Color.weight
-              ).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-            }
+            PiecesMark(pieces: Diary.pieces(trend)).foregroundStyle(Color.weight)
+              .lineStyle(.init(lineWidth: 3.5, lineCap: .round))
             if let near { RuleMark(x: .value("Day", near.date)).foregroundStyle(.secondary) }
           }
           .accessibilityLabel("Weight trend")

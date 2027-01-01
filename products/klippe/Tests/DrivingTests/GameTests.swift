@@ -461,7 +461,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
 }
 
 /// Each biome has a rule of its own, also together with all weather it can have.
-@Test(arguments: Biome.allCases) func everyBiomeCanBeFinishedInAllItsWeather(biome: Biome) {
+@Test(arguments: Biome.allCases + Biome.coming) func everyBiomeCanBeFinishedInAllItsWeather(biome: Biome) {
   for (index, weather) in Set(biome.weathers).sorted(by: { $0.rawValue < $1.rawValue }).enumerated() {
     for seed in 1...5 as ClosedRange<UInt64> {
       let isLeft = (Int(seed) + index).isMultiple(of: 2)

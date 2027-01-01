@@ -7,6 +7,28 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- Each Forest track is now one of six kinds: spruce, pine, beech, mountain birch, mixed or wet forest
+- In the Forest, the road stands on legs of round logs, over ravines and along hillsides
+
+### Fixed
+
+- The game stopped for a moment each time you chose a way
+- Rain, snow, dust and wind over a way came suddenly, looked too large up close and disappeared as you drove in
+- Dragging in the workshop turns only the car, and the view no longer goes through the floor
+- On a wide screen, the ground under the car goes all the way out to the sides when you choose a track
+- With a keyboard, a track no longer starts behind the settings
+- On a wide screen, the spark plug you lose in a fall lands on the road
+- With iPhone on its side, the nut falls from higher up into the workshop
+
+### Try first
+
+1. Choose a few ways. Does the game keep moving smoothly each time?
+2. Drive a few Forest tracks. Does the game keep moving smoothly, and do you always see the road ahead?
+
+## 202612311742
+
+### New
+
 - Revs have taken the place of ×. They start each track at 1 and go up to 4. More revs make the car faster, and the track pays more nuts
 - Each spark plug on the road gives 0.25 revs. A landing right at an edge costs 0.25
 - A fall halves the revs. At 1, it takes all your nuts instead. With no nuts left to take, it ends the run
