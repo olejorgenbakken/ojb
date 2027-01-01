@@ -6,7 +6,7 @@ import Foundation
 extension Desert {
   static let kinds = ["dunes", "stones", "clay", "river"]
 
-  private static let straw = SIMD3<Float>(hex: 0x94763E)
+  private static let straw = SIMD3<Float>(hex: 0x8A7048)
   private static let granite = SIMD3<Float>(hex: 0xA2664A)
   private static let clay = SIMD3<Float>(hex: 0xA87E5A)
   private static let wood = SIMD3<Float>(hex: 0x40302C)

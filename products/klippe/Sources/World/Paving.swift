@@ -36,7 +36,7 @@ public enum Paving {
     /// An edge that is a little higher than the road.
     func edge(_ wide: Double, _ up: Double, _ step: Double, gap: Double = 0, _ colours: [SIMD3<Float>]) {
       each(step) { z, long, random in
-        for side in [-1.0, 1] where side > 0 || !isIcy {
+        for side in [-1.0, 1] where side >= left / half {
           let x = road.centre.x + side * (half - wide / 2)
           site.put(0, [x, top + up / 2 - 0.1, z], [wide, up + 0.2, long - gap], colours.randomElement(using: &random)! * Float.random(in: 0.92...1.04, using: &random), casts: false)
         }
@@ -53,14 +53,14 @@ public enum Paving {
           if shade < 1 { flat(from, to, z, long, pale * [1, 0.985, 0.95] * shade) }
         }
       }
-      edge(0.42, 0.05, 1.6, gap: 0.08, [strata[0], site.palette.cap])
+      edge(0.42, 0.05, 2.4, gap: 0.08, [strata[0], site.palette.cap])
     case .desert:
       // Clay, hard from the sun, with two tracks in it and sand that has blown in from the sides.
       each(3) { z, long, random in
         for x in [-1.25, 1.25] where x > left { flat(x - 0.5, x + 0.5, z, long + 0.02, pale * 0.93) }
-        for side in [-1.0, 1] where side > left / half && Double.random(in: 0...1, using: &random) < 0.42 {
-          let wide = Double.random(in: 1...2.1, using: &random), x = side * (half - 0.3 - wide / 2)
-          flat(x - wide / 2, x + wide / 2, z, .random(in: 2.4...5, using: &random), Palette.sand * 0.82, up: 0.036, mesh: Wild.pan.mesh, turn: wide)
+        for side in [-1.0, 1] where side >= left / half && Double.random(in: 0...1, using: &random) < 0.42 {
+          let wide = Double.random(in: 0.7...1.5, using: &random), x = side * (half - 0.32 - wide / 2)
+          flat(x - wide / 2, x + wide / 2, z, .random(in: 2.4...5, using: &random), Palette.sand * 0.82, up: 0.036, mesh: Wild.pan.mesh)
         }
       }
       edge(0.34, 0.14, 6, gap: 0.1, [strata[3], strata[1]])
@@ -72,7 +72,7 @@ public enum Paving {
           let wide = Double.random(in: 0.28...0.5, using: &random), x = Double.random(in: -0.1...0.1, using: &random)
           flat(x - wide / 2, x + wide / 2, z, .random(in: 1.4...2.4, using: &random), grass, up: 0.04, mesh: Wild.pan.mesh)
         }
-        for side in [-1.0, 1] where side > left / half {
+        for side in [-1.0, 1] where side >= left / half {
           let wide = Double.random(in: 0.5...1.1, using: &random), x = side * (half - wide / 2)
           flat(x - wide / 2, x + wide / 2, z, .random(in: 2.4...3.4, using: &random), grass * 0.94, up: 0.036, mesh: Wild.pan.mesh)
         }
@@ -83,9 +83,9 @@ public enum Paving {
       each(6) { z, long, random in
         if Bool.random(using: &random) { flat(left, half, z, long, pale * [0.93, 0.95, 0.97]) }
         flat(left, half, z + long / 2 - 0.05, 0.1, strata[0] * 1.3, up: 0.02)
-        for side in [-1.0, 1] where side > left / half {
-          let wide = Double.random(in: 0.6...1.5, using: &random), x = side * (half - wide / 2)
-          flat(x - wide / 2, x + wide / 2, z + .random(in: -2...2, using: &random), .random(in: 4...8, using: &random), SIMD3(hex: 0xB4C8DC), up: 0.036, mesh: Wild.pan.mesh)
+        for side in [-1.0, 1] where side >= left / half {
+          let wide = Double.random(in: 0.5...1.2, using: &random), x = side * (half - wide / 2)
+          flat(x - wide / 2, x + wide / 2, z + .random(in: -2...2, using: &random), .random(in: 4...8, using: &random), SIMD3(hex: 0xC6CED6), up: 0.036, mesh: Wild.pan.mesh)
         }
       }
       each(12, in: 3) { z, _, _ in

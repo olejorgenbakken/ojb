@@ -17,8 +17,8 @@ extension Roofs {
       if draw < 0.12 { return false }
       flat(x, z, wide: wide + 1.2, top: top + 2, isNear: step < 2, &site, &random)
     case "works":
-      if draw < 0.16 { return false }
-      if draw < 0.42 {
+      if draw < 0.34 { return false }
+      if draw < 0.6 {
         flat(x, z, wide: wide + 2, top: top + 1, isNear: step < 2, &site, &random)
         return true
       }
@@ -83,7 +83,7 @@ extension Roofs {
     site.put(0, [x, (low + top) / 2, z], [wide, top - low, long], wall)
     site.put(Wild.teeth.mesh, [x, top + high / 2, z], [wide, high, long], Self.slate * Float.random(in: 0.88...1.05, using: &random))
     let isLit = Double.random(in: 0...1, using: &random) < 0.3
-    site.put(Wild.glass.mesh, [x, top + high / 2, z], [wide, high, long], isLit ? Palette.light : Blocks.darkWindow, glow: isLit ? Blocks.windowLight : 0, casts: false)
+    site.put(Wild.glass.mesh, [x, top + high / 2, z], [wide, high, long], isLit ? Palette.light : Self.slate * 0.62, glow: isLit ? Blocks.windowLight : 0, casts: false)
     // Long windows between the pillars of the wall.
     let side = x < 0 ? 1.0 : -1
     for along in [-0.3, 0, 0.3] {

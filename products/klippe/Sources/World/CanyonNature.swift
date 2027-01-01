@@ -62,10 +62,10 @@ extension Canyon {
           // The waves go aslant through all of the layers.
           let along = (Double(index) * Wild.slant).truncatingRemainder(dividingBy: 1) * long
           let at = SIMD3(side * (near + wide / 2), top + layer.top - layer.high / 2, z - side * along)
-          site.put(Wild.wave.mesh, at, [wide, layer.high + 0.02, long + 1.2], index == 0 ? site.palette.cap : layer.colour, turn: side < 0 ? 0 : .pi)
+          site.put(Wild.wave.mesh, at, [wide, layer.high + 0.02, long + 1.2], index == 0 ? site.palette.cap : layer.colour, turn: side < 0 ? 0 : .pi, casts: false)
         }
         // What is further away is flat land, seen only from a jump.
-        site.put(0, [side * 62, top + layers[0].top - 22.1, z], [70, 44, long + 6], site.palette.cap * 0.94)
+        site.put(0, [side * 62, top + layers[0].top - 22.1, z], [70, 44, long + 6], site.palette.cap * 0.94, casts: false)
       }
     }
   }

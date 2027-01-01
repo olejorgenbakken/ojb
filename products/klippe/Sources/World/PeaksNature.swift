@@ -17,8 +17,8 @@ extension Peaks {
           let turn = Double.random(in: -0.35...0.35, using: &random) + (Bool.random(using: &random) ? .pi : 0), shade = Float.random(in: 0.92...1.05, using: &random)
           guard site.isEmpty(x, along, wide * 0.5 + 4) else { continue }
           let (at, size) = (SIMD3(x, site.floor(x, along) - 2 + up / 2, along), SIMD3(wide, up, 96))
-          site.put(Wild.ridge.mesh, at, size, site.palette.strata[3] * shade, turn: turn)
-          site.put(Wild.ridgeSnow.mesh, at, size, site.palette.cap * 0.96, turn: turn)
+          site.put(Wild.ridge.mesh, at, size, site.palette.strata[3] * 0.84 * shade, turn: turn)
+          site.put(Wild.ridgeSnow.mesh, at, size, site.palette.cap, turn: turn)
         }
       }
     }
@@ -94,10 +94,10 @@ extension Peaks {
           let (turn, shade) = (Double.random(in: 0...6, using: &random), Float.random(in: 0.92...1.05, using: &random))
           let skips = Double.random(in: 0...1, using: &random)
           guard skips < [0.75, 0.85, 1][step], site.isEmpty(x, along, wide * 0.5 + 3) else { continue }
-          let low = site.floor(x, along) - 3, foot = up * 0.5
-          site.put(Wild.talus.mesh, [x, low + foot / 2, along], [wide * 1.7, foot, wide * 1.7], Self.limestone * 0.7 * shade, turn: turn)
+          let low = site.floor(x, along) - 3, foot = up * 0.62
+          site.put(Wild.hill.mesh, [x, low + foot / 2, along], [wide * 1.75, foot, wide * 1.75], Self.limestone * 0.7 * shade, turn: turn)
           // Close together, as one wall that has split, the tallest in the middle. All begin well down in the stones.
-          for (index, (away, high, thick)) in [(0.0, 0.86, 0.4), (0.2, 0.66, 0.34), (-0.19, 0.58, 0.36), (0.34, 0.42, 0.24)].enumerated() {
+          for (index, (away, high, thick)) in [(0.0, 0.8, 0.38), (0.22, 0.62, 0.32), (-0.21, 0.54, 0.34), (0.38, 0.36, 0.22)].enumerated() {
             let high = up * high * .random(in: 0.88...1.08, using: &random), thick = wide * thick * .random(in: 0.85...1.15, using: &random)
             let at = SIMD3(x + cos(turn) * away * wide, low + foot * 0.3 + high / 2, along + sin(turn) * away * wide)
             site.put(Wild.tower.mesh, at, [thick, high, thick * 1.25], Self.limestone * shade * [1, 0.93, 0.96, 0.9][index], turn: Double(index) * 2 + turn)
@@ -107,7 +107,7 @@ extension Peaks {
     }
     clouds(&site)
   }
-  private static let limestone = SIMD3<Float>(hex: 0x7C7782)
+  private static let limestone = SIMD3<Float>(hex: 0x827E88)
 
   /// In the valley, far below the road.
   private func clouds(_ site: inout Site) {
