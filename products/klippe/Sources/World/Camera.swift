@@ -72,10 +72,10 @@ public struct Camera: Equatable, Sendable {
     look(from: path.place(eye), at: path.place([eye.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
-  /// In the workshop the car is where the page has room for it, and is seen from ahead. It turns, and the eye only tilts and
-  /// comes closer.
+  /// In the workshop the car is where the page has room for it, and is seen from ahead. It turns, and the eye only comes
+  /// closer.
   mutating func stand(before car: SIMD3<Float>, heading: Float, on bench: Bench) {
-    let (page, pitch) = (bench.stand, Float(bench.view.pitch))
+    let (page, pitch) = (bench.stand, Float(Orbit.pitch))
     (tilt, widening, lastZ) = (0, 0, .infinity)
     half = page.size / (2 * page.focus)
     let away = 9.6 * Float(bench.view.zoom)

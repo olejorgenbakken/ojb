@@ -485,7 +485,7 @@ private struct Opening {
         box([x, y - 0.13, z], [Self.size.x, 2.7, Self.size.y], as: deep)
       }
     }
-    // What went on under the pictures falls out of the page before the blocks go.
+    // What went on under the pictures, and beside the ledge, falls out of the page before the blocks go.
     let dropped = -16 * pow(max(0, time - 0.12) / 0.24, 2)
     for (index, slab) in old.enumerated() {
       let front = last.at(slab).z + slab.transform.z.xyz.length / 2
@@ -508,7 +508,7 @@ private struct Opening {
       sorted(frame) { batch, one in
         guard ground.isUnder(batch, one), !isSlab(one) else { return nil }
         let at = ground.at(one)
-        let up = at.z > 0.35 ? ahead : lifts[place(at)]
+        let up = at.z > 0.35 || abs(at.x) > Footing.wide / 2 ? ahead : lifts[place(at)]
         return up < .infinity ? Self.lifted(turned(one), up) : nil
       }
     }
