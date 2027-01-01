@@ -67,6 +67,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
   bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - **The ground under the car fills the page at the choice of track**, up to the pictures and out to both sides on every screen (the repo owner, #552).
+  The ledge a track begins on does the same (#674). Seven times as wide as high is the most.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - The shop is wholly random.
 - Lamps lights what is hard to see.

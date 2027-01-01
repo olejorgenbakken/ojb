@@ -143,9 +143,12 @@ public struct Ledge: Equatable, Sendable {
   public static let behind = 2.4
   /// And so long ahead, from its edge to under the pictures of the tracks to choose from, while they hang there.
   public static let ahead = 4.8
-  /// And at the most so long to each side, so that a wide page does not show where it ends. It is less than `wide`, since that is
-  /// how `Opening` knows the ledge from what lies beside it.
-  public static let beside = 24.0
+  /// It goes on to each side in strips of this, so that a wide page does not show where it ends. They are narrower than `wide`, since that
+  /// is how `Opening` knows the ledge from what lies beside it.
+  public static let strip = 24.0
+  /// How far it goes on to each side to reach so far from its middle. There are three strips at the most, which is enough for a window seven
+  /// times as wide as it is high.
+  public static func beside(_ reach: Double) -> Double { max(0, min(3 * strip, reach - wide / 2)) }
   /// The middle of its front, at the top.
   public let edge: SIMD3<Double>
   /// How far along the track the finish before it is.

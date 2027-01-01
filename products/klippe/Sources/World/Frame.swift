@@ -596,10 +596,14 @@ public struct World: Sendable {
     } else if shot == .ledge, isUnderPictures {
       out = move.map { front.first + (Ledge.ahead - front.first) * Double($0.share) } ?? Ledge.ahead
       // As wide as the page is where the pictures end, which is the furthest away.
-      beside = max(0, min(Ledge.beside, 11.5 * Double(shape) - Ledge.wide / 2)) * Double(move?.share ?? 1)
+      beside = Ledge.beside(11.5 * Double(shape)) * Double(move?.share ?? 1)
     }
     front.now = out
-    return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0, $0 == ledge ? beside : 0) })
+    // A wide page shows more than all of the one a track begins on. It is there the whole time, so that nothing comes or goes.
+    let sides = Ledge.beside(8 * Double(shape))
+    return (twist, page, [before, after].compactMap { $0 }.map { one in
+      (one, one == ledge ? out : 0, max(one == ledge ? beside : 0, one == before ? sides : 0))
+    })
   }
 
   /// How low the eye can be there without going into the road or a ledge: over what it is above, and less the further beside it is.

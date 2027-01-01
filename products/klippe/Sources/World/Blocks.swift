@@ -329,8 +329,11 @@ struct Blocks: Part {
       front += band.out
       let (long, middle) = (Ledge.deep + Ledge.behind + front, (front - Ledge.deep - Ledge.behind) / 2)
       defer { top -= band.high }
-      let away = (Ledge.wide + beside) / 2
-      return ([(0, Ledge.wide)] + (beside > 0 ? [(-away, beside), (away, beside)] : [])).map { (x: Double, wide: Double) in
+      let strips = stride(from: 0, to: beside, by: Ledge.strip).flatMap { from in
+        let wide = min(Ledge.strip, beside - from)
+        return [-1.0, 1].map { ($0 * (Ledge.wide / 2 + from + wide / 2), wide) }
+      }
+      return ([(0, Ledge.wide)] + strips).map { (x: Double, wide: Double) in
         let place = path.transform(
           at: ledge.edge + [x, top - band.high / 2, middle], scale: SIMD3<Float>(SIMD3(wide, band.high, long)))
         return Instance(place, grey: 1, colour: band.colour)
@@ -345,7 +348,7 @@ struct Blocks: Part {
   ) -> (boxes: [Instance], patches: [Instance]) {
     let palette = Palette(path.track.place(at: ledge.edge.z))
     var random = SeededRandom(state: UInt64(abs(ledge.edge.z) * 10) + 7 + UInt64(abs(rear + Ledge.deep) * 1000))
-    let (from, half, base) = (rear + 0.15, Ledge.wide / 2 + Ledge.beside, palette.strata[0])
+    let (from, base) = (rear + 0.15, palette.strata[0])
     // What is further out is not there, but all the rest lies where it does when it is.
     let side = Ledge.wide / 2 + beside
     func flat(_ x: Double, _ z: Double, _ size: SIMD2<Float>, _ colour: SIMD3<Float>, turn: Float = 0, high: Float = 0.03, above: Double = 0) -> Instance {
@@ -357,22 +360,29 @@ struct Blocks: Part {
       // They are counted from one place, so that they go on from one part of it to the next.
       let first = -Ledge.deep + 0.15 + deep / 2
       return stride(from: first + ((rear - first) / deep).rounded(.up) * deep, to: front, by: deep).flatMap { z -> [Instance] in
-        var (x, row) = (-half - Double.random(in: 0...long.lowerBound, using: &random), [Instance]())
-        while x < half {
-          let next = x + .random(in: long, using: &random)
-          let (start, end, tone) = (max(x, -side), min(side, next), Float.random(in: shade, using: &random))
-          if end - start > 0.1, z + deep / 2 <= shown, z - deep / 2 >= -Ledge.deep - Ledge.behind {
-            row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * tone))
-          }
-          x = next
+        var random = SeededRandom(state: random.next())
+        guard z + deep / 2 <= shown, z - deep / 2 >= -Ledge.deep - Ledge.behind else { return [] }
+        // From the middle and out, one to each side at a time, so that they lie the same however far it goes.
+        let middle = -Double.random(in: 0...long.lowerBound, using: &random)
+        var (left, right, row) = (middle, middle, [Instance]())
+        func lay(_ from: Double, _ to: Double) {
+          let (start, end, tone) = (max(from, -side), min(side, to), Float.random(in: shade, using: &random))
+          if end - start > 0.1 { row.append(flat((start + end) / 2, z, [Float(end - start) - 0.05, Float(deep * share)], base * tone)) }
+        }
+        while right < side || left > -side {
+          let (from, to) = (right, left)
+          right += .random(in: long, using: &random)
+          lay(from, right)
+          left -= .random(in: long, using: &random)
+          lay(left, to)
         }
         return row
       }
     }
     func patches(_ count: Int, _ high: Float, _ colours: [SIMD3<Float>]) -> [Instance] {
-      // The middle and each side, where some reach in over the middle so that no plain band is between them.
-      let parts = [(-Ledge.wide / 2, Ledge.wide / 2), (-half, 1.5 - Ledge.wide / 2), (Ledge.wide / 2 - 1.5, half)]
-      return parts.enumerated().flatMap { part, across in
+      // The middle and the strips that are there, where some reach in over what is before so that no plain band is between them.
+      let strips = stride(from: Ledge.wide / 2, to: side, by: Ledge.strip).flatMap { [(-$0 - Ledge.strip, 1.5 - $0), ($0 - 1.5, $0 + Ledge.strip)] }
+      return ([(-Ledge.wide / 2, Ledge.wide / 2)] + strips).enumerated().flatMap { part, across in
         let share = min(1, (front - rear) / Ledge.deep) * (across.1 - across.0) / Ledge.wide
         return (0..<Int((Double(count) * share).rounded())).compactMap { index -> Instance? in
           var size = SIMD2<Float>(.random(in: 0.9...3.4, using: &random), .random(in: 0.5...1.6, using: &random))
@@ -383,7 +393,7 @@ struct Blocks: Part {
           let z = Double.random(in: from + reach...front - reach, using: &random)
           let turn = Float.random(in: -0.35...0.35, using: &random)
           // Two that lie over each other are never as high.
-          let above = (Double(index) + (part == 0 ? 0 : 0.5)) * 0.0006
+          let above = (Double(index) + Double((part + 1) / 2 % 3) / 3) * 0.0006
           guard z + reach <= shown, part == 0 || abs(x) + reach <= side else { return nil }
           return flat(x, z, size, colours[index % colours.count], turn: turn, high: high, above: above)
         }
