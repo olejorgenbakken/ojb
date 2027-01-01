@@ -124,6 +124,29 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   #expect(found.isEmpty, "\(found.sorted { $0.key < $1.key }.prefix(12).map { "\($0.key): \($0.value)" })")
 }
 
+/// A choice can be nearer than the haze when the one before it is made, and the ground past it is seen. It is measured here on every way, since
+/// the one above only sees what is in the middle of the picture on one of them.
+@Test(arguments: 1...12 as ClosedRange<UInt64>) func theGroundStaysWhenAWayIsTaken(seed: UInt64) {
+  var track = Track(seed: seed, biome: .forest)
+  func corners(_ track: Track) -> [SIMD2<Float>: Float] {
+    let ground = Blocks(track: track, path: Path(track)).sides[.forest]!.ground
+    return Dictionary(ground.still.map { ([$0.block.transform.w.x, $0.block.transform.w.z], $0.block.transform.w.y) }) { one, _ in one }
+  }
+  while let choice = track.nextChoice {
+    let before = corners(track)
+    for side in choice.sides {
+      let way = track.taking(side)
+      let eye = Path(way).place([0, 0, choice.end - 20])
+      let moved = corners(way).compactMap { at, height -> Float? in
+        guard let old = before[at], (SIMD3(at.x - eye.x, 0, at.y - eye.z)).length < way.biome.setting.sight - 5 else { return nil }
+        return abs(height - old)
+      }.max()
+      #expect(moved! < 1, "\(track.ways.count) \(side)")
+    }
+    track = track.taking(choice.sides[Int(seed) % choice.sides.count])
+  }
+}
+
 /// The first choice leads into a duststorm, and the second out of it (#659).
 @Test func thePillarsOfDustRiseAndSink() { nothingChangesWhileItIsSeen(biome: .canyon, seed: 25) }
 

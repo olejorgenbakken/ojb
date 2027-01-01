@@ -4,6 +4,29 @@ Merges pull requests, keeps the files in `.claude/areas/` true, and takes the de
 repo owner can make to them. Owns what no other area covers, such as the skills and
 `scripts/` except `scripts/taste/`. It builds no product features.
 
+## Few tokens, and still done
+
+**The point of `coordination` is that the work gets done with as few tokens as possible** (the repo owner,
+2027-01-01, after too much was used in a short time since these rules were not followed). It starts and archives
+sessions and helpers as it likes to get there, without asking. This holds before every other habit here.
+
+Before a session or a helper is started:
+
+- **Is it needed?** What takes a few calls is done by `coordination` itself, though never code in the apps.
+- **Model and effort are always given,** from the table in `CLAUDE.md`. Left out, it gets those of its starter.
+- **One task in each app, at most two helpers,** and small things in one app are gathered.
+- **The kickoff is short and complete:** the task, the branch, the files, what is already read or decided, and
+  when it is done. Nothing is read or tried a second time.
+
+While it runs:
+
+- **`coordination` waits without polling,** and is told when the session ends its turn.
+- **A finished session is not woken** for a small thing. A message is sent only when it changes what is done.
+- **The reading is finished before a merge,** so that no fault costs a second round.
+- **One that is not needed is stopped and archived at once:** finished, replaced, doubled or on the wrong model.
+  Archived, not deleted, and only when what it holds is pushed or not wanted.
+- **`coordination` hands over to a new one** when its own conversation is long, and reads only what it needs.
+
 ## How it works
 
 - **The next one starts with** `CLAUDE.md`, this file, the issue "Handover between coordinators", the open pull
@@ -15,7 +38,7 @@ repo owner can make to them. Owns what no other area covers, such as the skills 
   it is done. A Mac that GitHub drops is started again with `rerun-failed-jobs`, on the same yes. Afterwards the number
   goes under `## Next` in the notes of the app.
 - **A new session** gets the task, the pull request, the order of the steps, what the repo owner has said, and when to
-  write back. The branch is set with `source_revision` and `outcome_branch`. The old one is archived when all is pushed.
+  write back. The branch is set with `source_revision` and `outcome_branch`, or in Copilot is named in the kickoff.
 - **Where a thing is written** (the repo owner asked for a better system on 2026-12-31):
   - What is decided is in the file of its area, and how it looks or sounds is in `taste`.
   - What is to be done is an issue: one thing in each, a title that says it without the name of the app, and the repo

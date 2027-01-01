@@ -594,7 +594,10 @@ and all of it can be undone at once in Log.
 
 A muscle that helps counts as half a set, as in Pelland. Abs count only where they are the main
 muscle, since they hold the body still in most lifts without being trained by it. That is our own
-judgement. There is no goal for endurance,
+judgement. The hamstrings do not count in squats, leg presses, lunges, split squats, step-ups and hip
+thrusts. They hardly grew in [squats](https://doi.org/10.1007/s00421-019-04181-y), nor in [hip
+thrusts](https://doi.org/10.3389/fphys.2023.1279170), and the rest is judgement. The shoulders count as
+helping in every row, also by judgement. `helpsIn` in `library/facts.mjs` has both. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
 
 ### The muscles that come first
@@ -631,6 +634,7 @@ more growth: [calves](https://doi.org/10.3389/fphys.2023.1272106),
 [triceps](https://doi.org/10.1080/17461391.2022.2100279). Across all exercises the difference is
 [trivial](https://doi.org/10.1055/a-2615-4935), so the others are chosen without it. Two sessions a week
 have dumbbells for the bench press, since warming up for a second heavy bar takes the time of the sets.
+They also have two sets of leg curls, so that the hamstrings get four sets without the squats.
 
 ### The length of a session
 

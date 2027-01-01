@@ -333,7 +333,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(!log.isOut && log.spot.swaps[0] == elsewhere)
     agree()
     let thighs = log.plans.indices.flatMap { log.session($0, in: byID, now: now).entries }
-      .filter { $0.lift.main.first == "quadriceps" }.reduce(0) { $0 + $1.sets }
+      .filter { $0.lift.main.contains("quadriceps") }.reduce(0) { $0 + $1.sets }
     #expect(thighs >= 4)
   }
   @Test func oneTapIsEnoughAfterSomethingWasLeftOut() {

@@ -9,9 +9,13 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - All sets of an exercise are done before the next one begins, so a session may have fewer sets or take a few minutes longer
 - Training says which muscle needs the longest rest before a session, and how many hours are left
+- A muscle in Training shows its rest and its sets as rings
 - Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left
+- Squats, lunges, step-ups, leg presses and hip thrusts no longer count as sets for the hamstrings
+- Rows also count as sets for the shoulders
+- New plans with two training days a week include leg curls
 - If a machine has nothing light enough for pain after its weights are changed, the rest of the exercise is left out
 - Saved data that cannot be read is now deleted, and Stabel starts without it
 
@@ -33,7 +37,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - A single weighing was missing from the small weight chart
 - Eaten was shown as measured after only a few days of food
 - Weight was still shown when the answer about eating disorders was lost
-- 32 exercises showed the wrong muscles
+- 244 exercises showed the wrong muscles
 
 ### Try first
 

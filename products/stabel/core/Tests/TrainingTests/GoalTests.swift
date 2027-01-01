@@ -28,6 +28,39 @@ private let areas: [Set<String>] = [
   ["abs"],
 ]
 
+@Suite struct MusclesThatHelp {
+  private func all(_ movements: Set<String>) -> [Exercise] {
+    library.filter { movements.contains($0.movement ?? "") }
+  }
+  @Test func hamstringsDoNotHelpInSquatsLungesAndHipThrusts() {
+    let thrusts = all(["hip-extension"]).filter {
+      $0.name.contains(/thrust|bridge|frog pump|glute drive|hip (lift|raise)/.ignoresCase())
+    }
+    let none = all(["squat", "lunge"]) + thrusts
+    #expect(!thrusts.isEmpty && none.count > thrusts.count)
+    #expect(none.filter { $0.helps.contains("hamstring") }.map(\.id) == [])
+    // They still help where the knee stays as it is, as in a kickback.
+    #expect(byID["cable-kickback"]?.helps.contains("hamstring") == true)
+  }
+  @Test func everyRowCountsForTheShoulders() {
+    let rows = all(["row"])
+    #expect(!rows.isEmpty)
+    #expect(rows.filter { Lift($0).share(of: ["deltoids"]) < 0.5 }.map(\.id) == [])
+    // Rows are half a set each, so they never stand in for the two direct ones.
+    #expect(Lift(byID["machine-seated-cable-row"]!).share(of: ["deltoids"]) == 0.5)
+  }
+  @Test(arguments: Goal.allCases)
+  func twoSessionsTrainTheHamstringsOnBothDaysAndReachTheFloor(goal: Goal) {
+    let plans = Program.plans(for: Aim(goal: goal, days: 2))
+    let sets = plans.map { plan in
+      plan.parts.reduce(0) {
+        $0 + Double($1.sets) * Lift(byID[$1.id]!, $1.way).share(of: ["hamstring"])
+      }
+    }
+    #expect(sets.allSatisfy { $0 > 0 } && sets.reduce(0, +) >= Fit.least, "\(sets)")
+  }
+}
+
 @Suite struct Goals {
   @Test(arguments: Goal.allCases, [false, true])
   func everyWeekIsWholeAndFitsInAnHour(goal: Goal, stretches: Bool) {
