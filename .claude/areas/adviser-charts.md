@@ -34,7 +34,10 @@ All charts and statistics were read on 2026-12-29:
 the goal date, strength in 8 weeks, "A week" on the weight page, the 7 day average of steps and pulse,
 fibre, bedtime, and the sums in the week grid.
 
-**Waits for the repo owner:** what stands when strength has not clearly changed, a period or no date for the
+**Strength over time** (the repo owner, 2027-01-01, #695): a line through all the sessions, and "About the same" under
+twice its error. Nothing before 5 sessions over 4 weeks, our own judgement.
+
+**Waits for the repo owner:** a period or no date for the
 goal, and which weight is the large number. The page shows what was chosen until then.
 
 ## Backrow

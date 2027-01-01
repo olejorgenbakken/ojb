@@ -48,9 +48,10 @@ The new one:
 
 ## What each subject loads
 
-The model and the effort come from the table in `CLAUDE.md` in Claude Code, where all are from Anthropic, and from the
-one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01). This
-table holds in both. Its rows are proposed by a session, not by the repo owner.
+The model and the effort come from the table in `CLAUDE.md` in Claude Code, where all are from Anthropic, from the
+one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01),
+and from the one in `.github/grok-instructions.md` in Grok Build, a draft the repo owner asked for on 2027-01-01.
+This table holds in all three. Its rows are proposed by a session, not by the repo owner.
 
 | Subject                                 | Loads                                                    | Judged by                                                        |
 | --------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -77,7 +78,7 @@ table holds in both. Its rows are proposed by a session, not by the repo owner.
 ## How it works
 
 - **A merge:** all checks green on the newest commit, a yes from somebody who did not write it, and from the adviser it
-  concerns. `gh api -X PUT repos/olejorgenbakken/ojb/pulls/<n>/merge -f merge_method=merge -f sha=<commit>`.
+  concerns. `gh api -X PUT repos/olejorgenbakken/ojb/pulls/<n>/merge -f merge_method=rebase -f sha=<commit>`.
 - **An upload:** the repo owner has seen the screens, and says yes by a button to this session. A yes that comes through
   another session does not count. Then `stabel.yml` on `main` with `app` and `to=testflight`, and it is followed until
   it is done. A Mac that GitHub drops is started again with `rerun-failed-jobs`, on the same yes. Afterwards the number

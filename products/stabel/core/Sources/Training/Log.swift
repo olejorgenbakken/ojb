@@ -1293,6 +1293,49 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
 }
 
+/// The straight line that fits some values best.
+nonisolated struct Fitted {
+  /// A day, and how sure it is.
+  var slope: Double, error: Double
+  private var x: Double, y: Double
+  /// Few values can lie on a line by chance, so their usual noise counts as four more.
+  init?(_ days: [Double], _ values: [Double], noise: Double = 0) {
+    let count = Double(days.count)
+    let (x, y) = (days.reduce(0, +) / count, values.reduce(0, +) / count)
+    let down = days.reduce(0) { $0 + ($1 - x) * ($1 - x) }
+    guard down > 0 else { return nil }
+    let slope = zip(days, values).reduce(0) { $0 + ($1.0 - x) * ($1.1 - y) } / down
+    let left = zip(days, values).reduce(0) { sum, one in
+      let off = one.1 - y - (one.0 - x) * slope
+      return sum + off * off
+    }
+    (self.x, self.y, self.slope) = (x, y, slope)
+    error = ((left + 4 * noise * noise) / (count + 2) / down).squareRoot()
+  }
+  func at(_ day: Double) -> Double { y + slope * (day - x) }
+}
+
+/// How the strength in one exercise went.
+nonisolated struct Climb: Sendable {
+  var times: [Exposure]
+  /// Where the line begins, and how far up it goes to the last time, in kilos lifted once, or
+  /// repetitions without a weight.
+  var from: Double, rise: Double
+  /// How much of the strength at the start was gained or lost.
+  var share: Double
+  /// Whether it is more than chance, at twice its error.
+  var isClear: Bool
+  /// In whole kilos or repetitions, and nothing when it is not clear.
+  var gain: Int { isClear ? Int(rise.rounded()) : 0 }
+  /// The ends of the line as they are shown, so that the gain is the difference between them.
+  var ends: (from: Int, to: Int) { (Int(from.rounded()), Int(from.rounded()) + gain) }
+  var text: String {
+    guard gain != 0 else { return "About the same" }
+    let unit = times.contains { $0.body > 0 } ? abs(gain) == 1 ? "rep" : "reps" : "kg"
+    return "\(gain > 0 ? "+" : "\u{2212}")\(abs(gain)) \(unit)"
+  }
+}
+
 nonisolated extension Collection where Element == Exposure {
   /// The same times with strength measured in one way. When what was left is unknown for one of them,
   /// all are measured by the repetitions done. Otherwise no answer would look like less strength.
@@ -1307,12 +1350,28 @@ nonisolated extension Collection where Element == Exposure {
 }
 
 nonisolated extension [Exposure] {
-  /// How much stronger the last time was than the first, in whole kilos, or
-  /// repetitions without a weight. The ends are rounded first,
-  /// so that it is the difference between the two as they are shown.
-  var gain: Int? {
-    guard count > 1, let first, let last else { return nil }
-    return Int(last.best.rounded()) - Int(first.best.rounded())
+  /// The times without the first careful ones. While every set has 4 or more left, the strength is only
+  /// the least it can be, and the climb from there is not somebody getting stronger.
+  var withoutCareful: [Exposure] {
+    Array(drop { $0.sets.allSatisfy { ($0.left ?? 0) >= 4 } })
+  }
+  /// How strength went, as the straight line that fits all the times best, so that one bad day does not
+  /// decide it. Five times over four weeks are the least, our own judgement.
+  var climb: Climb? {
+    let times = withoutCareful
+    guard times.count >= 5, let first = times.first, let last = times.last,
+      last.date.timeIntervalSince(first.date) >= 28 * Log.day
+    else { return nil }
+    let days = times.map { $0.date.timeIntervalSince(first.date) / Log.day }
+    let values = times.map(\.best)
+    // Repetitions without a weight are from 30 that stand for the body, as in `best`.
+    let body = last.body > 0 ? 30.0 : 0
+    let usual = 0.04 * (values.reduce(0, +) / Double(values.count) + body)
+    let long = days[days.count - 1]
+    guard let line = Fitted(days, values, noise: usual), line.at(0) + body > 0 else { return nil }
+    return Climb(
+      times: times, from: line.at(0), rise: line.slope * long,
+      share: line.slope * long / (line.at(0) + body), isClear: abs(line.slope) >= 2 * line.error)
   }
   /// How long it was from the first to the last: days under two weeks, and then weeks.
   var span: String? {
