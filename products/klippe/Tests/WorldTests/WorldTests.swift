@@ -276,8 +276,8 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
               let (across, along) = (share(block.x.xyz), share(block.z.xyz))
               let up = away.y - across * block.x.y - along * block.z.y
               guard abs(across) < 0.5, abs(along) < 0.5, abs(up) < block.y.y / 2 else { return false }
-              // A box and a trunk fill their place. A mountain is narrow where the road is.
-              return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce, .puff].map(\.mesh).contains(mesh)
+              // A box and a trunk fill their place. A mountain is narrow where the road is, and so is all that is wild.
+              return mesh < Blocks.wild && ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce, .puff, .beech, .aspen].map(\.mesh).contains(mesh)
                 || isUnder(Blocks.meshes[mesh], [across, up / block.y.y, along])
             }
             #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")

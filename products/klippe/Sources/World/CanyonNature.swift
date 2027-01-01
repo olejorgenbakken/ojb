@@ -76,14 +76,14 @@ extension Canyon {
       for side in [-1.0, 1] {
         var random = site.wild(z, side < 0 ? 121 : 122)
         let near = 17 + 4 * sin(z / 31 + side), x = side * (near + 9), low = site.floor(x, z)
-        guard site.isEmpty(x, z, 12) else { continue }
+        guard site.isOwn(x, z), site.isEmpty(x, z, 12) else { continue }
         site.put(Blocks.stone, [x, low + 0.1, z], [22, 1.5, 15.5], site.palette.strata[0] * 0.72, turn: .random(in: -0.15...0.15, using: &random))
         site.put(Blocks.stone, [x + side * 4, low + 1.1, z], [16, 1.4, 14.5], site.palette.strata[1] * 0.8, turn: .random(in: -0.15...0.15, using: &random))
         for _ in 0..<Int.random(in: 0...3, using: &random) {
           let (out, along) = (Double.random(in: -5...6, using: &random), z + .random(in: -6...6, using: &random))
           tree(x + side * out, along, low: low + (out > -3 ? 1.7 : 0.8), high: .random(in: 6...13, using: &random), &site, &random)
         }
-        for _ in 0..<3 {
+        for _ in 0..<2 {
           let (out, along) = (Double.random(in: -10...4, using: &random), z + .random(in: -6.5...6.5, using: &random)), high = Double.random(in: 1.2...2.6, using: &random)
           site.put(Scenery.bush.mesh, [x + side * out, low + 0.6 + high / 2, along], [high * 1.5, high, high * 1.5], Self.willow * Float.random(in: 0.8...1.05, using: &random))
         }

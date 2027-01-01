@@ -28,6 +28,14 @@ struct Stretch {
     return pieces.flatMap { piece in stride(from: piece.lowerBound, to: min(last, piece.upperBound), by: 4).map { (path.place([0, 0, $0]), piece) } }
   }
 
+  /// Where the car and the camera can be, every fourth metre. The camera is higher, and nearer to the middle.
+  var driven: [SIMD3<Float>] {
+    (track.platforms + track.below).flatMap { platform in
+      stride(from: platform.start + 1, through: platform.end + 9, by: 4).filter { $0 >= from && $0 <= last + 9 }
+        .flatMap { z in [(1.0, 1.0), (0.8, 5)].map { path.place([platform.centre.x * $0.0, platform.top + $0.1, z]) } }
+    }
+  }
+
   /// Where its road is, every fourth metre, and how far it goes to each side. Right after a choice that is far from the middle.
   var road: [(place: SIMD3<Float>, side: Double, piece: Range<Double>)] {
     let pieces = pieces
@@ -56,6 +64,9 @@ struct Site {
   let isFirst: Bool
   private let roads: [(place: SIMD3<Float>, side: Double, piece: Range<Double>?)]
 
+  /// SKETCH: the same for all of the ways, so that nothing wild covers them.
+  let driven: [SIMD3<Float>]
+
   private(set) var solids: [Rock.Solid] = []
   private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double, isSecret: Bool)] = []
   /// What nothing stands on, and nothing is carried by.
@@ -70,6 +81,7 @@ struct Site {
     }
     taken = others.flatMap(\.middle).map { ($0.place, nil) } + stretch.middle.map { ($0.place, $0.piece) }
     roads = others.flatMap(\.road).map { ($0.place, $0.side, nil) } + stretch.road.map { ($0.place, $0.side, $0.piece) }
+    driven = (others + [stretch]).flatMap(\.driven)
     func order(_ one: Stretch) -> [Int] { one.track.ways.map { [Side.left, .middle, .right].firstIndex(of: $0)! } }
     // The way that this one goes out from ends where it begins.
     isFirst = !others.contains { order($0).lexicographicallyPrecedes(order(stretch)) && !order(stretch).starts(with: order($0)) }
@@ -84,7 +96,7 @@ struct Site {
   }
 
   var still: [Rock.Still] {
-    loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
+    loose.filter { !isInTheWay($0) } + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
       return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, look.isSecret)
