@@ -149,7 +149,9 @@ private let cable = "machine-seated-cable-row"
     log.workouts.append(workout)
     _ = log.start(lift, now: now + day)
     _ = log.next(in: byID, now: now + day)
-    _ = log.progress(of: lift, until: now + day).gain
+    let times = log.progress(of: lift, until: now + day)
+    #expect(times.allSatisfy { $0.best.isFinite && $0.best <= 1_000_000 })
+    _ = times.climb
     log.choose(Spot.usual(.hotel).id, at: now + day)
     _ = log.start(log.spot.lift(byID[id]!), now: now + 2 * day)
   }
