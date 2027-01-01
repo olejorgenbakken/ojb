@@ -463,14 +463,18 @@ private struct MuscleSheet: View {
             .font(.sans(28, .title, bold: true)).monospacedDigit()
             .contentTransition(.numericText())
           if !size.isAccessibilitySize { Spacer(minLength: 8) }
-          // The day takes the place of the progress while a finger is on the line.
-          Group {
-            if at != nil {
-              Text(near.date, format: .dateTime.day().month(.abbreviated))
-            } else if let more = best.gain, let span = best.span {
-              Text("\(more > 0 ? "+" : "")\(more) \(unit(best)) in \(span)")
-            }
-          }.font(.sans(15, .subheadline)).fixedSize(horizontal: false, vertical: true)
+          if let more = best.gain, let span = best.span {
+            // The day stands where the progress was while a finger is on the line. The progress keeps
+            // its room, so that the line does not move under the finger.
+            Text("\(more > 0 ? "+" : "")\(more) \(unit(best)) in \(span)")
+              .fixedSize(horizontal: false, vertical: true)
+              .opacity(at == nil ? 1 : 0).accessibilityHidden(at != nil)
+              .overlay(alignment: size.isAccessibilitySize ? .topLeading : .topTrailing) {
+                if at != nil {
+                  Text(near.date, format: .dateTime.day().month(.abbreviated)).fixedSize()
+                }
+              }.font(.sans(15, .subheadline))
+          }
         }
         Text(
           (near.isFromRepsDone
