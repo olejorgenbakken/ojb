@@ -27,6 +27,26 @@ While it runs:
   Archived, not deleted, and only when what it holds is pushed or not wanted.
 - **`coordination` hands over to a new one** when its own conversation is long, and reads only what it needs.
 
+## What each subject loads
+
+The model and the effort come from the table in `CLAUDE.md` in Claude Code, where all are from Anthropic, and from the
+one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01). This
+table holds in both. Its rows are proposed by a session, not by the repo owner.
+
+| Subject                      | Loads                                                    | Judged by                                     |
+| ---------------------------- | -------------------------------------------------------- | --------------------------------------------- |
+| iPhone, Apple Watch          | `write-swift`, `apple-screen-check`, the file of the app | A fresh reader, as `quality.md` says          |
+| 3D: models, bones, movements | `3d.md`                                                  | A fresh reader, blind, from the picture       |
+| UI and UX                    | `taste`, `adviser-ui.md`                                 | The repo owner, from the drawing              |
+| Websites                     | `taste`, `modern-web-guidance`, `websites.md`            | A fresh reader, when code is changed          |
+| Words                        | `taste`, `adviser-writing.md`                            | `adviser-writing`                             |
+| Database                     | `supabase`, `supabase-postgres-best-practices`           | A fresh reader, before the migration runs     |
+| Security, law, health        | The file of the adviser                                  | The adviser, and the repo owner when in doubt |
+
+- **A task with two subjects follows the hardest one.** It is split only when the parts are in different files and
+  each is large, since every new session reads the rules again.
+- **A writer that fails twice at the same fault stops.** It writes down what it tried, and a stronger model finds the cause.
+
 ## How it works
 
 - **The next one starts with** `CLAUDE.md`, this file, the issue "Handover between coordinators", the open pull
