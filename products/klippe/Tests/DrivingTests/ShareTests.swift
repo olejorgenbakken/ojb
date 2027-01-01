@@ -4,27 +4,23 @@ import Testing
 @testable import Driving
 
 /// The same drive with one more upgrade that does not change it gives what its share says, also after falls.
-@Test(arguments: [Change.radar, .streak]) func theShareIsWhatItGave(change: Change) {
+@Test func theShareIsWhatItGave() {
   var gave = 0
-  for seed in UInt64(1)...8 {
+  for seed in UInt64(1)...16 {
     let track = Track(seed: seed)
-    func drive(_ changes: Set<Change>) -> Game {
-      var game = Game(track: track, changes: changes.union([.piston, .turbo, .echo]), levels: [.piston: 3, .turbo: 3, .echo: 2].merging(changes.map { ($0, 2) }) { $1 }, nuts: 25)
+    func drive(_ upgrades: [Upgrade: Int]) -> Game {
+      var game = Game(track: track, upgrades: upgrades, nuts: 25)
       var pilot = Pilot(takingLeft: true)
+      pilot.isGreedy = true
       while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
       return game
     }
-    let (without, with) = (drive([]), drive([change]))
-    guard with.status == .finished, with.tally.mostTimes < Feel.mostTimes else { continue }
-    var share: Game.Share.Gift?
-    for one in with.shares where one.change == change { share = one.gift }
-    switch share {
-    case .nuts(let nuts): #expect(with.tally.nuts - without.tally.nuts == nuts)
-    case .times(let times): #expect(abs(with.tally.times - without.tally.times - times) < 0.01)
-    case nil: #expect(with.tally.nuts == without.tally.nuts && abs(with.tally.times - without.tally.times) < 0.01)
-    }
-    gave += share == nil ? 0 : 1
+    let (without, with) = (drive([:]), drive([.taximeter: 2]))
+    guard with.status == .finished else { continue }
     #expect(without.shares.isEmpty)
+    let share = with.shares.first { $0.upgrade == .taximeter }?.gift
+    #expect(share == .nuts(with.tally.nuts - without.tally.nuts), "\(seed)")
+    gave += 1
   }
-  #expect(gave > 0)
+  #expect(gave > 8)
 }

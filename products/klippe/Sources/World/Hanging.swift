@@ -39,7 +39,7 @@ struct Hanging: Sendable {
   private(set) var lost: Double?
   /// Seconds since a fall that cost something, for as long as the plug is sooty.
   private(set) var soot: Double?
-  private var (falls, hasTowed, isTorn) = (0, false, false)
+  private var (falls, hasUsedSpare, isTorn) = (0, false, false)
   /// How much it makes room for the signs, from 0 to 1.
   private(set) var isAside: Float = 0
   /// Seconds since the nuts began to be counted at the finish. Below 0 it waits for that.
@@ -115,7 +115,7 @@ struct Hanging: Sendable {
       (count, times, due) = (game.tally.earned, game.tally.times, game.tally.times)
       most = max(1, game.mostNuts)
       (faces, others) = ([0: "\(count)"], [0: Nut.times(times)])
-      (falls, hasTowed) = (game.tally.falls, game.hasTowed)
+      (falls, hasUsedSpare) = (game.tally.falls, game.hasUsedSpare)
       carried = Spring(at: share)
     }
     isThere = isStill ? 1 : min(1, isThere + step / 0.7)
@@ -229,8 +229,8 @@ struct Hanging: Sendable {
       // It shakes the last of it off.
       if soot == nil { loose.speed += 5 }
     }
-    if game.tally.falls > falls, game.status == .driving, game.hasTowed == hasTowed { (soot, isTorn) = (0, now < times) }
-    (falls, hasTowed) = (game.tally.falls, game.hasTowed)
+    if game.tally.falls > falls, game.status == .driving, game.hasUsedSpare == hasUsedSpare { (soot, isTorn) = (0, now < times) }
+    (falls, hasUsedSpare) = (game.tally.falls, game.hasUsedSpare)
     if now > due, !isStill { flight = 0 }
     due = now
     flight = flight.map { $0 + step / Self.flying }

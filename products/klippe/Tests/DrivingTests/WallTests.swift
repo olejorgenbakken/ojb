@@ -7,8 +7,8 @@ private let tick = 1.0 / 120
 private let day = Date(timeIntervalSince1970: 1_800_000_000)
 
 /// Drives the track to its end.
-private func driven(_ track: Track, _ changes: Set<Change> = [], burden: Burden? = nil, model: Model = .rally, left: Bool = true) -> Game {
-  var game = Game(track: track, changes: changes, nuts: 1, burden: burden, model: model)
+private func driven(_ track: Track, _ upgrades: [Upgrade: Int] = [:], model: Model = .commuter, left: Bool = true) -> Game {
+  var game = Game(track: track, upgrades: upgrades, nuts: 1, model: model)
   var pilot = Pilot(takingLeft: left)
   while game.status == .driving { game.advance(by: tick, input: pilot.input(for: game)) }
   return game
@@ -26,7 +26,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 @Test func thereAre79AndTheirWordsAreAsApproved() {
   let all = Achievement.allCases
   #expect(all.count == 79 && Set(all.map(\.title)).count == 79 && Set(all.map(\.fact.text)).count == 79)
-  let counts = Change.Rarity.allCases.map { rarity in all.count { $0.fact.rarity == rarity } }
+  let counts = Rarity.allCases.map { rarity in all.count { $0.fact.rarity == rarity } }
   #expect(counts == [23, 18, 24, 14])
   for one in all {
     #expect(!one.fact.text.hasSuffix(".") && one.fact.text.count < 100, "\(one)")
@@ -56,7 +56,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
   // The run goes on, and gives nothing for what nobody counted.
   var run = try JSONDecoder().decode(Run.self, from: #require(store.data(forKey: "run")))
-  #expect(run.stage == .workshop && run.number == 3 && run.owned == [.rumble, .magnet] && run.nuts == 29)
+  #expect(run.stage == .workshop && run.number == 3 && run.owned == [.magnet] && run.nuts == 29 + 2 * 8)
   #expect(!run.story.isWhole && run.story.hasTaken)
   while run.number < 8 || run.stage != .won {
     if run.stage == .workshop { run.choose(.tracks) }
@@ -208,21 +208,14 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
     for seed in UInt64(1)...360 {
       group.addTask {
         let biome = Biome.allCases[Int(seed) % 6]
-        let model = Model.allCases[Int(seed / 6) % 7]
-        let (changes, burden): (Set<Change>, Burden?) =
-          switch seed % 5 {
-          case 0: ([], .trailer)
-          case 1: ([.tripod], nil)
-          case 2: ([.wings], nil)
-          case 3: ([.monsoon], nil)
-          default: ([], nil)
-          }
+        let model = Model.allCases[Int(seed / 6) % 6]
+        let upgrades: [Upgrade: Int] = seed % 5 == 2 ? [.wings: 1] : [:]
         let trait: Driving.Trait? = [nil, .easy, .bends, .long, nil][Int(seed / 7) % 5]
         let track = Track(
-          seed: seed, weather: changes.contains(.monsoon) ? [.rain, .windy] : nil, daytime: Daytime.allCases[Int(seed / 5) % 4], trait: trait, biome: biome,
-          tunnel: seed.isMultiple(of: 4) ? Biome.allCases[Int(seed + 1) % 6] : nil, notices: seed % 3 == 0 ? [.viewpoint] : [])
-        var game = Game(track: track, changes: changes, nuts: seed % 11 == 0 ? 0 : 20, burden: burden, model: model)
-        var pilot = Pilot(takingLeft: seed % 2 == 0)
+          seed: seed, weather: seed % 5 == 3 ? [.rain, .windy] : nil, daytime: Daytime.allCases[Int(seed / 5) % 4], trait: trait, biome: biome,
+          tunnel: seed.isMultiple(of: 4) ? Biome.allCases[Int(seed + 1) % 6] : nil)
+        var game = Game(track: track, upgrades: upgrades, nuts: seed % 11 == 0 ? 0 : 20, model: model)
+        var pilot = Pilot(taking: seed % 2 == 0 ? .left : .right, skill: seed % 3 == 1 ? .good : nil, seed: seed)
         var had: Set<Achievement> = []
         var found: [(Achievement, Game)] = []
         while game.status == .driving {
@@ -239,7 +232,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
     return await group.reduce(into: []) { $0 += $1 }
   }
   let places: [Achievement: Set<Biome>] = [
-    .rainbow: [.forest], .squirrel: [.forest], .moody: [.forest], .camel: [.desert], .mirage: [.desert], .oasis: [.desert], .eagle: [.canyon],
+    .rainbow: [.forest], .squirrel: [.forest], .moody: [.forest], .camel: [.desert], .mirage: [.desert], .eagle: [.canyon],
     .dustdevil: [.canyon], .goat: [.peaks], .fogsea: [.peaks], .blizzard: [.peaks], .aurora: [.peaks], .duck: [.sea], .seaglow: [.sea], .cat: [.roofs],
     .streetfog: [.roofs], .ice: [.canyon, .forest], .duststorm: [.canyon, .desert], .mudrain: [.canyon, .desert],
     .thunder: [.canyon, .desert, .forest, .sea, .roofs],
@@ -247,8 +240,8 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
   for (one, game) in all { #expect(places[one]?.contains(game.place) ?? true, "\(one) in \(game.place)") }
   let seen = Set(all.map(\.0))
   let expected: Set<Achievement> = [
-    .bicycle, .soggy, .charter, .carsick, .oasis, .camel, .goat, .cat, .excuse, .chinup, .mole,
-    .april, .squirrel, .scenic, .tiptoe, .tightrope,
+    .soggy, .charter, .carsick, .camel, .goat, .cat, .excuse, .chinup, .mole,
+    .april, .squirrel, .tiptoe, .tightrope,
   ]
   #expect(expected.subtracting(seen).isEmpty, "missing \(expected.subtracting(seen))")
 }
@@ -282,7 +275,8 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
 /// What nobody can find any more is hidden, and what somebody has is still there with its words.
 @Test func whatCannotBeFoundIsHidden() throws {
-  let gone: [Achievement] = [.wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist]
+  let gone: [Achievement] = [.wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist, .bicycle, .oasis, .scenic, .parrot,
+    .later, .bargain, .elsewhere]
   #expect(gone.allSatisfy { $0.fact.before == .hidden })
   let file = #"{"finds":{"wreck":{"track":3},"donor":{"track":2}},"new":["donor"],"lostIn":["sea"],"driven":["soapbox"]}"#
   let wall = try JSONDecoder().decode(Wall.self, from: Data(file.utf8))
@@ -328,26 +322,19 @@ private func whole(_ code: String, wall: inout Wall, buying: (inout Run) -> Void
 @Test func onlyCommonOnesInAWholeRun() throws {
   var wall = Wall()
   let run = whole("K7M2QX", wall: &wall) { run in
-    if let one = run.offers.first(where: { run.rarity(of: $0) == .common && run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
+    if let one = run.offers.first(where: { $0.rarity == .common && run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
   }
-  try #require(run.stage == .won && !run.changes.isEmpty)
+  try #require(run.stage == .won && !run.upgrades.isEmpty)
   #expect(wall[.homemade]?.track == 8 && wall[.barefoot] == nil && wall[.namesake] == nil && wall[.penpal] != nil)
 }
 
 @Test func whatIsChosenInTheWorkshop() throws {
   // A run in the workshop with what the test needs, written as a saved one.
-  func run(_ nuts: Int, _ levels: [Change: Int] = [:], tool: Item? = nil, items: [Item] = [], shelf: [Change?] = []) throws -> Run {
+  func run(_ nuts: Int, _ upgrades: [Upgrade: Int] = [:], shelf: [Upgrade] = []) throws -> Run {
     var one = Run(seed: 12)
     one.choose(.go)
     one.end(driven(one.game().track))
-    var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(one)) as! [String: Any]
-    json["nuts"] = nuts
-    json["changes"] = levels.keys.map(\.rawValue)
-    json["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
-    json["shelf"] = shelf.map { $0?.rawValue as Any? ?? NSNull() }
-    json["items"] = items.map(\.rawValue)
-    json["tool"] = tool?.rawValue
-    return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: json))
+    return rewritten(with(upgrades, one)) { ($0["nuts"], $0["shelf"]) = (nuts, shelf.map(\.rawValue)) }
   }
   #expect(try run(0).achievements(choosing: .tracks).isEmpty)
 
@@ -360,32 +347,12 @@ private func whole(_ code: String, wall: inout Wall, buying: (inout Run) -> Void
   #expect(rich.achievements(choosing: .buy(.turbo)) == [.boomerang])
   rich.choose(.buy(.turbo))
   #expect(rich.nuts >= 60 && rich.achievements(choosing: .tracks).isEmpty)
-
-  // One that costs nothing is taken too.
-  var free = try run(80, shelf: [.tripod])
-  #expect(free.price(.buy(.tripod)) == 0)
-  free.choose(.buy(.tripod))
-  #expect(free.nuts == 80 && free.changes == [.tripod] && free.achievements(choosing: .tracks).isEmpty)
-
-  let tools = try run(90, [.echo: 1, .turbo: 1, .towing: 1, .piston: 4], tool: .copy)
-  #expect(tools.achievements(choosing: .copy(.echo)) == [.parrot] && tools.achievements(choosing: .copy(.turbo)).isEmpty)
-  let weld = try run(90, [.echo: 1, .turbo: 1, .towing: 1, .piston: 4], tool: .weld)
-  #expect(weld.achievements(choosing: .weld(.turbo, losing: .towing)) == [.bargain])
-  #expect(weld.achievements(choosing: .weld(.turbo, losing: .piston)) == [.bargain])
-  #expect(weld.achievements(choosing: .weld(.turbo, losing: .echo)).isEmpty && weld.achievements(choosing: .weld(.echo, losing: .towing)).isEmpty)
-
-  var seen = try run(5, items: [.detour, .detour])
-  seen.choose(.tracks)
-  #expect(seen.achievements(choosing: .use(.detour, at: 0)) == [.elsewhere])
-  // The place it is now was not on the horizon.
-  seen.choose(.use(.detour, at: 0))
-  #expect(seen.achievements(choosing: .use(.detour, at: 0)).isEmpty)
 }
 
 @Test func theCountOverAllRuns() throws {
   var (wall, run) = (Wall(), Run(seed: 3))
   run.choose(.go)
-  for model in Model.forSale + [.rally] {
+  for model in Model.allCases {
     #expect(wall[.fleet] == nil)
     _ = wall.follow(run, driven(level(2, gap: 0.1), model: model), on: day)
   }

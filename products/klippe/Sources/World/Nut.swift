@@ -155,7 +155,7 @@ public enum Nut {
       faces, .brass, at: place, size: size, turn: turn, goal: goal, body: { metal($0, brass, rough: 0.34, glow: glow) },
       wall: { place, _ in metal(place, brass * 0.62, rough: 0.34, glow: 0.4 * 0.62 + 0.3 * dark) },
       floor: { place, deep in
-        Instance(place, grey: 1, glow: 0.05, colour: Signs.Look.metalInk * deep + brass * 0.5 * (1 - deep), castsShadow: false)
+        Instance(place, grey: 1, glow: 0.05, colour: SIMD3<Float>(0.002, 0.014, 0.013) * deep + brass * 0.5 * (1 - deep), castsShadow: false)
       })
   }
 

@@ -55,7 +55,7 @@ struct Moon: Setting {
   private func landers(under platform: Platform, _ site: inout Site) {
     let (box, under) = (platform.box, platform.under), post = Scenery.post.mesh
     let (middles, length) = platform.pieces(about: 6)
-    for z in middles { site.add([platform.left + 0.4, under - 0.5, z - length / 2 + 0.05], [platform.right - 0.4, under, z + length / 2 - 0.05], Palette.metal) }
+    for z in middles { site.add([platform.left + 0.4, under - 0.5, z - length / 2 + 0.004], [platform.right - 0.4, under, z + length / 2 - 0.004], Palette.metal) }
     for z in platform.posts(about: 14, in: 4) {
       let (x, low, wide) = (box.centre.x, site.floor(box.centre.x, z), platform.wide)
       let belly = low + 2.4
@@ -78,7 +78,7 @@ struct Moon: Setting {
         for (step, (near, wide)) in [(17.0, 13.0), (42, 30), (80, 44)].enumerated() {
           let x = side * (near + .random(in: 0...12, using: &random)), size = wide * .random(in: 0.7...1.25, using: &random)
           let along = z + .random(in: -8...8, using: &random)
-          guard step < 2 || Int(z / 24).isMultiple(of: 3), site.isEmpty(x, along, size * 0.52) else { continue }
+          guard step < 2 || Int(z / 24).isMultiple(of: 3), !site.isPastChoice(along, from: z), site.isEmpty(x, along, size * 0.52) else { continue }
           let high = size * 0.15 + 0.8
           site.put(
             Scenery.crater.mesh, [x, site.floor(x, along) + high * 0.36, along], [size, high, size],
@@ -95,7 +95,7 @@ struct Moon: Setting {
           let (x, along, wide) = (
             side * Double.random(in: 9...40, using: &random), z + .random(in: 0...24, using: &random), Double.random(in: 0.8...3.2, using: &random)
           )
-          guard site.isEmpty(x, along, wide) else { continue }
+          guard !site.isPastChoice(along, from: z), site.isEmpty(x, along, wide) else { continue }
           site.put(
             Scenery.bush.mesh, [x, site.floor(x, along) + wide * 0.2, along], [wide, wide * 0.8, wide], site.palette.strata[0] * 0.9,
             turn: .random(in: 0...6, using: &random))

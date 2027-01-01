@@ -55,14 +55,13 @@ private func tenth(_ value: Double) -> String { String(format: "%.1f", value) }
 private struct Setup: Sendable {
   var name = "main"
   var buying = Buying.sensible
-  var carrying: [Change: Int] = [:]
+  var carrying: [Upgrade: Int] = [:]
   var human = 1.0
   var isLoose = false
   var greed = 1.0 / 3
   var daring = 0.25
   /// Whether falls are looked into, which takes time.
   var isDetailed = true
-  var usesItems = false
   var isEndless = false
   var car: String?
 }
@@ -81,7 +80,6 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
   var (longest, passed, taken) = (0.0, 0, 0)
   var firstFall = -1.0
   var (finishedNuts, finishedTime, finishedBoosts) = (0, 0.0, 0)
-  var wanted: Int?
 
   while run.stage == .ready {
     run.choose(.go)
@@ -107,11 +105,11 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       let entry = track.nextChoice.flatMap { choice -> String? in
         guard choice.approach == one.player.path[one.player.index] else { return nil }
         guard one.to == choice.middlePlatform else { return "side" }
-        return choice.isEscape ? "escape" : to.top > from.top + 1 ? "high" : to.size.x < 2 ? "slim" : "far"
+        return "escape"
       }
       let way = Array(zip(track.choices, track.ways)).last.map { $0[$1] }
-      let type = way.map { $0.weather?.contains(.windy) == true ? "windy" : $0.roadType.rawValue } ?? "road"
-      let road = type == "road" ? (plan.trait?.roadType ?? .road).rawValue : type
+      let type = way.map { $0.weather?.contains(.windy) == true ? "windy" : $0.roadType == .road ? $0.kinds.map(\.rawValue).sorted().joined(separator: "+") : $0.roadType.rawValue } ?? ""
+      let road = type.isEmpty ? (plan.trait?.roadType ?? .road).rawValue : type
       let isAfterBend = track.bends.contains { $0.end < from.end && $0.end > from.end - 20 }
       var (shape, cause, isPossible) = ("", "", "1")
       if end == .fell {
@@ -134,12 +132,12 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       }
       let place: [String] = [
         setup.name, level.name, "\(seed)", "\(run.number)", plan.biome.rawValue, track.weather.parts.map { $0.title(in: .canyon) }.joined(separator: "+"),
-        track.phenomena.map(\.rawValue).sorted().first ?? "-", track.daytime.rawValue, plan.trait?.rawValue ?? "-", plan.burden?.rawValue ?? "-", road, entry ?? "-",
+        track.phenomena.map(\.rawValue).sorted().first ?? "-", track.daytime.rawValue, plan.trait?.rawValue ?? "-", road, entry ?? "-",
       ]
       let jump: [String] = [
         tenth(abs(one.game.wind)), tenth(to.size.x), tenth(to.start - from.end), tenth(to.top - from.top), isAfterBend ? "1" : "0",
         "\(Int(100 * edgeSpeed / one.game.topSpeed))", "\(one.game.tally.times)", "\(row)", tenth(clock), tenth(lastFall < 0 ? -1 : clock - lastFall),
-        run.changes.map(\.rawValue).sorted().joined(separator: ","),
+        run.owned.map(\.rawValue).sorted().joined(separator: ","),
       ]
       let result: [String] = [
         end.rawValue, shape, cause, isPossible,
@@ -191,45 +189,28 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       }
       // To choose a way, to go for a spark plug or to take a bend on its inside is a decision. A plain jump is not.
       let isDeciding = game.track.ways.count > before.track.ways.count || game.track.curvature(at: game.car.z) != 0
-        || game.track.pickups.contains { $0.kind == .times && $0.toll == 0 && $0.place.z > before.car.z && $0.place.z <= game.car.z }
+        || game.track.pickups.contains { $0.kind == .times && $0.place.z > before.car.z && $0.place.z <= game.car.z }
       if isDeciding || game.status != .driving { decided = 0 } else { decided += 1.0 / 60 }
       longest = max(longest, decided)
     }
-    let there = game.track.pickups.enumerated().filter { $1.kind == .times && $1.toll <= game.level(.toll) && $1.place.z < game.car.z }
+    let there = game.track.pickups.enumerated().filter { $1.kind == .times && $1.place.z < game.car.z }
     taken += there.count { game.taken.contains($0.offset) }
     passed += there.count
     seconds += clock
     let y = game.tally
     if game.status == .finished { (finishedNuts, finishedTime, finishedBoosts) = (finishedNuts + y.nuts, finishedTime + clock, finishedBoosts + y.boosts) }
     run.end(game)
-    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, y.boosts, y.fastBoosts, y.skips, Int(clock), game.status == .finished ? 1 : 0, y.isBroke ? 1 : 0, run.nuts].map(String.init).joined(separator: ":"))
+    extra.append([run.pay(for: run.plan), run.collected(in: game), Int(y.times * 100), y.falls, y.boosts, y.skips, Int(clock), game.status == .finished ? 1 : 0, y.isBroke ? 1 : 0, run.nuts].map(String.init).joined(separator: ":"))
     falls.append(game.tally.falls)
     if game.status == .finished { earned += run.pay.reduce(0) { $0 + $1.nuts } }
     if setup.isEndless, run.stage == .won { run.choose(.endless) }
     guard run.stage == .workshop, falls.count < 40 else { break }
     let had = run.nuts
-    for change in shop(&run, setup.buying) { bought.append("\(run.number):\(change)") }
+    for one in shop(&run, setup.buying) { bought.append("\(run.number):\(one)") }
     spent += had - run.nuts
     if had < 6 { poor += 1 }
-    if setup.usesItems {
-      let ways = run.options.filter { option in
-        switch option {
-        case .copy, .swap: run.canChoose(option)
-        default: false
-        }
-      }
-      if let way = ways.randomElement(using: &random) { run.choose(way); bought.append("\(run.number):tool") }
-    }
     run.choose(.tracks)
-    if setup.usesItems {
-      while let way = run.options.filter({ if case .putUp(let item, _) = $0 { !run.plans.contains { $0.notices.contains(item) } } else { false } }).randomElement(using: &random) {
-        run.choose(way)
-        bought.append("\(run.number):\(way)")
-        if case .putUp(_, let index) = way { wanted = index }
-      }
-    }
-    run.choose(.track(wanted ?? Int.random(in: run.plans.indices, using: &random)))
-    wanted = nil
+    run.choose(.track(Int.random(in: run.plans.indices, using: &random)))
   }
   let isWon = run.stage == .won
   let line: [String] = [
@@ -254,7 +235,7 @@ private func shop(_ run: inout Run, _ buying: Buying) -> [String] {
   }
   if buying == .sensible || buying == .spends { buy() }
   while buying == .spends {
-    if let one = run.offers.first(where: { !$0.isLoss && $0 != .monsoon && run.replaced(by: $0) == nil && run.canChoose(.buy($0)) }) {
+    if let one = run.offers.first(where: { run.canChoose(.buy($0)) }) {
       run.choose(.buy(one))
       bought.append(one.rawValue)
     } else if run.nuts >= run.price(.newOffers) + 6 {
@@ -271,7 +252,7 @@ private func shop(_ run: inout Run, _ buying: Buying) -> [String] {
 /// Whole runs, written to the directory in `PLAYTEST`. `SEEDS=1-250` is which runs, and `LEVEL` only one of the three.
 /// `SET` is `main`, or words with `/` between: `kind` and `harsh` for less and more human players, `loose`, `perfect`, a
 /// way to buy, `hard` or `soft` for always or never into a hard way, `greedy` or `never` for spark plugs, `quick` without the
-/// causes, and changes from the start as in `MEASURE`, after a `+`: `repairs/quick/+springs:1`.
+/// causes, and upgrades from the start as in `MEASURE`, after a `+`: `repairs/quick/+jets:1`.
 @Test(.enabled(if: environment["PLAYTEST"] != nil))
 func playTest() async throws {
   let name = environment["SET"] ?? "main"
@@ -287,11 +268,10 @@ func playTest() async throws {
     case "never": setup.greed = 0
     case "quick": setup.isDetailed = false
     case _ where word.hasPrefix("car-"): setup.car = String(word.dropFirst(4))
-    case "items": setup.usesItems = true
     case "endless": setup.isEndless = true
     default:
       if let buying = Buying.allCases.first(where: { "\($0)" == word }) { setup.buying = buying }
-      if word.hasPrefix("+") { setup.carrying = changes(in: String(word.dropFirst())) }
+      if word.hasPrefix("+") { setup.carrying = upgrades(in: String(word.dropFirst())) }
     }
   }
   let seeds = (environment["SEEDS"] ?? "1-100").split(separator: "-").map { UInt64($0)! }

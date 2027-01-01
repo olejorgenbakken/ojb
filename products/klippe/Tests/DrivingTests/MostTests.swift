@@ -9,16 +9,16 @@ import Testing
   var random = SeededRandom(state: UInt64(0xA0 + part))
   var closest = 0.0
   for number in 0..<150 {
-    let changes = Set((0..<Int.random(in: 0...6, using: &random)).map { _ in Change.allCases.randomElement(using: &random)! })
-      .union(number.isMultiple(of: 3) ? [.radar, .rocket, .airjump, .piston, .turbo] : [])
-    let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, Int.random(in: 1...3, using: &random)) })
-    let (seed, trait, biome) = (random.next(), ([nil, .long, .short, .lucky, .bends] as [Driving.Trait?]).randomElement(using: &random)!, Biome.allCases.randomElement(using: &random)!)
-    let (difficulty, notices) = (Double.random(in: 0...1, using: &random), Set([Item.quarry, .roadwork, .shortcut].filter { _ in random.happens(0.2) }))
+    let upgrades = Set((0..<Int.random(in: 0...6, using: &random)).map { _ in Upgrade.allCases.randomElement(using: &random)! })
+      .union(number.isMultiple(of: 3) ? [.taximeter, .magnet, .turbo] : [])
+    let levels = Dictionary(uniqueKeysWithValues: upgrades.map { ($0, Int.random(in: 1...3, using: &random)) })
+    let (seed, trait, biome) = (random.next(), ([nil, .long, .short, .bends] as [Driving.Trait?]).randomElement(using: &random)!, Biome.allCases.randomElement(using: &random)!)
+    let difficulty = Double.random(in: 0...1, using: &random)
     let model = Model.allCases.randomElement(using: &random)!
     // Made as `Run` makes it, with room for the car.
     func made(room: Double, reach: Track.Reach) -> Game {
-      let track = Track(seed: seed, trait: trait, biome: biome, room: room, reach: reach, difficulty: difficulty, notices: notices)
-      return Game(track: track, changes: changes, levels: levels, nuts: 30, model: model)
+      let track = Track(seed: seed, trait: trait, biome: biome, room: room, reach: reach, difficulty: difficulty)
+      return Game(track: track, upgrades: levels, nuts: 30, model: model)
     }
     let plain = made(room: 0, reach: Track.Reach())
     var game = made(room: plain.extraReach, reach: plain.reach)
@@ -39,20 +39,19 @@ import Testing
   #expect(closest > 0.5)
 }
 
-/// It is the sum of what lies on the best ways, and a sign for more nuts is in it.
+/// It is the sum of what lies on the best ways, and what Taximeter gives is in it.
 @Test func theMostIsWhatLiesOnTheBestWays() {
   for seed in 1...20 as ClosedRange<UInt64> {
     func best(_ track: Track) -> Int {
       guard let choice = track.nextChoice else {
-        return track.pickups.count { $0.kind == .nut } + track.hazards.reduce(0) { $0 + $1.nuts } + (track.hardEnd == nil ? 0 : Run.hardPay)
+        return track.pickups.count { $0.kind == .nut } + track.hazards.reduce(0) { $0 + $1.nuts }
       }
       return choice.sides.map { best(track.taking($0)) }.max()!
     }
     let track = Track(seed: seed)
     let game = Game(track: track)
     #expect(game.mostNuts >= best(track))
-    let doubled = Track(seed: seed, notices: [.quarry])
-    #expect(Game(track: doubled).mostNuts > Game(track: track).mostNuts)
+    #expect(Game(track: track, upgrades: [.taximeter: 3]).mostNuts > game.mostNuts)
   }
 }
 
@@ -60,7 +59,7 @@ import Testing
 @Test func theMostIsFoundAtOnce() {
   var slowest = Duration.zero
   for seed in 1...20 as ClosedRange<UInt64> {
-    let game = Game(track: Track(seed: seed, trait: .long, difficulty: 1), changes: [.radar, .turbo])
+    let game = Game(track: Track(seed: seed, trait: .long, difficulty: 1), upgrades: [.taximeter: 1, .turbo: 1])
     slowest = max(slowest, ContinuousClock().measure { _ = game.mostNuts })
   }
   #expect(slowest < .milliseconds(120))

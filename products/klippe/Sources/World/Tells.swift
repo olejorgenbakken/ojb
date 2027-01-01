@@ -10,8 +10,8 @@ struct Tells: Sendable {
   let count: Int
   let area: Area
   let wind: Double
-  /// What the nut has said, and how far it has turned to the new number, from 0 to 1.
-  let pay: (from: Int, to: Int, turned: Float)
+  /// What the nut says.
+  let pay: Int
 
   /// How long the sock is, in points on a phone.
   private static let long: Float = 78
@@ -66,11 +66,10 @@ struct Tells: Sendable {
     var batches = Hanging.thread(
       hold.place * Transform(at: behind(edge)), long: end * point, wide: wide * 0.6 * point,
       under: [((middle - high / 2 - edge) * point)...((middle + high / 2 - edge) * point)], size: wide * 2 * point, dark: dark)
-    let faces = pay.turned < 1 ? [0: "\(pay.from)", 1: "\(pay.to)"] : [0: "\(pay.to)"]
-    let isTurning = pay.turned < 1
+    let faces = [0: "\(pay)"]
     batches += Nut.drawn(
       faces, at: hold.place * Transform(at: behind(middle)) * Transform(turn: turned), size: wide * point,
-      turn: isTurning ? pay.turned : 0, goal: isTurning ? 1 : 0, dark: dark)
+      turn: 0, goal: 0, dark: dark)
 
     // It has room on the side it blows to.
     let long = Self.long * scale, radius = long * 0.2

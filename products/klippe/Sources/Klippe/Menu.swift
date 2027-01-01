@@ -49,8 +49,8 @@ final class Menu {
   private(set) var selected: Run.Option?
   /// What is touched in the workshop.
   private(set) var counter = Counter()
-  /// What is touched where the next track is chosen.
-  private(set) var crossing = Crossing()
+  /// Where the next track is chosen, the one whose place is all there is, with its name and its conditions.
+  private(set) var track: Int?
   @ObservationIgnored private var press = Press()
   /// The offers that were there before the new ones, which turn around.
   private(set) var renewed: Renewed?
@@ -65,8 +65,6 @@ final class Menu {
   /// The signs around the car, when it stands still.
   var around: Around?
   private(set) var isNight = false
-  /// What the signs of metal reflect, or nothing before anything is drawn.
-  private(set) var shine: Alloy.Shine?
   /// The tracks to choose from as they will be.
   var games: [Game] = []
   /// Seconds since the one that is chosen was touched. The pictures are drawn with the world, and what lies on them moves with them.
@@ -205,12 +203,6 @@ final class Menu {
   /// Only when it changes, so that nothing is drawn again for no reason.
   func show(isNight: Bool) { if isNight != self.isNight { self.isNight = isNight } }
 
-  /// The light changes a little all the time, and is only shown when it can be seen.
-  func show(_ shine: Alloy.Shine) {
-    if let old = self.shine, old.isLike(shine) { return }
-    self.shine = shine
-  }
-
   /// Gives what was found for the first time.
   func keep(_ find: (inout Wall) -> [Achievement]) -> [Achievement] {
     var next = wall
@@ -247,9 +239,8 @@ final class Menu {
     self.run = run
     // What was chosen is done, or is not there any more.
     counter.clear()
-    if hasMoved { crossing = Crossing() }
+    if hasMoved { track = nil }
     if hasMoved, run.stage == .workshop { orbit.enter() }
-    crossing.settle(in: run)
     isOnward = false
     if run.stage != .driving { isPaused = false }
     if run.stage == .ready, run.number == 1, !wall.fresh.isEmpty { wall.begin() }
@@ -285,7 +276,7 @@ final class Menu {
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if plate != nil { putBack() } else if isAtWall { leaveWall() } else if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { atTracks { $0.stepBack(in: run) } } else if isPaused { resume() } else { pause() }
+    if plate != nil { putBack() } else if isAtWall { leaveWall() } else if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { leaveTrack() } else if isPaused { resume() } else { pause() }
   }
 
   // MARK: The number plates
@@ -438,7 +429,7 @@ final class Menu {
   var deal: Counter.Deal { counter.deal(in: run) }
 
   /// A touch there only chooses.
-  func touch(_ thing: Counter.Thing) { change { $0.touch(thing, in: run) } }
+  func touch(_ thing: Counter.Thing) { change { $0.touch(thing) } }
 
   /// Beside everything, or on the car.
   func touch(at x: Double, _ y: Double) {
@@ -448,8 +439,7 @@ final class Menu {
       orbit.hold()
       return orbit.release()
     }
-    // The signs are close to the car, so it is not chosen in the middle of using a tool.
-    if around.isOnCar(x, y) { if counter.open(in: run).isEmpty { touch(.car) } } else { change { $0.clear() } }
+    if around.isOnCar(x, y) { touch(.car) } else { change { $0.clear() } }
   }
 
   private func stepBack() { change { $0.stepBack() } }
@@ -468,7 +458,7 @@ final class Menu {
   }
 
   /// What the large button does, in the workshop and where a track is chosen.
-  private var action: Run.Option? { isAtTracks ? crossing.act(in: run) : deal.option }
+  private var action: Run.Option? { isAtTracks ? track.map(Run.Option.track) : deal.option }
 
   func beginPress() {
     press.begin(on: action, at: Self.now)
@@ -498,39 +488,25 @@ final class Menu {
 
   private var isAtTracks: Bool { run.stage == .tracks && !isBack }
 
-  func touch(track: Int) { cross { $0.touch(track: track, in: run) } }
-  func touch(sign: Int) { cross { $0.touch(sign: sign, in: run) } }
-  func leaveTrack() { atTracks { $0.goBack(in: run) } }
-  /// A sign was let go over a track.
-  func put(_ sign: Int, at track: Int) { cross { $0.put(sign, at: track, in: run) } }
+  /// Nothing when one is chosen already, so that a touch meant for that one never opens another. `leaveTrack` is the way out of it.
+  func touch(track index: Int) { if track == nil { open(track: index) } }
 
-  /// Some of it the run must know, such as a sign that stands at a track.
-  private func cross(_ how: (inout Crossing) -> Run.Option?) {
-    let (before, stood) = (crossing, signsUp)
-    let option = how(&crossing)
-    if crossing != before || option != nil { press.chose(at: Self.now) }
-    if let option { choose(option) } else if crossing != before { moved() }
-    if signsUp.contains(where: { !stood.contains($0) }) { felt(.signPutUp) }
-  }
+  /// To all the tracks, at once.
+  func leaveTrack() { open(track: nil) }
 
-  /// The signs that stand at a track, and where.
-  private var signsUp: [Crossing.Held] { crossing.hand(in: run).filter { $0.at != nil } }
-
-  /// What only moves among them.
-  private func atTracks(_ how: (inout Crossing) -> Void) {
-    cross {
-      how(&$0)
-      return nil
-    }
+  private func open(track index: Int?) {
+    guard index != track else { return }
+    track = index
+    press.chose(at: Self.now)
+    moved()
   }
 
   private func pressAtTracks(_ key: Key) {
+    let count = run.plans.count
     switch key {
-    case .left, .up: atTracks { $0.move(by: -1, in: run) }
-    case .right, .down: atTracks { $0.move(by: 1, in: run) }
-    case .tab: atTracks { $0.moveFocus(in: run) }
+    case .left, .up: open(track: ((track ?? 0) + count - 1) % count)
+    case .right, .down: open(track: ((track ?? -1) + 1) % count)
     case .space, .enter:
-      if let sign = crossing.focus { return touch(sign: sign) }
       beginPress()
       endPress()
     default: break
@@ -539,14 +515,12 @@ final class Menu {
 
   private func pressInWorkshop(_ key: Key) {
     let ways: [Key: Counter.Way] = [.left: .left, .right: .right, .up: .up, .down: .down]
-    if let way = ways[key] { return change { $0.move(way, among: rows, in: run) } }
+    if let way = ways[key] { return change { $0.move(way, among: rows) } }
     switch key {
     case .space, .enter:
       if isOnward { return choose(.tracks) }
-      var isPicked = false
-      change { isPicked = $0.pickFocus(in: run) }
       // With nothing chosen it does nothing, since it can be held from the road.
-      if !isPicked, deal.kind != .newOffers {
+      if deal.kind != .newOffers {
         beginPress()
         endPress()
       }
@@ -566,7 +540,7 @@ final class Menu {
   /// All that can be chosen there, as it lies on the page.
   private var rows: [[Counter.Thing]] {
     let signs = (around?.signs ?? []).sorted { $0.at.x < $1.at.x }
-    return [false, true].map { isUnder in signs.filter { $0.isUnder == isUnder }.map { .owned($0.change) } }
+    return [false, true].map { isUnder in signs.filter { $0.isUnder == isUnder }.map { .owned($0.upgrade) } }
       + [run.goods.compactMap { $0.map(Counter.Thing.good) }]
   }
 }
@@ -611,7 +585,6 @@ struct MenuView: View {
     }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
-    .modifier(Lit(shine: menu.shine))
   }
 }
 
@@ -620,12 +593,6 @@ extension CGRect {
     CGRect(
       x: minX - edges.leading, y: minY - edges.top, width: width + edges.leading + edges.trailing, height: height + edges.top + edges.bottom)
   }
-}
-
-private struct Lit: ViewModifier {
-  let shine: Alloy.Shine?
-
-  func body(content: Content) -> some View { content.transformEnvironment(\.shine) { if let shine { $0 = shine } } }
 }
 
 // MARK: The pause
@@ -672,7 +639,7 @@ private struct PauseView: View {
   private var details: some View {
     VStack(alignment: .leading, spacing: 10) {
       Text(help).textFont(16, .callout)
-      if !menu.run.changes.isEmpty { owned }
+      if !menu.run.upgrades.isEmpty { owned }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -685,10 +652,10 @@ private struct PauseView: View {
 
   private var owned: some View {
     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120 * fit.scale), alignment: .leading)], alignment: .leading, spacing: 4) {
-      ForEach(menu.run.owned, id: \.self) { change in
+      ForEach(menu.run.owned, id: \.self) { upgrade in
         HStack(spacing: 6) {
-          SignView(change: change, level: menu.run.level(change), size: 22).accessibilityHidden(true)
-          Text("\(change.title) \(menu.run.level(change))").textFont(16, .callout)
+          SignView(upgrade: upgrade, level: menu.run.level(upgrade), size: 22).accessibilityHidden(true)
+          Text("\(upgrade.title) \(menu.run.level(upgrade))").textFont(16, .callout)
         }
       }
     }
@@ -808,20 +775,22 @@ struct NutsView: View {
 }
 
 /// What an upgrade is: its name, how seldom it is, its level and what it does.
-struct ChangeCard: View {
-  let change: Change
+struct UpgradeCard: View {
+  let upgrade: Upgrade
   let level: Int
+  /// The brake comes after the wings then.
+  let isWinged: Bool
 
   var body: some View {
-    let rarity = change.rarity(at: level)
+    let rarity = upgrade.rarity
     HStack(spacing: 12) {
-      SignView(change: change, level: level, size: 44).accessibilityHidden(true)
+      SignView(upgrade: upgrade, level: level, size: 44).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(change.title).displayFont(17)
+          Text(upgrade.title).displayFont(17)
           if rarity != .common { Text(rarity.title).textFont(15, .subheadline, isStrong: true) }
         }
-        EffectText(change.effect(at: level))
+        EffectText(upgrade.effect(at: level, withWings: isWinged))
         Text("Level \(level)").textFont(15, .subheadline, isStrong: true)
       }
       .multilineTextAlignment(.leading)
@@ -1002,14 +971,14 @@ struct WideButton<Label: View>: View {
 
 extension Run {
   /// The car as it stands in the workshop, and with what is selected there.
-  func shown(with wanted: Change? = nil, on track: Track) -> Game {
-    guard let wanted else { return Game(track: track, changes: changes, levels: levels, model: model) }
-    var levels = levels
-    levels[wanted] = nextLevel(wanted)
-    let lost = replaced(by: wanted)
-    if let lost { levels[lost] = nil }
-    return Game(track: track, changes: changes.filter { $0 != lost }.union([wanted]), levels: levels, model: model)
+  func shown(with wanted: Upgrade? = nil, on track: Track) -> Game {
+    var upgrades = upgrades
+    if let wanted { upgrades[wanted] = nextLevel(wanted) }
+    return Game(track: track, upgrades: upgrades, model: model)
   }
+
+  /// "Go to track 4/8", also when it is not chosen yet.
+  var goesTo: String { "Go to track \(stage == .ready ? number : number + 1)" + (isEndless ? "" : "/\(Self.tracks)") }
 
   var title: String {
     switch stage {

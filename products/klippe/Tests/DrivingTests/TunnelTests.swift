@@ -4,13 +4,13 @@ import Testing
 
 /// It costs nothing and no jump, for any car, and all is another place on the other side.
 @Test(arguments: Biome.allCases) func everyCarGetsThroughATunnel(biome: Biome) {
-  let cars: [[Change: Int]] = [[:], [.turbo: 3], [.springs: 3], [.wings: 3], [.steering: 3], [.piston: 3, .turbo: 3]]
+  let cars: [[Upgrade: Int]] = [[:], [.turbo: 3], [.jets: 3], [.wings: 3], [.chains: 3], [.nitro: 3, .turbo: 3]]
   for goal in Biome.allCases where goal != biome {
     for car in cars {
-      let whole = Game(track: Track(seed: 1, biome: biome), changes: Set(car.keys), levels: car)
+      let whole = Game(track: Track(seed: 1, biome: biome), upgrades: car)
       for seed in 1...4 as ClosedRange<UInt64> {
         let track = Track(seed: seed, biome: biome, tunnel: goal, room: whole.extraReach, reach: whole.reach, difficulty: 0.5)
-        var game = Game(track: track, changes: Set(car.keys), levels: car)
+        var game = Game(track: track, upgrades: car)
         var pilot = Pilot(takingLeft: track.choices[0].left.roadType == .tunnel)
         var places: [Biome] = []
         while game.status == .driving {

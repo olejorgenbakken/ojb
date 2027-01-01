@@ -73,8 +73,10 @@ struct Air: Sendable {
   var (snow, dirt, lean) = (0.0, 0.0, 0.0)
   /// How much the sky or the sea shines by itself, from 0 to 1.
   var glow = 0.0
-  /// How much of the dust is left with the lamps of the car. A way can change them.
+  /// How much of the dust is left with the lamps of the car.
   var throughLamps = 1.0
+  /// How far it leans with the road, in radians, how far its nose is up, and how high its stone is there over the top of the platform.
+  var (tilt, nose, lift) = (0.0, 0.0, 0.0)
   /// How high the road is. What falls does not jump with the car from one platform to the next.
   var ground = 0.0
 
@@ -90,6 +92,12 @@ struct Air: Sendable {
     if !isStill { blown += wind * step }
     ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
+    let (car, on) = (game.car, game.lastPlatform)
+    let isOn = game.isOnPlatform && !game.isBelow
+    func stone(_ ahead: Double) -> Double { isOn ? game.track.lift(on: on, x: car.x, z: car.z + ahead) : 0 }
+    ease(&tilt, to: isOn ? game.track.tilts[on] ?? 0 : 0, over: 0.05)
+    ease(&nose, to: atan2(stone(1.2) - stone(-1.2), 2.4), over: 0.05)
+    ease(&lift, to: stone(0), over: 0.03)
     ease(&ground, to: game.road.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
     ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
@@ -190,8 +198,8 @@ public struct Frame: Sendable {
   /// The mountain is drawn flat, and the sky is tilted instead. This is what is really up.
   public var worldUp: SIMD3<Float>
   public var clock: Float
-  /// What is seen below the edge of the sky, lit as it is now.
-  public var water: SIMD3<Float>
+  /// What is seen below the edge of the sky, lit as it is now, and how much lower that is where the land goes down.
+  public var water: SIMD4<Float>
   /// From 0 in daylight to 1 at night, when what the light falls on has little colour left.
   public var dark: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
@@ -227,7 +235,7 @@ private final class Coming: Sendable {
   init(_ game: Game) {
     Task.detached(priority: .userInitiated) { [weak self] in
       for side in game.track.nextChoice?.sides ?? [] where self != nil {
-        let track = game.track(after: side)
+        let track = game.track(after: side).atRest
         let blocks = Blocks(track: track, path: Path(track))
         self?.built.withLock { $0.append((track, blocks)) }
       }
@@ -235,7 +243,7 @@ private final class Coming: Sendable {
   }
 
   /// Nothing when it is not finished, or when the car has changed since and the track with it.
-  func blocks(for track: Track) -> Blocks? { built.withLock { $0.first { $0.track == track }?.blocks } }
+  func blocks(for track: Track) -> Blocks? { built.withLock { $0.first { $0.track == track.atRest }?.blocks } }
 }
 
 /// The whole world for one track.
@@ -422,7 +430,6 @@ public struct World: Sendable {
     case .edge, .leap, .fall: motion.wait(isReady: false, step: step, isStill: isStill)
     }
     moment.stance = motion.stance
-    if moment.stance.lift > 0 { moment.game.put(at: moment.game.car + [0, Double(moment.stance.lift), 0]) }
     if shot == .driving { trail.follow(game, step: step, isStill: isStill) } else { trail = Trail() }
     moment.trail = trail
     moment.bench = bench
@@ -486,9 +493,7 @@ public struct World: Sendable {
         half: camera.half)
       leaving = since < 0.22 ? (tells, since + step) : nil
     }
-    var wanted = Blocks.air(game)
-    // And in a slope, which has a longer view than the rest of the track.
-    wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
+    let wanted = Blocks.air(game)
     // Before the car is out of a tunnel it is the haze of the place there.
     let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air
@@ -520,12 +525,13 @@ public struct World: Sendable {
     // As bright as the water that is drawn.
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
     let earth = Palette.atNight(palette.cap, dark: moment.dark) * onGround
+    let down = (path.height(at: game.car.z) - path.height(at: game.car.z + 160)) / 160
     // As the road bends ahead, and level with it.
     let (lamp, ahead) = (path.place(game.car + [0, 1.1, 0.5]), path.place(game.car + [0, 1.1, 14]))
     let reach = shot == .driving && moment.dark > 0 ? Float(game.lampReach) : 0
     return Frame(
       camera: shownCamera ?? camera, light: light, sun: towards,
-      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: water, dark: moment.dark,
+      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: SIMD4(water, max(0, down)), dark: moment.dark,
       haze: air.x, sight: air.z, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
@@ -539,8 +545,7 @@ public struct World: Sendable {
     if game.status != .finished { game.stand(on: game.track.before) }
     camera.stand(before: path.place(game.car), heading: path.heading(at: game.car.z), on: bench)
     let blocks = Blocks(track: game.track, path: path).standing(game, on: bench)
-    let owned = Change.allCases.filter(game.changes.contains)
-    return Around(owned, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
+    return Around(Upgrade.allCases.filter { game.level($0) > 0 }, on: blocks, seen: Around.View(camera, size: bench.stand.size), in: bench.stand.room)
   }
 
   /// Puts the car where the shot has it, and the eye where it sees it, or on its way there from the last shot.

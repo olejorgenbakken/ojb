@@ -2,93 +2,79 @@ import Driving
 import SwiftUI
 import World
 
-/// A small sign, with the shape, the colours and the picture it has on the road.
+/// The board of an upgrade or a car, or a small sign with the shape, the colours and the picture it has on the road.
 struct SignView: View {
-  let look: Signs.Look
-  let shapes: [[SIMD2<Float>]]
-  /// Before it is scaled.
-  let size: Double
-  let name: String
-  private var metal: Alloy?
-  @Environment(\.shine) private var shine
-  @Environment(\.colorScheme) private var scheme
-  @Environment(\.fit) private var fit
-
-  /// A rare one is of metal, and its level is how many there are of what the picture shows.
-  init(change: Change, level: Int, size: Double) {
-    (look, shapes, self.size, name) = (Signs.Look(change), Pictures.shapes(of: change, level: level), size, "\(change.title), level \(level)")
-    metal = Alloy(change, level: level)
+  private struct Layer {
+    let shapes: [[SIMD2<Float>]]
+    let colour: Color
+    /// Metal goes on to this one, from the upper left to the lower right.
+    var end: Color?
   }
 
-  init(item: Item, size: Double) {
-    (look, shapes, self.size, name) = (Signs.Look(item), Pictures.shapes(of: item), size, item.title)
+  /// From behind.
+  private let layers: [Layer]
+  /// How large it is when `size` is 1, and how much of that the drawing is.
+  private let (area, share): (CGSize, Double)
+  /// Before it is scaled.
+  private let size: Double
+  private let name: String
+  @Environment(\.fit) private var fit
+
+  /// A picture can be asked for once more when it has come off the car. Then it has no bolts.
+  init(upgrade: Upgrade, level: Int, size: Double) {
+    // The boards go a little past one metre, with the dark edge around them.
+    self.init(Badge(upgrade, level: level), area: CGSize(width: 1, height: 1), share: 1 / 1.16, size: size, name: "\(upgrade.title), level \(level)")
+  }
+
+  /// As wide as the board of an upgrade.
+  init(model: Model, size: Double) {
+    let (wide, high) = (Double(Badge.ofCar.x), Double(Badge.ofCar.y))
+    self.init(Badge(model), area: CGSize(width: 1, height: high / wide), share: 1 / (wide + 0.08), size: size, name: model.title)
+  }
+
+  private init(_ badge: Badge, area: CGSize, share: Double, size: Double, name: String) {
+    layers = badge.layers.map { Layer(shapes: $0.shapes, colour: Color(hex: $0.colour), end: $0.end.map { Color(hex: $0) }) }
+    (self.area, self.share, self.size, self.name) = (area, share, size, name)
   }
 
   init(road: RoadType, size: Double) {
-    look = [.road, .easy].contains(road) ? .guide : .warning
-    (shapes, self.size, name) = (Pictures.shapes(of: road), size, road.title)
+    self.init([.road, .easy].contains(road) ? .guide : .warning, Pictures.shapes(of: road), size: size, name: road.title)
   }
 
   init(weather: Weather, in biome: Biome, size: Double) {
-    look = weather.isEmpty ? .guide : .warning
-    (shapes, self.size, name) = (Pictures.shapes(of: weather, in: biome), size, weather.title(in: biome))
+    self.init(weather.isEmpty ? .guide : .warning, Pictures.shapes(of: weather, in: biome), size: size, name: weather.title(in: biome))
   }
 
-  init(biome: Biome, size: Double) {
-    (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: biome), size, biome.title)
+  private init(_ look: Signs.Look, _ picture: [[SIMD2<Float>]], size: Double, name: String) {
+    layers = [([look.outline], look.edge), ([look.panel], look.board), (picture, look.ink)].map { Layer(shapes: $0, colour: Color(linear: $1)) }
+    // One that shows the way is wider than it is high, and so is a triangle.
+    (area, share) = (CGSize(width: look == .guide ? 1.3 : 1.38, height: 1), 1)
+    (self.size, self.name) = (size, name)
   }
-
-  init(daytime: Daytime, size: Double) {
-    (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: daytime), size, daytime.title)
-  }
-
-  init(burden: Burden, size: Double) {
-    (look, shapes, self.size, name) = (.loss, Pictures.shapes(of: burden), size, burden.title)
-  }
-
-  /// A sign that shows the way is wider than it is high, and so is a triangle.
-  private var share: Double { look == .guide ? 1.3 : look == .warning ? 1.38 : 1 }
 
   var body: some View {
     let size = self.size * fit.scale
     Canvas { context, area in
-      func path(_ shapes: [[SIMD2<Float>]], _ share: Float = 1) -> SwiftUI.Path {
+      let (middle, metre) = (CGPoint(x: area.width / 2, y: area.height / 2), size * share)
+      for layer in layers {
         var path = SwiftUI.Path()
-        for shape in shapes {
-          path.addLines(shape.map { point in
-            CGPoint(x: area.width / 2 + Double(point.x * share) * size, y: area.height / 2 - Double(point.y * share) * size)
-          })
+        for shape in layer.shapes {
+          path.addLines(shape.map { CGPoint(x: middle.x + Double($0.x) * metre, y: middle.y - Double($0.y) * metre) })
           path.closeSubpath()
         }
-        return path
+        // One path, so that where two shapes meet there is no line between them.
+        guard let end = layer.end else {
+          context.fill(path, with: .color(layer.colour))
+          continue
+        }
+        let stops = Gradient(stops: [.init(color: layer.colour, location: 0.35), .init(color: end, location: 1)])
+        context.fill(
+          path,
+          with: .linearGradient(
+            stops, startPoint: CGPoint(x: middle.x - metre / 2, y: middle.y - metre / 2), endPoint: CGPoint(x: middle.x + metre / 2, y: middle.y + metre / 2)))
       }
-      func fill(_ shapes: [[SIMD2<Float>]], _ colour: SIMD3<Float>, _ share: Float = 1) {
-        context.fill(path(shapes, share), with: .color(Color(linear: colour)))
-      }
-      guard let metal else {
-        fill([look.outline], look.edge)
-        fill([look.panel], look.board)
-        return fill(shapes, look.ink)
-      }
-      let board = AlloyBoard(metal)
-      let (rim, field) = board.shaded(in: shine, glow: (scheme == .dark ? 0.6 : 0.22) * (metal == .bronze ? 1.35 : 1))
-      // A thin dark line around it, or bronze would be lost on red rock.
-      context.stroke(path([board.outline]), with: .color(.deepWater), lineWidth: max(1, size * 0.03))
-      for face in rim {
-        let shape = path([face.points])
-        let paint = GraphicsContext.Shading.color(Color(linear: face.colour))
-        context.fill(shape, with: paint)
-        // So that nothing is seen between them.
-        context.stroke(shape, with: paint, lineWidth: 0.4)
-      }
-      let (top, foot) = (area.height / 2 - size / 2, area.height / 2 + size / 2)
-      context.fill(
-        path([board.field]),
-        with: .linearGradient(
-          Gradient(colors: field.map { Color(linear: $0) }), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: foot)))
-      fill(shapes, Signs.Look.metalInk, board.share)
     }
-    .frame(width: size * share, height: size)
+    .frame(width: area.width * size, height: area.height * size)
     .accessibilityElement()
     .accessibilityLabel(name)
   }

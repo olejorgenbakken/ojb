@@ -7,7 +7,7 @@ private let tick = 1.0 / 120
 @Test(arguments: Model.allCases) func theCarLeapsDownFromTheLedge(model: Model) {
   for seed in 1...5 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
-    var game = Game(track: track, changes: [.springs, .tripod], model: model)
+    var game = Game(track: track, upgrades: [.jets: 1, .airBrake: 1], model: model)
     #expect(game.car == [0, 0, track.start] && !game.isArriving)
     game.arrive(rolling: true)
     #expect(game.car == track.before.stand && game.isArriving && !game.hasBegun)
@@ -39,7 +39,7 @@ private let tick = 1.0 / 120
 @Test(arguments: Model.allCases) func theCarFallsDownToTheRoad(model: Model) {
   for seed in 1...5 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
-    var game = Game(track: track, changes: [.springs, .wings], model: model)
+    var game = Game(track: track, upgrades: [.jets: 1, .wings: 1], model: model)
     game.arriveFromAbove()
     let road = track.platforms[0]
     #expect(game.isArriving && !game.isOnPlatform && game.car.y > road.top + 8)
@@ -90,9 +90,9 @@ private let tick = 1.0 / 120
     var random = SeededRandom(state: seed)
     var track = Track(seed: seed, biome: biome)
     while track.nextChoice != nil { track = track.taking(.left) }
-    let owned = Set(Change.allCases.filter { $0 != .towing }.shuffled(using: &random).prefix(4))
+    let owned = Set(Upgrade.allCases.filter { $0 != .spareWheel }.shuffled(using: &random).prefix(4))
     let levels = Dictionary(uniqueKeysWithValues: owned.map { ($0, Int.random(in: 1...3, using: &random)) })
-    var last = Game(track: track, changes: owned, levels: levels)
+    var last = Game(track: track, upgrades: levels)
     var other = last
     let from = Int.random(in: 1..<track.platforms.count - 3, using: &random)
     last.place(on: from)
@@ -123,8 +123,8 @@ private let tick = 1.0 / 120
   for seed in 1...400 as ClosedRange<UInt64> {
     let track = Track(seed: seed, difficulty: Double(seed % 5) / 4)
     // The fastest and the slowest car, with the leap from the ledge and with Reduce Motion.
-    for (changes, leaps) in [(Set<Change>(), true), ([], false), ([.turbo, .piston], true), ([.turbo, .piston], false)] {
-      var game = Game(track: track, changes: changes, levels: [.turbo: 4, .piston: 4], model: model)
+    for (upgrades, leaps) in [([:], true), ([:], false), ([.turbo: 3, .nitro: 3], true), ([.turbo: 3, .nitro: 3], false)] as [([Upgrade: Int], Bool)] {
+      var game = Game(track: track, upgrades: upgrades, model: model)
       if leaps { game.arrive(rolling: true) }
       var time = 0.0
       while game.car.z < track.platforms[0].end, time < 9 {
@@ -133,8 +133,8 @@ private let tick = 1.0 / 120
         time += tick
         #expect(game.car.x == track.platforms[0].centre.x && track.curvature(at: game.car.z) == 0)
       }
-      // The paper car gains speed faster than the others.
-      #expect(time > (model == .paper ? 1.7 : 2.5) && game.tally.falls == 0, "\(seed): \(time)")
+      // Nitro gains speed twice as fast.
+      #expect(time > (upgrades.isEmpty ? 2.5 : 2) && game.tally.falls == 0, "\(seed): \(time)")
     }
   }
 }

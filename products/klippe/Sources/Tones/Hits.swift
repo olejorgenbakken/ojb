@@ -57,10 +57,10 @@ extension Mixer {
       for step in 0..<3 { ring(2 * step + min(new.multiplier, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
     }
     if new.signs != old.signs {
-      sign(new.left, side: -0.8, wait: 0)
-      sign(new.right, side: 0.8, wait: 0.35)
+      hit(kit.knock, 520, 0.4, side: -0.8)
+      hit(kit.knock, 520, 0.4, side: 0.8, wait: 0.35)
     }
-    if new.gifts != old.gifts { give(new.gift, rarity: new.rarity) }
+    if new.gifts != old.gifts { take() }
     if new.actions != old.actions { act(new) }
     guard new.stage != old.stage else { return }
     switch new.stage {
@@ -162,37 +162,10 @@ extension Mixer {
 
   // MARK: Choices
 
-  /// One note for each sign from its own side, higher the more seldom it is.
-  private mutating func sign(_ rarity: Int, side: Float, wait: Float) {
-    guard rarity > 0 else { return hit(kit.knock, 520, 0.4, side: side, wait: wait) }
-    ring(2 * rarity + 1, 0.3, side: side, wait: wait)
-  }
-
-  private mutating func give(_ gift: Cue.Gift, rarity: Int) {
+  private mutating func take() {
     duck = max(duck, 0.6)
-    switch gift {
-    case .road:
-      hit(kit.knock, 330, 0.4)
-      hit(kit.knock, 440, 0.4, wait: 0.09)
-      return
-    case .speed:
-      flare = 1
-      hit(.rush, 0, 0.4)
-      strike(kit.jump, 0, 0.4, octaves: 2.5)
-    case .safety:
-      hit(.bucket, 300, 0.3)
-      strike(kit.deep, 0, 0.5)
-      strike(kit.deep, 2, 0.4, wait: 0.1)
-    case .distance:
-      hit(.rush, 0, 0.3)
-      strike(kit.bass, 5, 0.32, octaves: -1.2)
-    case .nuts:
-      for coin in 0..<4 {
-        hit(.coin, 1500 + 350 * Float(coin), 0.2, side: 0.15 * Float(coin), wait: 0.05 * Float(coin))
-      }
-    }
-    // One note more for each bar on the sign.
-    for step in 0...rarity { ring(3 + 2 * step, 0.24, side: 0.2, wait: 0.12 + 0.08 * Float(step)) }
+    hit(kit.knock, 330, 0.4)
+    hit(kit.knock, 440, 0.4, wait: 0.09)
   }
 
   // MARK: The end of a track, and the workshop
@@ -241,9 +214,6 @@ extension Mixer {
       hit(.coin, 1300, 0.2, wait: wait + 0.06)
       hit(.bucket, 360, 0.22, wait: wait + 0.13)
       ring(4 + cue.level, 0.3, wait: wait + 0.2)
-    case .putUp:
-      if wait > 0 { hit(kit.knock, 300, 0.3, wait: 0.12) }
-      hit(kit.knock, 250, 0.4, wait: wait > 0 ? 0.23 : 0)
     case .remove:
       hit(.bucket, 300, 0.25)
       hit(kit.scrap, 520, 0.2, wait: 0.12)

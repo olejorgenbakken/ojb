@@ -13,8 +13,8 @@ private func tracks(_ seeds: ClosedRange<UInt64>, _ biome: Biome = .canyon, reac
 }
 
 /// Off the edge above it at top speed, with the thumb towards it or not, and then along the road below.
-private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double = 1, isJumping: Bool = false) -> Game {
-  var game = Game(track: track, changes: Set(levels.keys), levels: levels)
+private func fall(_ track: Track, _ levels: [Upgrade: Int] = [:], towards: Double = 1, isJumping: Bool = false) -> Game {
+  var game = Game(track: track, upgrades: levels)
   let low = track.below[0]
   let edge = track.platforms.lastIndex { $0.end < low.start }!
   let up = track.platforms[(edge + 1)...].first { $0.start > track.below.last!.end }!
@@ -49,7 +49,7 @@ private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double
 @Test func aRoadBelowIsOnSomeTracksAndNeverTheFirst() {
   let seeds = 1...400 as ClosedRange<UInt64>
   let all = tracks(seeds)
-  #expect((60...110).contains(all.count))
+  #expect((35...80).contains(all.count), "\(all.count)")
   #expect((0.35...0.65).contains(Double(all.filter(\.hasMarks).count) / Double(all.count)))
   for seed in seeds {
     var first = Track(seed: seed)
@@ -82,16 +82,18 @@ private func fall(_ track: Track, _ levels: [Change: Int] = [:], towards: Double
 
 @Test(arguments: Biome.allCases + Biome.coming)
 func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
-  let cars: [[Change: Int]] = [
-    [:], [.turbo: 3], [.springs: 3], [.springs: 3, .airjump: 3], [.wings: 3], [.piston: 3, .turbo: 3],
-    [.homing: 3], [.rocket: 3, .airjump: 1],
+  let cars: [[Upgrade: Int]] = [
+    [:], [.turbo: 3], [.jets: 3], [.wings: 3], [.nitro: 3, .turbo: 3], [.airBrake: 3],
   ]
   for car in cars {
-    let whole = Game(track: Track(seed: 1, biome: biome), changes: Set(car.keys), levels: car)
+    let whole = Game(track: Track(seed: 1, biome: biome), upgrades: car)
     for track in tracks(1...50, biome, reach: whole.reach, room: whole.extraReach) {
+      // From a short one, where it is put down, it is not up to speed at the edge.
+      guard track.platforms.last(where: { $0.end < track.below[0].start })!.size.z > 20 else { continue }
       let game = fall(track, car)
       if game.isOnPlatform, game.car.z < track.below.last!.end {
-        #expect(car[.turbo] != nil)
+        // Downwards any car can be.
+        #expect(car[.turbo] != nil || track.steepness(at: game.car.z) > 0, "seed \(track.seed) \(car)")
         continue
       }
       #expect(game.tally.falls == 0 && !game.isBelow, "seed \(track.seed) \(car) \(game.speed)")

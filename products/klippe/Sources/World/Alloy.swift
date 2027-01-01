@@ -6,12 +6,12 @@ import Sky
 /// What an upgrade is made of, which tells how rare it is. A common one is painted, as all else.
 ///
 /// Three things set them apart, so that no one has to see the difference between bronze and gold in colour alone: how light
-/// they are (bronze is the darkest and silver the lightest), how polished they are, and the rim of the sign (`AlloyBoard`).
+/// they are (bronze is the darkest and silver the lightest), how polished they are, and the lines in the frame of the sign (`Badge`).
 public enum Alloy: Int, CaseIterable, Sendable {
   case bronze = 2, silver, gold
 
-  public init?(_ change: Change, level: Int) {
-    self.init(rawValue: change.rarity(at: level).rawValue)
+  public init?(_ upgrade: Upgrade) {
+    self.init(rawValue: upgrade.rarity.rawValue)
   }
 
   /// What it does to white light, without the curve of a screen. Bronze is as light as copper, and gold is paler than the
@@ -45,12 +45,6 @@ public enum Alloy: Int, CaseIterable, Sendable {
       self.light = light
       self.sun = sun
       self.earth = earth
-    }
-
-    /// No one sees the difference.
-    public func isLike(_ other: Shine) -> Bool {
-      let away = [light.horizon - other.light.horizon, light.zenith - other.light.zenith, light.sun - other.light.sun, earth - other.earth, sun - other.sun]
-      return away.allSatisfy { max(abs($0.x), abs($0.y), abs($0.z)) < 0.03 }
     }
   }
 

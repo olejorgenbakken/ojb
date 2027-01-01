@@ -33,22 +33,6 @@ public enum Moves {
     return share > 0 && share < 1 ? share : nil
   }
 
-  // MARK: What a tool does
-
-  public static let weldLasts = 0.62
-  /// When what is lost is gone into the other, which is there from then on.
-  public static let weldHits = 0.3
-
-  /// What is lost goes into the other: how much of the way is done, and how far up it is, in points. It is slow at first, since it is
-  /// let go and not thrown.
-  public static func weld(_ time: Double) -> (share: Double, up: Double) {
-    let share = pow(max(0, min(1, time / weldHits)), 2)
-    return (share, 46 * 4 * share * (1 - share))
-  }
-
-  /// The other gives way when it is hit, and is as large as before when it rests.
-  public static func hit(_ time: Double) -> Double { 1 + 0.26 * max(-0.3, swing(time - weldHits, pace: 26, rest: 0.4)) }
-
   // MARK: Who paid
 
   /// The signs beside the nut that counts come one after the other, and are away before it falls.
@@ -62,16 +46,6 @@ public enum Moves {
     guard away == 0 else { return 90 * away * away }
     let share = min(1, time / 0.16)
     return 90 * (1 - share) * (1 - share) - 14 * swing(time - 0.16, pace: 26, rest: 0.38)
-  }
-
-  // MARK: A sign by a track
-
-  public static let tapLasts = 0.6
-
-  /// Down, and then two taps into the ground. How far up it is, in points, and how far it leans.
-  public static func tap(_ time: Double) -> (up: Double, degrees: Double) {
-    func fall(_ from: Double, _ lasts: Double) -> Double { pow(max(0, min(1, (time - from) / lasts)), 2) }
-    return (26 * (1 - fall(0, 0.09)) + 7 * (1 - fall(0.09, 0.03)) + 7 * (1 - fall(0.2, 0.03)), 6.2 * swing(time - 0.23, pace: 24, rest: 0.22))
   }
 
   // MARK: Nuts

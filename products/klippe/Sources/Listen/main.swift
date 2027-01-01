@@ -133,12 +133,10 @@ struct Script {
     menu("remove", .remove, seconds: 1)
     menu("choose a track", .choose, seconds: 0.6)
 
-    recording.note("Rain, and a boost for each landing with Piston, Echo and Streak")
-    let changes: Set<Change> = [.piston, .echo, .streak, .splash]
+    recording.note("Rain, with Turbo and Jets")
     start(
       Game(
-        track: Track(seed: seed + 1, weather: .rain, room: 9), changes: changes,
-        levels: [.piston: 2, .echo: 2, .streak: 3, .splash: 1]))
+        track: Track(seed: seed + 1, weather: .rain, room: 9), upgrades: [.turbo: 2, .jets: 2]))
     drive(seconds: 14)
 
     // The start of a run is quiet and the end of it is not, and each biome has its own sound.
@@ -217,18 +215,12 @@ func singles(_ style: Style) -> Recording {
   play("back on the road after a fall") { cue in cue.falls &+= 1; cue.row = 0 }
   play("a nut", seconds: 0.6) { cue in cue.nuts &+= 1 }
   play("a spark plug") { cue in cue.multiplier += 1 }
-  play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
-  let gifts: [(String, Cue.Gift, Int)] = [
-    ("Turbo", .speed, 1), ("Weld", .safety, 1),
-    ("Quarry", .nuts, 1), ("another road", .road, 0),
-  ]
-  for (name, gift, rarity) in gifts {
-    play("take " + name) { cue in cue.gifts &+= 1; cue.gift = gift; cue.rarity = rarity }
-  }
+  play("signs") { cue in cue.signs &+= 1 }
+  play("a way is taken") { cue in cue.gifts &+= 1 }
   play("the finish", seconds: 2.4) { $0.stage = .finished }
   let actions: [(String, Cue.Action)] = [
     ("move in the workshop", .move), ("choose", .choose), ("buy", .buy), ("cannot afford it", .refuse),
-    ("remove", .remove), ("put a sign up", .putUp), ("new offers", .newOffers), ("run finished", .win),
+    ("remove", .remove), ("new offers", .newOffers), ("run finished", .win),
     ("the nut hits the stone", .nut(1)),
   ]
   for (text, action) in actions { play(text, seconds: action == .win ? 2.6 : 1) { $0.act(action) } }

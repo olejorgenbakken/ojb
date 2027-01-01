@@ -11,7 +11,7 @@ public enum Haptic: Hashable, Sendable {
   case closeCall
   /// A thumb the car waits for is there.
   case thumb
-  /// How many strips before the edge the car has reached. It is bought for this.
+  /// How many strips before the edge the car has reached. The player has turned it on.
   case strip(Int)
 
   // In the menus.
@@ -19,13 +19,10 @@ public enum Haptic: Hashable, Sendable {
   case nutDown
   /// Something was bought and is screwed on, or it was there at once.
   case fastened, bought
-  case welded
   case tooFew
   /// Something legendary came for sale.
   case legendary
   case trackChosen
-  /// A sign was put up at a track, and is tapped into the ground.
-  case signPutUp
   /// Something was achieved, and its plate is seen.
   case newPlate
   case switchedOn
@@ -39,10 +36,8 @@ public enum Haptic: Hashable, Sendable {
     } else if isNewShelf {
       guard new.hasLegendaryOffer else { return nil }
       self = .legendary
-    } else if old.tool == .weld, new.tool == nil {
-      self = .welded
-    } else if new.offers.count < old.offers.count || new.tool != old.tool || new.model != old.model {
-      self = new.changes != old.changes || new.levels != old.levels ? .fastened : .bought
+    } else if new.offers.count < old.offers.count || new.model != old.model {
+      self = new.upgrades != old.upgrades ? .fastened : .bought
     } else {
       return nil
     }
@@ -60,15 +55,13 @@ public enum Haptic: Hashable, Sendable {
     case .nutDown: [Knock(.rigid, 0.7)]
     case .fastened: [Knock(.light, 0.4, after: 0.28), Knock(.light, 0.4, after: 0.37), Knock(.medium, 1, after: 0.46)]
     case .bought: [Knock(.medium, 1)]
-    case .welded: [Knock(.soft, 0.5), Knock(.medium, 1, after: 0.3)]
     case .tooFew: [Knock(.rigid, 0.35), Knock(.rigid, 0.35, after: 0.07)]
     case .legendary: [Knock(.heavy, 1, after: 0.144)]
     case .trackChosen: [Knock(.light, 1)]
-    case .signPutUp: [Knock(.rigid, 0.4, after: 0.09), Knock(.rigid, 0.7, after: 0.23)]
     case .newPlate: [Knock(.medium, 0.8)]
     case .switchedOn: [Knock(.medium, 1)]
     }
-    guard isStill, [.timesUp, .fastened, .welded, .legendary, .signPutUp].contains(self), let last = all.last else { return all }
+    guard isStill, [.timesUp, .fastened, .legendary].contains(self), let last = all.last else { return all }
     return [Knock(last.weight, last.strength)]
   }
 }
@@ -163,8 +156,8 @@ public struct Palm: Sendable {
     if thumbs != nil { feel(.thumb) }
     defer { (driven, thumbs) = (game, nil) }
     guard let driven else { return }
-    if game.tally.falls > driven.tally.falls { return feel(game.hasTowed == driven.hasTowed ? .fell : .caught) }
-    if game.level(.rumble) > 0 {
+    if game.tally.falls > driven.tally.falls { return feel(game.hasUsedSpare == driven.hasUsedSpare ? .fell : .caught) }
+    if game.warnsAtEdge {
       // It comes at each edge, and would hide the rest.
       if game.rumble > driven.rumble { feel(.strip(game.rumble)) }
       return

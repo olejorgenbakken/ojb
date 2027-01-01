@@ -17,7 +17,7 @@ struct Blocks: Part {
   static let ring = nut + 2
   private static let floor = nut + 3
   private static let forms = nut + 4
-  /// All that the car is made of, and the chain that lets it down.
+  /// All that the car is made of.
   static let ofCar = forms..<(forms + Form.allCases.count)
   static let scenery = forms + Form.allCases.count
   static let sock = scenery + Scenery.meshes.count
@@ -100,9 +100,10 @@ struct Blocks: Part {
   private let others: [(track: Track, path: Path, from: Double)]
   private let markers: [Signs.Marker]
   /// Metres of them that are built. What comes when one is chosen is behind it, in the haze.
-  static let beyond = 440.0
+  static let beyond = 500.0
 
   init(track: Track, path: Path) {
+    let track = track.atRest
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
     // all of the next ones.
@@ -189,7 +190,7 @@ struct Blocks: Part {
     }
     // The way in to an escape is in the gap where the line along the road ends, and lower than the road. So its last metres are lit.
     let line = Palette(game.place).strata[0]
-    let escape = game.track.nextChoice.flatMap { $0.isEscape ? game.track.platforms[$0.approach].end : nil }
+    let escape = game.track.nextChoice.flatMap { $0.middlePlatform == nil ? nil : game.track.platforms[$0.approach].end }
     var still: [Int: [Instance]] = [:]
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
@@ -199,6 +200,8 @@ struct Blocks: Part {
       for one in rock.still {
         guard moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : .infinity) else { continue }
         var living = one.block
+        // One that slides is where the rules have it, on all the ways.
+        if let slide = one.slide { living.transform.w += slide.side * Float(slide.sway.aside(at: game.clock)) }
         if let life = one.life { live(&living, life, one.z, moment) }
         var block = beside(living)
         block.colour.w = dust
@@ -245,7 +248,7 @@ struct Blocks: Part {
     if let below, !game.isOnPlatform {
       let palette = Palette(game.place)
       // The jets light the road, all around the shadow, since that is what is seen from above.
-      let burns = game.level(.rocket) > 0 ? moment.doing.fresh(.rocket, 0.5) : 0
+      let burns = game.level(.jets) > 0 ? moment.doing.fresh(.jets, 0.5) : 0
       if burns > 0 {
         let place = path.transform(at: [game.car.x, below + 0.03, game.car.z], scale: [3.4, 0.02, 4.6])
         light.append(Instance(place, grey: 1, glow: 0.8, colour: Car.jet, castsShadow: false))
@@ -274,16 +277,9 @@ struct Blocks: Part {
     let twist = moment.twist ?? Twist.driven(game)
     var pieces = car(game, twist, moment.stance, dark: moment.dark, air: moment.air, doing: moment.doing)
     pieces += moment.stance.leaving.flatMap { gone in
-      car(gone.game.at(game), twist, Stance(parts: [gone.change: gone.part]), dark: moment.dark).filter { $0.change == gone.change }
+      car(gone.game.at(game), twist, Stance(parts: [gone.upgrade: gone.part]), dark: moment.dark).filter { $0.upgrade == gone.upgrade }
     }
     let life = alive(moment, seat: Self.top(of: pieces))
-    // It holds the hook of the car, which is pulled up over its back, and goes on from there when it has let go.
-    if let up = moment.stance.hook, let own = pieces.first(where: { $0.change == .towing })?.block.transform.w.xyz,
-      let hook = pieces.first(where: { $0.change == .towing && $0.form == .arch })?.block.transform.w.xyz
-    {
-      let held = up == 0 ? hook : own + [0, (hook - own).length + up, 0]
-      pieces += Self.chain(from: held).map { Piece(form: .ring, block: $0) }
-    }
     boxes += life.boxes
     rings += life.rings
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark, secret: { moment.glint(at: $0, from: 2) })
@@ -300,7 +296,7 @@ struct Blocks: Part {
       .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0), path: path) }
     for way in others {
       left += way.track.pickups.filter { one in
-        one.toll <= game.level(.toll) && one.place.z >= way.from && one.place.z < way.from + Self.beyond
+        one.place.z >= way.from && one.place.z < way.from + Self.beyond
           && moment.isNear(one.place.z, ahead: .infinity)
       }.map { ($0.kind, $0.place, way.path) }
     }
@@ -440,14 +436,15 @@ struct Blocks: Part {
   private static func dark(_ colour: SIMD3<Float>) -> SIMD3<Float> { colour * min(1, 0.12 / colour.brightness) }
 
   /// Where the car is, with its own middle at the origin.
-  private func held(_ game: Game, _ twist: Twist, lean: Float = 0) -> Transform {
+  private func held(_ game: Game, _ twist: Twist, in air: Air = Air()) -> Transform {
     let turn = Float.pi / 180
-    return path.transform(at: game.car, turn: twist.turn * turn, pitch: twist.tip * turn, roll: twist.lean * turn + lean)
+    return path.transform(
+      at: game.car + [0, air.lift, 0], turn: twist.turn * turn, pitch: twist.tip * turn - Float(air.nose), roll: twist.lean * turn + Float(air.lean - air.tilt))
   }
 
   /// The car as it stands in the workshop.
   func standing(_ game: Game, on bench: Bench) -> [Around.Block] {
-    car(game, Twist(turn: Float(bench.view.yaw * 180 / .pi) - 180)).map { Around.Block(change: $0.change, transform: $0.block.transform) }
+    car(game, Twist(turn: Float(bench.view.yaw * 180 / .pi) - 180)).map { Around.Block(upgrade: $0.upgrade, transform: $0.block.transform) }
   }
 
 
@@ -518,7 +515,7 @@ struct Blocks: Part {
 
   /// A block of the car, and the change it is there for.
   private struct Piece {
-    var change: Change?
+    var upgrade: Upgrade?
     var form: Form
     /// A part of another piece, which has the frame.
     var isTrim = false
@@ -554,7 +551,7 @@ struct Blocks: Part {
     let new = moment.bench.wanted ?? game
     return Set(moment.stance.parts.filter { $0.value.away > 0 }.keys).union([moment.bench.selected].compactMap { $0 }).sorted { $0.rawValue < $1.rawValue }.flatMap { change in
       let shown = change == moment.bench.selected ? new : game
-      let pieces = car(shown.at(game), twist).filter { !$0.isTrim && $0.change == change }.map(\.block.transform)
+      let pieces = car(shown.at(game), twist).filter { !$0.isTrim && $0.upgrade == change }.map(\.block.transform)
       // One frame for a thing, and one on each side of the car for what is on both.
       return Self.boxes(around: pieces, on: held(game, twist))
     }
@@ -606,21 +603,20 @@ struct Blocks: Part {
   private func car(
     _ game: Game, _ twist: Twist, _ stance: Stance = Stance(), dark: Float = 0, air: Air = Air(), doing: Car.Doing = .init()
   ) -> [Piece] {
-    let place = held(game, twist, lean: Float(air.lean)) * Transform(turn: stance.yaw)
+    let place = held(game, twist, in: air) * Transform(turn: stance.yaw)
     var stance = stance
     stance.heave -= twist.sink
-    let levels = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })
-    let car = Car(game.model, levels: levels, stance: stance, doing: doing)
+    let car = Car(game.model, upgrades: game.upgrades, stance: stance, doing: doing)
     var pieces = car.pieces.map { piece -> Piece in
       var form = piece.form
       var block = Instance(place * piece.at, grey: 1, glow: max(piece.glow, 0.2 * dark), colour: piece.colour)
-      if let change = piece.change, !piece.hasOwnColour, let metal = Alloy(change, level: game.level(change)) {
+      if let upgrade = piece.upgrade, !piece.hasOwnColour, let metal = Alloy(upgrade) {
         block = Instance(place * piece.at, metal: metal, glow: max(0.12 + 0.18 * dark, piece.glow))
         // Its edges are cut, so that each side catches its own light.
         if form == .box, piece.at.x.xyz.length > 0.2, piece.at.z.xyz.length > 0.2, piece.at.y.xyz.length > 0.1 { form = .cut }
       }
       if piece.glow < 0.6 { block.colour += SIMD4((Palette.sand - block.colour.xyz) * 0.25 * Float(air.dirt), 0) }
-      return Piece(change: piece.change, form: form, isTrim: piece.isTrim, block: block)
+      return Piece(upgrade: piece.upgrade, form: form, isTrim: piece.isTrim, block: block)
     }
     // Snow stays on the roof and on what is left.
     let deep = 0.12 * Float(air.snow)
@@ -773,9 +769,12 @@ struct Blocks: Part {
         let out = wide * apart * 0.16
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * out
         let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up * apart)) + cos(turn) * out
+        let y = moment.air.ground - 8 + 36 * up * high
         var one = Instance(
-          storm.path.transform(at: [x, moment.air.ground - 8 + 36 * up * high, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
+          storm.path.transform(at: [x, y, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
+        // A lump that only thickens also spreads along the road, and on a hill that would lift it.
+        if moment.isStill { one.transform.w.y = Float(storm.path.place([x, y, moment.game.car.z + 74 + side * 14]).y) }
         one.colour.w = 0.6 + 0.35 * Float(up)
         return one
       }

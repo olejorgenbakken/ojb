@@ -126,7 +126,7 @@ func theSledStaysInThePicture(steer: Double) {
 }
 
 /// It looks the same however often it has fallen.
-@Test func changesAreSeenOnTheCarAndFallsAreNot() {
+@Test func upgradesAreSeenOnTheCarAndFallsAreNot() {
   let track = Track(seed: 1, daytime: .evening)
   func drawn(_ game: Game, isOnlyCar: Bool = false) -> [Instance] {
     var world = World(track: track)
@@ -135,8 +135,8 @@ func theSledStaysInThePicture(steer: Double) {
     return batches.filter { !isOnlyCar || Blocks.ofCar.contains($0.mesh) }.flatMap(\.instances)
   }
   let whole = drawn(Game(track: track))
-  for change in Change.allCases {
-    #expect(drawn(Game(track: track, changes: [change])) != whole)
+  for upgrade in Upgrade.allCases {
+    #expect(drawn(Game(track: track, upgrades: [upgrade: 1])) != whole)
   }
   var fallen = Game(track: track, nuts: 9)
   while fallen.tally.falls == 0 { fallen.advance(by: 1.0 / 60, input: Input()) }
@@ -175,7 +175,7 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 /// The whole track of a seed and some of the choices, and what is drawn before each of them.
 private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
   let start = Track(seed: seed, biome: biome)
-  // The hard way wherever there is one, for half of them.
+  // The secret way wherever there is one, for half of them.
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
   return sides.reduce(into: [start]) { tracks, side in
     guard let choice = tracks.last!.nextChoice else { return }
@@ -189,7 +189,7 @@ private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
       let blocks = Blocks(track: track, path: Path(track))
       for rock in blocks.sides[track.biome]!.rocks { #expect(floating(rock.solids).isEmpty, "seed \(seed)") }
       // Each platform of the rules has rock or a bridge under all of it.
-      for platform in track.platforms {
+      for (index, platform) in track.platforms.enumerated() where track.sways[index] == nil && track.tilts[index] == nil {
         let under = blocks.sides[track.biome]!.rocks[0].solids.filter {
           !$0.isGround && abs($0.high.y - platform.top) < 0.01
             && $0.low.x <= platform.centre.x - platform.size.x / 2 + 0.01
@@ -256,7 +256,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
       let path = Path(track)
       let all = Blocks(track: track, path: path)
       let blocks = all.sides[biome]!.rocks.flatMap(\.still).map { (mesh: $0.mesh, block: $0.block.transform) }
-      for platform in track.platforms {
+      for (index, platform) in track.platforms.enumerated() {
         let middle = path.place([0, platform.top, platform.centre.z])
         let near = blocks.filter { _, block in
           let away = block.w.xyz - middle
@@ -267,9 +267,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
         let next = track.platforms.map(\.start).filter { $0 >= platform.end }.min() ?? .infinity
         for z in stride(from: platform.start + 1, to: min(platform.end + 8, next), by: 4) {
           // Where the car is, and where the camera is behind it.
-          for at in [SIMD3(platform.centre.x, platform.top + 1, z), [platform.centre.x * 0.8, platform.top + 5, z]] {
+          for at in [SIMD3(platform.centre.x, platform.top + 1 + track.lift(on: index, x: platform.centre.x, z: min(z, platform.end)), z), [platform.centre.x * 0.8, platform.top + 5, z]] {
             let place = path.place(at)
-            let isInside = near.contains { mesh, block in
+            let inside = near.first { mesh, block in
               let away = place - block.w.xyz
               // Upright and level across, and in a slope lower ahead.
               func share(_ side: SIMD3<Float>) -> Float { (away * side * [1, 0, 1]).sum() / (side * side * [1, 0, 1]).sum() }
@@ -280,7 +280,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
               return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce, .puff].map(\.mesh).contains(mesh)
                 || isUnder(Blocks.meshes[mesh], [across, up / block.y.y, along])
             }
-            #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
+            #expect(inside == nil, "seed \(seed), ways \(track.ways), z \(z), platform \(index) at \(at), mesh \(inside?.mesh ?? 0) at \(inside?.block.w.xyz ?? .zero), \(inside?.block.x.xyz.length ?? 0) by \(inside?.block.y.xyz.length ?? 0) by \(inside?.block.z.xyz.length ?? 0), \(place)")
           }
         }
       }
@@ -362,11 +362,12 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let choice = game.track.ways.count
     let first = signs.drawn(game, path: Path(game.track)).signs.first?.instances[0].transform
     guard let next = game.track.nextChoice, let first else {
-      #expect(game.track.nextChoice == nil)
+      // Only weather and another hour have a sign.
+      #expect(game.track.nextChoice.map { !$0.left.hasSign && !$0.right.hasSign && !$0.isEscape } ?? true)
       continue
     }
-    // Those over a hard way hang 30.1 metres before the choice, and swing up when the car is under them.
-    if next.isHard, next.z - game.car.z < 30.2 { continue }
+    // Those at a secret way swing up before the car is thrown.
+    if next.isEscape, next.z - game.car.z < 50 { continue }
     if places[choice] == nil, choice > 0 {
       // New ones are first there so far ahead that nobody sees them come.
       #expect(next.z - game.car.z > 150)
@@ -374,13 +375,13 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect(places[choice] == nil || places[choice] == first)
     places[choice] = first
   }
-  #expect(places.count == game.track.choices.count)
+  #expect(places.count == game.track.choices.count { $0.left.hasSign || $0.right.hasSign || $0.isEscape })
 }
 
 @Test func theSignsStandOnRock() {
   for seed in 1...10 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
-    guard track.nextChoice!.middlePlatform == nil else { continue }
+    guard let choice = track.nextChoice, choice.middlePlatform == nil, choice.left.hasSign || choice.right.hasSign else { continue }
     let platform = track.platforms[track.nextChoice!.leftPlatform]
     let solids = Blocks(track: track, path: Path(track)).sides[track.biome]!.rocks[0].solids
     for x in [-2.6, 2.6].flatMap({ [$0 - Signs.posts.out, $0 + Signs.posts.out] }) {
@@ -393,13 +394,12 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   }
 }
 
-@Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
+@Test func theSignShowsTheWay() {
+  let titles = RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["Rain", "Snow", "Dust", "Windy", "Clear"]
   for letter in titles.joined() { #expect(Letters.drawn[letter] != nil, "\(letter)") }
-  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil, _ item: Item? = nil) -> Way {
+  func way(_ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
-    (way.raise, way.item) = (nil, item)
-    (way.change, way.roadType, way.weather, way.daytime) = (change, road, weather, daytime)
+    (way.roadType, way.weather, way.daytime) = (road, weather, daytime)
     return way
   }
   let signs = Signs()
@@ -410,28 +410,21 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect(signs.meshes[indices.picture] == picture)
     seen.formUnion([indices.name, indices.picture])
   }
-  for change in Change.allCases {
-    for level in 0...3 {
-      let game = Game(track: Track(seed: 3), changes: level == 0 ? [] : [change], levels: [change: level])
-      check(way(change), game, Pictures.mesh(of: change, level: min(3, level + 1)), change.title)
-    }
-  }
   let game = Game(track: Track(seed: 3))
-  for item in Item.allCases { check(way(nil, .road, nil, nil, item), game, Pictures.mesh(of: item), item.title) }
-  for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
+  for road in RoadType.allCases { check(way(road), game, Pictures.mesh(of: road), road.title) }
   for biome in Biome.allCases + Biome.coming {
     let game = Game(track: Track(seed: 3, biome: biome))
     for weather in [.clear] + biome.kinds {
-      check(way(nil, .road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
+      check(way(.road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
     }
   }
-  for daytime in Daytime.allCases { check(way(nil, .road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
-  // All but the boards, the plates and the marker. The levels of an upgrade have one name.
+  for daytime in Daytime.allCases { check(way(.road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
+  // All but the boards, the plates and the marker.
   #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map(\.title) + Item.allCases.map(\.title) + Daytime.allCases.map(\.title) {
+  for title in RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
   }
@@ -463,12 +456,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     #expect((1...400).contains(picture.triangles), "\(name)")
   }
   var way = Track(seed: 3).choices[0].left
-  way.change = nil
-  for item in Item.allCases {
-    way.item = item
-    check(way, Pictures.mesh(of: item), item.title)
-  }
-  way.item = nil
   (way.weather, way.daytime) = (nil, nil)
   for road in RoadType.allCases {
     way.roadType = road
@@ -484,68 +471,6 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   for daytime in Daytime.allCases {
     way.daytime = daytime
     check(way, Pictures.mesh(of: daytime), daytime.title)
-  }
-}
-
-/// The page can draw it once more between the moment it comes off the car and the next picture of the world.
-@Test func whatHasComeOffTheCarCanStillBeDrawn() {
-  for change in Change.allCases { #expect(Pictures.shapes(of: change, level: 0) == Pictures.shapes(of: change, level: 1), "\(change)") }
-}
-
-@Test func aLevelIsHowManyThereAre() {
-  for change in Change.allCases {
-    var before: Float = 0
-    for level in 1...(change.hasFourthLevel ? 4 : 3) {
-      let shapes = Pictures.shapes(of: change, level: level)
-      let points = shapes.joined()
-      let (across, up) = (points.map(\.x), points.map(\.y))
-      let (wide, high) = (across.max()! - across.min()!, up.max()! - up.min()!)
-      #expect(max(wide, high) < 0.77 && abs(across.max()! + across.min()!) < 0.01 && abs(up.max()! + up.min()!) < 0.01, "\(change) \(level)")
-      var area: Float = 0
-      for shape in shapes {
-        for (from, to) in zip(shape, shape.dropFirst() + shape.prefix(1)) { area += from.x * to.y - from.y * to.x }
-      }
-      #expect(area != before, "\(change) \(level)")
-      before = area
-      #expect((1...500).contains(Pictures.mesh(of: change, level: level).triangles), "\(change) \(level)")
-    }
-  }
-}
-
-@Test func metalTellsHowRareItIsAndNothingElseIsOfIt() {
-  #expect(Alloy(.turbo, level: 3) == nil && Alloy(.wings, level: 1) == .bronze && Alloy(.echo, level: 2) == .silver && Alloy(.homing, level: 1) == .gold)
-  // A fourth level is legendary, whatever it was.
-  #expect(Alloy(.piston, level: 3) == nil && Alloy(.piston, level: 4) == .gold)
-
-  let shines = [-16.0, 3, 20, 50].map { altitude in
-    Alloy.Shine(light: Light(altitude: altitude), sun: SIMD3(-0.4, Float(max(0.1, altitude / 60)), -0.8).normalized, earth: [0.3, 0.12, 0.08])
-  }
-  for shine in shines {
-    let tones = Alloy.allCases.map { metal -> Float in
-      let field = AlloyBoard(metal).shaded(in: shine, glow: 0.4).field
-      return field.reduce(0) { $0 + $1.dot([0.2126, 0.7152, 0.0722]) } / Float(field.count)
-    }
-    // Bronze is the darkest and silver the lightest, also for those who do not see the colours.
-    #expect(tones[0] < tones[2] * 0.85 && tones[2] < tones[1], "\(tones)")
-    // And the dark picture is clear on all of them.
-    #expect((tones[0] + 0.05) / (0.011 + 0.05) > 3, "\(tones)")
-  }
-}
-
-/// A sign without ground reaches up to its crossbar, and one with it stands.
-@Test func aSignHangsOrStands() {
-  let signs = Signs()
-  let game = Game(track: Track(seed: 3))
-  let way = game.track.choices[0].left
-  for ground in [nil, 0.0] {
-    var drawn = Signs.Drawn()
-    signs.add(way, in: game, path: Path(game.track), at: [0, 7, 50], ground: ground, dark: 0, to: &drawn)
-    let ends = drawn.cylinders.map { ($0.transform.w.y - $0.transform.y.y / 2, $0.transform.w.y + $0.transform.y.y / 2) }
-    if ground == nil {
-      #expect(ends.count == 2 && ends.allSatisfy { abs($0.1 - 7 - Float(Signs.posts.up)) < 0.001 })
-    } else {
-      #expect(ends.allSatisfy { abs($0.0) < 0.001 })
-    }
   }
 }
 
@@ -568,7 +493,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     let start = track.platforms[choice.platform(sides[0])]
     let middle: SIMD3<Float> = path.place([0, start.top, start.start])
     let out: SIMD3<Float> = path.place([start.centre.x, start.top, start.start]) - middle
-    let weather = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.w == 0 }
+    let weather = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.w == 0 && $0.look.y == 0.12 }
     let drops = weather.map { instance -> SIMD3<Float> in
       let place = instance.transform.w
       return SIMD3(place.x, place.y, place.z) - middle
@@ -601,21 +526,20 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(game.track.ways == [.left])
 }
 
-/// What is built before a choice is used only when it is the same track, also when the way changes the car.
+/// What is built before a choice is used only when it is the same track.
 @Test func theTrackAfterAWayIsKnownBeforeItIsChosen() {
-  var changed = 0
-  let levels: [Change: Int] = [.rocket: 1, .piston: 1, .splash: 1]
+  var taken = 0
   for seed in UInt64(1)...20 {
-    var (game, pilot) = (Game(track: Track(seed: seed), changes: Set(levels.keys), levels: levels), Pilot(takingLeft: seed % 2 == 0))
+    var (game, pilot) = (Game(track: Track(seed: seed)), Pilot(takingLeft: seed % 2 == 0))
     while game.status == .driving {
       let before = game
       game.advance(by: 1.0 / 60, input: pilot.input(for: game))
       guard let side = game.track.ways.dropFirst(before.track.ways.count).first else { continue }
-      #expect(before.track(after: side) == game.track)
-      if game.raised != nil { changed += 1 }
+      #expect(before.track(after: side).atRest == game.track.atRest)
+      taken += 1
     }
   }
-  #expect(changed > 0)
+  #expect(taken > 0)
 }
 
 @Test func weatherComesOverSomeSecondsAndTheRoadIsWetThen() throws {
@@ -748,31 +672,53 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(frame(.rain, .morning, .roofs).fog.y > 0.9 && frame(.windy, .morning, .roofs).fog.y == 0)
 }
 
-/// Down 10 metres in 100, and not where the way begins, or it would move when it is taken.
-@Test func aSlopeGoesDownEvenly() {
-  var count = 0
-  for seed in 1...120 as ClosedRange<UInt64> {
-    let track = Track(seed: seed)
-    guard let choice = track.nextChoice else { continue }
-    for side in [Side.left, .right] where choice[side].roadType == .slope {
-      count += 1
-      let next = track.taking(side)
-      let path = Path(next)
-      #expect(next.slopes[0].lowerBound > next.platforms[choice.approach].end, "seed \(seed)")
-      #expect(abs(path.height(at: next.slopes[0].lowerBound)) < 0.001)
-      #expect(path.height(at: next.slopes[0].upperBound) < -6, "seed \(seed)")
-      let middle = (next.slopes[0].lowerBound + next.slopes[0].upperBound) / 2
-      #expect(abs(path.height(at: middle) - path.height(at: middle + 10) - 1) < 0.05)
+/// It begins level, goes down as steeply as the seed says, and is level at the finish. The part of a way that is seen before it is
+/// taken does not move then.
+@Test func theLandGoesUpAndDown() throws {
+  var seen: Set<Double> = []
+  for seed in 1...60 as ClosedRange<UInt64> {
+    var track = Track(seed: seed, difficulty: 0.5)
+    while let choice = track.nextChoice {
+      let (before, next) = (Path(track), track.taking(seed.isMultiple(of: 2) ? .left : .right))
+      #expect(before.height(at: choice.end) == Path(next).height(at: choice.end), "seed \(seed)")
+      track = next
+    }
+    let path = Path(track)
+    #expect(track.steepness(at: track.start) == 0 && track.steepness(at: track.length - 20) == 0, "seed \(seed)")
+    for (slope, next) in zip(track.slopes, track.slopes.dropFirst()) {
+      let (from, to) = (slope.range.upperBound, next.range.lowerBound)
+      #expect(abs(Double(path.height(at: from) - path.height(at: to)) - slope.steepness * (to - from)) < 0.3, "seed \(seed)")
+      seen.insert(slope.steepness)
     }
   }
-  #expect(count > 5)
+  #expect(seen == Set(Slope.all) && Slope.all.first == -0.1 && Slope.all.last == 0.25)
+}
+
+/// What is drawn of a platform that slides is where the rules have it, also on a way that is not chosen, and one that leans is lower where
+/// the car slides to.
+@Test func aPlatformIsDrawnWhereItIs() throws {
+  let track = Track(seed: 7, weather: .clear, kinds: [.moving, .tilted, .kicker])
+  var game = Game(track: track)
+  var pilot = Pilot(takingLeft: true)
+  var (checked, seenLast) = (0, 0)
+  while game.status == .driving, checked < 5 {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let next = game.lastPlatform + 1
+    guard game.isOnPlatform, next != seenLast, game.track.platforms.indices.contains(next), game.track.platforms[next].size.z < 24, let sway = game.track.sways[next], let tilt = game.track.tilts[next] else { continue }
+    (checked, seenLast) = (checked + 1, next)
+    let (box, path) = (game.track.platforms[next], Path(game.track))
+    let stones = seen(game).batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.colour.xyz == Palette(game.place).road && $0.look.w == 0 }
+    let there = path.place(box.centre + [0, 0.275, 0])
+    #expect(stones.contains { ($0.transform.w.xyz - there).length < 0.1 }, "z \(box.start), \(sway.aside(at: game.clock))")
+    #expect(game.track.lift(on: next, x: box.centre.x + (tilt > 0 ? 1 : -1), z: box.start + 1) < -0.1)
+  }
+  #expect(checked == 5)
 }
 
 /// What is only seen on a track to choose: in the middle of its sign, as large as the others, and none alike.
 @Test func theConditionsOfATrackHavePictures() {
   let all =
     Biome.allCases.map(Pictures.shapes(of:)) + Daytime.allCases.map(Pictures.shapes(of:))
-    + Burden.allCases.map(Pictures.shapes(of:))
   for (index, shapes) in all.enumerated() {
     let points = shapes.joined()
     let (across, up) = (points.map(\.x), points.map(\.y))
@@ -786,23 +732,23 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 @Test func aNewPartComesToTheCar() {
   let track = Track(seed: 3)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-  for change in Change.allCases {
+  for upgrade in Upgrade.allCases {
     var world = World(track: track)
-    func places(_ changes: Set<Change>, step: Double) -> [SIMD4<Float>] {
+    func places(_ upgrades: [Upgrade: Int], step: Double) -> [SIMD4<Float>] {
       // Without the place behind it, where things move all the time.
       let car = Path(track).place(track.before.stand)
-      return world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop)
+      return world.frame(Game(track: track, upgrades: upgrades), step: step, sun: sun, shape: 0.48, shot: .workshop)
         .batches.flatMap { $0.instances.map(\.transform.w) }.filter { ($0.xyz - car).length < 9 }
     }
-    let other: Change = change == .turbo ? .sail : .turbo
-    let before = places([other], step: 0)
-    #expect(places([other], step: 0) == before)
-    let coming = places([other, change], step: 0.05)
-    let there = places([other, change], step: 1)
-    #expect(coming != there, "\(change)")
+    let other: Upgrade = upgrade == .turbo ? .wings : .turbo
+    let before = places([other: 1], step: 0)
+    #expect(places([other: 1], step: 0) == before)
+    let coming = places([other: 1, upgrade: 1], step: 0.05)
+    let there = places([other: 1, upgrade: 1], step: 1)
+    #expect(coming != there, "\(upgrade)")
     // It stays there, and only what turns, drips or burns moves a little.
-    let after = places([other, change], step: 1)
-    #expect(after.count == there.count && zip(after, there).allSatisfy { ($0 - $1).xyz.length < 0.6 }, "\(change)")
+    let after = places([other: 1, upgrade: 1], step: 1)
+    #expect(after.count == there.count && zip(after, there).allSatisfy { ($0 - $1).xyz.length < 0.6 }, "\(upgrade)")
   }
 }
 
@@ -985,7 +931,7 @@ private let pages = [
 @Test func theCarIsInItsRoom() {
   let track = Track(seed: 3)
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-  let game = Game(track: track, changes: [.wings, .spoiler])
+  let game = Game(track: track, upgrades: [.wings: 1, .spoiler: 1])
   var world = World(track: track)
   let base = Path(track).place(track.before.stand)
   for page in pages {
@@ -1042,18 +988,14 @@ private let pages = [
   for page in pages {
     var (wrong, all) = (0, 0)
     for _ in 0..<8 {
-      var owned: [Change] = []
-      for change in Change.allCases.shuffled(using: &random) where owned.count < 6 {
-        if let place = change.place, owned.contains(where: { $0.place == place }) { continue }
-        owned.append(change)
-      }
+      let owned = Upgrade.allCases.shuffled(using: &random).prefix(6)
       let levels = Dictionary(uniqueKeysWithValues: owned.map { ($0, Int.random(in: 1...3, using: &random)) })
-      let game = Game(track: track, changes: Set(owned), levels: levels)
+      let game = Game(track: track, upgrades: levels)
       for turn in 0..<8 {
         var bench = Bench(stand: page)
         bench.view.yaw = Double(turn) * .pi / 4 + 0.1
         let around = world.around(game, on: bench)
-        #expect(Set(around.signs.map(\.change)) == Set(owned))
+        #expect(Set(around.signs.map(\.upgrade)) == Set(owned))
         #expect(around.signs.allSatisfy { page.room.across.contains($0.at.x) && page.room.down.contains($0.at.y) })
         (wrong, all) = (wrong + (around.problems.count > 0 ? 1 : 0), all + 1)
       }
@@ -1080,18 +1022,18 @@ private let pages = [
   var world = World(track: track)
   // Else a gust brings more leaves in some of the pictures.
   world.isStill = true
-  func count(_ changes: Set<Change>, _ bench: Bench = Bench(), step: Double = 1) -> Int {
-    world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop, bench: bench)
+  func count(_ upgrades: [Upgrade: Int], _ bench: Bench = Bench(), step: Double = 1) -> Int {
+    world.frame(Game(track: track, upgrades: upgrades), step: step, sun: sun, shape: 0.48, shot: .workshop, bench: bench)
       .batches.reduce(0) { $0 + $1.instances.count }
   }
-  for change in Change.allCases {
+  for upgrade in Upgrade.allCases {
     // What was on it before has to leave first.
-    _ = count([])
-    let without = count([])
-    let framed = count([], Bench(selected: change, wanted: Game(track: track, changes: [change])))
-    #expect(framed > without && (framed - without).isMultiple(of: 12), "\(change)")
-    _ = count([change])
-    #expect(count([change], Bench(selected: change)) > count([change]), "\(change)")
+    _ = count([:])
+    let without = count([:])
+    let framed = count([:], Bench(selected: upgrade, wanted: Game(track: track, upgrades: [upgrade: 1])))
+    #expect(framed > without && (framed - without).isMultiple(of: 12), "\(upgrade)")
+    _ = count([upgrade: 1])
+    #expect(count([upgrade: 1], Bench(selected: upgrade)) > count([upgrade: 1]), "\(upgrade)")
   }
 }
 
@@ -1103,7 +1045,7 @@ func theCarIsWhereThePagesHaveRoomForIt(shot: Shot, shape: Float) {
   for (index, biome) in Biome.allCases.enumerated() {
     let track = Track(seed: UInt64(index + 1), daytime: .evening, biome: biome)
     // Some of what is largest, and a fall at the end.
-    let game = Game(track: track, changes: [.wings, .springs, .towing])
+    let game = Game(track: track, upgrades: [.wings: 1, .jets: 1, .spareWheel: 1])
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
     var world = World(track: track)
     world.isStill = true
@@ -1142,39 +1084,9 @@ func thePagesHaveWeatherThatCanStandStill(shot: Shot) {
   }
 }
 
-@Test func whatIsOnTheCarHasAPlaceOfItsOwn() {
-  func places(_ model: Model, _ change: Change) -> [Transform] {
-    var doing = Car.Doing()
-    doing.clock = 0.3
-    return Car(model, levels: [change: 3], doing: doing).pieces.filter { $0.change == change }.map(\.at)
-  }
-  /// The middle of one is inside the box of the other.
-  func isIn(_ one: Transform, _ other: Transform) -> Bool {
-    let from = one.w.xyz - other.w.xyz
-    return [other.x.xyz, other.y.xyz, other.z.xyz].allSatisfy { abs(($0 * from).sum()) < 0.42 * ($0 * $0).sum() }
-  }
-  for model in Model.allCases {
-    // Springs only lift the car.
-    let all = Change.allCases.filter { $0 != .springs && ($0.place.map { model.places($0) > 0 } ?? true) }.map { ($0, places(model, $0)) }
-    for (index, one) in all.enumerated() {
-      for other in all[(index + 1)...] where one.0.place == nil || one.0.place != other.0.place {
-        let both = one.1.reduce(0) { sum, a in sum + other.1.count { isIn(a, $0) || isIn($0, a) } }
-        // Two that share a foot may touch there.
-        #expect(both < 3, "\(model): \(one.0) is in \(other.0), \(both) times")
-      }
-    }
-  }
-}
-
 @Test func theCarIsNotTooHeavy() {
   func triangles(_ car: Car) -> Int { car.pieces.reduce(0) { $0 + Form.meshes[$1.form.rawValue].triangles } }
   for model in Model.allCases { #expect(triangles(Car(model)) < 2400, "\(model)") }
-  // The eight that are the most, with one on the wheels.
-  let most = Change.allCases.map { change in (change, triangles(Car(.rally, levels: [change: 3])) - triangles(Car(.rally))) }.sorted { $0.1 > $1.1 }
-  let eight = most.prefix(8).filter { $0.0.place != .wheels || $0.0 == .steering }.map(\.0)
-  let worst = triangles(Car(.rally, levels: Dictionary(uniqueKeysWithValues: eight.map { ($0, 3) })))
-  print("The heaviest:", eight, worst)
-  #expect(worst < 6500)
 }
 
 private func seen(_ game: Game, altitude: Double = 30) -> Frame {
@@ -1187,7 +1099,7 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 /// The light of the car is only there at night, reaches as far as the game says, and points where the car goes.
 @Test func lampsLightTheRoadAtNight() {
   func game(_ daytime: Daytime, _ level: Int) -> Game {
-    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), upgrades: level == 0 ? [:] : [.headlights: level])
   }
   #expect(seen(game(.midday, 3)).beam.w == 0)
   #expect(seen(game(.night, 0), altitude: -20).beam.w == 0)
@@ -1199,36 +1111,23 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 
 /// The small sign of a secret way sends light back to lamps from the second level, and nothing tells of it before that.
 @Test func lampsShowTheSecretWay() throws {
-  let track = try #require((1...300 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.isEscape == true })
+  let track = try #require((1...300 as ClosedRange<UInt64>).lazy.compactMap { atSecretWay(Track(seed: $0, weather: .clear)) }.first)
   let choice = try #require(track.nextChoice)
   let hidden = track.platforms[try #require(choice.middlePlatform)]
   let place = Path(track).place([hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5])
   func light(_ level: Int) -> Float {
-    var game = Game(track: track, changes: level == 0 ? [] : [.lamps], levels: [.lamps: level])
+    var game = Game(track: track, upgrades: level == 0 ? [:] : [.headlights: level])
     game.place(on: choice.approach)
     return seen(game).batches.flatMap(\.instances).filter { ($0.transform.w.xyz - place).length < 0.5 }.map(\.look.y).max() ?? -1
   }
   #expect(light(0) >= 0 && light(1) == light(0) && light(2) > light(1) + 0.2, "\((0...2).map(light))")
 }
 
-/// At the highest level they are larger far away, and as large as always when they are near.
-@Test func signsAreReadEarlierWithTheBestLamps() throws {
+/// Two next to each other never cover each other's name.
+@Test func signsDoNotCoverEachOther() {
   let signs = Signs()
-  // Those at a hard way hang from a crossbar, and are passed earlier.
-  let track = try #require((1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.isHard == false })
-  let choice = try #require(track.nextChoice)
-  func size(_ level: Int, from away: Double) -> Float {
-    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
-    var pilot = Pilot(takingLeft: true)
-    let sign = track.platforms[choice.leftPlatform].start + 3
-    while !game.isStopped, game.car.z < sign - away { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
-    return signs.drawn(game, path: Path(track)).signs[0].instances[0].transform.x.xyz.length
-  }
-  #expect(size(3, from: 100) > size(2, from: 100) * 1.3)
-  #expect(abs(size(3, from: 15) - size(2, from: 15)) < 0.01)
-  // Two next to each other never cover each other's name.
   for seed in UInt64(1)...40 {
-    let game = Game(track: Track(seed: seed), changes: [.lamps], levels: [.lamps: 3])
+    let game = Game(track: Track(seed: seed), upgrades: [.headlights: 3])
     let plates = signs.drawn(game, path: Path(game.track)).signs.filter { (Signs.plates..<Signs.plates + Signs.plateWidths.count).contains($0.mesh) }
     for plate in plates { #expect(plate.instances[0].transform.x.xyz.length * Signs.plateWidths[plate.mesh - Signs.plates] < Signs.apart) }
   }
@@ -1238,10 +1137,10 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
 /// of the line that leads to it shines too.
 @Test func aSecretWayIsLitForBetterLamps() throws {
   let tracks = (1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }
-  let escape = try #require(tracks.first { $0.nextChoice?.isEscape == true })
+  let escape = try #require(tracks.lazy.compactMap { atSecretWay($0) }.first)
   let usual = try #require(tracks.first { $0.nextChoice?.middlePlatform == nil })
   func light(_ track: Track, _ level: Int) -> (line: Int, sign: Float) {
-    var game = Game(track: track, changes: [.lamps], levels: [.lamps: level])
+    var game = Game(track: track, upgrades: [.headlights: level])
     let choice = track.nextChoice!
     game.place(on: choice.approach)
     let line = seen(game).batches.flatMap(\.instances).count { $0.look.y > 0.6 && $0.look.w == 0 && $0.transform.w.z < Float(track.platforms[choice.approach].end) }
