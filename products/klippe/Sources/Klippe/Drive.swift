@@ -483,6 +483,7 @@ final class Drive: NSObject, MTKViewDelegate {
     if trailing != menu.trailing { menu.trailing = trailing }
     // Right below the thread. Only how far down it is comes from the page.
     world.purse = page.purse(down: menu.purse.map { Float($0.midY) }, trailing: Float(trailing))
+    world.isLow = Stand.isLow(page.size)
     (world.hasPurse, world.isPageOpen, world.roll) = (!menu.isSettingUp && passing == nil, menu.isOpen, menu.roll())
     (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
