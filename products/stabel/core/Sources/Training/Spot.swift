@@ -418,7 +418,9 @@ nonisolated extension Log {
     save(spot, at: now)
     guard let exercise = library[machine.exercise],
       let entries = active?.entries,
-      let index = entries.firstIndex(where: { $0.lift.id == exercise.id })
+      // It is in the session twice when it was swapped out and back in.
+      let index = entries.firstIndex(where: { $0.lift.id == exercise.id && !$0.isDone })
+        ?? entries.firstIndex(where: { $0.lift.id == exercise.id })
     else { return }
     let lift = spot.lift(exercise, entries[index].lift.way)
     let start = start(lift, now: now)

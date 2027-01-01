@@ -185,8 +185,7 @@ struct Ready: View {
           Button("Start", systemImage: "play.fill") {
             missing = store.missing
             if missing.isEmpty {
-              store.start()
-              start()
+              begin()
             }
           }.labelStyle(.iconOnly)
             .controlSize(.large).mainButton(.borderedProminent)
@@ -207,14 +206,17 @@ struct Ready: View {
         let swaps = missing
         Button("Swap and start") {
           store.agree(to: swaps)
-          store.start()
-          start()
+          begin()
         }
         Button("Start without swapping") {
-          store.start()
-          start()
+          begin()
         }
       }
+  }
+  /// A tap right after the other device ended a session starts nothing, and opens nothing.
+  private func begin() {
+    store.start()
+    if store.active != nil { start() }
   }
 }
 /// Where it is done. The places are the same as on the phone, and what each has is chosen there.
@@ -879,8 +881,7 @@ struct SetPage: View {
         let steps = Int($0.rounded()) - lift.position(of: store.kg)
         if steps != 0 { store.kg = lift.turned(store.kg, by: steps) }
       },
-      range: 0...Double(max(1, lift.position(of: min(lift.heaviest, 500)))),
-      step: 1, field: $field)
+      range: lift.crownRange(for: store.kg), step: 1, field: $field)
   }
   private var reps: some View {
     Dial(

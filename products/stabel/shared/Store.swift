@@ -307,7 +307,12 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
-    func button() -> [Bool] { [log.active == nil, log.active?.isOver == true, rest != nil] }
+    func button() -> [Bool] {
+      [
+        log.active == nil, log.active?.isOver == true, rest != nil,
+        log.active?.current.lift.way == .stretch,
+      ]
+    }
     let oldButton = button()
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
@@ -627,9 +632,12 @@ import UserNotifications
     return (from, until)
   }
 
-  func start() {
+  /// A tap can come just after the other device ended a session. A step is not a tap.
+  func start(isTap: Bool = true) {
     lastSaveSucceeded = false
-    guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    guard log.active == nil, let next, !next.entries.isEmpty, !isTap || !isJustTraded else {
+      return
+    }
     log.keepPlan()
     log.active = next
     traded = .now
@@ -694,7 +702,7 @@ import UserNotifications
       }
     } else {
       guard let next, !next.entries.isEmpty else { return .nothingToStart }
-      start()
+      start(isTap: false)
       result = .started
     }
     guard lastSaveSucceeded else {
