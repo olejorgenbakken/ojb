@@ -12,19 +12,25 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left
+- If a machine has nothing light enough for pain after its weights are changed, the rest of the exercise is left out
+- Saved data that cannot be read is now deleted, and Stabel starts without it
 
 ### Fixed
 
 - Rest stopped when an exercise was swapped, left out or done earlier
 - Two quick taps could log a set and skip its rest
+- Two quick taps on Start could also log the first set
 - A rest you skipped on one device could end a newer one on the other
-- "Rest is over" stayed on the Lock Screen after the next set was logged
+- A rest you skipped could come back when iPhone and Apple Watch were used together
+- "Rest is over" could stay on the Lock Screen after the next set or the end of the session, or name the wrong exercise
 - On Apple Watch the crown gave weights the equipment does not have
 - After a change of machine, the weight could be one it does not have, such as 22.05 lb
+- After a change of a machine's weights, Stabel could suggest too much for pain or an easy session
 - The mark on the platform stood still when the body turned
 - Done was too low on the smallest Apple Watch
 - The symbol for the place could not be seen on Apple Watch
 - The line for weight went straight through weeks without a weighing
+- A single weighing was missing from the small weight chart
 - Eaten was shown as measured after only a few days of food
 - Weight was still shown when the answer about eating disorders was lost
 - 32 exercises showed the wrong muscles

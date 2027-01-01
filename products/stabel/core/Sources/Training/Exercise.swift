@@ -198,11 +198,27 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     if machine != nil { return min(heaviest, weights?.floor(kg) ?? kg) }
     return min(heaviest, weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step))
   }
-  /// The weight there is that is closest, for a number somebody chooses. What the app suggests is
-  /// from `round`. The steps are counted from the lightest, since not all begin at a whole one.
-  func nearest(_ kg: Double) -> Double {
-    min(
-      heaviest,
-      weights?.round(kg) ?? max(0, lightest + ((kg - lightest) / step).rounded() * step))
+  /// Where a weight is among those there are, and a number between two is at the lower one. None at
+  /// all comes before the lightest, when it is not known what there is.
+  func position(of kg: Double) -> Int { max(0, below(kg)) }
+  /// The weight some steps from a number somebody chose, which may be between two of them.
+  func turned(_ kg: Double, by steps: Int) -> Double {
+    let here = below(kg)
+    let isBetween = here < 0 || kg > weight(at: here) + 0.000_001
+    return weight(at: here + steps + (isBetween && steps < 0 ? 1 : 0))
+  }
+  private var hasNone: Bool { weights == nil && lightest > 0 }
+  private func weight(at position: Int) -> Double {
+    if hasNone, position <= 0 { return 0 }
+    return min(heaviest, lightest + Double(max(0, position - (hasNone ? 1 : 0))) * step)
+  }
+  /// One before the first when it is lighter than all.
+  private func below(_ kg: Double) -> Int {
+    guard kg >= lightest - 0.000_001 else { return hasNone ? 0 : -1 }
+    // The heaviest may be less than a whole step from the one before.
+    let steps = (min(kg, heaviest) - lightest) / step
+    let whole =
+      kg < heaviest ? (steps + 0.000_001).rounded(.down) : (steps - 0.000_001).rounded(.up)
+    return Int(whole) + (hasNone ? 1 : 0)
   }
 }

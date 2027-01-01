@@ -387,10 +387,7 @@ struct UpNext: View {
     let ready = Date.now + Double(workout.hours(store.log)) * 3600
     guard ready >= after else { return nil }
     let day = ready.formatted(.dateTime.weekday(.wide))
-    let parts = Set(workout.entries.flatMap(\.lift.main))
-    let last = Muscle.trained.filter { !parts.isDisjoint(with: $0.parts) }
-      .max { $0.hours(store.log) < $1.hours(store.log) }
-    return last.map { "\($0.name): rested on \(day)" }
+    return workout.leastRested(store.log).map { "\($0.name): rested on \(day)" }
   }
   /// Less time is chosen by a tap on it, for this session only.
   @ViewBuilder private var minutes: some View {

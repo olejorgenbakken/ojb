@@ -134,6 +134,7 @@ import UserNotifications
     guard !library.isEmpty, log.endForgotten(at: .now, in: library) else { return false }
     hold = nil
     save()
+    Bell.clear()
     Bell.set(for: nil)
     return true
   }
@@ -306,7 +307,8 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
-    let wasResting = rest != nil
+    func button() -> [Bool] { [log.active == nil, log.active?.isOver == true, rest != nil] }
+    let oldButton = button()
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
@@ -322,32 +324,20 @@ import UserNotifications
     }
     if !isSameSet() { prepare() }
     if log.active == nil { hold = nil }
-    if wasResting != (rest != nil) { traded = .now }
+    if previous?.id != log.active?.id || oldButton != button() { traded = .now }
     let known = Set(previous?.entries.flatMap(\.done).map(\.key) ?? [])
     let session = log.active ?? log.workouts.first { $0.id == previous?.id }
-    if let session, session.entries.flatMap(\.done).contains(where: { !known.contains($0.key) }) {
-      Bell.clear()
-    }
+    let isNews = session?.entries.flatMap(\.done).contains { !known.contains($0.key) } == true
+    if isNews || previous != nil && previous?.id != log.active?.id { Bell.clear() }
     Bell.set(for: log.active?.restUntil)
   }
 
   func select(_ machine: Apparatus) {
-    var spot = log.spot
-    spot.put(machine, at: .now)
-    spot.selectedMachines = spot.selectedMachines ?? [:]
-    spot.selectedMachines?[machine.exercise] = machine.id
-    log.save(spot, at: .now)
-    if let index = log.active?.entries.firstIndex(where: { $0.lift.id == machine.exercise }),
-      let lift = log.active?.entries[index].lift,
-      let exercise = Library.shared.byID[lift.id]
-    {
-      let selected = spot.lift(exercise, lift.way)
-      log.active?.entries[index].lift = selected
-      // Not in one line, for the same reason as in `hurts`.
-      let start = log.start(selected, now: .now)
-      log.active?.entries[index].start = start
-      log.active?.changed = .now
+    let old = log.active
+    log.select(machine, Library.shared.byID, now: .now)
+    if log.active != old {
       prepare()
+      if hold == nil { Bell.set(for: log.active?.restUntil) }
     }
     save()
   }
@@ -642,6 +632,7 @@ import UserNotifications
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.keepPlan()
     log.active = next
+    traded = .now
     (pained, made) = (nil, nil)
     prepare()
     save()
@@ -687,7 +678,7 @@ import UserNotifications
         skipRest(isTap: false)
         result = .restSkipped
       } else if workout.current.lift.way == .stretch, hold == nil {
-        startHold()
+        startHold(isTap: false)
         return .holdStarted
       } else {
         guard kg.isFinite, kg >= 0, reps > 0 else {
@@ -740,6 +731,7 @@ import UserNotifications
     log.active = pending
     // It goes on now, so it is not taken as forgotten.
     log.active?.changed = .now
+    traded = .now
     prepare()
     save()
   }
@@ -771,10 +763,11 @@ import UserNotifications
     if let workout = log.active, !workout.isOver, workout.current.lift.way == .stretch,
       !workout.current.working.isEmpty
     {
-      startHold()
+      startHold(isTap: false)
     }
   }
-  func startHold() {
+  func startHold(isTap: Bool = true) {
+    guard !isTap || !isJustTraded else { return }
     let now = Date.now
     hold = (now, now + Double(max(1, reps)))
     (traded, lastStep) = (.now, .now)
@@ -1135,6 +1128,8 @@ import UserNotifications
 /// Says that the rest is over when the app is not open. It is the only thing the app says by itself.
 private enum Bell {
   private static let id = "rest"
+  /// The last one that was asked for. One before it may still be waiting for an answer.
+  private static var asking: Task<Void, Never>?
   /// Takes away what was said, since the next set is done and it is about the rest before it.
   static func clear() {
     UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
@@ -1142,10 +1137,10 @@ private enum Bell {
   static func set(for date: Date?, saying title: String = "Rest is over") {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: [id])
+    asking?.cancel()
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
     // A queued snapshot can reach this before Store.shared finishes initializing.
-    Task { @MainActor in
-      let lift = Store.shared.active?.current.lift.name ?? ""
+    asking = Task { @MainActor in
       let isRest = Store.shared.active?.restUntil == date
       // The hands are busy during a stretch, so the question waits for a rest.
       if !isRest {
@@ -1153,12 +1148,12 @@ private enum Bell {
         else { return }
       }
       guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
-        date > .now,
+        !Task.isCancelled, date > .now,
         Store.shared.active?.restUntil == date || Store.shared.hold?.until == date
       else { return }
       let content = UNMutableNotificationContent()
       content.title = title
-      content.body = lift
+      content.body = Store.shared.active?.current.lift.name ?? ""
       content.sound = .default
       content.interruptionLevel = .timeSensitive
       let wait = max(1, date.timeIntervalSinceNow)
@@ -1279,8 +1274,9 @@ extension Workout {
   func hours(_ log: Log) -> Int { leastRested(log)?.hours ?? 0 }
   /// That muscle and its hours.
   func leastRested(_ log: Log) -> (name: String, hours: Int)? {
-    let parts = Set(entries.flatMap(\.lift.main))
-    return Muscle.trained.filter { !parts.isDisjoint(with: $0.parts) }
+    // A stretch does not need rest.
+    let parts = Set(entries.filter { $0.lift.way != .stretch }.flatMap(\.lift.main))
+    return Muscle.all.filter { !parts.isDisjoint(with: $0.parts) }
       .map { (name: $0.name, hours: $0.hours(log)) }.max { $0.hours < $1.hours }
   }
   var seenFromBehind: Bool { ["Back", "Traps", "Lower back"].contains(groups.first) }

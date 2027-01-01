@@ -580,6 +580,43 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(checked > 0 || biome.kinds.isEmpty)
 }
 
+/// The dust over a way was seen as boulders beside the car, and all of it was gone in the frame where the way was chosen (#570).
+@Test func theWeatherOfAWayBecomesSmallAndStaysWhenItIsChosen() throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = try #require((1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, biome: .desert) }.first { $0.nextChoice?.left.weather == .dust })
+  var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: true), World(track: track))
+  var last = 0
+  while game.track.ways.isEmpty, game.status == .driving {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.5)
+    let grains = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.x == 0.42 && $0.look.w == 0 }
+    let car = world.path.place(game.car)
+    #expect(grains.allSatisfy { ($0.transform.w.xyz - car).length > 35 || $0.transform.x.xyz.length < 0.3 })
+    // Dust over the ways at the choice after this one is there too, behind the haze.
+    let near = grains.count { ($0.transform.w.xyz - car).length < 200 }
+    if !game.track.ways.isEmpty { #expect(near > 50 && near == last) }
+    last = near
+  }
+  #expect(game.track.ways == [.left])
+}
+
+/// What is built before a choice is used only when it is the same track, also when the way changes the car.
+@Test func theTrackAfterAWayIsKnownBeforeItIsChosen() {
+  var changed = 0
+  let levels: [Change: Int] = [.rocket: 1, .piston: 1, .splash: 1]
+  for seed in UInt64(1)...20 {
+    var (game, pilot) = (Game(track: Track(seed: seed), changes: Set(levels.keys), levels: levels), Pilot(takingLeft: seed % 2 == 0))
+    while game.status == .driving {
+      let before = game
+      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+      guard let side = game.track.ways.dropFirst(before.track.ways.count).first else { continue }
+      #expect(before.track(after: side) == game.track)
+      if game.raised != nil { changed += 1 }
+    }
+  }
+  #expect(changed > 0)
+}
+
 @Test func weatherComesOverSomeSecondsAndTheRoadIsWetThen() throws {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let dry = try #require((1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.left.weather == .rain })
@@ -592,11 +629,58 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(rain(dry) == (0, 0))
   let wet = dry.taking(.left)
   let all = (0..<60).map { _ in rain(wet) }
-  #expect((0.4...0.6).contains(all[0].sky) && all.last!.sky > 0.95)
+  #expect((0.05...0.15).contains(all[0].sky) && all.last!.sky > 0.95)
   #expect(zip(all, all.dropFirst()).allSatisfy { $0.sky <= $1.sky && $1.sky - $0.sky < 0.1 })
   #expect(all.allSatisfy { $0.sky == $0.road })
   for _ in 0..<60 { _ = rain(dry) }
   #expect(rain(dry).sky < 0.05)
+}
+
+/// The sky went from sand to blue in the frame where a dusty way was left.
+@Test func theDustLeavesTheSkyOverSomeSeconds() {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = Track(seed: 25, biome: .canyon)
+  var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: false), World(track: track))
+  var last: SIMD3<Float>?
+  while game.track.ways.count < 2 || game.car.z < 800, game.status == .driving {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let sky = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).light.horizon
+    if let last { #expect((sky - last).length < 0.02) }
+    last = sky
+  }
+  #expect(game.track.ways.count == 2)
+}
+
+/// Past a tunnel there are other walls than those beside the way that was not taken.
+@Test func theDustBeforeATunnelHidesNoWallAfterIt() throws {
+  let track = Track(seed: 28, biome: .canyon, tunnel: .desert, difficulty: 0.5).taking(.right)
+  var game = Game(track: track)
+  game.put(at: [0, 0, try #require(track.tunnel).turn + 60])
+  #expect(game.place == .desert)
+  var world = World(track: track)
+  let frame = world.frame(game, step: 0, sun: Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10)), shape: 0.46)
+  #expect(!frame.batches.flatMap(\.instances).contains { $0.colour.w > 1 })
+}
+
+/// With Reduce Motion the pillars of dust stand still and come out of the haze.
+@Test func thePillarsOfDustDoNotRiseWithReduceMotion() throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = Track(seed: 25, biome: .canyon)
+  var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: false), World(track: track))
+  world.isStill = true
+  var before = game
+  while game.track.ways.isEmpty, game.status == .driving {
+    before = game
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+  }
+  _ = world.frame(before, step: 0, sun: sun, shape: 0.46)
+  func pillars(_ step: Double) -> [Instance] {
+    let blocks = world.frame(game, step: step, sun: sun, shape: 0.46).batches.flatMap(\.instances)
+    return blocks.filter { $0.look.x == 0.7 && $0.colour.xyz == Palette.sand * 0.8 }
+  }
+  let (first, last) = (pillars(0.1), pillars(3))
+  #expect(!first.isEmpty && first.map(\.transform) == last.map(\.transform))
+  #expect(first.allSatisfy { $0.colour.w > 1.3 } && last.allSatisfy { $0.colour.w < 0.96 })
 }
 
 /// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
