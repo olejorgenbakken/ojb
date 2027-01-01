@@ -25,7 +25,7 @@ private func whole(_ track: Track, _ side: Side = .left) -> Track {
 /// Few enough to be worth something, and no track is far from the others for its length.
 @Test func thereAreNutsAndNowAndThenATimes() {
   func average(_ kind: Pickup.Kind) -> Double {
-    Double(tracks.reduce(0) { $0 + $1.pickups.count { $0.kind == kind && $0.toll == 0 } }) / Double(tracks.count)
+    Double(tracks.reduce(0) { $0 + $1.pickups.count { $0.kind == kind } }) / Double(tracks.count)
   }
   #expect((3...6).contains(average(.nut)) && (0.6...2).contains(average(.times)), "\(average(.nut)) \(average(.times))")
 }
@@ -99,7 +99,7 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
 
 /// Only right at an edge, and a monster is made to land past the side.
 @Test func aBadLandingCostsAQuarter() {
-  func landed(x: Double, jumpingAt edge: Double = 126, model: Model = .rally, revs: Double = 2) -> Double? {
+  func landed(x: Double, jumpingAt edge: Double = 126, model: Model = .commuter, revs: Double = 2) -> Double? {
     let road = [Box(centre: [0, -0.5, 60], size: [12, 1, 140]), Box(centre: [0, -0.5, 240], size: [6, 1, 200])]
     var game = Game(track: Track(platforms: road, length: 330), model: model)
     game.tally.times = revs
@@ -145,65 +145,63 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
 }
 
 /// Along a straight road, past so many spark plugs and one nut.
-private func road(_ count: Int, _ levels: [Change: Int] = [:]) -> Game {
+private func road(_ count: Int, _ levels: [Upgrade: Int] = [:]) -> Game {
   var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 400)
   track.pickups = [Pickup(kind: .nut, place: [0, 1.6, 100])] + (0..<count).map { Pickup(kind: .times, place: [0, 0, 120 + 10 * Double($0)]) }
-  var game = Game(track: track, changes: Set(levels.keys), levels: levels)
+  var game = Game(track: track, upgrades: levels)
   while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
   return game
 }
 
 @Test func theRevsGoFromOneToFour() {
   #expect([0, 1, 2, 8, 12, 14].map { road($0).tally.times } == [1, 1.25, 1.5, 3, 4, 4])
-  #expect([0, 1, 2, 7].map { road($0, [.toll: 4]).tally.times } == [1, 1.5, 2, 4])
+  #expect([0, 1, 2, 7].map { road($0, [.tuneUp: 3]).tally.times } == [1, 1.5, 2, 4])
   // Half a nut is a whole one.
   #expect(Run.multiplied(5, by: 1.5) == 8 && Run.multiplied(5, by: 1) == 5 && Run.multiplied(9, by: 1.25) == 11)
 }
 
 /// No upgrade changes where they start.
 @Test func theRevsStartAtOneInAnyCar() {
-  #expect(road(0, Dictionary(uniqueKeysWithValues: Change.allCases.map { ($0, 3) })).tally.times == 1)
+  #expect(road(0, Dictionary(uniqueKeysWithValues: Upgrade.allCases.map { ($0, 3) })).tally.times == 1)
 }
 
-@Test func tollPutsMoreOfThemOnTheWay() {
-  let counts = (0...4).map { level in
-    tracks.reduce(0) { sum, track in
-      let game = Game(track: track, changes: level == 0 ? [] : [.toll], levels: [.toll: level])
-      return sum + track.pickups.indices.count { track.pickups[$0].kind == .times && game.isThere($0) }
-    }
+/// The track where its next choice has a secret way, which is only after a way with kickers.
+private func atSecretWay(_ track: Track) -> Track? {
+  var track = track
+  while let choice = track.nextChoice {
+    if choice.isEscape { return track }
+    track = track.taking(choice.left.kinds.contains(.kicker) ? .left : .right)
   }
-  #expect(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] < counts[3] && counts[3] == counts[4], "\(counts)")
-  #expect(2 * counts[3] > 3 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
+  return nil
 }
 
-private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isEscape == true }
+private let escapes = (1...200 as ClosedRange<UInt64>).compactMap { atSecretWay(Track(seed: $0)) }
 
-/// Jumps from the middle as late as it can.
-private func going(into track: Track, _ levels: [Change: Int] = [:], before: Double) -> Game {
-  let choice = track.nextChoice!
-  var game = Game(track: track, changes: Set(levels.keys), levels: levels)
-  game.place(on: choice.approach)
-  let edge = track.platforms[choice.approach].end
-  while game.tally.falls == 0, game.track.ways.isEmpty {
-    let steer = max(-1, min(1, -game.car.x * 3 - game.slide * 0.3 - (game.isOnPlatform ? 0 : game.wind / 10)))
-    game.advance(by: 1.0 / 120, input: Input(steer: steer, jump: game.car.z > edge - before))
-  }
-  return game
-}
-
-@Test func anEscapeNeedsALateJumpOrABetterCar() {
-  #expect(escapes.count > 20)
+/// Straight ahead over the middle, with a jump so far before the edge or none, is all it takes.
+@Test func aKickerThrowsAnyCarToTheSecretWay() {
+  let cars: [[Upgrade: Int]] = [[:], [.hydraulics: 3], [.jets: 3, .turbo: 3], [.wings: 3]]
   for track in escapes.prefix(20) {
-    #expect(going(into: track, before: -0.8).track.ways == [.middle], "seed \(track.seed)")
-    #expect(going(into: track, before: 4).track.ways.isEmpty, "seed \(track.seed)")
-    #expect(going(into: track, [.springs: 3], before: 3).track.ways == [.middle], "seed \(track.seed)")
+    for levels in cars {
+      for before in [nil, 3.0, 8] {
+        let choice = track.nextChoice!
+        var game = Game(track: track, upgrades: levels)
+        game.place(on: choice.approach)
+        let edge = track.platforms[choice.approach].end
+        while game.tally.falls == 0, game.car.z < choice.end - 1 {
+          let steer = max(-1, min(1, -game.car.x * 3 - game.slide * 0.3 - (game.isOnPlatform ? 0 : game.wind / 10)))
+          game.advance(by: 1.0 / 120, input: Input(steer: steer, jump: before.map { game.car.z > edge - $0 && game.car.z < edge } ?? false))
+        }
+        #expect(game.track.ways == track.ways + [.middle] && game.tally.falls == 0, "seed \(track.seed), \(levels), \(before ?? 0)")
+      }
+    }
   }
 }
 
 @Test func anEscapeIsAShortcutThatEveryCarCanFinish() {
   for track in escapes {
     let there = track.taking(.middle)
-    #expect(there.allChoices == track.allChoices - 1)
+    // Past the last stretch there is only the finish, and no stretch or choice to go past.
+    #expect(there.allChoices == track.allChoices - (track.ways.count == track.allChoices - 1 ? 0 : 1))
     var game = Game(track: track)
     var pilot = Pilot(taking: .middle)
     game.place(on: track.nextChoice!.middlePlatform!)
@@ -239,7 +237,7 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
   func taken(_ level: Int, aside: Double) -> Int {
     var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [12, 1, 600])], length: 400)
     track.pickups = [Pickup(kind: .nut, place: [aside, 1.6, 100]), Pickup(kind: .times, place: [-aside, 0, 120])]
-    var game = Game(track: track, changes: level == 0 ? [] : [.magnet], levels: [.magnet: level])
+    var game = Game(track: track, upgrades: level == 0 ? [:] : [.magnet: level])
     var last = game.place(of: 0)
     while !game.isStopped {
       game.advance(by: 1.0 / 60, input: Input())
@@ -260,7 +258,7 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
 /// Also when the car comes into reach right beside it, or jumps away from it.
 @Test(arguments: 1...3) func aPickupNeverLeapsToTheCar(level: Int) {
   for seed in 1...20 as ClosedRange<UInt64> {
-    var game = Game(track: Track(seed: seed), changes: [.magnet], levels: [.magnet: level])
+    var game = Game(track: Track(seed: seed), upgrades: [.magnet: level])
     var pilot = Pilot(takingLeft: true)
     var last: [Int: SIMD3<Double>] = [:]
     while !game.isStopped {

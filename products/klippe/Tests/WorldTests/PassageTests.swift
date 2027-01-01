@@ -84,7 +84,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   for (seed, model) in zip(1...7 as ClosedRange<UInt64>, Model.allCases) {
     let track = Track(seed: seed, biome: biome)
     for isDriven in [true, false] {
-      var watch = Watch(track, game: Game(track: track, changes: [.wings, .springs], model: model), shape: shape)
+      var watch = Watch(track, game: Game(track: track, upgrades: [.wings: 1, .jets: 1], model: model), shape: shape)
       for _ in 0..<5 { watch.see(.edge, "\(model) on the edge") }
       watch.game.arrive(rolling: false)
       for frame in 0..<110 {
@@ -100,7 +100,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 @Test(arguments: Biome.allCases + Biome.coming, shapes) func theCarIsAlwaysSeenAfterTheFinish(biome: Biome, shape: Float) {
   for (seed, model) in zip(1...7 as ClosedRange<UInt64>, Model.allCases) {
     let track = whole(seed, biome)
-    var game = Game(track: track, changes: [.sail, .towing], model: model)
+    var game = Game(track: track, upgrades: [.wings: 1, .spareWheel: 1], model: model)
     game.place(on: track.platforms.count - 1)
     while !game.isDone { game.advance(by: step, input: Input()) }
     var watch = Watch(track, game: game, shape: shape)
@@ -121,7 +121,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
 /// A saved run goes on from the front page, and one that is won goes on as an endless one.
 @Test(arguments: Biome.allCases + Biome.coming, shapes) func theCarIsAlwaysSeenBetweenThePages(biome: Biome, shape: Float) {
   let track = whole(4, biome)
-  var game = Game(track: track, changes: [.wings], model: .bus)
+  var game = Game(track: track, upgrades: [.wings: 1], model: .bus)
   var watch = Watch(track, game: game, shape: shape)
   for page in [Shot.workshop, .ledge] {
     watch = Watch(track, game: game, shape: shape)
@@ -140,7 +140,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   for seed in 1...12 as ClosedRange<UInt64> {
     let track = whole(seed, biome)
     var random = SeededRandom(state: seed)
-    var game = Game(track: track, changes: [.springs, .wings])
+    var game = Game(track: track, upgrades: [.jets: 1, .wings: 1])
     game.place(on: Int.random(in: 1..<track.platforms.count - 2, using: &random))
     let (steer, jumps) = (Double.random(in: -1...1, using: &random), Bool.random(using: &random))
     while !game.isDone { game.advance(by: step, input: Input(steer: game.car.z > game.platform.end - 9 ? steer : 0, jump: jumps)) }
@@ -199,7 +199,7 @@ private let shapes: [Float] = [0.46, 0.75, 1.6, 2.17]
   // The smallest that a lump is from its middle.
   let lump = Scenery.meshes[Scenery.bush.mesh - Blocks.scenery].thinnest
   for page in [Shot.edge, .driving, .fall, .leap] {
-    var game = Game(track: first, changes: [.wings], model: .bus)
+    var game = Game(track: first, upgrades: [.wings: 1], model: .bus)
     if page == .fall { game.drop(at: [0, -3, 200]) }
     if page == .leap {
       game.place(on: first.platforms.count - 1)
@@ -246,7 +246,7 @@ extension Mesh {
 /// No window stops the game, also one that is smaller than any page. Where it is not tiny all signs are there.
 @Test func theCarStandsInEveryWindow() {
   let track = Track(seed: 3)
-  let game = Game(track: track, changes: [.wings, .spoiler, .springs, .lamps])
+  let game = Game(track: track, upgrades: [.wings: 1, .spoiler: 1, .jets: 1, .headlights: 1])
   var world = World(track: track)
   // The least that the page tells of itself, and then what is guessed before it has.
   var stands = [Stand(size: [320, 480], across: 0...201, down: 0...121, edge: 1)]
@@ -261,25 +261,37 @@ extension Mesh {
   }
 }
 
-/// Beside the car another way can be higher, or lower and begin later, and the eye goes by neither of them.
+/// The track where its next choice has a secret way, which is only after a way with kickers.
+func atSecretWay(_ track: Track) -> Track? {
+  var track = track
+  while let choice = track.nextChoice {
+    if choice.isEscape { return track }
+    track = track.taking(choice.left.kinds.contains(.kicker) ? .left : .right)
+  }
+  return nil
+}
+
+/// Beside the car another way can be lower and begin later, and the eye does not go by it.
 @Test func theEyeFollowsTheWayTheCarIsAt() throws {
-  var (high, escapes) = (0, 0)
-  for seed in 1...600 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, weather: .clear)
+  var escapes = 0
+  for seed in 1...200 as ClosedRange<UInt64> {
+    guard let track = atSecretWay(Track(seed: seed, weather: .clear)) else { continue }
     let choice = try #require(track.nextChoice), path = Path(track)
-    guard let middle = choice.middlePlatform.map({ track.platforms[$0] }) else { continue }
     for index in [choice.leftPlatform, choice.rightPlatform] {
       let side = track.platforms[index]
-      for z in stride(from: side.start - 6, to: side.end, by: 1) {
+      // Before it begins the eye is also on its way to it, when it is higher or lower.
+      let isLevel = abs(side.top - track.platforms[choice.approach].top) < 0.01
+      for z in stride(from: side.start - (isLevel ? 6 : 0), to: side.end, by: 1) {
         var (game, camera) = (Game(track: track), Camera())
         game.put(at: [side.centre.x, side.top, z])
         camera.follow(game, on: path, step: 1, shape: 1)
-        let up = Double(camera.eye.y) - Double(path.height(at: game.car.z - 7)) - side.top
+        // Down a slope it is higher and further back.
+        let slope = max(0, track.steepness(at: game.car.z)) * 4
+        let up = Double(camera.eye.y) - Double(path.height(at: game.car.z - 7 - 2.5 * slope)) - side.top - 3 * slope
         #expect(abs(up - 5) < 0.01, "seed \(seed), \(z - side.start) metres in, \(up) over the road")
       }
     }
-    high += middle.top > track.platforms[choice.leftPlatform].top + 1 ? 1 : 0
-    escapes += choice.isEscape ? 1 : 0
+    escapes += 1
   }
-  #expect(high > 20 && escapes > 20, "\(high) and \(escapes)")
+  #expect(escapes > 20, "\(escapes)")
 }

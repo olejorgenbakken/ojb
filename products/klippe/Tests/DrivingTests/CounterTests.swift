@@ -4,135 +4,84 @@ import Testing
 @testable import Driving
 
 /// A workshop with this on the car and this for sale.
-private func workshop(
-  _ levels: [Change: Int] = [:], shelf: [Change] = [.sail, .radar, .piston], tool: Item? = nil, car: Model? = nil, nuts: Int = 24
-) throws -> Run {
+private func workshop(_ upgrades: [Upgrade: Int] = [:], shelf: [Upgrade] = [.wings, .taximeter, .turbo], car: Model? = nil, nuts: Int = 24) -> Run {
   var run = Run(seed: 5)
   run.choose(.go)
   var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 60))
   while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
   run.end(game)
-  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
-  saved["changes"] = levels.keys.map(\.rawValue)
-  saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
-  saved["shelf"] = shelf.prefix(tool == nil && car == nil ? 3 : 2).map(\.rawValue)
-  saved["tool"] = tool?.rawValue
-  saved["otherModel"] = car?.rawValue
-  saved["nuts"] = nuts
-  return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+  return rewritten(with(upgrades, run)) {
+    ($0["shelf"], $0["otherModel"], $0["nuts"]) = (shelf.prefix(car == nil ? 3 : 2).map(\.rawValue), car?.rawValue, nuts)
+  }
 }
 
-private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak: 2, .toll: 2, .magnet: 1]
+private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 2, .tuneUp: 2, .turbo: 1]
 
-@Test func theLargeButtonDoesWhatIsChosen() throws {
-  let run = try workshop([.wings: 3, .piston: 1, .lamps: 1])
+@Test func theLargeButtonDoesWhatIsChosen() {
+  let run = workshop([.jets: 3, .turbo: 1, .headlights: 1])
   var counter = Counter()
   #expect(counter.deal(in: run) == .init(kind: .newOffers, words: "New offers", price: 3, option: .newOffers) && counter.words(in: run) == nil)
 
-  counter.touch(.good(.change(.sail)), in: run)
-  #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Sail", price: 14, option: .buy(.sail)))
-  #expect(counter.words(in: run) == .init(title: "Sail", kind: "Uncommon", effect: "Side wind gives speed, strong wind pushes less", note: "Level 1 of 3. Wings comes off"))
-  #expect(counter.mark(.wings, in: run) == .struck && counter.mark(.lamps, in: run) == .none)
+  counter.touch(.good(.upgrade(.wings)))
+  #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Wings", price: 14, option: .buy(.wings)))
+  #expect(counter.words(in: run) == .init(title: "Wings", kind: "Uncommon", effect: "Hold to glide and fall 40 % slower", note: "Level 1 of 3"))
+  #expect(Upgrade.allCases.allSatisfy { counter.mark($0, in: run) == ($0 == .wings ? .ring : .none) })
 
   // What it has rises, and the sign beside the car shows it before it is paid for.
-  counter.touch(.good(.change(.piston)), in: run)
-  #expect(counter.level(of: .piston, in: run) == 2 && counter.mark(.piston, in: run) == .ring)
-  #expect(counter.words(in: run)?.note == "Level 2 of 4" && counter.words(in: run)?.kind == nil)
+  counter.touch(.good(.upgrade(.turbo)))
+  #expect(counter.level(of: .turbo, in: run) == 2 && counter.mark(.turbo, in: run) == .ring && counter.level(of: .jets, in: run) == 3)
+  #expect(counter.words(in: run) == .init(title: "Turbo", effect: "Each rev gives 7 % more speed", note: "Level 2 of 3"))
 
-  counter.touch(.owned(.wings), in: run)
-  #expect(counter.deal(in: run) == .init(kind: .remove, words: "Remove Wings", option: .remove(.wings)))
+  counter.touch(.owned(.jets))
+  #expect(counter.deal(in: run) == .init(kind: .remove, words: "Remove Jets", option: .remove(.jets)))
   #expect(counter.words(in: run)?.note == "Level 3 of 3. Gives no nuts back")
 
-  counter.touch(.car, in: run)
+  counter.touch(.car)
   #expect(counter.deal(in: run).kind == .newOffers)
-  #expect(counter.words(in: run) == .init(title: "Rally", effect: "The car every run starts with"))
-  counter.touch(.car, in: run)
+  #expect(counter.words(in: run) == .init(title: "Commuter", effect: "Turns faster. Room for 6 upgrades"))
+  counter.touch(.car)
   #expect(counter == Counter())
 }
 
 /// Without what it takes there is no button, and the words say why.
-@Test func whatCannotBeBoughtHasNoButton() throws {
+@Test func whatCannotBeBoughtHasNoButton() {
   var counter = Counter()
-  let poor = try workshop([.wings: 3], nuts: 2)
+  let poor = workshop([.jets: 3], nuts: 2)
   #expect(counter.deal(in: poor).option == nil)
-  counter.touch(.good(.change(.sail)), in: poor)
-  #expect(counter.deal(in: poor).option == nil && counter.words(in: poor)?.note == "You need 12 more nuts")
-  let short = try workshop(nuts: 13)
-  #expect(counter.words(in: short)?.note == "You need 1 more nut")
+  counter.touch(.good(.upgrade(.wings)))
+  #expect(counter.deal(in: poor).option == nil && counter.words(in: poor)?.note == "You need 12 more nuts" && counter.isShort(in: poor))
+  #expect(counter.words(in: workshop(nuts: 13))?.note == "You need 1 more nut")
 
-  let run = try workshop(full)
+  let run = workshop(full)
   counter = Counter()
-  counter.touch(.good(.change(.radar)), in: run)
+  counter.touch(.good(.upgrade(.taximeter)))
   #expect(counter.deal(in: run).option == nil && counter.words(in: run)?.note == "The car is full. Remove one first")
-  // One that takes the place of another fits anyway.
-  counter.touch(.good(.change(.sail)), in: run)
-  #expect(counter.deal(in: run).option == .buy(.sail))
+  // A level more of one it has needs no room.
+  counter.touch(.good(.upgrade(.turbo)))
+  #expect(counter.deal(in: run).option == .buy(.turbo))
 }
 
-@Test func aToolIsUsedOnWhatIsTouched() throws {
-  let run = try workshop([.wings: 3, .piston: 1, .lamps: 1, .springs: 2], tool: .weld)
-  #expect(run.goods == [.tool(.weld), .change(.sail), .change(.radar)])
+@Test func anotherCarSaysWhatComesOff() {
+  let run = workshop([.wings: 1, .chains: 2], car: .monster)
   var counter = Counter()
-  counter.touch(.good(.tool(.weld)), in: run)
-  #expect(counter.words(in: run)?.note == "Choose the upgrade to raise" && counter.deal(in: run).option == nil)
-  #expect(counter.mark(.wings, in: run) == .pale && counter.mark(.piston, in: run) == .open)
-  // One that cannot rise is not taken, and is not removed either.
-  counter.touch(.owned(.wings), in: run)
-  #expect(counter.picked.isEmpty && counter.deal(in: run).kind == .buy)
-
-  counter.touch(.owned(.piston), in: run)
-  #expect(counter.words(in: run) == .init(title: "Weld", effect: "Piston goes to level 3", note: "Choose the upgrade to give up"))
-  #expect(counter.level(of: .piston, in: run) == 3 && counter.mark(.wings, in: run) == .open && counter.deal(in: run).option == nil)
-  counter.touch(.owned(.lamps), in: run)
-  #expect(counter.words(in: run)?.note == "Lamps is lost" && counter.mark(.lamps, in: run) == .struck)
-  #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Weld", price: 14, option: .weld(.piston, losing: .lamps)))
-
-  // Each choice is taken back by itself.
-  counter.touch(.owned(.lamps), in: run)
-  #expect(counter.picked == [.piston])
-  counter.stepBack()
-  counter.stepBack()
-  #expect(counter == Counter())
-}
-
-@Test func eachToolSaysWhatHappens() throws {
-  var counter = Counter()
-  var run = try workshop([.piston: 1, .wings: 1], tool: .copy)
-  counter.touch(.good(.tool(.copy)), in: run)
-  #expect(counter.deal(in: run).price == 12 && counter.deal(in: run).isLeast)
-  counter.touch(.owned(.wings), in: run)
-  #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Copy", price: 18, option: .copy(.wings)))
-  #expect(counter.words(in: run)?.effect == "Wings goes to level 2")
-  // What costs too much cannot be chosen.
-  run = try workshop([.piston: 1, .wings: 1], tool: .copy, nuts: 12)
-  counter = Counter()
-  counter.touch(.good(.tool(.copy)), in: run)
-  #expect(counter.open(in: run) == [.piston] && counter.words(in: run)?.note == "Choose the upgrade to raise")
-
-  run = try workshop([.piston: 1], tool: .swap)
-  counter = Counter()
-  counter.touch(.good(.tool(.swap)), in: run)
-  counter.touch(.owned(.piston), in: run)
-  #expect(counter.words(in: run)?.effect == "Piston becomes an uncommon one" && counter.deal(in: run).option == .swap(.piston))
-}
-
-@Test func anotherCarSaysWhatComesOff() throws {
-  let run = try workshop([.wings: 1, .steering: 2], car: .monster)
-  var counter = Counter()
-  counter.touch(.good(.car(.monster)), in: run)
+  counter.touch(.good(.car(.monster)))
   #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Monster", price: 22, option: .rebuild(.monster)))
-  #expect(counter.words(in: run)?.note == "Steering comes off" && counter.mark(.steering, in: run) == .struck)
-  let other = try workshop([.wings: 1], car: .buggy)
-  counter.touch(.good(.car(.buggy)), in: other)
-  #expect(counter.words(in: other)?.note == "All that is on the car comes along")
+  #expect(counter.words(in: run)?.note == "Chains comes off" && counter.mark(.chains, in: run) == .struck && counter.mark(.wings, in: run) == .none)
+  #expect(counter.words(in: workshop([.wings: 1, .chains: 2, .spoiler: 1], car: .monster))?.note == "Chains, Spoiler come off")
+  #expect(counter.words(in: workshop([.wings: 1], car: .monster))?.note == "All that is on the car comes along")
 }
 
-/// What is sold leaves its place empty, also a tool and a car.
-@Test func nothingMovesOnTheShelf() throws {
-  for (run, option) in [
-    (try workshop(), Run.Option.buy(.radar)), (try workshop([.piston: 1, .lamps: 1], tool: .weld), .weld(.piston, losing: .lamps)),
-    (try workshop(car: .buggy), .rebuild(.buggy)),
-  ] {
+/// The brake comes after the wings, and says so when the car has them.
+@Test func theAirBrakeSaysWhichHoldItIs() {
+  var counter = Counter()
+  counter.touch(.good(.upgrade(.airBrake)))
+  #expect(counter.words(in: workshop(shelf: [.airBrake]))?.effect == "Hold in the air to come down fast")
+  #expect(counter.words(in: workshop([.wings: 1], shelf: [.airBrake]))?.effect == "Let go and hold again to come down fast")
+}
+
+/// What is sold leaves its place empty, also a car.
+@Test func nothingMovesOnTheShelf() {
+  for (run, option) in [(workshop(), Run.Option.buy(.taximeter)), (workshop(car: .monster), .rebuild(.monster))] {
     var after = run
     after.choose(option)
     #expect(after.goods.count == 3 && run.goods.count { $0 == nil } == 0)
@@ -141,11 +90,11 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
 }
 
 /// Its meaning changes under the finger.
-@Test func quickTouchesDoOneThing() throws {
-  let run = try workshop()
+@Test func quickTouchesDoOneThing() {
+  let run = workshop()
   var counter = Counter()
   let offers = counter.deal(in: run).option
-  counter.touch(.good(.change(.radar)), in: run)
+  counter.touch(.good(.upgrade(.taximeter)))
   let buy = counter.deal(in: run).option
 
   var press = Press()
@@ -154,7 +103,7 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   // Lifting without having come down there does nothing.
   #expect(press.end(on: buy) == nil)
   press.begin(on: buy, at: 2)
-  #expect(press.end(on: buy) == .buy(.radar))
+  #expect(press.end(on: buy) == .buy(.taximeter))
 
   press.acted(at: 2)
   for time in stride(from: 2.2, to: 4, by: 0.3) {
@@ -168,7 +117,7 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   press.begin(on: buy, at: 6.2)
   #expect(press.end(on: buy) == nil)
   press.begin(on: buy, at: 6.31)
-  #expect(press.end(on: buy) == .buy(.radar))
+  #expect(press.end(on: buy) == .buy(.taximeter))
   // To choose something does not make it shorter.
   press.acted(at: 7)
   press.chose(at: 7.1)
@@ -176,49 +125,27 @@ private let full: [Change: Int] = [.wings: 3, .springs: 2, .steering: 1, .streak
   #expect(press.end(on: buy) == nil)
 }
 
-@Test func theKeysGoFromRowToRow() throws {
-  let run = try workshop([.wings: 3, .piston: 1, .lamps: 1], tool: .weld)
-  let rows: [[Counter.Thing]] = [[.owned(.wings), .owned(.lamps)], [.owned(.piston)], run.goods.compactMap { $0.map(Counter.Thing.good) }]
+@Test func theKeysGoFromRowToRow() {
+  let run = workshop([.jets: 3, .turbo: 1, .headlights: 1])
+  let rows: [[Counter.Thing]] = [[.owned(.jets), .owned(.headlights)], [.owned(.turbo)], run.goods.compactMap { $0.map(Counter.Thing.good) }]
   var counter = Counter()
-  counter.move(.right, among: rows, in: run)
-  #expect(counter.thing == .good(.tool(.weld)))
-  // Then they go between what it can be used on, and Return takes one.
-  counter.move(.right, among: rows, in: run)
-  #expect(counter.focus == .lamps && counter.picked.isEmpty)
-  counter.move(.right, among: rows, in: run)
-  let isTaken = counter.pickFocus(in: run)
-  #expect(isTaken && counter.picked == [.piston] && counter.focus == nil)
-  counter.clear()
-  counter.move(.left, among: rows, in: run)
+  counter.move(.right, among: rows)
+  #expect(counter.thing == .good(.upgrade(.wings)))
+  counter.move(.left, among: rows)
+  #expect(counter.thing == .good(.upgrade(.turbo)))
+  counter.move(.up, among: rows)
+  #expect(counter.thing == .owned(.turbo))
+  counter.move(.up, among: rows)
+  counter.move(.up, among: rows)
+  counter.move(.right, among: rows)
+  #expect(counter.thing == .owned(.headlights))
   counter.stepBack()
-  counter.touch(.good(.change(.radar)), in: run)
-  counter.move(.up, among: rows, in: run)
-  #expect(counter.thing == .owned(.piston))
-  counter.move(.up, among: rows, in: run)
-  counter.move(.up, among: rows, in: run)
-  counter.move(.right, among: rows, in: run)
-  #expect(counter.thing == .owned(.lamps))
+  #expect(counter == Counter())
 }
 
-/// Each has one line on the smallest screen at the usual text size, which has room for 46 letters.
-@Test func whatIsSaidFitsInALine() {
-  let effects = Change.allCases.flatMap { change in (1...4).map { change.effect(at: $0) } } + Item.allCases.map(\.effect) + Model.allCases.map(\.effect)
-  for words in effects { #expect(words.count <= 46, "\(words)") }
-}
-
-@Test func aToolShowsWhatComes() throws {
-  var counter = Counter()
-  let weld = try workshop([.piston: 1, .lamps: 1], tool: .weld)
-  counter.touch(.good(.tool(.weld)), in: weld)
-  #expect(counter.isWelding && counter.coming(.piston, in: weld) == nil)
-  counter.touch(.owned(.piston), in: weld)
-  counter.touch(.owned(.lamps), in: weld)
-  #expect(counter.coming(.piston, in: weld) == .higher && counter.coming(.lamps, in: weld) == nil)
-  let swap = try workshop([.piston: 1, .lamps: 1], tool: .swap)
-  counter = Counter()
-  counter.touch(.good(.tool(.swap)), in: swap)
-  let one = try #require(counter.open(in: swap).first)
-  counter.touch(.owned(one), in: swap)
-  #expect(counter.coming(one, in: swap) == Change.Rarity(rawValue: one.rarity.rawValue + 1).map(Counter.Coming.another))
-  #expect(!counter.isWelding)
+/// The workshop has room for two lines on the smallest screen at the usual text size, and 46 letters go in one.
+@Test func whatIsSaidFitsInTwoLines() {
+  let effects = Upgrade.allCases.flatMap { one in (1...one.highestLevel).flatMap { [one.effect(at: $0), one.effect(at: $0, withWings: true)] } } + Model.allCases.map(\.effect)
+  // Some of a line is lost where a long word does not fit.
+  for words in effects { #expect(words.count <= 84, "\(words)") }
 }

@@ -15,7 +15,7 @@ private func brightness(_ hex: UInt32) -> Double {
   #expect(Set(Upgrade.allCases.map { "\(Badge.picture(of: $0).ink)" }).count == 17)
   // A line more for each step.
   let layers = Dictionary(grouping: Upgrade.allCases, by: \.rarity).mapValues { Set($0.map { Badge($0, level: 1).layers.count }) }
-  #expect(Change.Rarity.allCases.map { layers[$0] } == [[8], [10], [12], [14]])
+  #expect(Rarity.allCases.map { layers[$0] } == [[8], [10], [12], [14]])
   for upgrade in Upgrade.allCases {
     let back = upgrade.kind.colour
     #expect((brightness(Badge.ink) + 0.05) / (brightness(back) + 0.05) > 4.5, "\(upgrade)")
@@ -30,10 +30,10 @@ private func brightness(_ hex: UInt32) -> Double {
 
 /// Each car has a board with its own outline and as many wheels as are seen from the side.
 @Test func eachCarHasItsOwnBoard() {
-  #expect(Set(Shell.six.map { "\(Car(shell: $0).side().body)" }).count == 6)
-  for shell in Shell.six {
-    #expect(Car(shell: shell).side().wheels.count == 2)
-    for point in Badge(shell).layers.flatMap(\.shapes).joined() { #expect(abs(point.x) < 0.7 && abs(point.y) < 0.52, "\(shell)") }
+  #expect(Set(Model.allCases.map { "\(Car($0).side().body)" }).count == 6)
+  for model in Model.allCases {
+    #expect(Car(model).side().wheels.count == 2)
+    for point in Badge(model).layers.flatMap(\.shapes).joined() { #expect(abs(point.x) < 0.7 && abs(point.y) < 0.52, "\(model)") }
   }
 }
 
@@ -43,17 +43,17 @@ private func brightness(_ hex: UInt32) -> Double {
     let from = one.w.xyz - other.w.xyz
     return [other.x.xyz, other.y.xyz, other.z.xyz].allSatisfy { abs(($0 * from).sum()) < 0.42 * ($0 * $0).sum() }
   }
-  for shell in Shell.six {
-    let all = Upgrade.allCases.map { upgrade in (upgrade, Car(shell: shell, upgrades: [upgrade: 3]).pieces.filter { $0.upgrade == upgrade }.map(\.at)) }
+  for model in Model.allCases {
+    let all = Upgrade.allCases.map { upgrade in (upgrade, Car(model, upgrades: [upgrade: 3]).pieces.filter { $0.upgrade == upgrade }.map(\.at)) }
     for (index, one) in all.enumerated() {
-      #expect(!one.1.isEmpty, "\(shell) has no \(one.0)")
+      #expect(!one.1.isEmpty, "\(model) has no \(one.0)")
       for other in all[(index + 1)...] {
         let both = one.1.reduce(0) { sum, a in sum + other.1.count { isIn(a, $0) || isIn($0, a) } }
-        #expect(both < 3, "\(shell): \(one.0) is in \(other.0), \(both) times")
+        #expect(both < 3, "\(model): \(one.0) is in \(other.0), \(both) times")
       }
     }
-    let pieces = Car(shell: shell, upgrades: Dictionary(uniqueKeysWithValues: Upgrade.allCases.map { ($0, 3) })).pieces
+    let pieces = Car(model, upgrades: Dictionary(uniqueKeysWithValues: Upgrade.allCases.map { ($0, 3) })).pieces
     let triangles = pieces.reduce(0) { $0 + Form.meshes[$1.form.rawValue].triangles }
-    #expect(triangles < 10000, "\(shell): \(triangles)")
+    #expect(triangles < 10000, "\(model): \(triangles)")
   }
 }

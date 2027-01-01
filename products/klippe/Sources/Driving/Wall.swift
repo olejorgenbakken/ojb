@@ -28,7 +28,7 @@ public struct Wall: Codable, Equatable, Sendable {
   /// The rarest first.
   public var fresh: [Achievement] {
     let all = new.compactMap(Achievement.init(rawValue:))
-    return Change.Rarity.allCases.reversed().flatMap { rarity in all.filter { $0.fact.rarity == rarity } }
+    return Rarity.allCases.reversed().flatMap { rarity in all.filter { $0.fact.rarity == rarity } }
   }
 
   /// With another run nothing is new.
@@ -39,7 +39,7 @@ public struct Wall: Codable, Equatable, Sendable {
     if game.status == .finished { driven.insert(game.model) }
     var all = run.achievements(in: game)
     if isPaused, game.isInAir { all.insert(.hover) }
-    if driven.isSuperset(of: Model.forSale + [.rally]) { all.insert(.fleet) }
+    if driven.isSuperset(of: Model.allCases) { all.insert(.fleet) }
     if Phenomenon.allCases.allSatisfy({ self[Achievement($0)] != nil || all.contains(Achievement($0)) }) { all.insert(.almanac) }
     let isWet = game.track.weather(at: game.car.z).contains(.rain)
     return add(all, Find(place: game.place, day: day, track: run.number, code: run.code, isWet: isWet))
@@ -54,7 +54,7 @@ public struct Wall: Codable, Equatable, Sendable {
   public mutating func turn(in run: Run, on day: Date = .now) -> [Achievement] { add([.dizzy], between(run, on: day)) }
 
   private func between(_ run: Run, on day: Date) -> Find {
-    Find(place: run.plan.biome, day: day, track: run.number, code: run.code, isWet: run.weather(of: run.plan).contains(.rain))
+    Find(place: run.plan.biome, day: day, track: run.number, code: run.code, isWet: run.plan.weather.contains(.rain))
   }
 
   private mutating func add(_ all: Set<Achievement>, _ find: Find) -> [Achievement] {
@@ -73,7 +73,7 @@ extension Wall {
     func names(_ key: CodingKeys) -> [String] { (try? saved.decode([String].self, forKey: key)) ?? [] }
     finds = try saved.decode([String: Find].self, forKey: .finds)
     new = names(.new)
-    driven = Set(names(.driven).compactMap(Model.init))
+    driven = Set(names(.driven).compactMap(Model.init(saved:)))
   }
 }
 

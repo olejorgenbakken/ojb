@@ -111,6 +111,9 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
           guard let seen = Seen(one, mesh: mesh, in: from), seen.size > 30, seen.left > 0.02, !others.has(mesh, at: seen.at) else { continue }
           // The post of a part is gone when the car takes it.
           if mesh == Blocks.cylinder, seen.away < 12 { continue }
+          // The spark plug that a fall or a bad landing took flies off, and one that the car took flies to the end of the thread, which hangs
+          // twelve metres ahead of the eye and a little more from a corner.
+          if mesh > Blocks.sock, seen.away < 12.5 { continue }
           // What the car has taken is gone.
           if how == "goes", isTaken(seen.at, last.game) { continue }
           found["\(how) \(mesh), \(Int(seen.size)) px, \(Int(seen.away)) m", default: 0] += 1
@@ -162,7 +165,7 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   for side in choice.sides {
     let way = track.taking(side)
     let path = Path(way)
-    for one in way.pickups where one.kind == .nut && one.toll == 0 && one.place.z > choice.end && one.place.z < choice.end + 300 {
+    for one in way.pickups where one.kind == .nut && one.place.z > choice.end && one.place.z < choice.end + 300 {
       #expect(nuts.contains { ($0.transform.w.xyz - path.place(one.place)).length < 0.5 }, "\(side) \(one.place)")
     }
   }

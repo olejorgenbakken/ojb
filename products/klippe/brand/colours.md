@@ -44,16 +44,13 @@ picture. Never a price, a times sign or a button.
 - They reflect the sky, the edge of the sky and the ground of the place and the hour. `Alloy.reflected` does it.
 - Colour is not all that tells. Bronze is the darkest and has round corners. Silver is the lightest and has cut ones. Gold
   is the most polished, and has a groove too.
-- **The level is how many there are of one simple thing** in the picture, never a number on it. What is tall stands in a row,
-  and what is wide lies on top of each other. A fourth level turns the sign to gold.
 
-### The signs of the 17 upgrades
+### The signs of the upgrades
 
-What takes the place of the signs above, when the rules of the 17 upgrades are in the game (the repo owner, 2026-12-31). They
-are drawn by `Badge.swift`, and until then nothing in the game shows them.
+The signs of the 17 upgrades and the boards of the cars (the repo owner, 2026-12-31). They are drawn by `Badge.swift`.
 
 - **One thing is told in one way.** The kind is the shape and the colour of the board, how rare is the frame, which one is the
-  picture, and the level is bolts in the frame, one to four.
+  picture, and the level is bolts in the frame, one to three.
 
   | Kind   | Shape         | Board     |
   | ------ | ------------- | --------- |

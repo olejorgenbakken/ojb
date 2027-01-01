@@ -72,6 +72,13 @@ struct Pen {
     }
   }
 
+  static func hexagon(_ middle: SIMD2<Float>, _ radius: Float) -> [SIMD2<Float>] {
+    (0..<6).map { corner in
+      let angle = Float(corner) * .pi / 3
+      return middle + SIMD2<Float>(cos(angle), sin(angle)) * radius
+    }
+  }
+
   static func rounded(_ size: SIMD2<Float>, radius: Float) -> [SIMD2<Float>] {
     let inner: SIMD2<Float> = size / 2 - radius
     let corners: [SIMD2<Float>] = [[1, 1], [-1, 1], [-1, -1], [1, -1]]

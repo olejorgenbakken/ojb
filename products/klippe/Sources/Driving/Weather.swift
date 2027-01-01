@@ -68,6 +68,10 @@ public enum Biome: String, Named, CaseIterable, Codable, Sendable {
 
   public var title: String { self == .nightCity ? "Night city" : rawValue.asName }
 
+  /// How often it comes, among all the places (#572). Those that are to come have 13, 6, 4 and 1.
+  public var rarity: Rarity { [.canyon, .forest, .sea].contains(self) ? .common : .uncommon }
+  var tickets: Int { rarity == .common ? 13 : 6 }
+
   /// How much of the wind there is.
   var wind: Double {
     switch self {

@@ -2,26 +2,6 @@ import Driving
 import Foundation
 import Shapes
 
-/// How a car is built, which the rules know nothing about. The six that are to be there, and then those that go when the rules
-/// follow: `rally`, `soapbox` and `trike`.
-public enum Shell: String, CaseIterable, Sendable {
-  case commuter, cart, monster, paper, bus, buggy
-  case rally, soapbox, trike
-
-  public static let six: [Shell] = [.commuter, .cart, .monster, .paper, .bus, .buggy]
-
-  init(_ model: Model) { self = Shell(rawValue: model.rawValue)! }
-
-  public var rarity: Change.Rarity {
-    switch self {
-    case .commuter, .monster, .rally, .soapbox, .trike: .common
-    case .bus: .uncommon
-    case .cart, .paper: .rare
-    case .buggy: .legendary
-    }
-  }
-}
-
 extension Car {
   /// Its outline from the right, with the front to the right: what is painted, what is dark on it, and its wheels.
   func side() -> (body: [[SIMD2<Float>]], dark: [[SIMD2<Float>]], wheels: [(middle: SIMD2<Float>, radius: Float)]) {
@@ -67,28 +47,5 @@ extension Car {
       return line.dropLast()
     }
     return half(sorted) + half(sorted.reversed())
-  }
-}
-
-extension Frame {
-  /// With one of the six cars where the car stands, for pictures of them until the rules know them.
-  public mutating func show(_ shell: Shell, upgrades: [Upgrade: Int]) {
-    let forms = Blocks.ofCar.lowerBound
-    // The body of the car that is there tells where the car is.
-    guard let tub = batches.first(where: { $0.mesh == forms + Form.rallyTub.rawValue })?.instances.first else { return }
-    let (own, at) = (Form.rallyTub.own, tub.transform)
-    var place = Transform(at.x / own.size.x, at.y / own.size.y, at.z / own.size.z, at.w)
-    place.w = place * SIMD4(-own.at, 1)
-    batches.removeAll { Blocks.ofCar.contains($0.mesh) }
-    let pieces = Car(shell: shell, upgrades: upgrades).pieces
-    for form in Form.allCases {
-      let instances = pieces.filter { $0.form == form }.map { piece -> Instance in
-        if !piece.hasOwnColour, let upgrade = piece.upgrade, let metal = Alloy(rawValue: upgrade.rarity.rawValue) {
-          return Instance(place * piece.at, metal: metal, glow: max(0.12, piece.glow))
-        }
-        return Instance(place * piece.at, grey: 1, glow: piece.glow, colour: piece.colour)
-      }
-      if !instances.isEmpty { batches.append(Batch(mesh: forms + form.rawValue, instances: instances, of: .car)) }
-    }
   }
 }

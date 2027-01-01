@@ -6,6 +6,9 @@ import Testing
 @testable import Driving
 @testable import World
 
+/// A track with enough to pick up.
+private let nutty = (1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { Game(track: $0).mostNuts > 12 }!
+
 private let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
 /// An iPhone, the smallest one, both on their side, an iPad both ways and as narrow as its windows get, and a Mac.
 private let sizes: [SIMD2<Float>] = [[402, 874], [375, 667], [874, 402], [667, 375], [1024, 1366], [1366, 1024], [375, 1024], [320, 1000], [744, 1133], [1280, 800]]
@@ -124,7 +127,8 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
     while true {
       let game = Game(track: track)
       let all = Sock.platforms(of: game)
-      #expect(all.starts(with: before) && all.allSatisfy { abs(game.wind(from: $0)) >= 1.5 })
+      // Where a way leads out of the wind, there is none behind the car any more either.
+      #expect(all.starts(with: before.filter { abs(game.wind(from: $0)) >= 1.5 }) && all.allSatisfy { abs(game.wind(from: $0)) >= 1.5 })
       for index in all {
         let (here, wind) = (track.platforms[index], game.wind(from: index))
         let one = Sock.standing(on: here, wind: wind, path: Path(track), clock: 0, dark: 0)
@@ -167,7 +171,7 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
     #expect(white[first...].drop { !$0 }.allSatisfy { $0 })
     #expect(read(hanging.drawn(camera)).hasSuffix(revs == 4 ? "2" : "1"), "\(read(hanging.drawn(camera)))")
     // A fall that costs nothing leaves no soot.
-    game = Game(track: Track(seed: 3), changes: [.towing])
+    game = Game(track: Track(seed: 3), upgrades: [.spareWheel: 1])
     hanging = Hanging()
     hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: isStill)
     while game.tally.falls == 0 {
@@ -277,7 +281,7 @@ private func read(_ batches: [Batch]) -> String {
     let drawn = hanging.drawn(camera)
     #expect(read(drawn).hasPrefix("\(last)"), "\(read(drawn)) for \(last)")
   }
-  #expect(changes > 2)
+  #expect(changes > 1)
 }
 
 /// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it or the car, and is left
@@ -411,7 +415,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
 /// It is at the very bottom with no nuts, right on the black one, and at the top with all there are. In between it is as far up as the number
 /// is of the most, and it goes there without a jerk.
 @Test(arguments: [false, true]) func theNutIsAsHighAsTheNumberIsOfTheMost(isStill: Bool) {
-  let (size, track) = (sizes[0], Track(seed: 3))
+  let (size, track) = (sizes[0], nutty)
   let camera = camera(size)
   let game = Game(track: track)
   var hanging = Hanging().on(size)

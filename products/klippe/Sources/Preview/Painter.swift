@@ -158,7 +158,7 @@ struct Painter {
     let light = frame.light
     var colour = mix(light.horizon, light.zenith, max(0, height).squareRoot())
     // The water far away, from where the world that is drawn ends.
-    colour = mix(colour, frame.water, smoothstep(0.02, 0.3, -ray.y))
+    colour = mix(colour, frame.water.xyz, smoothstep(0.02, 0.3, -ray.y - frame.water.w))
     return colour + light.sun * pow(saturate(ray.dot(frame.sun)), 60) * 0.4
   }
 

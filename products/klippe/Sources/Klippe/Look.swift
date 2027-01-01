@@ -4,16 +4,18 @@ import SwiftUI
 import World
 
 extension Color {
-  static let deepWater = Color(Brand.deepWater)
-  static let paleStone = Color(Brand.paleStone)
-  static let lichen = Color(Brand.lichen)
+  static let deepWater = Color(hex: Brand.deepWater)
+  static let paleStone = Color(hex: Brand.paleStone)
+  static let lichen = Color(hex: Brand.lichen)
+  /// The bin, and a letter that no code has. It has 7 to 1 on pale stone.
+  static let gone = Color(red: 165 / 255, green: 16 / 255, blue: 28 / 255)
 
   /// As the colours of the signs are written.
   init(linear: SIMD3<Float>) {
     self.init(.sRGBLinear, red: Double(linear.x), green: Double(linear.y), blue: Double(linear.z))
   }
 
-  fileprivate init(_ hex: UInt32) {
+  init(hex: UInt32) {
     self.init(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
   }
 }
@@ -23,7 +25,7 @@ struct HourStyle: ShapeStyle {
   let colour: KeyPath<Brand.Menu, UInt32> & Sendable
 
   func resolve(in environment: EnvironmentValues) -> Color {
-    Color((environment.colorScheme == .dark ? Brand.Menu.night : .day)[keyPath: colour])
+    Color(hex: (environment.colorScheme == .dark ? Brand.Menu.night : .day)[keyPath: colour])
   }
 }
 
@@ -70,8 +72,6 @@ extension EnvironmentValues {
   @Entry var fit = Fit(width: 1, height: 1)
   /// All of the screen, also under the clock and the line at the bottom.
   @Entry var page = CGRect.zero
-  /// What the signs of metal reflect.
-  @Entry var shine = Alloy.Shine(light: Light(altitude: 30), sun: [-0.4, 0.5, -0.77], earth: [0.3, 0.12, 0.08])
 }
 
 /// Letters that are larger on a large screen.

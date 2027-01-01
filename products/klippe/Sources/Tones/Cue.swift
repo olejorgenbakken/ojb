@@ -20,7 +20,6 @@ public struct Cue: Equatable, Sendable {
   public enum Action: Equatable, Sendable {
     case move, choose, buy, remove, newOffers
     /// A sign is tapped into the ground at a track.
-    case putUp
     /// It costs too much, or there is no slot for it.
     case refuse
     /// The last track is finished.
@@ -29,13 +28,6 @@ public struct Cue: Equatable, Sendable {
     case wings
     /// The nut hits the stone in the workshop, so hard, from 0 to 1.
     case nut(Double)
-  }
-
-  /// What a way gives, by what it does for the car.
-  package enum Gift {
-    /// Another road or weather, and nothing for the car.
-    case road
-    case speed, safety, distance, nuts
   }
 
   package var stage = Stage.waiting
@@ -85,13 +77,9 @@ public struct Cue: Equatable, Sendable {
   package var nuts: UInt8 = 0
   /// How many quarters the revs are above the first.
   package var multiplier = 0
-  /// Choices that came close, and the rarity on each sign. 0 is another road or weather.
+  /// Choices that came close.
   package var signs: UInt8 = 0
-  package var left = 0
-  package var right = 0
   package var gifts: UInt8 = 0
-  package var gift = Gift.road
-  package var rarity = 0
   package var actions: UInt8 = 0
   package var action = Action.move
   /// Seconds until what was done is there, and which level it gave.
@@ -109,10 +97,9 @@ public struct Cue: Equatable, Sendable {
   private var distance = 1000.0
   private var fallsSoFar = 0
   private var boostsSoFar = 0
-  private var hadTowed = false
+  private var hadUsedSpare = false
   private var boostedAt = -1000.0
   private var ways = 0
-  private var items = 0
   private var signsSeen = 0
   private var hasJumped = false
   /// The platform it is on, or was on last.
@@ -136,13 +123,13 @@ public struct Cue: Equatable, Sendable {
     if landed { land(game) }
     if game.tally.falls > fallsSoFar {
       falls &+= 1
-      if game.hasTowed != hadTowed { shields &+= 1 } else if game.status == .driving { misfires &+= 1 }
+      if game.hasUsedSpare != hadUsedSpare { shields &+= 1 } else if game.status == .driving { misfires &+= 1 }
       row = 0
       chain = 0
       isHelped = false
     }
     if game.tally.boosts > boostsSoFar, game.hasBegun { followBoost(game) }
-    hadTowed = game.hasTowed
+    hadUsedSpare = game.hasUsedSpare
     followChoices(game)
 
     stage =
@@ -169,7 +156,7 @@ public struct Cue: Equatable, Sendable {
     fullSpeed = game.speed
     fallsSoFar = game.tally.falls
     if game.hasBegun { boostsSoFar = game.tally.boosts }
-    (ways, items) = (game.track.ways.count, game.items.count)
+    ways = game.track.ways.count
   }
 
   /// Nothing from the track before counts on this one.
@@ -179,7 +166,7 @@ public struct Cue: Equatable, Sendable {
     isHelped = false
     (climb, impact, fullSpeed) = (0, 0, game.speed)
     (fallsSoFar, boostsSoFar, ways, signsSeen) = (0, 0, 0, 0)
-    (boostedAt, hadTowed) = (-1000, game.hasTowed)
+    (boostedAt, hadUsedSpare) = (-1000, game.hasUsedSpare)
     isInAir = false
     road = game.track.platforms.first ?? road
   }
@@ -255,15 +242,9 @@ public struct Cue: Equatable, Sendable {
     {
       signsSeen = track.choices.count
       signs &+= 1
-      func rarity(_ way: Way) -> Int { game.given(by: way).change?.rarity.rawValue ?? (way.item == nil ? 0 : 1) }
-      (left, right) = (rarity(choice.left), rarity(choice.right))
     }
-    guard track.ways.count > ways, let side = track.ways.last else { return }
-    // One that there was no room for is still there.
-    let item = game.raised == nil && game.items.count > items ? game.items.last : nil
+    guard track.ways.count > ways else { return }
     gifts &+= 1
-    gift = game.raised != nil ? .speed : item == nil ? .road : .nuts
-    rarity = game.raised?.rarity.rawValue ?? (item == nil ? 0 : 1)
   }
 
   /// The player did something in the menu.
@@ -278,8 +259,8 @@ public struct Cue: Equatable, Sendable {
     guard run.canChoose(option) else { return act(.refuse) }
     defer {
       switch option {
-      case .buy(let change), .copy(let change): (wait, level) = (Float(fastening), run.nextLevel(change))
-      case .weld, .swap, .newOffers, .putUp: wait = Float(fastening)
+      case .buy(let upgrade): (wait, level) = (Float(fastening), run.nextLevel(upgrade))
+      case .newOffers: wait = Float(fastening)
       default: break
       }
     }
@@ -287,9 +268,7 @@ public struct Cue: Equatable, Sendable {
     case .go, .tracks, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .remove: act(.remove)
-    case .putUp: act(.putUp)
-    case .takeBack, .use: act(.choose)
-    case .rebuild, .weld, .swap, .copy: act(.buy)
+    case .rebuild: act(.buy)
     case .newOffers: act(.newOffers)
     }
   }

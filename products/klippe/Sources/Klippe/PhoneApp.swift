@@ -57,7 +57,6 @@ final class PhoneController: UIViewController {
     cover(with: menus)
     numbers.view.isUserInteractionEnabled = false
     drive.announce = { top.announce($0) }
-    drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned self] game, run in
       let now = CACurrentMediaTime()
       top.show(game, run: run, waitsFor: self.drive?.waitsFor, missing: self.drive?.missing(in: self.view.bounds.width) ?? .init(), paying: self.drive?.paying)

@@ -8,7 +8,6 @@ struct Car {
   struct Piece {
     var form: Form
     /// The upgrade it is a part of. Nothing for the car itself.
-    var change: Change?
     var upgrade: Upgrade?
     /// It is on another piece, and has no frame in the workshop.
     var isTrim = false
@@ -28,25 +27,11 @@ struct Car {
     var isInAir = false
     /// Metres a second up, and to the right for the wind.
     var (climb, wind): (Float, Float) = (0, 0)
-    /// How much there is of what is needed for the next boost or revs. All of it in the workshop.
-    var shares: [Change: Float] = [:]
-    var airJumpsLeft: Int?
-    /// How many strips before the edge it has reached.
-    var strips = 0
-    /// Whether a fall now would cost nothing.
-    var isTowed = true
-    /// A bend is driven on the inside.
-    var isInside = false
-    /// Rain, dust or wind.
-    var isWeather = false
     /// Seconds since each last did something.
-    var since: [Change: Float] = [:]
+    var since: [Upgrade: Float] = [:]
 
     /// What was seen last, to know what happened.
-    private var last: (tally: Tally, row: Int, isOnPlatform: Bool, impact: Double, airJumpsLeft: Int, streak: Double)?
-
-    /// How much is there of what it needs.
-    func share(_ change: Change) -> Float { shares[change] ?? 1 }
+    private var last: (nuts: Int, isOnPlatform: Bool, climb: Double)?
 
     /// Follows the game, one frame at a time.
     mutating func follow(_ game: Game, clock: Double, step: Double, isStill: Bool) {
@@ -57,37 +42,20 @@ struct Car {
       ease(&boost, to: game.boosted, over: 0.12)
       ease(&landing, to: 0, over: 0.12)
       (isInAir, climb, wind) = (!game.isOnPlatform, Float(game.climb), Float(game.wind))
-      shares = [.piston: Float(game.share(of: .piston)), .streak: Float(game.share(of: .streak))]
-      airJumpsLeft = game.level(.airjump) == 0 ? nil : game.isOnPlatform ? game.level(.airjump) : min(game.level(.airjump), game.airJumpsLeft)
-      (strips, isTowed, isInside) = (game.rumble, game.isTowed, game.inside > 0)
-      isWeather = !game.weather.isEmpty
-      let tally = game.tally
-      defer { last = (tally, game.row, game.isOnPlatform, game.impact, game.airJumpsLeft, game.share(of: .streak)) }
+      defer { last = (game.tally.nuts, game.isOnPlatform, game.climb) }
       guard let last else { return }
       if game.isOnPlatform, !last.isOnPlatform { landing = 1 }
-      let boosts = tally.boosts > last.tally.boosts
-      if boosts {
-        since[.echo] = 0
-        if !game.isOnPlatform || !last.isOnPlatform, game.airJumpsLeft < last.airJumpsLeft { since[.rocket] = 0 }
-        if game.row > last.row, game.share(of: .piston) == 0 { since[.piston] = 0 }
-      }
-      if tally.fastBoosts > last.tally.fastBoosts { since[.radar] = 0 }
-      if game.airJumpsLeft < last.airJumpsLeft, !game.isOnPlatform {
-        since[.airjump] = 0
-        since[.rocket] = 0
-      }
-      if tally.nuts > last.tally.nuts { since[.magnet] = 0 }
-      if tally.times > last.tally.times, game.row == last.row { since[.toll] = 0 }
-      if game.row > last.row, tally.times > last.tally.times { since[.streak] = 0 }
-      if !game.isOnPlatform, tally.times < last.tally.times, tally.falls == last.tally.falls { since[.hopper] = 0 }
+      // Up from the road, or once more in the air.
+      if !game.isOnPlatform, game.climb > max(0, last.climb) + 1 { since[.jets] = 0 }
+      if game.tally.nuts > last.nuts { since[.magnet] = 0 }
     }
 
     /// 1 right when it works, and gone after `lasts` seconds.
-    func fresh(_ change: Change, _ lasts: Float) -> Float { since[change].map { max(0, 1 - $0 / lasts) } ?? 0 }
+    func fresh(_ upgrade: Upgrade, _ lasts: Float) -> Float { since[upgrade].map { max(0, 1 - $0 / lasts) } ?? 0 }
   }
 
-  let model: Shell
-  let levels: [Change: Int]
+  let model: Model
+  let upgrades: [Upgrade: Int]
   /// How it moves on its springs, and how what is screwed on moves.
   let stance: Stance
   let doing: Doing
@@ -96,7 +64,6 @@ struct Car {
   /// How far the body is up on its springs.
   let up: Float
   /// What is being drawn now, and how far it still is from its place.
-  private var change: Change?
   private var upgrade: Upgrade?
   private var away = SIMD3<Float>.zero
   var isSprung = true
@@ -113,42 +80,25 @@ struct Car {
   static let jet = SIMD3<Float>(0.56, 0.86, 1)
   static let fire = SIMD3<Float>(1, 0.36, 0.05)
 
-  init(_ model: Model, levels: [Change: Int] = [:], stance: Stance = Stance(), doing: Doing = Doing()) {
-    (self.model, self.levels, self.stance, self.doing) = (Shell(model), levels, stance, doing)
-    mounts = Mounts(shell: self.model)
-    let springs = levels[.springs] ?? 0
-    up = 0.16 * Float(springs) * (1 - (stance.parts[.springs]?.left ?? 0)) + stance.heave
-      - 0.04 * Float(levels[.tripod] ?? 0) * (1 - (stance.parts[.tripod]?.left ?? 0))
+  init(_ model: Model, upgrades: [Upgrade: Int] = [:], stance: Stance = Stance(), doing: Doing = Doing()) {
+    (self.model, self.upgrades, self.stance, self.doing) = (model, upgrades, stance, doing)
+    mounts = Mounts(model)
+    up = stance.heave
     body()
     wheels()
-    for change in Change.allCases {
-      guard let level = levels[change] else { continue }
-      let from = Self.side(change)
-      (self.change, away) = (change, from * (stance.parts[change]?.away ?? 0))
-      add(change, level)
+    for upgrade in Upgrade.allCases {
+      guard let level = upgrades[upgrade] else { continue }
+      (self.upgrade, away) = (upgrade, Self.side(upgrade) * (stance.parts[upgrade]?.away ?? 0))
+      add(upgrade, level)
       nuts()
     }
     drop()
   }
 
-  /// One of the six cars, with the upgrades that belong to them. It stands still, since nothing in the rules has them yet.
-  init(shell: Shell, upgrades: [Upgrade: Int] = [:]) {
-    (model, levels, stance, doing) = (shell, [:], Stance(), Doing())
-    mounts = Mounts(shell: shell)
-    up = 0
-    body()
-    wheels()
-    for upgrade in Upgrade.allCases {
-      guard let level = upgrades[upgrade] else { continue }
-      self.upgrade = upgrade
-      add(upgrade, level)
-    }
-  }
-
   /// The two that hold a part. They are of iron, since brass is what is paid with.
   private mutating func nuts() {
-    guard let change, let root = mounts.root(of: change), root.apart > 0 else { return }
-    let screws = stance.parts[change]?.screws ?? 0
+    guard let upgrade, let root = mounts.root(of: upgrade), root.apart > 0 else { return }
+    let screws = stance.parts[upgrade]?.screws ?? 0
     let out = Transform(at: root.at, pitch: root.isOnWall ? -.pi / 2 : 0)
     for side in [Float(-1), 1] {
       let at = out * Transform(at: [side * root.apart, 0.02 + 0.14 * screws / (4 * .pi), 0], turn: -screws, scale: [0.085, 0.05, 0.085])
@@ -157,14 +107,13 @@ struct Car {
   }
 
   /// From where a part comes in the workshop: the side it belongs to.
-  private static func side(_ change: Change) -> SIMD3<Float> {
-    switch change {
-    case .wings, .sail, .homing, .junction, .magnet, .monsoon: [0, 1, 0]
-    case .lamps, .rumble: [0, 0.25, 1]
-    case .piston, .radar, .toll, .steering, .echo: [1, 0.1, 0]
-    case .airjump, .hopper, .splash, .tripod: [-1, 0.1, 0]
-    case .turbo, .spoiler, .streak, .towing, .rocket: [0, 0.25, -1]
-    case .springs: .zero
+  private static func side(_ upgrade: Upgrade) -> SIMD3<Float> {
+    switch upgrade {
+    case .wings, .airBrake, .satnav, .gps, .magnet, .taximeter, .gearbox: [0, 1, 0]
+    case .headlights: [0, 0.25, 1]
+    case .tuneUp, .noLimit: [1, 0.1, 0]
+    case .nitro, .hydraulics, .chains: [-1, 0.1, 0]
+    case .turbo, .spoiler, .spareWheel, .jets: [0, 0.25, -1]
     }
   }
 
@@ -172,8 +121,8 @@ struct Car {
 
   mutating func put(_ form: Form, _ at: Transform, _ colour: SIMD3<Float>, own: Bool = false, trim: Bool = false, glow: Float = 0) {
     var moved = on * at
-    if let change, change != .wings, let give = stance.parts[change]?.give, give != 0, let root = mounts.root(of: change) {
-      moved = Transform(at: root.at, pitch: -give * (change == .airjump ? 0.3 : 1)) * Transform(at: -root.at) * moved
+    if let upgrade, let give = stance.parts[upgrade]?.give, give != 0, let root = mounts.root(of: upgrade) {
+      moved = Transform(at: root.at, pitch: -give) * Transform(at: -root.at) * moved
     }
     if isSprung {
       moved = Transform(at: [0, up + 0.4, 0], pitch: stance.nose, roll: stance.lean) * Transform(at: [0, -0.4, 0]) * moved
@@ -182,8 +131,8 @@ struct Car {
     }
     moved.w += SIMD4(away, 0)
     // What works shines, but for what is dark on it.
-    let shine = own && glow == 0 ? 0 : change.flatMap { stance.parts[$0]?.shine } ?? 0
-    pieces.append(Piece(form: form, change: change, upgrade: upgrade, isTrim: trim, hasOwnColour: own, at: moved, colour: colour, glow: max(glow, 0.7 * shine)))
+    let shine = own && glow == 0 ? 0 : upgrade.flatMap { stance.parts[$0]?.shine } ?? 0
+    pieces.append(Piece(form: form, upgrade: upgrade, isTrim: trim, hasOwnColour: own, at: moved, colour: colour, glow: max(glow, 0.7 * shine)))
   }
 
   mutating func put(
@@ -195,8 +144,8 @@ struct Car {
 
   /// What has let go falls until the lowest of it is on the stone, and slides out to its side.
   private mutating func drop() {
-    for (change, part) in stance.parts where part.fallen > 0 || part.out > 0 {
-      let own = pieces.indices.filter { pieces[$0].change == change }
+    for (upgrade, part) in stance.parts where part.fallen > 0 || part.out > 0 {
+      let own = pieces.indices.filter { pieces[$0].upgrade == upgrade }
       guard !own.isEmpty else { continue }
       func low(_ at: Transform) -> Float { at.w.y - (abs(at.x.y) + abs(at.y.y) + abs(at.z.y)) / 2 }
       let lowest = own.map { low(pieces[$0].at) }.min()!
@@ -204,7 +153,7 @@ struct Car {
       for index in own {
         let at = pieces[index].at
         // What is on both sides goes to both.
-        let x = change == .wings || change == .splash ? at.w.x : middle.x
+        let x = upgrade == .wings || upgrade == .chains || upgrade == .hydraulics ? at.w.x : middle.x
         let side: Float = x < -0.3 ? -1 : x > 0.3 ? 1 : 0
         let around = SIMD3(side == 0 ? 0 : x, lowest, middle.z)
         let out: SIMD3<Float> = side == 0 ? [0, 0, -part.out] : [side * part.out, 0, 0]
@@ -251,11 +200,6 @@ struct Car {
     let (green, moss, stone, metal, dark) = (Self.green, Self.moss, Self.stone, Self.metal, Self.tyre)
     let m = mounts
     switch model {
-    case .rally:
-      hull(.rallyTub, green); hull(.rallySkirt, moss); hull(.rallyCab, green); hull(.rallyGlass, Self.glass)
-      put(.box, [0, 0.45, 0], [0.9, 0.12, 2.8], dark)
-      floor(from: -1.36, to: 0.4, wide: 1.26)
-      patches(0.72, 0.84, 0.86)
     case .monster:
       hull(.monsterTub, green); hull(.monsterSkirt, moss); hull(.monsterCab, green); hull(.monsterGlass, Self.glass)
       put(.box, [0, 0.86, 0], [0.5, 0.14, 2.5], dark)
@@ -266,21 +210,6 @@ struct Car {
         for end in [Float(-1), 1] { bar([side * 0.3, 1, end * 0.5], [side * 0.62, 0.75, end * 1.15], 0.11, metal) }
       }
       patches(0.7, 1.26, 0.2)
-    case .soapbox:
-      hull(.soapboxTub, green); hull(.soapboxSkirt, moss)
-      // Open, with a seat, a wheel to steer with and a rope.
-      put(.box, [0, 0.965, 0.18], [0.72, 0.06, 0.6], dark)
-      put(.cut, [0, 1.12, -0.2], [0.66, 0.44, 0.12], Self.rust, pitch: -0.15)
-      bar([0, 0.94, 0.62], [0, 1.16, 0.4], 0.05, metal)
-      put(.ring, [0, 1.18, 0.38], [0.36, 0.36, 0.07], dark, pitch: 0.75)
-      for z in [Float(-1), 1] { put(.box, [0, 0.42, z * 1.05], [1.4, 0.09, 0.14], metal) }
-      put(.box, [0, 0.94, -0.95], [0.98, 0.07, 1.06], moss)
-      for side in [Float(-1), 1] { bar([side * 0.2, 0.6, 1.5], [side * 0.62, 0.44, 1.1], 0.04, stone) }
-    case .trike:
-      hull(.trikeTub, green); hull(.trikeSkirt, moss); hull(.trikeCab, green); hull(.trikeGlass, Self.glass)
-      put(.box, [0, 0.45, -0.4], [0.9, 0.12, 1.9], dark)
-      floor(from: -1.36, to: -0.08, wide: 1.26)
-      for side in [Float(-1), 1] { bar([side * 0.23, 0.42, 1.18], [side * 0.18, 0.86, 1.02], 0.07, metal) }
     case .buggy:
       hull(.buggyTub, green); hull(.buggySkirt, moss)
       // A cage of pipes with two seats in it, and the engine open to the wind.
@@ -332,7 +261,7 @@ struct Car {
         ([-0.18, 1.38, 0.24], [0.74, 0.58, 0.68], 0.9), ([0.36, 1.3, 0.1], [0.5, 0.4, 0.56], 0.2), ([0, 1.28, -0.24], [0.9, 0.3, 0.46], 0.1),
       ] { put(.hex, at, size, Self.ore, turn: turn, pitch: 0.12, roll: turn * 0.4, own: true) }
     }
-    if [.soapbox, .buggy, .paper, .cart].contains(model) { brackets() } else { arches() }
+    if [.buggy, .paper, .cart].contains(model) { brackets() } else { arches() }
     face(at: m.face)
     tail()
   }
@@ -368,11 +297,10 @@ struct Car {
 
   /// Where there is no arch over the wheel, a shelf holds what is on it, and only when there is something.
   private mutating func brackets() {
-    for (change, place, side) in [
-      (Change.airjump, mounts.rear, Float(-1)), (.echo, mounts.front, 1), (.hopper, mounts.front, -1),
-      (.piston, mounts.side, 1),
-    ] where levels[change] != nil && stance.parts[change]?.away ?? 0 == 0 {
-      let isBeside = change == .piston
+    for (upgrade, place, side) in [
+      (Upgrade.nitro, mounts.rear, Float(-1)), (.noLimit, mounts.front, 1), (.tuneUp, mounts.side, 1),
+    ] where upgrades[upgrade] != nil && stance.parts[upgrade]?.away ?? 0 == 0 {
+      let isBeside = upgrade == .tuneUp
       let y = place.y - (isBeside ? 0.12 : 0.02)
       if !isBeside { put(.box, [side * place.x, y, place.z], [0.34, 0.05, 0.36], Self.metal) }
       for end in [Float(-1), 1] {
@@ -388,7 +316,7 @@ struct Car {
     guard x > 0.3 else {
       // The nose of paper is folded, so that a lamp across it would be two. It has one right under its tip.
       put(.box, model == .paper ? [0, 0.72, 1.68] : at, [model == .paper ? 0.16 : 0.26, 0.12, 0.1], stone, glow: 0.35)
-      if model != .soapbox, model != .paper { put(.cut, at + [0, -0.26, 0.06], [0.5, 0.12, 0.12], metal) }
+      if model != .paper { put(.cut, at + [0, -0.26, 0.06], [0.5, 0.12, 0.12], metal) }
       return
     }
     let half = x + 0.22
@@ -414,36 +342,20 @@ struct Car {
   private mutating func wheels() {
     isSprung = false
     defer { isSprung = true }
-    let extra = levels[.steering] ?? 0
     for wheel in mounts.wheels {
       let side: Float = wheel.x < 0 ? -1 : wheel.x > 0 ? 1 : 0
-      (change, away) = (nil, .zero)
       let turn = wheel.z > 0 ? stance.steer : 0
       let place = Transform(at: [wheel.x, wheel.size / 2, wheel.z], turn: turn)
       func along(_ out: Float, _ size: SIMD3<Float>, roll: Float = .pi / 2) -> Transform { place * Transform(at: [out, 0, 0], roll: roll, scale: size) }
       put(.tyre, along(0, [wheel.size, wheel.wide, wheel.size]), Self.tyre, own: true)
       let outs: [Float] = side == 0 ? [-1, 1] : [side]
       for out in outs {
-        var face = out * wheel.wide / 2
-        // Another tyre outside of it for each level, with a gap between.
-        if extra > 0 {
-          change = .steering
-          let from = away
-          away += [out * (stance.parts[.steering]?.away ?? 0), 0, 0]
-          let each: Float = side == 0 ? 0.09 : 0.115
-          for one in 0..<extra {
-            put(.slick, along(face + out * (0.05 + each / 2), [wheel.size * 0.97, each, wheel.size * 0.97]), Self.tyre, own: true, trim: one > 0)
-            face += out * (each + 0.05)
-          }
-          (change, away) = (nil, from)
-          face = side == 0 ? out * wheel.wide / 2 + out * 0.13 * Float(extra) : face
-        }
+        let face = out * wheel.wide / 2
         put(.hub, along(face - out * 0.02, [wheel.size * 0.6, 0.07, wheel.size * 0.6], roll: -out * .pi / 2), Self.stone, own: true, trim: true)
         let nut = Transform(at: [face + out * 0.035, 0, 0], turn: .pi / 2, scale: [wheel.size * 0.36, wheel.size * 0.36, 0.08])
         put(.nut, place * nut, Nut.brass, own: true, trim: true)
       }
     }
-    (change, away) = (nil, .zero)
   }
 }
 
@@ -452,7 +364,7 @@ extension Car {
   func snow(_ deep: Float) -> [Transform] {
     var on: [Transform] = []
     if let roof = mounts.roofs.first, model != .buggy {
-      let isTaken = levels.keys.contains { $0.place == .roof && $0 != .wings }
+      let isTaken = upgrades[.airBrake] != nil
       let long: Float = model == .bus ? 1.3 : 0.62
       if !isTaken { on.append(Transform(at: roof + [0, up + deep / 2, model == .bus ? -0.3 : -0.04], roll: 0.015, scale: [1, deep, long])) }
     }
@@ -495,15 +407,13 @@ struct Mounts {
   var face: SIMD3<Float> = [0, 0.84, 1.51]
   var lamps: Float = 0.45
 
-  init(_ model: Model) { self.init(shell: Shell(model)) }
-
-  init(shell model: Shell) {
+  init(_ model: Model) {
     func four(_ x: Float, _ z: Float, _ size: Float, _ wide: Float) -> [Wheel] {
       [Wheel(x: -x, z: -z, size: size, wide: wide), Wheel(x: x, z: -z, size: size, wide: wide), Wheel(x: -x, z: z, size: size, wide: wide), Wheel(x: x, z: z, size: size, wide: wide)]
     }
     wheels = four(0.8, 1.02, 0.84, 0.34)
     switch model {
-    case .rally, .commuter, .cart: break
+    case .commuter, .cart: break
     case .monster:
       wheels = four(1.02, 1.12, 1.44, 0.62)
       (deck, bed, bedWide, bedLong) = (1.46, [0, 1.47, -0.98], 1.2, 0.56)
@@ -512,20 +422,6 @@ struct Mounts {
       (tail, tailLamps, bumper, wide) = ([0, 1.46, -1.45], 0.36, [0, 1.02, -1.52], 1.1)
       (rear, side, front) = ([1.02, 1.62, -1.12], [0.92, 1.4, 0], [1.04, 1.62, 1.12])
       (corner, nose, face, lamps) = ([0.58, 1.06, -1.58], [0.66, 1.1, 1.48], [0, 1.28, 1.5], 0.42)
-    case .soapbox:
-      wheels = [Wheel(x: -0.84, z: -1.05, size: 0.84, wide: 0.16), Wheel(x: 0.84, z: -1.05, size: 0.84, wide: 0.16), Wheel(x: -0.76, z: 1.1, size: 0.62, wide: 0.14), Wheel(x: 0.76, z: 1.1, size: 0.62, wide: 0.14)]
-      (deck, bed, bedWide, bedLong) = (0.98, [0, 0.98, -1.06], 0.98, 0.6)
-      (poles, roofs) = (0.0, [])
-      (wing, hoop) = ([0.54, 1, 0], [0.4, 0.86, 1.0])
-      (tail, tailLamps, bumper, wide) = ([0, 0.94, -1.5], 0.42, [0, 0.48, -1.54], 1)
-      (rear, side, front) = ([0.84, 0.9, -1.05], [0.74, 0.86, -0.04], [0.78, 0.7, 1.1])
-      (corner, nose, face, lamps) = ([0.6, 0.54, -1.58], [0.34, 0.5, 1.5], [0, 0.62, 1.6], 0.2)
-    case .trike:
-      wheels = [Wheel(x: -0.8, z: -1.02, size: 0.84, wide: 0.34), Wheel(x: 0.8, z: -1.02, size: 0.84, wide: 0.34), Wheel(x: 0, z: 1.26, size: 0.8, wide: 0.24)]
-      (bed, bedLong, poles) = ([0, 1.01, -1.04], 0.56, -0.16)
-      (roofs, wing, hoop) = ([[0, 1.46, 0.36]], [0.54, 1.36, 0.16], [0.52, 1.44, 0.56])
-      (side, front, nose) = ([0.86, 0.9, -0.1], [0.66, 0.94, 0.74], [0.5, 0.66, 1.2])
-      (face, lamps) = ([0, 0.9, 1.42], 0.24)
     case .buggy:
       wheels = [Wheel(x: -0.92, z: -1.06, size: 0.94, wide: 0.44), Wheel(x: 0.92, z: -1.06, size: 0.94, wide: 0.44), Wheel(x: -0.9, z: 1.08, size: 0.76, wide: 0.28), Wheel(x: 0.9, z: 1.08, size: 0.76, wide: 0.28)]
       (deck, bed, bedWide, bedLong) = (1.02, [0, 1.02, -1.12], 0.94, 0.54)
@@ -566,42 +462,34 @@ struct Mounts {
       (rear, side, front) = ([0.9, 1.1, -0.74], [0.88, 0.9, -0.3], [0.9, 1.1, 0.74])
       (nose, face, lamps) = ([0.5, 0.5, 1.4], [0, 0.76, 1.4], 0.36)
     }
-    bag = model == .soapbox ? -0.46 : poles - 0.24
+    bag = poles - 0.24
     // Over the lamps at the ends of the bumper, and out from them, so that they are never hidden.
     // On the monster they are between its wheels.
     corner = [model == .monster ? 0.5 : wide / 2 + 0.15, bumper.y + 0.2, bumper.z - 0.06]
   }
 
-  /// Where the chain of `towing` is fastened: to the right under the bumper.
-  var hook: SIMD3<Float> { [wide / 2 - 0.1, bumper.y - 0.06, bumper.z - 0.08] }
-
   /// One of four places in a row across the bed.
   func slot(_ index: Int) -> SIMD3<Float> { [(Float(index) - 1.5) * bedWide / 4, deck, bed.z] }
 
   /// Where a part is screwed on, which is also what it swings around. Nothing for what is a part of the wheels.
-  func root(of change: Change) -> (at: SIMD3<Float>, isOnWall: Bool, apart: Float)? {
-    let left: SIMD3<Float> = [-1, 1, 1]
-    switch change {
-    case .steering, .springs, .splash, .tripod: return nil
-    case .rocket: return ([0, bumper.y - 0.16, bumper.z + 0.2], false, 0)
-    case .airjump: return (rear * left, false, 0.14)
-    case .echo: return (front, false, 0.14)
-    case .hopper: return (front * left, false, 0.14)
-    case .piston: return (side, false, 0.1)
-    case .magnet: return (slot(1), false, 0.13)
-    case .junction: return ([-bedWide * 0.4, deck, poles], false, 0.11)
-    case .homing: return ([0, deck, poles], false, 0.11)
-    case .monsoon: return ([bedWide * 0.4, deck, poles], false, 0.11)
-    case .sail: return roofs.first.map { ($0, false, 0.2) }
-    case .wings: return (wing * [0, 1, 1], false, wing.x)
-    case .lamps: return (hoop * [0, 1, 1], false, hoop.x * 0.9)
-    case .spoiler: return (tail + [0, 0.02, 0.16], false, 0.36)
-    case .streak: return (tail + [0, -0.13, -0.075], true, 0)
-    case .turbo: return (bumper + [-0.36, 0.065, 0], false, 0.1)
-    case .towing: return (bumper + [wide / 2 - 0.1, 0.065, 0], false, 0.05)
-    case .rumble: return (bumper + [0, 0.065, 0], false, wide * 0.44)
-    case .radar: return (nose, false, 0.05)
-    case .toll: return (nose * left, false, 0.05)
+  func root(of upgrade: Upgrade) -> (at: SIMD3<Float>, isOnWall: Bool, apart: Float)? {
+    switch upgrade {
+    case .hydraulics, .chains: nil
+    case .jets: ([0, bumper.y - 0.16, bumper.z + 0.2], false, 0)
+    case .turbo: (bumper + [-0.36, 0.065, 0], false, 0.1)
+    case .nitro: (rear * [-1, 1, 1], false, 0.14)
+    case .gearbox: (slot(0), false, 0.17)
+    case .tuneUp: (side, false, 0.1)
+    case .noLimit: (front, false, 0)
+    case .wings: (wing * [0, 1, 1], false, wing.x)
+    case .airBrake: roofs.first.map { ($0, false, 0.38) }
+    case .headlights: (hoop * [0, 1, 1], false, hoop.x * 0.9)
+    case .spoiler: (tail + [0, 0.02, 0.16], false, 0.36)
+    case .gps: ([-bedWide * 0.4, deck, poles], false, 0.18)
+    case .satnav: ([0, deck, poles], false, 0.11)
+    case .spareWheel: (tail + [0, 0.02, 0], true, 0)
+    case .magnet: (slot(1), false, 0.13)
+    case .taximeter: ((slot(2) + slot(3)) / 2, false, 0.26)
     }
   }
 }

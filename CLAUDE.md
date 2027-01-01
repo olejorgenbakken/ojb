@@ -192,12 +192,20 @@ Several agents work here at once, each on its own branch.
 standing, and it is replaced too when its conversation is long. It starts a session or a helper for each task
 without asking the repo owner, and picks the model and the effort:
 
-| Task                                                          | Model  | Effort |
-| ------------------------------------------------------------- | ------ | ------ |
-| Search, count, make pictures, follow a build                  | Haiku  | low    |
-| Text, small fixes, sketches, websites                         | Sonnet | medium |
-| New features and hard faults in the apps, and trying a change | Opus   | medium |
-| Security, law and health                                      | Opus   | high   |
+| Task                                         | Model  | Effort |
+| -------------------------------------------- | ------ | ------ |
+| Search, count, make pictures, follow a build | Haiku  | low    |
+| `coordination` itself                        | Sonnet | medium |
+| Text, small fixes, sketches, websites        | Sonnet | medium |
+| Research, data, scripts, builds, icons       | Sonnet | medium |
+| New features and hard faults in the apps     | Sonnet | medium |
+| Reading and trying a change in the apps      | Opus   | medium |
+| Choosing a method, such as for suggestions   | Opus   | medium |
+| Security, law and health                     | Opus   | high   |
+
+Sonnet writes the code and Opus only reads it (the repo owner, 2027-01-01), to use fewer tokens.
+What each subject loads, such as iOS, 3D or UI, is in `.claude/areas/coordination.md`.
+In Copilot, the table in `.github/copilot-instructions.md` replaces this one, with models from several vendors.
 
 - **A task is one pull request.** Small things in the same app are gathered in one task.
 - **At most one task in each app at a time**, since two would edit the same files.
@@ -291,10 +299,11 @@ messages cost the most (the repo owner, 2026-12-28).
   the piece. `get_session` without an ID shows it under `context_usage`.
 - **Handing over:** push the work, write what is decided in the area's file and what is left in its issues, and
   send `coordination` what cannot be public. `coordination` starts the next one, which reads the files and
-  not the old conversation, and then archives the old one.
+  not the old conversation, and then archives the old one. `coordination` itself is replaced by the one it
+  starts, as `.claude/areas/coordination.md` says.
 - **A helper is started when it saves more than it reads.** At most two at once, each with one question and
-  the files to read. A lighter model searches, makes pictures and runs checks. Code, security, law and health
-  keep the strongest.
+  the files to read. A lighter model searches, makes pictures and runs checks. Reading code, security, law and
+  health keep the strongest.
 - **At most one build of each app a day**, with what is ready. A crash does not wait.
 
 ### Messages

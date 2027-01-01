@@ -15,30 +15,20 @@ struct WorkshopView: View {
   @State private var offered: [Good: CGRect] = [:]
   @State private var moving: Move?
   /// What just got a level, and when.
-  @State private var risen: (change: Change, at: Date)?
-  /// What is lost to Weld, on its way into the other.
-  @State private var melting: Melting?
+  @State private var risen: (upgrade: Upgrade, at: Date)?
   /// When the finger came down on an offer.
   @State private var touched = Date.distantPast
 
   private struct Move: Equatable {
-    let change: Change
+    let upgrade: Upgrade
     let from: CGRect
     var isThere = false
-  }
-
-  private struct Melting {
-    let lost: Change
-    let level: Int
-    let from: SIMD2<Float>
-    let into: Change
-    let at = Date.now
   }
 
   private var run: Run { menu.run }
   private var words: Counter.Words? { menu.counter.words(in: run) }
   /// The words need all of the room above, and are there in place of the car.
-  private var isCovered: Bool { letters.isAccessibilitySize && words != nil && menu.counter.open(in: run).isEmpty }
+  private var isCovered: Bool { letters.isAccessibilitySize && words != nil }
   /// An iPhone on its side.
   private var isLow: Bool { Stand.isLow(SIMD2(Float(page.width), Float(page.height))) }
   /// Room for three signs, and for a sign and its price, in points.
@@ -74,22 +64,14 @@ struct WorkshopView: View {
       GeometryReader { space in SlidingRing(place: place.map { space[$0] }, menu: menu) }
     }
     .overlay { movingSign }
-    .overlay { meltingSign }
     .textFont()
     .monospacedDigit()
     .accessibilityElement(children: .contain)
     .onChange(of: run) { old, new in
       guard old.stage == .workshop, new.stage == .workshop else { return }
       // What is there already gets its level where it is.
-      if let change = new.owned.first(where: { new.level($0) > old.level($0) }) {
-        melting = nil
-        if old.level(change) == 0 {
-          move(change)
-        } else if old.tool == .weld, new.tool == nil {
-          melt(into: change, from: old)
-        } else if old.tool == new.tool {
-          risen = (change, .now)
-        }
+      if let upgrade = new.owned.first(where: { new.level($0) > old.level($0) }) {
+        if old.level(upgrade) == 0 { move(upgrade) } else { risen = (upgrade, .now) }
       }
       tell(from: old, to: new)
     }
@@ -107,10 +89,6 @@ struct WorkshopView: View {
           .foregroundStyle(Color.paleStone)
           .background { Color.deepWater.modifier(NutHole(menu: menu)) }
       }
-    }
-    .overlay(alignment: .bottom) {
-      // The words have no room below at the largest text sizes, and the car is needed for this.
-      if letters.isAccessibilitySize, !menu.counter.open(in: run).isEmpty, let note = words?.note { Text(note).plate().padding(8) }
     }
     .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
     .overlay {
@@ -130,53 +108,46 @@ struct WorkshopView: View {
   private var signs: some View {
     GeometryReader { space in
       let away = space.frame(in: .global).origin
-      ForEach(isCovered ? [] : menu.around?.signs ?? [], id: \.change) { sign in
-        let mark = menu.counter.mark(sign.change, in: run)
+      ForEach(isCovered ? [] : menu.around?.signs ?? [], id: \.upgrade) { sign in
+        let mark = menu.counter.mark(sign.upgrade, in: run)
         let at = CGPoint(x: CGFloat(sign.at.x) - away.x, y: CGFloat(sign.at.y) - away.y)
         // Drawn out from its part, and the sign turns down at the end of it.
         Line(from: CGPoint(x: CGFloat(sign.part.x) - away.x, y: CGFloat(sign.part.y) - away.y), to: at, isSeen: sign.isSeen)
-          .opacity(mark == .pale ? 0.4 : 1)
           .transition(Away())
-        button(sign.change, mark)
+        button(sign.upgrade, mark)
           .hung(from: sign.at.y < sign.part.y ? .bottom : .top)
           .position(at)
           // Its place is empty until the sign from the shop is there.
-          .opacity(moving?.change == sign.change ? 0 : 1)
+          .opacity(moving?.upgrade == sign.upgrade ? 0 : 1)
           .accessibilitySortPriority(4 - Double(sign.at.x) / 10000 + (sign.isUnder ? 0 : 0.5))
-          // It goes into the other, and is not also seen where it was.
-          .transition(mark == .struck && menu.counter.isWelding ? .identity : AnyTransition(Away()))
+          .transition(AnyTransition(Away()))
       }
     }
     .animation(isStill ? .easeOut(duration: 0.2) : .snappy(duration: 0.24, extraBounce: 0.12), value: menu.around)
   }
 
-  private func button(_ change: Change, _ mark: Counter.Mark) -> some View {
-    let level = menu.counter.level(of: change, in: run)
-    let rarity = change.rarity(at: level)
-    return Button { menu.touch(.owned(change)) } label: {
+  private func button(_ upgrade: Upgrade, _ mark: Counter.Mark) -> some View {
+    let level = menu.counter.level(of: upgrade, in: run)
+    return Button { menu.touch(.owned(upgrade)) } label: {
       OwnedSign(
-        side: OwnedSign.Side(change: change, level: level, coming: menu.counter.coming(change, in: run)),
-        size: Double(menu.around?.size ?? 48) / fit.scale, isHit: melting?.into == change,
-        risen: risen?.change == change ? risen?.at : nil
+        upgrade: upgrade, level: level, size: Double(menu.around?.size ?? 48) / fit.scale, risen: risen?.upgrade == upgrade ? risen?.at : nil
       )
-      .modifier(Marked(mark: mark, isFocused: menu.counter.focus == change))
-        .opacity(mark == .pale ? 0.4 : 1)
-        .modifier(Face())
+      .modifier(Marked(mark: mark))
+      .modifier(Face())
     }
     .buttonStyle(Held())
     .focusable(false)
     .accessibilityElement()
-    .accessibilityLabel("\(change.title), \(rarity.title), level \(level)")
-    .accessibilityHint(mark == .open ? words?.note ?? "" : "")
-    .accessibilityAddTraits(mark == .ring || mark == .struck ? [.isButton, .isSelected] : .isButton)
-    .accessibilityAction { menu.touch(.owned(change)) }
+    .accessibilityLabel("\(upgrade.title), \(upgrade.rarity.title), level \(level)")
+    .accessibilityAddTraits(mark == .none ? .isButton : [.isButton, .isSelected])
+    .accessibilityAction { menu.touch(.owned(upgrade)) }
   }
 
   // MARK: What it is
 
   /// The same room whatever is chosen, so that nothing moves.
   private var heading: some View {
-    // One line each at the usual size. Larger letters get two.
+    // What a car does takes two lines at the usual size, and the rest one each. Larger letters get one more.
     let isLarge = letters > .large
     return VStack(alignment: .leading, spacing: 6) {
       if isLow, !letters.isAccessibilitySize {
@@ -193,7 +164,7 @@ struct WorkshopView: View {
         ZStack(alignment: .topLeading) {
           VStack(alignment: .leading, spacing: 3) {
             Text(" ").displayFont(20, .title3)
-            Text(" ").textFont(16, .callout).lineLimit(isLarge ? 2 : 1, reservesSpace: true)
+            Text(" ").textFont(16, .callout).lineLimit(isLarge ? 3 : 2, reservesSpace: true)
             Text(" ").textFont(15, .subheadline, isStrong: true).lineLimit(isLarge ? 2 : 1, reservesSpace: true)
           }
           .hidden()
@@ -259,7 +230,7 @@ struct WorkshopView: View {
   }
 
   private func offer(_ good: Good, at index: Int) -> some View {
-    let price = run.price(of: good)
+    let price = run.price(good.option)
     let isChosen = menu.counter.thing == .good(good)
     return Button {
       // A finger that came down while the old one was seen meant that one.
@@ -268,10 +239,10 @@ struct WorkshopView: View {
       Played(began: menu.renewed?.at, lasts: Moves.offerLasts + Moves.offersApart * Double(index)) { time in
         let turn = Moves.offer(time - Moves.offersApart * Double(index))
         let (from, one) = turn.isNew ? (run, good) : (menu.renewed?.run ?? run, menu.renewed?.run.goods[index] ?? good)
-        let cost = from.price(of: one)
+        let cost = from.price(one.option)
         VStack(spacing: 8) {
           GoodSign(good: one, run: from, light: turn.light).modifier(Marked(mark: isChosen && turn.isNew ? .ring : .none))
-          PriceView(nuts: cost.nuts, isLeast: cost.isLeast).modifier(PricePlate(isPayable: cost.nuts <= run.nuts))
+          PriceView(nuts: cost).modifier(PricePlate(isPayable: cost <= run.nuts))
         }
         .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
       }
@@ -286,18 +257,17 @@ struct WorkshopView: View {
     .buttonStyle(Held { touched = .now })
     .focusable(false)
     .accessibilityElement()
-    .accessibilityLabel(label(good, price.nuts, isLeast: price.isLeast))
+    .accessibilityLabel(label(good, price))
     .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     .accessibilityAction { menu.touch(.good(good)) }
   }
 
-  private func label(_ good: Good, _ price: Int, isLeast: Bool) -> String {
+  private func label(_ good: Good, _ price: Int) -> String {
     let what = switch good {
-    case .change(let change): "\(change.title), \(run.rarity(of: change).title), level \(run.nextLevel(change))"
-    case .tool(let item): "\(item.title), tool"
+    case .upgrade(let upgrade): "\(upgrade.title), \(upgrade.rarity.title), level \(run.nextLevel(upgrade))"
     case .car(let model): "\(model.title), another car"
     }
-    return "\(what), \(price == 0 ? "free" : "\(isLeast ? "from " : "")\(price) nuts")"
+    return "\(what), \(price) nuts"
   }
 
   // MARK: The two buttons
@@ -351,17 +321,17 @@ struct WorkshopView: View {
   // MARK: What is bought
 
   /// The sign goes from the shop to its place by the car, while the part comes to the car.
-  private func move(_ change: Change) {
-    guard !isStill, let from = offered[.change(change)] else { return }
-    moving = Move(change: change, from: from)
+  private func move(_ upgrade: Upgrade) {
+    guard !isStill, let from = offered[.upgrade(upgrade)] else { return }
+    moving = Move(upgrade: upgrade, from: from)
     Task {
       // The signs know where it is to be when the next picture is drawn.
       try? await Task.sleep(for: .milliseconds(50))
-      guard moving?.change == change else { return }
+      guard moving?.upgrade == upgrade else { return }
       withAnimation(.smooth(duration: 0.5)) {
         moving?.isThere = true
       } completion: {
-        if moving?.change == change { moving = nil }
+        if moving?.upgrade == upgrade { moving = nil }
       }
     }
   }
@@ -370,37 +340,12 @@ struct WorkshopView: View {
     if let moving, let around = menu.around {
       GeometryReader { space in
         let away = space.frame(in: .global).origin
-        let goal = around.signs.first { $0.change == moving.change }?.at ?? [Float(moving.from.midX), Float(moving.from.midY)]
+        let goal = around.signs.first { $0.upgrade == moving.upgrade }?.at ?? [Float(moving.from.midX), Float(moving.from.midY)]
         let at = moving.isThere ? CGPoint(x: CGFloat(goal.x), y: CGFloat(goal.y)) : CGPoint(x: moving.from.midX, y: moving.from.midY)
         let size = GoodSign.size * fit.scale
-        SignView(change: moving.change, level: run.level(moving.change), size: GoodSign.size)
+        SignView(upgrade: moving.upgrade, level: run.level(moving.upgrade), size: GoodSign.size)
           .scaleEffect(moving.isThere ? Double(around.size) / size : 1)
           .position(x: at.x - away.x, y: at.y - away.y)
-      }
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
-    }
-  }
-
-  /// Only when it is known where it was.
-  private func melt(into change: Change, from old: Run) {
-    guard !isStill, let lost = old.owned.first(where: { run.level($0) == 0 }), let sign = menu.around?.signs.first(where: { $0.change == lost })
-    else { return }
-    melting = Melting(lost: lost, level: old.level(lost), from: sign.at, into: change)
-  }
-
-  @ViewBuilder private var meltingSign: some View {
-    if let melting, let around = menu.around, let goal = around.signs.first(where: { $0.change == melting.into })?.at {
-      GeometryReader { space in
-        let away = space.frame(in: .global).origin
-        Played(began: melting.at, lasts: Moves.weldHits) { time in
-          let way = Moves.weld(time)
-          let at = melting.from + (goal - melting.from) * Float(way.share)
-          SignView(change: melting.lost, level: melting.level, size: Double(around.size) / fit.scale)
-            .rotationEffect(.degrees(Marked.tipped))
-            .position(x: Double(at.x) - away.x, y: Double(at.y) - away.y - way.up)
-            .opacity(time < Moves.weldHits ? 1 : 0)
-        }
       }
       .allowsHitTesting(false)
       .accessibilityHidden(true)
@@ -412,9 +357,9 @@ struct WorkshopView: View {
   private func tell(from old: Run, to new: Run) {
     // Away from the button, which means something else now.
     isAtNuts = true
-    let come = new.owned.filter { !old.changes.contains($0) }.map { "\($0.title) is on the car" }
-    let gone = old.owned.filter { !new.changes.contains($0) }.map { "\($0.title) is off the car" }
-    let risen = new.owned.filter { old.changes.contains($0) && new.level($0) > old.level($0) }.map { "\($0.title) is at level \(new.level($0))" }
+    let come = new.owned.filter { old.upgrades[$0] == nil }.map { "\($0.title) is on the car" }
+    let gone = old.owned.filter { new.upgrades[$0] == nil }.map { "\($0.title) is off the car" }
+    let risen = new.owned.filter { old.upgrades[$0] != nil && new.level($0) > old.level($0) }.map { "\($0.title) is at level \(new.level($0))" }
     let car = new.model == old.model ? [] : ["The car is \(new.model.title)"]
     AccessibilityNotification.Announcement((come + risen + gone + car + ["\(new.nuts) nuts"]).joined(separator: ". ")).post()
   }
@@ -434,18 +379,23 @@ private struct GoodSign: View {
   var light: Double?
   @Environment(\.fit) private var fit
 
-  private var isMetal: Bool { if case .change(let change) = good { Alloy(change, level: run.nextLevel(change)) != nil } else { false } }
+  private var rarity: Rarity {
+    switch good {
+    case .upgrade(let upgrade): upgrade.rarity
+    case .car(let model): model.rarity
+    }
+  }
 
   var body: some View {
     sign.overlay {
-      if let light, isMetal {
+      if let light, rarity > .common {
         let wide = Self.size * fit.scale
         LinearGradient(colors: [.clear, Color.paleStone.opacity(0.7), .clear], startPoint: .leading, endPoint: .trailing)
           .frame(width: wide * 0.4, height: wide * 1.5)
           .rotationEffect(.degrees(20))
           .offset(x: wide * (1.8 * light - 0.9))
           .frame(width: wide, height: wide)
-          .clipShape(corners)
+          .mask { sign }
           .allowsHitTesting(false)
       }
     }
@@ -453,16 +403,8 @@ private struct GoodSign: View {
 
   @ViewBuilder private var sign: some View {
     switch good {
-    case .change(let change): SignView(change: change, level: run.nextLevel(change), size: Self.size)
-    case .tool(let item): SignView(item: item, size: Self.size)
-    case .car:
-      let look = Signs.Look.service
-      Image(systemName: "car.side.fill")
-        .font(.system(size: 34 * fit.scale))
-        .foregroundStyle(Color(linear: look.ink))
-        .frame(width: Self.size * fit.scale, height: Self.size * fit.scale)
-        .background(Color(linear: look.board), in: corners)
-        .overlay { corners.strokeBorder(Color(linear: look.edge), lineWidth: 4 * fit.scale) }
+    case .upgrade(let upgrade): SignView(upgrade: upgrade, level: run.nextLevel(upgrade), size: Self.size)
+    case .car(let model): SignView(model: model, size: Self.size).frame(height: Self.size * fit.scale)
     }
   }
 }
@@ -498,90 +440,31 @@ private struct Line: View {
   }
 }
 
-/// The sign of a part. It turns around when it gets a level, and to what a tool will make of it, which is pale with a dashed edge until
-/// it is paid. Taken back it turns as fast again.
+/// The sign of a part. It turns around when it gets a level.
 private struct OwnedSign: View {
-  struct Side: Equatable {
-    let change: Change
-    let level: Int
-    var coming: Counter.Coming?
-  }
-
-  let side: Side
+  let upgrade: Upgrade
+  let level: Int
   let size: Double
-  /// Another one is on its way into it.
-  let isHit: Bool
   /// When it was bought again.
   let risen: Date?
-  /// What is on the back.
-  @State private var before: (side: Side, at: Date)?
-
-  /// What was shown before is only paid for, so it does not turn.
-  private var isPaid: Bool { before.map { $0.side.coming == .higher && side.coming == nil && side.level == $0.side.level } ?? false }
-  private var isTakenBack: Bool { before?.side.coming != nil && side.coming == nil }
 
   var body: some View {
-    Played(began: before?.at, lasts: Moves.weldLasts) { time in
-      if isPaid {
-        // It is not there before the other has gone into it. A copy has nothing to wait for.
-        let now = isHit ? time : time + Moves.weldHits
-        drawn(now < Moves.weldHits ? before?.side ?? side : side).scaleEffect(Moves.hit(now))
-      } else {
-        let turn = Moves.offer(isTakenBack ? 2 * time : time)
-        drawn(turn.isNew ? side : before?.side ?? side)
-          .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
-      }
-    }
-    .onChange(of: side) { old, new in if old.coming != nil || new.coming != nil { before = (old, .now) } }
-    .onChange(of: risen) { if risen != nil { before = (Side(change: side.change, level: max(1, side.level - 1)), .now) } }
-  }
-
-  @ViewBuilder private func drawn(_ side: Side) -> some View {
-    switch side.coming {
-    case nil: SignView(change: side.change, level: side.level, size: size)
-    case .higher: SignView(change: side.change, level: side.level, size: size).opacity(0.42).overlay { Dashes() }
-    case .another(let rarity): Unknown(rarity: rarity, size: size)
+    Played(began: risen, lasts: Moves.offerLasts) { time in
+      let turn = Moves.offer(time)
+      SignView(upgrade: upgrade, level: turn.isNew ? level : max(1, level - 1), size: size)
+        .rotation3DEffect(.degrees(turn.degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
     }
   }
 }
 
-/// What is not there yet.
-private struct Dashes: View {
-  var body: some View {
-    corners.strokeBorder(Color.deepWater, lineWidth: 4)
-    corners.inset(by: 1).strokeBorder(Color.paleStone, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-  }
-}
-
-/// Swap gives something of the next metal, and what it is, is not known before it is paid.
-private struct Unknown: View {
-  let rarity: Change.Rarity
-  let size: Double
-  @Environment(\.fit) private var fit
-
-  var body: some View {
-    Text("?")
-      .font(.display(size * fit.scale * 0.56, nil))
-      .foregroundStyle(Color.deepWater)
-      .frame(width: size * fit.scale, height: size * fit.scale)
-      .background(Alloy(rawValue: rarity.rawValue).map { Color(linear: $0.colour) } ?? .paleStone, in: corners)
-      .overlay { Dashes() }
-  }
-}
-
-/// A nut and a number. With a plus it is the least that a tool costs.
+/// A nut and a number.
 private struct PriceView: View {
   let nuts: Int
-  var isLeast = false
 
   var body: some View {
     HStack(spacing: 4) {
-      if nuts == 0 {
-        Text("Free")
-      } else {
-        NutView(size: 18)
-        Text("\(nuts)\(isLeast ? "+" : "")")
-      }
+      NutView(size: 18)
+      Text("\(nuts)")
     }
     .displayFont(15)
     .fixedSize()
@@ -605,25 +488,15 @@ private struct PricePlate: ViewModifier {
 /// What a sign is for in what is chosen.
 private struct Marked: ViewModifier {
   let mark: Counter.Mark
-  /// The keys are at it.
-  var isFocused = false
   /// How far what comes off hangs, in degrees. It has one nut left, in its upper corner.
   static let tipped = 17.0
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   func body(content: Content) -> some View {
-    let isRinged = mark == .ring || isFocused
     content
-      .overlay {
-        if mark == .open {
-          let around = RoundedRectangle(cornerRadius: RingPlace.round).inset(by: -4)
-          around.stroke(Color.deepWater, lineWidth: 5)
-          around.stroke(Color.paleStone, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
-        }
-      }
       .rotationEffect(.degrees(mark == .struck ? Self.tipped : 0), anchor: UnitPoint(x: 0.86, y: 0.14))
       .animation(isStill ? nil : mark == .struck ? .interpolatingSpring(stiffness: 225, damping: 14) : .easeOut(duration: 0.12), value: mark)
-      .anchorPreference(key: RingPlace.self, value: .bounds) { isRinged ? $0 : nil }
+      .anchorPreference(key: RingPlace.self, value: .bounds) { mark == .ring ? $0 : nil }
   }
 }
 
@@ -657,11 +530,6 @@ private struct SlidingRing: View {
       .accessibilityHidden(true)
     }
   }
-}
-
-extension Color {
-  /// The bin. It has 7 to 1 on pale stone.
-  fileprivate static let gone = Color(red: 165 / 255, green: 16 / 255, blue: 28 / 255)
 }
 
 /// What it does follows what is chosen. Without a plate it is not a button.
@@ -716,7 +584,7 @@ private struct DealButton: View {
     price
   }
 
-  @ViewBuilder private var price: some View { if let price = deal.price { PriceView(nuts: price, isLeast: deal.isLeast) } }
+  @ViewBuilder private var price: some View { if let price = deal.price { PriceView(nuts: price) } }
 
   /// "Buy 14" and then the name.
   private var lines: some View {

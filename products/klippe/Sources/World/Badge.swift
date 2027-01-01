@@ -34,8 +34,8 @@ public struct Badge: Sendable {
   public static let ofCar: SIMD2<Float> = [1.28, 0.92]
 
   /// The car from its right side, as it is built, so that the board follows the model.
-  public init(_ shell: Shell) {
-    let (body, dark, wheels) = Car(shell: shell).side()
+  public init(_ model: Model) {
+    let (body, dark, wheels) = Car(model).side()
     func board(_ share: Float) -> [SIMD2<Float>] {
       // As far in on all sides.
       let into = (1.07 - share) / 0.25 * 0.16
@@ -47,7 +47,7 @@ public struct Badge: Sendable {
     func placed(_ shapes: [[SIMD2<Float>]]) -> [[SIMD2<Float>]] { shapes.map { $0.map { ($0 - (low + high) / 2) * scale } } }
     func round(_ share: Float) -> [[SIMD2<Float>]] { placed(wheels.map { Pen.arc($0.middle, SIMD2(repeating: $0.radius * share), 0, 360) }) }
     layers =
-      Self.frame(shell.rarity, painted: Brand.lichen, field: Brand.deepWater, board)
+      Self.frame(model.rarity, painted: Brand.lichen, field: Brand.deepWater, board)
       + [
         Layer(shapes: placed(body), colour: Brand.lichen), Layer(shapes: placed(dark), colour: Brand.deepWater),
         Layer(shapes: round(1.18), colour: Brand.deepWater), Layer(shapes: round(1), colour: Brand.lichen),
@@ -57,7 +57,7 @@ public struct Badge: Sendable {
 
   /// A dark edge, the frame, and what is inside it. A common one is painted. What is rarer has a line more in it, so that it is not
   /// told by the colour alone.
-  private static func frame(_ rarity: Change.Rarity, painted: UInt32, field: UInt32, _ outline: (Float) -> [SIMD2<Float>]) -> [Layer] {
+  private static func frame(_ rarity: Rarity, painted: UInt32, field: UInt32, _ outline: (Float) -> [SIMD2<Float>]) -> [Layer] {
     let (colour, end, groove): (UInt32, UInt32?, UInt32) =
       switch rarity {
       case .common: (painted, nil, painted)
@@ -156,10 +156,10 @@ extension Badge {
     }
     switch upgrade {
     // Those that have the picture they had.
-    case .turbo: return (Pictures.shapes(of: .turbo, level: 1), [])
-    case .spoiler: return (Pictures.shapes(of: .spoiler, level: 1), [])
-    case .magnet: return (Pictures.shapes(of: .magnet, level: 1), [])
-    case .satnav: return (Pictures.shapes(of: .homing, level: 1), [])
+    case .turbo: return (Pictures.shapes(of: .turbo), [])
+    case .spoiler: return (Pictures.shapes(of: .spoiler), [])
+    case .magnet: return (Pictures.shapes(of: .magnet), [])
+    case .satnav: return (Pictures.shapes(of: .satnav), [])
     case .nitro:
       // A bottle of gas with a band around it, that leans.
       func leaning(_ shape: [SIMD2<Float>]) -> [SIMD2<Float>] {
@@ -253,7 +253,8 @@ extension Badge {
     case .spareWheel:
       pen.disc(.zero, 0.09)
       for turn in 0..<3 {
-        let way = SIMD2(cos(Float(turn) * .pi / 3 + .pi / 2), sin(Float(turn) * .pi / 3 + .pi / 2)) * 0.2
+let angle: Float = Float(turn) * .pi / 3 + .pi / 2
+        let way = SIMD2<Float>(cos(angle), sin(angle)) * 0.2
         pen.line([way, -way], width: 0.05)
       }
     case .taximeter:

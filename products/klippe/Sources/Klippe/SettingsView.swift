@@ -40,6 +40,7 @@ struct SettingsView: View {
       Text("Settings").displayFont(32, .largeTitle)
       if menu.hasHands { controls } else { keys }
       volume
+      warning
       if Self.canPlayHaptics { Toggle("Haptics", isOn: $menu.settings.hasHaptics).toggleStyle(.switch).frame(minHeight: 44) }
       colours
       WideButton(act: menu.showWall) { Worded("Number plates, \(menu.wall.count) of \(Achievement.allCases.count)", symbol: "licenseplate.fill") }
@@ -94,6 +95,21 @@ struct SettingsView: View {
     }
   }
 
+  private var warning: some View {
+    toggle($menu.settings.warnsAtEdge, "Warn before an edge", "Strips across the road show that the edge is near")
+  }
+
+  private func toggle(_ isOn: Binding<Bool>, _ title: String, _ text: String) -> some View {
+    Toggle(isOn: isOn) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(title)
+        Text(text).textFont(16, .callout)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .toggleStyle(.switch)
+  }
+
   // MARK: Sound and sight
 
   private var volume: some View {
@@ -109,13 +125,6 @@ struct SettingsView: View {
   }
 
   private var colours: some View {
-    Toggle(isOn: $menu.settings.isEdged) {
-      VStack(alignment: .leading, spacing: 4) {
-        Text("Dark edges on nuts")
-        Text("Makes nuts easier to see without colour. Always on with Differentiate Without Color").textFont(16, .callout)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    .toggleStyle(.switch)
+    toggle($menu.settings.isEdged, "Dark edges on nuts", "Makes nuts easier to see without colour. Always on with Differentiate Without Color")
   }
 }

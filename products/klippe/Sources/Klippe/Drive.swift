@@ -16,8 +16,6 @@ final class Drive: NSObject, MTKViewDelegate {
   var show: (Game, Run) -> Void = { _, _ in }
   /// Called the first time something is achieved.
   var announce: (Achievement) -> Void = { _ in }
-  /// Called when a way has raised an upgrade, with the level it has now.
-  var tellRaised: (Change, Int) -> Void = { _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
@@ -41,7 +39,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private var isHurried = false
   /// What was selected in the last frame, and seconds since that changed.
   private var (touched, untouched) = (Counter(), 0.0)
-  /// Where the next track is chosen, and what its places were made for. A sign at one changes only that one.
+  /// Where the next track is chosen, and what its places were made for.
   private var outlook: Outlook?
   private var made: [Plan] = []
   /// The track the car goes to when all of its place is there.
@@ -66,7 +64,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private var passing: (game: Game, shot: Shot)?
 
   private struct Placed: Equatable {
-    let levels: [Change: Int], model: Model, view: Orbit.View, stand: Stand
+    let upgrades: [Upgrade: Int], model: Model, view: Orbit.View, stand: Stand
   }
 
   /// The real time of the day where the player is.
@@ -84,13 +82,13 @@ final class Drive: NSObject, MTKViewDelegate {
 
   /// The run that was saved, or a new one, and all that is kept from run to run.
   static func menu() -> Menu {
-    // `--with hopper,focus` starts a run with those, to try what is seldom offered.
+    // `--with spareWheel,satnav` starts a run with those, to try what is seldom offered.
     let words = CommandLine.arguments
     let run: Run
     let saved = Self.saved()
     if let index = words.firstIndex(of: "--with"), words.indices.contains(index + 1) {
-      let changes = words[index + 1].split(separator: ",").compactMap { Change(rawValue: String($0)) }
-      run = Run(seed: .random(in: Run.seeds), trying: Set(changes.prefix(Run.slots)))
+      let upgrades = words[index + 1].split(separator: ",").compactMap { Upgrade(rawValue: String($0)) }
+      run = Run(seed: .random(in: Run.seeds), trying: Set(upgrades.prefix(Run.slots)))
     } else {
       run = saved ?? Run(seed: .random(in: Run.seeds))
     }
@@ -128,7 +126,7 @@ final class Drive: NSObject, MTKViewDelegate {
       guard let self else { return }
       #if os(macOS)
         // The finger is there only when it has pressed something.
-        guard [.fastened, .bought, .welded, .signPutUp, .trackChosen, .switchedOn].contains(haptic) else { return }
+        guard [.fastened, .bought, .trackChosen, .switchedOn].contains(haptic) else { return }
       #endif
       palm.feel(haptic, isStill: world.isStill)
     }
@@ -307,28 +305,25 @@ final class Drive: NSObject, MTKViewDelegate {
       return Outlook.Place(game, in: World(track: game.track), pay: run.pay(for: run.plans[index]))
     }
     // All are made when the page comes, so that nobody waits for the one that is chosen.
-    if outlook?.places.count != run.plans.count { outlook = nil }
+    if made != run.plans { outlook = nil }
     let isNew = outlook == nil
     var now = outlook ?? Outlook(home: Outlook.Place(shown(), in: world), places: run.plans.indices.map(place))
     // Not held twice, or all of it would be copied each time.
     outlook = nil
     now.home.game = shown()
     now.follow(world)
-    let changed = isNew ? [] : run.plans.indices.filter { run.plans[$0] != made[$0] }
-    for index in changed { now.renew(index, place(index)) }
     // Something else was touched while it waited, or something lies over the page. No track starts behind that.
-    if isNew || menu.isSettingUp || menu.isGivingUp || going != menu.crossing.track.map(Run.Option.track) { going = nil }
-    if isNew || !changed.isEmpty {
+    if isNew || menu.isSettingUp || menu.isGivingUp || going != menu.track.map(Run.Option.track) { going = nil }
+    if isNew {
       (made, pictured, menu.games) = (run.plans, nil, now.places.map(\.game))
       // The time it took is not a part of any movement.
       beat.skip()
     }
     let open = now.open
-    if now.advance(by: step, to: menu.crossing.track, isGoing: going != nil) {
+    if now.advance(by: step, to: menu.track, isGoing: going != nil) {
       renderer.keep(layers, width: Int(size.width), height: Int(size.height))
       veil = 1
     }
-    // The one that was open may have become night.
     if pictured != page || open != nil && now.open == nil {
       // They are tried again in the next frame when there was no memory for them, or the card did not answer.
       pictured = renderer.hang(now.pictures(sun: sun, on: page), width: Int(size.width), height: Int(size.height)) ? page : nil
@@ -386,7 +381,7 @@ final class Drive: NSObject, MTKViewDelegate {
       if placed != nil { (menu.around, placed) = (nil, nil) }
     } else {
       // Where they stand is only worked out when something has changed.
-      let now = Placed(levels: run.levels, model: run.model, view: bench.view, stand: bench.stand)
+      let now = Placed(upgrades: run.upgrades, model: run.model, view: bench.view, stand: bench.stand)
       if now != placed { (menu.around, placed) = (world.around(standing, on: bench), now) }
     }
     if let wanted = menu.counter.wanted { bench.wanted = run.shown(with: wanted, on: game.track) }
@@ -411,18 +406,17 @@ final class Drive: NSObject, MTKViewDelegate {
   func draw(in view: MTKView) {
     let time = beat.step(to: shownAt?.time ?? CACurrentMediaTime(), each: shownAt?.each ?? 1 / 60)
     hands?.controls = menu.settings.controls
+    game.warnsAtEdge = menu.settings.warnsAtEdge
     let isWaiting = menu.isDriving && hands?.isWaiting == true
     let isMoving = menu.isDriving && !isWaiting && passing == nil
     if isMoving, hasWaited, menu.settings.starts < PlayerSettings.learned { menu.settings.starts += 1 }
     hasWaited = isWaiting
     world.thumbs = isWaiting ? hands?.thumbs(in: view.bounds.width) : nil
     if isMoving {
-      let ways = game.track.ways.count
       var input = Input(held)
       // A flick is a jump only once, so it waits for a frame that moves the game.
       if time > 0, held.isEmpty, let now = hands?.input() { input = now }
       if !game.isStopped { game.advance(by: time, input: input) }
-      if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }
       keep { $0.follow(run, game) }
       // With keys nothing is held that can be felt.
       if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
@@ -513,7 +507,6 @@ final class Drive: NSObject, MTKViewDelegate {
     }
     menu.isStill = world.isStill
     menu.show(isNight: (outlook?.seen.world ?? world).isNight)
-    if let front = layers.last { menu.show(front.frame.shine) }
     show(game, run)
     if let drawable = view.currentDrawable { renderer.draw(layers, veil: veil, into: drawable) }
     if let going, case .track(let index) = going, isThere(index) { choose(going) }

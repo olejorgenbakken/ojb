@@ -29,6 +29,47 @@ on a Mac without asking `ci`. How fast the apps themselves are is not part of th
 
 The last is in #190 and #205, and also finds faults that the old one hid.
 
+## The models in Copilot, read on 2027-01-01
+
+Why each row in `.github/copilot-instructions.md` is as it is. Costs are in dollars for each task in the index of
+[Artificial Analysis](https://artificialanalysis.ai/leaderboards/models), so they compare models and do not say what a
+task costs here. Votes are blind, from [Intelligence.ai](https://intelligence.ai/leaderboard), once Design Arena.
+
+- **Search:** GPT-6.1 Terra on low scores 25 for 0.08. Haiku 5.5 scores 17 for 0.18 on low, and 22 for 0.46 on medium.
+- **Code in the apps:** Sonnet 5.6 on medium costs 0.74, and GPT-6.2 Sol 0.47. They are even on Terminal-Bench (0.52 and
+  0.54), and Sonnet leads on FrontierCode (0.48 and 0.41).
+- **`coordination`:** most of what it costs is reading its own conversation again, which is half the price on Sonnet of
+  what it is on Opus (0.10 and 0.20 for a million tokens). GPT-6.2 Sol is as cheap, but makes up more when it does not know.
+- **Hard faults:** Opus 5.6 on low costs the same as Sonnet on high (1.44 and 1.42), and scores 59 against 54.
+- **UI:** GPT-6.3 Astra is first on [websites](https://intelligence.ai/leaderboard/code/website),
+  [web apps](https://intelligence.ai/leaderboard/code/webapps) and
+  [mobile apps](https://intelligence.ai/leaderboard/code/mobileapps).
+- **3D:** it is first on [models in Blender](https://intelligence.ai/leaderboard/code/blender), where it won 89 % of its
+  votes and Opus 5.6 won 70 %, on [3D in the browser](https://intelligence.ai/leaderboard/code/3d-design) and on
+  [AA-3D](https://artificialanalysis.ai/evaluations/aa-3d). GPT-6.2 Sol is second on AA-3D, and much cheaper.
+- **Security:** GPT-6.2 Astra on medium finds most in [DeepsecBench](https://artificialanalysis.ai/evaluations/deepsecbench-aa),
+  0.56. Opus 5.5 got 0.27. Opus 5.6 and GPT-6.3 Astra are not in the list.
+- **Health:** Opus and Sonnet 5.6 get 0.73 to 0.74 on HealthBench Professional, and GPT-6.2 and 6.3 from 0.62 to 0.65.
+- **Law:** all are weak. GPT-6.3 Astra on max is best with 0.18, but makes up more when it does not know. So it stays
+  with Opus, and each answer needs its source.
+- **Icons:** GPT-6.2 Astra is best on [SVG](https://intelligence.ai/leaderboard/code/svgs) of those offered here.
+- **Games:** GPT-6.3 Astra is first on [games in the browser](https://intelligence.ai/leaderboard/code/game-dev) and on
+  [Godot](https://intelligence.ai/leaderboard/code/godot-game-dev), before Opus 5.6 on both.
+- **Data and PDFs:** GPT-6.2 Sol on max gets 0.45 on [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf), and the
+  whole test cost 15. GPT-6.3 Astra got 0.48 for 80, and Opus 5.6 0.42 for 143.
+- **Scripts and builds:** on [Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) Sol on max gets
+  0.60 for 85, and Sonnet 5.6 0.63 for 477. Opus 5.6 is best with 0.74, for 682.
+- **Research:** on [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) Opus 5.6 gets 69 for 149 and Sonnet
+  5.6 62 for 49. GPT-6.3 Astra gets 43, and makes up an answer in 64 % of what it does not know. Sonnet does it in 35 %.
+- **A method:** Opus 5.6 is close to GPT-6.3 Astra on [science](https://artificialanalysis.ai/evaluations/terminal-bench-science)
+  (0.80 and 0.83) and on [training models](https://artificialanalysis.ai/evaluations/tinkerbench-aa) (29 and 31), where it
+  cost a third.
+- **Another vendor reads what Claude wrote** is our own judgement, and not measured.
+
+**What this does not show:** nobody measures SwiftUI. Mobile apps are React Native there, and 3D is Blender and three.js.
+GPT-6.3 Astra won its votes on max, which costs 9.33. We use medium for 1.20 and high for 2.40, which the votes do not
+cover. Look at it again when a new model comes or a row disappoints, and change the row and this text together.
+
 ## Refused, and why
 
 - **`archive` alone on a pull request:** Linux compiles none of the app's own `#if DEBUG` code.

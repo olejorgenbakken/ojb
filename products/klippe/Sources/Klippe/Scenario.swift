@@ -7,7 +7,7 @@ import World
 /// both draw the same one.
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
-///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
+///   [upgrades=wings:2,turbo] [car=cart] [weather=rain,windy] [biome=desert] [trait=long] [steer=1] [jump=1] [frames=24]
 ///   [workshop=1] [adding=spoiler] [selecting=wings] [edged=1] [page=leap] [horizon=sea,peaks] [below=1] [tunnel=sea] [off=300]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
@@ -35,12 +35,17 @@ struct Scenario {
     func number(_ name: String, _ fallback: Double) -> Double { Self.number(options, name, fallback) }
 
     let shape = Float(number("width", 430) / number("height", 900))
-    let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { Change(rawValue: String($0)) })
+    // As `turbo:2,wings`, where one without a number is at the first level.
+    let upgrades = Dictionary(
+      (options["upgrades"] ?? "").split(separator: ",").compactMap { one -> (Upgrade, Int)? in
+        let parts = one.split(separator: ":")
+        return Upgrade(rawValue: String(parts[0])).map { ($0, parts.count > 1 ? Int(parts[1]) ?? 1 : 1) }
+      }, uniquingKeysWith: { $1 })
+    let model = options["car"].flatMap(Model.init) ?? .commuter
     var sun = Sun(at: .now, from: Place(latitude: 60, longitude: 10))
     sun.altitude = number("altitude", 20)
     sun.azimuth = number("azimuth", 150)
 
-    let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, Int(number("level", 1))) })
     let kinds: [String: Weather] = ["rain": .rain, "dust": .dust, "windy": .windy]
     let weather = options["weather"].map { Weather($0.split(separator: ",").compactMap { kinds[String($0)] }) }
     let daytime = options["time"].flatMap(Daytime.init) ?? Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
@@ -48,9 +53,10 @@ struct Scenario {
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon,
       tunnel: options["tunnel"].flatMap(Biome.init),
-      difficulty: number("difficulty", 0))
+      difficulty: number("difficulty", 0),
+      kinds: options["kinds"].map { Set($0.split(separator: ",").compactMap { Kind(rawValue: String($0)) }) })
     track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
-    var game = Game(track: track, changes: changes, levels: levels)
+    var game = Game(track: track, upgrades: upgrades, model: model)
     let isLeft = options["tunnel"] != nil ? track.choices.first?.left.roadType == .tunnel : number("left", 1) == 1
     var pilot = Pilot(takingLeft: isLeft)
     var world = World(track: track)
@@ -85,7 +91,7 @@ struct Scenario {
       }
     }
     // The car stands at the start in the workshop, as in the game.
-    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels) }
+    if options["workshop"] != nil { game = Game(track: track, upgrades: upgrades, model: model) }
     var home = Orbit.home
     home.yaw += number("turn", 0) * .pi / 180
     if options["workshop"] != nil {
@@ -95,23 +101,23 @@ struct Scenario {
       world.settle()
       frame = world.frame(game, step: 1, sun: sun, shape: shape, shot: .workshop, bench: bench)
     }
-    if let one = options["selecting"].flatMap(Change.init) {
-      let wanted = Game(track: track, changes: changes.union([one]), levels: levels)
+    if let one = options["selecting"].flatMap(Upgrade.init) {
+      let wanted = Game(track: track, upgrades: upgrades.merging([one: 1]) { $0 + $1 }, model: model)
       let bench = Bench(view: home, stand: stand, selected: one, wanted: wanted)
       frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop, bench: bench)
     }
-    if let new = options["adding"].flatMap(Change.init) {
-      let bought = Game(track: track, changes: changes.union([new]), levels: levels)
+    if let new = options["adding"].flatMap(Upgrade.init) {
+      let bought = Game(track: track, upgrades: upgrades.merging([new: 1]) { $0 + $1 }, model: model)
       _ = world.frame(bought, step: 0, sun: sun, shape: shape, shot: .workshop)
       frame = world.frame(bought, step: number("after", 0.12), sun: sun, shape: shape, shot: .workshop, bench: Bench(view: home, stand: stand))
     }
     if let shot = ["edge": Shot.edge, "ledge": .ledge, "leap": .leap, "fall": .fall][options["page"] ?? ""] {
-      let car = Game(track: game.track, changes: changes, levels: levels)
+      let car = Game(track: game.track, upgrades: upgrades, model: model)
       frame = world.frame(car, step: 0, sun: sun, shape: shape, shot: shot)
     }
     // The ground and the car as they are under the pictures of the tracks, which are left out.
     if options["page"] == "tracks" {
-      let car = Game(track: game.track, changes: changes, levels: levels)
+      let car = Game(track: game.track, upgrades: upgrades, model: model)
       // Each has a world of its own, as in the game, which does not come there from the road.
       let place = Outlook.Place(car, in: World(track: car.track))
       var outlook = Outlook(home: Outlook.Place(car, in: world), places: [place, place])

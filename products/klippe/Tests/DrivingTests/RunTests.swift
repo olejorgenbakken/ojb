@@ -40,19 +40,17 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
 
 @Test(arguments: 1...60 as ClosedRange<UInt64>, [false, true])
 func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
-  let isBurdened = seed.isMultiple(of: 3)
   var run = Run(seed: seed)
   while run.stage == .ready {
     drive(&run, takingLeft: seed.isMultiple(of: 2))
     if run.stage == .workshop {
       while isBuying, let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
       run.choose(.tracks)
-      let burdened = isBurdened ? run.plans.firstIndex { $0.burden != nil } : nil
-      run.choose(.track(burdened ?? run.plans.count - 1))
+      run.choose(.track(run.plans.count - 1))
       #expect(run.owned.count <= Run.slots)
     }
   }
-  #expect(run.stage == .won, "Lost track \(run.number), \(run.plan), \(run.levels)")
+  #expect(run.stage == .won, "Lost track \(run.number), \(run.plan), \(run.upgrades)")
   #expect(run.number == Run.tracks)
 }
 
@@ -70,15 +68,6 @@ func everyTrackWithATraitCanBeFinished(trait: Driving.Trait, seed: UInt64) {
     #expect(game.tally.falls == 0)
     #expect(Driving.Trait.choices(trait).contains(game.track.choices.count))
     #expect(game.track.trait == trait)
-  }
-}
-
-@Test func aTraitChangesWhatIsOffered() {
-  for seed in 1...60 as ClosedRange<UInt64> {
-    let lucky = Track(seed: seed, trait: .lucky).choices[0]
-    let loaded = Track(seed: seed, trait: .loaded).choices[0]
-    #expect([lucky.left, lucky.right].contains { $0.raise != nil })
-    #expect(loaded.left.item != nil && loaded.right.item != nil)
   }
 }
 
@@ -109,10 +98,8 @@ private func workshop(_ seed: UInt64) throws -> Run {
   run.choose(.go)
   let box = Box(centre: [0, -0.5, 100], size: [8, 1, 220])
   run.end(finished(Game(track: Track(platforms: [box], length: 60))))
-  // Nuts can only be earned, so they are written into what is saved.
-  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
-  saved["nuts"] = 500
-  return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+  // Nuts can only be earned.
+  return rewritten(run) { $0["nuts"] = 500 }
 }
 
 @Test func theWorkshopSellsWhatTheCarHasOnTheNextTrack() throws {
@@ -127,8 +114,7 @@ private func workshop(_ seed: UInt64) throws -> Run {
     run.choose(.tracks)
     run.choose(.track(0))
     let game = run.game()
-    #expect(game.changes == [offers[0]])
-    #expect(game.level(offers[0]) == 1)
+    #expect(game.upgrades == [offers[0]: 1])
   }
 }
 
@@ -143,9 +129,9 @@ private func workshop(_ seed: UInt64) throws -> Run {
     run.choose(.go)
     run.end(finished(Game(
       track: Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220])], length: 60),
-      changes: game.changes, levels: game.levels)))
-    #expect(run.changes == [bought])
-    #expect(run.nextLevel(bought) == 2)
+      upgrades: game.upgrades)))
+    #expect(run.upgrades == [bought: 1])
+    #expect(run.nextLevel(bought) == min(2, bought.highestLevel))
   }
 }
 
@@ -238,12 +224,13 @@ private func workshop(_ seed: UInt64) throws -> Run {
   run.end(game)
   #expect(run.stage == .over && run.options == [.newRun])
   run.choose(.newRun)
-  #expect(run.stage == .ready && run.number == 1 && run.nuts == 0 && run.changes.isEmpty)
+  #expect(run.stage == .ready && run.number == 1 && run.nuts == 0 && run.upgrades.isEmpty)
 }
 
 @Test func theCarStopsBeforeTheRoadEnds() {
-  for speedUp in [Set<Change>(), [.turbo, .splash, .spoiler]] {
-    var game = Game(track: Track(seed: 4), changes: speedUp, levels: [.turbo: 3, .splash: 3, .spoiler: 3])
+  for upgrades in [[:], [.turbo: 3, .nitro: 3, .noLimit: 3]] as [[Upgrade: Int]] {
+    var game = Game(track: Track(seed: 4), upgrades: upgrades)
+    game.tally.times = game.mostTimes
     var pilot = Pilot(takingLeft: true)
     while !game.isStopped { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
     #expect(game.status == .finished && game.isOnPlatform)
@@ -268,91 +255,43 @@ private func workshop(_ seed: UInt64) throws -> Run {
   #expect(bends(steer: 0) == 0)
 }
 
-private let road = Track(platforms: [Box(centre: [0, -0.5, 5000], size: [8, 1, 10_040])], length: 9000)
-
-/// At top speed, and then up and down again for so many jumps.
-private func jumping(_ levels: [Change: Int], jumps: Int = 1) -> (gain: Double, game: Game) {
-  var game = Game(track: road, changes: Set(levels.keys), levels: levels)
-  game.advance(by: 4, input: Input())
-  let before = game.speed
-  var gain = 0.0
-  for _ in 0..<jumps {
-    game.advance(by: 1.0 / 120, input: Input(jump: true))
-    while !game.isOnPlatform { game.advance(by: 1.0 / 120, input: Input()) }
-    gain = max(0, game.speed - before)
-    game.advance(by: 1.5, input: Input())
-  }
-  return (gain, game)
+/// In the first workshop with these on the car.
+private func workshop(with upgrades: [Upgrade: Int]) throws -> Run {
+  rewritten(with(upgrades, try workshop(5))) { ($0["shelf"], $0["otherModel"]) = (["turbo", "headlights", "ramp"], nil) }
 }
 
-@Test func changesMakeEachOtherBetter() {
-  // Alone, these do nothing.
-  for change in [Change.echo, .radar] { #expect(jumping([change: 3], jumps: 5).gain == 0) }
-  let one = jumping([.piston: 3]).gain
-  #expect(one > 3)
-  // It counts for more and is not faster.
-  #expect(jumping([.piston: 3, .echo: 1]).gain == one)
-  #expect(jumping([.piston: 3, .echo: 3], jumps: 3).game.tally.boosts == 12)
-}
-
-@Test func landingsInARowRaiseTheMultiplier() {
-  func times(_ level: Int, jumps: Int) -> Double { jumping([.streak: level], jumps: jumps).game.tally.times }
-  #expect(times(1, jumps: 15) == 1 && times(1, jumps: 16) == 1.25 && times(2, jumps: 24) == 1.5 && times(3, jumps: 24) == 1.75)
-}
-
-@Test func aRadarPaysForFastBoosts() {
-  func nuts(_ levels: [Change: Int]) -> Int { jumping(levels.merging([.piston: 3, .turbo: 3]) { $1 }, jumps: 120).game.tally.nuts }
-  let paid = (1...3).map { nuts([.radar: $0]) }
-  #expect(nuts([:]) == 0 && paid[0] > 0 && paid[0] < paid[1] && paid[1] < paid[2], "\(paid)")
-  #expect(nuts([.radar: 1, .echo: 3]) > 3 * paid[0])
-  #expect(jumping([.piston: 1, .radar: 3], jumps: 30).game.tally.nuts == 0)
-}
-
-@Test func monsoonChangesTheTracksThatCanBeChosen() throws {
-  // Written into what is saved, as with the nuts.
-  let run = try workshop(5)
-  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
-  saved["changes"] = ["monsoon"]
-  var wet = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
-  for plan in run.plans {
-    #expect(wet.weather(of: plan).contains(.rain) && Weather.allCases.contains(wet.weather(of: plan)))
-    #expect(wet.pay(for: plan) >= run.pay(for: plan) + 2)
-  }
-  wet.choose(.tracks)
-  wet.choose(.track(0))
-  #expect(wet.game().track.weather.contains(.rain))
-}
-
-/// In the first workshop with these on the car, at the first level.
-private func workshop(with changes: [Change], levels: [Change: Int] = [:]) throws -> Run {
-  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(5))) as! [String: Any]
-  saved["changes"] = changes.map(\.rawValue)
-  saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
-  saved["shelf"] = ["turbo", "lamps", "ramp"]
-  return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
-}
-
-private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .magnet]
+private let six: [Upgrade: Int] = [.turbo: 1, .chains: 1, .jets: 1, .wings: 1, .nitro: 1, .magnet: 1]
 
 @Test func thereIsRoomForSixUpgrades() throws {
   var run = try workshop(with: six)
   #expect(run.canChoose(.tracks))
-  // No room for another, but for a level more and for what takes the place of another.
-  #expect(run.canChoose(.buy(.turbo)) && !run.canChoose(.buy(.lamps)))
-  #expect(run.hasRoom(for: .splash) && run.replaced(by: .splash) == .steering && !run.hasRoom(for: .sail))
+  // No room for another, but for a level more.
+  #expect(run.canChoose(.buy(.turbo)) && !run.canChoose(.buy(.headlights)))
   run.choose(.remove(.magnet))
-  #expect(run.canChoose(.buy(.lamps)))
+  #expect(run.canChoose(.buy(.headlights)))
 }
 
 /// There are three places. What is sold leaves its own empty, and the others stay where they are.
 @Test func theShopHasThreePlaces() throws {
-  var run = try workshop(with: [])
+  var run = try workshop(with: [:])
   // What is no longer made leaves its place empty too.
-  #expect(run.shelf == [.turbo, .lamps, nil])
+  #expect(run.shelf == [.turbo, .headlights, nil])
   run.choose(.buy(.turbo))
-  #expect(run.shelf == [nil, .lamps, nil] && run.offers == [.lamps])
+  #expect(run.shelf == [nil, .headlights, nil] && run.offers == [.headlights])
   run.choose(.newOffers)
-  #expect(run.offers.count == run.shelf.count && run.shelf.count + (run.tool == nil && run.otherModel == nil ? 0 : 1) == 3)
+  #expect(run.offers.count == run.shelf.count && run.shelf.count + (run.otherModel == nil ? 0 : 1) == 3)
+}
+
+@Test func thereAreNeverMoreThanThreeThingsForSale() {
+  for seed in 1...200 as ClosedRange<UInt64> {
+    var run = Run(seed: seed)
+    run.choose(.go)
+    run.end(finished())
+    for _ in 0..<3 {
+      #expect(run.shelf.count + (run.otherModel == nil ? 0 : 1) == 3)
+      run.choose(.newOffers)
+    }
+  }
 }
 
 @Test func aTrackIsFree() throws {
@@ -368,82 +307,11 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
 
 /// It gives nothing back, and what comes off is gone with its level.
 @Test func whatIsOnTheCarCanBeRemoved() throws {
-  var run = try workshop(with: [.turbo, .airjump, .lamps], levels: [.turbo: 3])
-  #expect(run.owned == [.turbo, .airjump, .lamps])
-  for change in [Change.turbo, .lamps] { run.choose(.remove(change)) }
-  #expect(run.nuts == 500 && run.owned == [.airjump] && run.nextLevel(.turbo) == 1)
+  var run = try workshop(with: [.turbo: 3, .wings: 1, .headlights: 1])
+  #expect(run.owned == [.turbo, .wings, .headlights])
+  for upgrade in [Upgrade.turbo, .headlights] { run.choose(.remove(upgrade)) }
+  #expect(run.nuts == 500 && run.owned == [.wings] && run.nextLevel(.turbo) == 1)
   #expect(!run.canChoose(.remove(.turbo)))
-}
-
-/// A new one on the wheels or on the roof takes the place of the old one, and its level is gone.
-@Test func thereIsOnePlaceOnTheWheelsAndOneOnTheRoof() throws {
-  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(with: [.steering, .sail], levels: [.steering: 3]))) as! [String: Any]
-  saved["shelf"] = ["tripod", "wings", "turbo"]
-  var run = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
-  #expect(run.replaced(by: .tripod) == .steering && run.replaced(by: .wings) == .sail && run.replaced(by: .turbo) == nil)
-  for change in [Change.tripod, .wings, .turbo] { run.choose(.buy(change)) }
-  #expect(run.owned == [.turbo, .wings, .tripod] && run.nextLevel(.steering) == 1)
-}
-
-/// No car has boosts for landings from the start. `streak` gives no nuts.
-@Test func boostsForLandingsAreBought() {
-  #expect(jumping([:], jumps: 10).game.tally.boosts == 0 && jumping([:], jumps: 5).gain == 0)
-  #expect((1...3).map { jumping([.piston: $0], jumps: 15).game.tally.boosts } == [3, 5, 15])
-  let run = Run(seed: 1)
-  #expect(run.collected(in: jumping([.streak: 3], jumps: 10).game) == 0)
-}
-
-@Test func theFourthLevelIsABoostThatNeverEnds() {
-  let best = jumping([.piston: 4], jumps: 3).game
-  #expect(best.speed == best.topSpeed + Feel.pistonBoost && best.boosted > 0)
-}
-
-@Test func otherFourthLevelsHaveARuleOfTheirOwn() {
-  // A bend gives speed from its middle and its outside too.
-  func fastest(_ level: Int, x: Double) -> Double {
-    var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 500)
-    track.bends = [Bend(start: 150, length: 60, sharpest: 0.02)]
-    var game = Game(track: track, changes: [.spoiler], levels: [.spoiler: level])
-    var most = 0.0
-    while game.car.z < 210 {
-      let steer = max(-1, min(1, (x - game.car.x) * 2))
-      game.advance(by: 1.0 / 120, input: Input(steer: steer))
-      most = max(most, game.speed - game.topSpeed)
-    }
-    return most
-  }
-  #expect(fastest(3, x: -3) < 0.1 && fastest(4, x: -3) > 5)
-}
-
-@Test func theBestStreakLivesThroughAFall() {
-  func row(_ level: Int) -> Int {
-    var track = Track(
-      platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 200]), Box(centre: [0, -0.5, 700], size: [8, 1, 800])], length: 900)
-    track.bends = []
-    var game = Game(track: track, changes: [.streak], levels: [.streak: level])
-    while game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input(jump: Int(game.car.z / 40) % 2 == 1)) }
-    return game.row
-  }
-  #expect(row(3) == 0 && row(4) > 0)
-}
-
-@Test func aFourthLevelIsSeldomOfferedAndLegendary() throws {
-  var (count, workshops) = (0, 0)
-  for level in 1...4 {
-    var run = try workshop(with: [.piston], levels: [.piston: level])
-    for _ in 0..<60 {
-      run.choose(.newOffers)
-      guard run.offers.contains(.piston) || level > 2 else { continue }
-      #expect(level < 4 || !run.offers.contains(.piston))
-      #expect(level > 2 || run.rarity(of: .piston) == .common)
-      if level == 3 { (count, workshops) = (count + (run.offers.contains(.piston) ? 1 : 0), workshops + 1) }
-      #expect(run.offers.count == Set(run.offers).count)
-    }
-  }
-  #expect(workshops > 10 && count > 0 && count < workshops / 3, "\(count) of \(workshops)")
-  let run = try workshop(with: [.piston], levels: [.piston: 3])
-  #expect(run.nextLevel(.piston) == 4 && run.rarity(of: .piston) == .legendary && run.price(.buy(.piston)) == 32)
-  #expect(run.nextLevel(.turbo) == 1)
 }
 
 /// After the last track the run can go on, and then it only ends with a fall that cannot be paid.
@@ -467,54 +335,6 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   #expect(run.stage == .workshop && run.number == Run.tracks + 1)
 }
 
-@Test func aBurdenIsForOneTrackAndTheWorkshopAfterIt() throws {
-  var run = try #require(
-    (1...40 as ClosedRange<UInt64>).lazy.map { seed -> Run in
-      var run = Run(seed: seed)
-      drive(&run)
-      run.choose(Run.Option.tracks)
-      return run
-    }.first { $0.stage == .tracks && $0.plans.contains { $0.burden != nil } })
-  run.choose(.track(try #require(run.plans.firstIndex { $0.burden != nil })))
-  #expect(run.plan.burden != nil && run.game().burden == run.plan.burden)
-  drive(&run)
-  #expect(run.isLuckier && run.offers.count >= 2)
-  run.choose(.tracks)
-  run.choose(.track(try #require(run.plans.firstIndex { $0.burden == nil })))
-  #expect(run.game().burden == nil)
-  drive(&run)
-  #expect(!run.isLuckier)
-}
-
-@Test func aBurdenMakesLegendaryOffersMoreCommonButStillRare() {
-  func share(_ legendary: Int) -> Double {
-    var random = SeededRandom(state: 7)
-    let count = (0..<20_000).count { _ in
-      Change.draw(from: Change.allCases, legendary: legendary, using: &random)?.rarity == .legendary
-    }
-    return Double(count) / 20_000
-  }
-  #expect(share(0) < 0.01)
-  #expect(share(Run.burdenLegendary) > 0.03 && share(Run.burdenLegendary) < 0.06)
-}
-
-/// One that is not felt would be luck for nothing, and there is always a track without.
-@Test func someTracksHaveABurdenThatIsFelt() {
-  var burdens: [Burden?] = []
-  for seed in UInt64(1)...60 {
-    var run = Run(seed: seed, trying: [.steering])
-    run.choose(.go)
-    drive(&run)
-    guard run.stage == .workshop else { continue }
-    #expect(run.plans.contains { $0.burden == nil })
-    #expect(!run.plans.contains { $0.burden == .fragile })
-    burdens += run.plans.map(\.burden)
-  }
-  let share = Double(burdens.count { $0 != nil }) / Double(burdens.count)
-  #expect((0.2...0.45).contains(share), "\(share)")
-  #expect(Set(burdens.compactMap(\.self)) == [.trailer, .crosswind])
-}
-
 @Test func aPreviewIsTheTrackThatIsDriven() throws {
   var run = try workshop(5)
   run.choose(.tracks)
@@ -533,12 +353,6 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   }
 }
 
-@Test func eachBurdenMakesItHarder() {
-  func game(_ burden: Burden?) -> Game { Game(track: Track(seed: 3), burden: burden) }
-  #expect(game(.trailer).turning < game(nil).turning)
-  #expect(abs(game(.crosswind).wind) > abs(game(nil).wind))
-}
-
 /// What the first version in TestFlight saved, before there was a sea or a town.
 @Test func anOlderRunGoesOn() throws {
   let saved = """
@@ -550,12 +364,12 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
     "random":{"state":1270680123050334761},"shelf":[null,"lamps","castle"],"stage":"tracks","timesRenewed":0}
     """
   var run = try JSONDecoder().decode(Run.self, from: Data(saved.utf8))
-  #expect(run.nuts == 494 && run.plans.map(\.biome) == [.canyon, .desert])
+  #expect(run.nuts == 494 + 8 && run.plans.map(\.biome) == [.canyon, .desert])
   run.choose(.track(1))
   #expect(run.stage == .ready && run.game().track.biome == .desert)
 }
 
-/// What did nothing more without parts comes off, and what it cost is paid back. The rest goes on, also a car that is not sold any more.
+/// What did nothing more without parts comes off, and what it cost is paid back. So is the car.
 @Test func aRunWithWhatIsGoneOpens() throws {
   let saved = """
     {"changes":["steering","garage","brink","towing"],"hasBetterOffer":false,"isEndless":false,"isEscaped":false,"isLuckier":false,
@@ -566,15 +380,15 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
     "removed":["garage"],"hasTaken":true,"horizon":[]}}
     """
   var run = try JSONDecoder().decode(Run.self, from: Data(saved.utf8))
-  #expect(run.owned == [.steering, .towing] && run.level(.towing) == 1 && run.nuts == 10 + 2 * 14 + 22 + 2 * 32)
-  #expect(run.shelf == [nil, .lamps, nil] && run.story.isWhole && run.model == .soapbox && !run.hasTowed)
+  #expect(run.owned == [.spareWheel] && run.level(.spareWheel) == 1 && run.nuts == 10 + 8 + 2 * 14 + 22 + 2 * 32 + 22)
+  #expect(run.shelf == [nil, .headlights, nil] && run.story.isWhole && run.model == .commuter && !run.hasUsedSpare)
   let again = try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run))
   #expect(again == run)
   run.choose(.tracks)
   #expect(run.stage == .tracks && run.game().tally.times == 1)
 }
 
-/// The nuts from the tracks before go with those from this one, and the run remembers that Towing is used.
+/// The nuts from the tracks before go with those from this one, and the run remembers that the spare wheel is used.
 @Test func aFallAtTheLowestRevsTakesAllTheNutsOfTheRun() throws {
   var run = try workshop(3)
   run.choose(.tracks)
@@ -582,23 +396,23 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   run.choose(.go)
   let road = Track(
     platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, -0.5, 240], size: [8, 1, 200])], length: 260)
-  func over(_ falls: Int, _ changes: Set<Change>) -> Game {
-    var game = Game(track: road, changes: changes, nuts: 500)
+  func over(_ falls: Int, _ upgrades: [Upgrade: Int]) -> Game {
+    var game = Game(track: road, upgrades: upgrades, nuts: 500)
     while !game.isStopped { game.advance(by: 1.0 / 120, input: Input(jump: game.tally.falls == falls && game.car.z > 127)) }
     return game
   }
-  let towed = over(1, [.towing])
-  #expect(towed.status == .finished && towed.hasTowed && !towed.tally.isBroke && towed.nuts == 500)
-  #expect(over(2, [.towing]).tally.isBroke)
+  let saved = over(1, [.spareWheel: 1])
+  #expect(saved.status == .finished && saved.hasUsedSpare && !saved.tally.isBroke && saved.nuts == 500)
+  #expect(over(2, [.spareWheel: 1]).tally.isBroke)
   var broke = run
-  broke.end(over(1, []))
-  #expect(broke.nuts == broke.pay.reduce(0) { $0 + $1.nuts } && !broke.hasTowed)
-  run.end(towed)
-  #expect(run.nuts > 500 && run.hasTowed)
+  broke.end(over(1, [:]))
+  #expect(broke.nuts == broke.pay.reduce(0) { $0 + $1.nuts } && !broke.hasUsedSpare)
+  run.end(saved)
+  #expect(run.nuts > 500 && run.hasUsedSpare)
   // It is not for sale again, since it would do nothing.
   for _ in 0..<60 {
     run.choose(.newOffers)
-    #expect(!run.offers.contains(.towing))
+    #expect(!run.offers.contains(.spareWheel))
   }
 }
 
@@ -624,8 +438,8 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   for seed in 1...20 as ClosedRange<UInt64> {
     var (plain, buying) = (try workshop(seed), try workshop(seed))
     let offer = buying.offers[0]
-    // It brings one more track, after the same ones.
-    guard offer != .junction else { continue }
+    // One brings one more track, after the same ones, and the other makes rare places more common.
+    guard offer != .gps, offer != .satnav else { continue }
     buying.choose(.buy(offer))
     buying.choose(.newOffers)
     for _ in 0..<3 {
@@ -682,7 +496,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
     var run = try workshop(seed)
     var row = 0
     while run.stage == .workshop {
-      let isPlain = run.offers.allSatisfy { run.rarity(of: $0) == .common }
+      let isPlain = run.offers.allSatisfy { $0.rarity == .common }
       row = isPlain ? row + 1 : 0
       (plain, all, longest) = (plain + (isPlain ? 1 : 0), all + 1, max(longest, row))
       for option in [Run.Option.tracks, .track(0), .go] { run.choose(option) }
@@ -692,16 +506,16 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .ma
   #expect(longest <= 3 && plain * 100 < all * 40, "\(plain) of \(all), \(longest)")
 }
 
-@Test func junctionBringsOneMoreTrackAtOnce() throws {
+@Test func gpsBringsOneMoreTrackAtOnce() throws {
   var count = 0
   for seed in 1...400 as ClosedRange<UInt64> {
     var run = try workshop(seed)
-    guard run.offers.contains(.junction) else { continue }
+    guard run.offers.contains(.gps) else { continue }
     count += 1
     let before = run.plans.map(\.seed)
-    run.choose(.buy(.junction))
+    run.choose(.buy(.gps))
     #expect(run.plans.count == 3 && Array(run.plans.map(\.seed).prefix(before.count)) == before)
-    run.choose(.remove(.junction))
+    run.choose(.remove(.gps))
     #expect(run.plans.map(\.seed) == before)
   }
   #expect(count > 5)
@@ -715,11 +529,11 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
 }
 
 @Test func aPurchaseAndAChosenTrackAreFeltAndNothingElse() throws {
-  var run = try workshop(with: [.airjump])
+  var run = try workshop(with: [.wings: 1])
   #expect(Haptic(from: run, to: run) == nil)
-  #expect(haptic(&run, .buy(.lamps)) == .fastened && haptic(&run, .remove(.airjump)) == nil)
+  #expect(haptic(&run, .buy(.headlights)) == .fastened && haptic(&run, .remove(.wings)) == nil)
   // It is there already, so nothing is bought.
-  #expect(haptic(&run, .buy(.lamps)) == nil)
+  #expect(haptic(&run, .buy(.headlights)) == nil)
   #expect(haptic(&run, .tracks) == nil && haptic(&run, .track(0)) == .trackChosen && haptic(&run, .go) == nil)
   // A new run in the middle of this one.
   run = try workshop(3)
@@ -729,8 +543,9 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
 }
 
 @Test func somethingLegendaryIsFeltWhenItComesForSale() throws {
-  var run = try workshop(with: [.piston], levels: [.piston: 3])
   var (felt, renewed) = (0, 0)
+  for seed in 1...20 as ClosedRange<UInt64> {
+  var run = try workshop(seed)
   while run.canChoose(.newOffers) {
     let now = haptic(&run, .newOffers)
     #expect(now == (run.hasLegendaryOffer ? .legendary : nil))
@@ -739,9 +554,10 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
     felt += 1
     // Only when it comes, and not again when something beside it is bought.
     var next = run
-    if let other = run.offers.first(where: { run.rarity(of: $0) != .legendary && run.canChoose(.buy($0)) }) {
+    if let other = run.offers.first(where: { $0.rarity != .legendary && run.canChoose(.buy($0)) }) {
       #expect(haptic(&next, .buy(other)) == .fastened && next.hasLegendaryOffer)
     }
+  }
   }
   #expect(felt > 0 && felt < renewed / 3, "\(felt) of \(renewed)")
 }
@@ -761,9 +577,9 @@ private func haptic(_ run: inout Run, _ option: Run.Option) -> Haptic? {
 }
 
 @Test func aNameHasOneCapitalAndACodeStaysAsItIs() {
-  var titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title)
+  var titles = Upgrade.allCases.filter { $0 != .gps }.map(\.title) + RoadType.allCases.map(\.title)
   titles += Biome.allCases.map(\.title) + Daytime.allCases.map(\.title) + Phenomenon.allCases.map(\.title)
-  titles += Model.allCases.map(\.title) + Trait.allCases.map(\.title) + Burden.allCases.map(\.title) + Achievement.allCases.map(\.title)
+  titles += Model.allCases.map(\.title) + Trait.allCases.map(\.title) + Achievement.allCases.map(\.title)
   for biome in Biome.allCases { titles += Weather.allCases.map { $0.title(in: biome) } }
   for title in titles {
     #expect(title.first!.isUppercase && !title.dropFirst().contains(where: \.isUppercase), "\(title)")

@@ -153,7 +153,7 @@ private struct Fact {
 
 /// A careful player for most of the way, who then lets go: every kind of thing happens.
 private func run(_ style: Style, seed: UInt64, letsGoAt far: Double) -> (take: Take, facts: [Fact]) {
-  var game = Game(track: Track(seed: seed), changes: [.piston, .echo], nuts: 1)
+  var game = Game(track: Track(seed: seed), nuts: 1)
   var pilot = Pilot(takingLeft: seed % 2 == 0)
   let band = Band(style: style)
   var cue = Cue()
@@ -197,7 +197,7 @@ private func driving(
   #expect(Double(limited) < 0.005 * Double(all.count))
   #expect(abs(all.reduce(0, +) / Float(all.count)) < 0.001)
   #expect(
-    ["jump", "land", "boost", "fall", "cough", "over"].allSatisfy { text in facts.contains { $0.text == text } })
+    ["jump", "land", "fall", "cough", "over"].allSatisfy { text in facts.contains { $0.text == text } })
   // Little is lost on a phone, or when both sides are played as one.
   #expect(take.onPhone.level > 0.6 * take.level)
   #expect(take.inMono.level > 0.85 * take.level)
@@ -426,7 +426,6 @@ private func driving(
     if frame % 240 == 0 { cue.misfires &+= 1 }
     if frame == 721 {
       cue.gifts &+= 1
-      (cue.gift, cue.rarity) = (.nuts, 4)
     }
     left.withUnsafeMutableBufferPointer { left in
       right.withUnsafeMutableBufferPointer { right in mixer.render(cue, left: left, right: right) }
@@ -479,32 +478,17 @@ private func plainTrack() -> Track {
   #expect(cue.row == 0)
 }
 
-@Test func whatTheHopperDoesIsHelped() {
-  // It takes from the revs, so there must be some.
-  var track = plainTrack()
-  track.pickups = [Pickup(kind: .times, place: [0, 0, 10]), Pickup(kind: .times, place: [0, 0, 15])]
-  var game = Game(track: track, changes: [.hopper])
-  var cue = Cue()
-  drive(&game, &cue, while: { $0.car.z < 64 }) { _ in Input() }
-  #expect(cue.jumps == 1)
-  #expect(cue.landings == 1)
-  #expect(cue.isHelped)
-  #expect(cue.row == 0)
-}
-
-@Test func boostsAreCountedWithTheirEchoes() {
-  var game = Game(track: plainTrack(), changes: [.piston, .echo], levels: [.piston: 3])
-  var cue = Cue()
-  var pilot = Pilot(takingLeft: true)
-  drive(&game, &cue, while: { $0.car.z < 170 }) { pilot.input(for: $0) }
-  #expect(cue.boosts == 3)
-  #expect(cue.times == 2)
-  #expect(cue.boost > 0.3)
-  #expect(cue.chain == 2)
+/// Out of a bend that was driven on its inside.
+@Test func aBoostIsHeardOnce() {
+  var track = Track(platforms: [Box(centre: [0, -0.5, 1000], size: [8, 1, 2040])], length: 1500)
+  track.bends = [Bend(start: 100, length: 50, sharpest: 1 / 50)]
+  var (game, cue) = (Game(track: track), Cue())
+  drive(&game, &cue, while: { $0.car.z < 170 }) { Input(steer: max(-1, min(1, (3 - $0.car.x) * 0.5 - $0.slide * 0.3))) }
+  #expect(cue.boosts == 1 && cue.times == 1 && cue.chain == 0 && cue.boost > 0.3)
 }
 
 @Test func nothingFromTheLastTrackIsPlayedOnTheNext() {
-  var game = Game(track: plainTrack(), changes: [.piston])
+  var game = Game(track: plainTrack())
   var cue = Cue()
   var pilot = Pilot(takingLeft: true)
   drive(&game, &cue, while: { !$0.isStopped }) { pilot.input(for: $0) }
@@ -545,29 +529,6 @@ private func plainTrack() -> Track {
   #expect(cue.wait == 0 && cue.level == 1)
   cue.choose(.newOffers, in: run, fastening: 0.46)
   #expect(cue.action == .refuse && cue.wait == 0)
-}
-
-/// What `homing` steers is not the player's own landing, and the next one is.
-@Test func aLandingThatHomingHelpedIsPlain() {
-  func landings(_ changes: Set<Change>) -> [Bool] {
-    let track = Track(
-      platforms: [
-        Box(centre: [0, -0.5, 60], size: [8, 1, 120]), Box(centre: [4.2, -0.5, 160], size: [6, 1, 62]),
-        Box(centre: [4.2, -0.5, 420], size: [6, 1, 440]),
-      ], length: 600)
-    var game = Game(track: track, changes: changes)
-    var cue = Cue()
-    var helped: [Bool] = []
-    while game.car.z < 260, game.tally.falls == 0 {
-      let isAtEdge = (game.car.z > 117 && game.car.z < 120) || (game.car.z > 188 && game.car.z < 191)
-      game.advance(by: 1.0 / 60, input: Input(jump: isAtEdge))
-      let old = cue
-      cue.follow(game)
-      if cue.landings != old.landings { helped.append(cue.isHelped) }
-    }
-    return helped
-  }
-  #expect(landings([.homing]) == [true, false])
 }
 
 /// A hint before an edge, and nothing at all for the inside of a bend, which is seen along the screen.

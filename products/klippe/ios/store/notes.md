@@ -7,8 +7,17 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- There are 17 new upgrades, for speed, air, safety and nuts, and the car has room for six
+- You start in the Commuter, and the Monster may be for sale after a Canyon track. Each car has its own strengths and weaknesses
+- Warn before an edge is a setting now, and no longer an upgrade
 - Each Forest track is now one of six kinds: spruce, pine, beech, mountain birch, mixed or wet forest
 - In the Forest, the road stands on legs of round logs, over ravines and along hillsides
+
+### Better
+
+- Saved signs, tools and harder tracks with drawbacks are gone
+- You get the nuts back for saved upgrades that are gone or no longer fit
+- The first hill after your first choice is gentle
 
 ### Fixed
 
@@ -34,6 +43,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - A fall halves the revs. At 1, it takes all your nuts instead. With no nuts left to take, it ends the run
 - After a fall the engine coughs, and the spark plug is sooty for a moment
 - Towing makes one fall in a run cost nothing
+- The road goes up and down hills, from gentle climbs to steep drops
+- Some platforms slide from side to side, some lean, and some throw the car far ahead
+- Up to three kinds of road come together on one way, further into a run
 
 ### Better
 
@@ -42,6 +54,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Steering, Satnav and Buggy have no drawbacks any more
 - The car has no parts to lose any more. Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper are gone from the workshop, and Soapbox is no longer sold. If your current run has any of those upgrades, you get the nuts back
 - Plates about car parts, the old car, Soapbox, Camper or Hoarder can no longer be won. Those you have stay on the wall
+- The road itself shows what is ahead, and its signs are gone
+- Where the road parts, the two ways turn off more or less sharply
 
 ## 202612311048
 

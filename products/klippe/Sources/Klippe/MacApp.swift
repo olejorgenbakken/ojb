@@ -47,7 +47,6 @@ struct Desk: NSViewRepresentable {
     let menus = Host(rootView: MenuView(menu: menu))
     let pause = Host(rootView: PauseButton { menu.pause() })
     drive.announce = { top.announce($0) }
-    drive.tellRaised = { top.tellRaised($0, to: $1) }
     drive.show = { [unowned view] game, run in
       top.show(game, run: run, paying: view.drive?.paying)
       let isHidden = menu.hidesNumbers(isWide: view.bounds.width > view.bounds.height)

@@ -9,8 +9,8 @@ enum Sheet {
     func save(_ badge: Badge, _ name: String, _ size: SIMD2<Float> = [1.2, 1.2]) throws {
       try Data(svg(badge, size).utf8).write(to: folder.appending(path: "\(name).svg"))
     }
-    for upgrade in Upgrade.allCases { for level in 1...4 { try save(Badge(upgrade, level: level), "\(upgrade.rawValue)-\(level)") } }
-    for shell in Shell.six { try save(Badge(shell), "car-\(shell.rawValue)", Badge.ofCar + 0.08) }
+    for upgrade in Upgrade.allCases { for level in 1...upgrade.highestLevel { try save(Badge(upgrade, level: level), "\(upgrade.rawValue)-\(level)") } }
+    for model in Model.allCases { try save(Badge(model), "car-\(model.rawValue)", Badge.ofCar + 0.08) }
   }
 
   private static func svg(_ badge: Badge, _ size: SIMD2<Float>) -> String {
