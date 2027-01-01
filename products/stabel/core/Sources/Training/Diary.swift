@@ -232,20 +232,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
       last.timeIntervalSince(first) >= 10 * Self.day
     else { return nil }
     let days = all.map { $0.at.timeIntervalSince(first) / Self.day }
-    let x = days.reduce(0, +) / Double(all.count)
-    let y = all.reduce(0) { $0 + $1.kg } / Double(all.count)
-    var (up, down) = (0.0, 0.0)
-    for (day, one) in zip(days, all) {
-      up += (day - x) * (one.kg - y)
-      down += (day - x) * (day - x)
-    }
-    let left = zip(days, all).reduce(0) { sum, one in
-      let off = one.1.kg - y - (one.0 - x) * up / down
-      return sum + off * off
-    }
-    // Few weighings can lie on a line by chance, so 0.6 kg of water and food counts as four more.
-    let noise = (left + 4 * 0.6 * 0.6) / Double(all.count + 2)
-    return (up / down, (noise / down).squareRoot())
+    // 0.6 kg of water and food.
+    return Fitted(days, all.map(\.kg), noise: 0.6).map { ($0.slope, $0.error) }
   }
   /// Kilos a week, over the last four weeks.
   func pace(at now: Date) -> Double? {

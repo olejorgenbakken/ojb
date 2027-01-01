@@ -348,7 +348,7 @@ private let cable = "machine-seated-cable-row"
     log.choose(hotel.id, at: now - 5 * day)
     train(&log, press, kg: 60, days: 3)
     let line = log.progress(of: lift, until: now)
-    #expect(line.count == 3 && line.gain! > 0)
+    #expect(line.count == 3 && line[2].best > line[0].best)
     #expect(log.site(of: press, until: now) == Spot.gym.name)
     #expect(log.strong(of: press).allSatisfy { $0.kg >= 100 })
   }
