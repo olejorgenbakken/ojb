@@ -1,7 +1,7 @@
 public import Foundation
 
 /// What happens in films and series, to find one from what somebody remembers of it. All of it is on the
-/// device, so what is written is not sent. Made by `products/subscriptions/open-data/stories.py`.
+/// device, so what is written is not sent. Made by `products/backrow/open-data/stories.py`.
 public struct Stories: Sendable {
   public struct Title: Sendable, Hashable, Identifiable {
     /// At IMDb.

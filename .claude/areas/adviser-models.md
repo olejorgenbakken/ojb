@@ -76,5 +76,5 @@ recommends a no. How it could be spoiled is not discussed in public.
 - **The best known titles are filled in far better than others:** 63 % of the best known games have a composer, and
   38 % of those drawn at random. Measure both.
 - **A tenth held back was too little to judge by** with 30,000 pairs or fewer. Split all of it in five instead.
-- **The cloud sessions reach neither Wikidata nor most data sites.** `products/subscriptions/open-data/discover.py`
+- **The cloud sessions reach neither Wikidata nor most data sites.** `products/backrow/open-data/discover.py`
   runs in GitHub Actions. Swift was ported to Python to be measured, and JAX trained the networks on a CPU.

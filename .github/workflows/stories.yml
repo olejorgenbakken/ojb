@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 180
     env:
       MODEL: https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a
-      CODE: products/subscriptions/open-data
+      CODE: products/backrow/open-data
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

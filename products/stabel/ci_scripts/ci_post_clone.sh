@@ -7,10 +7,10 @@ log=$(mktemp) || exit
 (
   set -e
   git fetch -q --depth 1 origin main
-  # When git cannot tell, it is changed. All that is under `paths` in swift.yml and subscriptions-core.yml must fit here.
+  # When git cannot tell, it is changed. All that is under `paths` in swift.yml and backrow-core.yml must fit here.
   changed() { ! git diff --quiet FETCH_HEAD HEAD -- "$@"; }
   backrow=no
-  if changed :/products/backrow :/products/subscriptions/core :/packages/tokens :/products/stabel/release.sh \
+  if changed :/products/backrow :/packages/tokens :/products/stabel/release.sh \
     :/products/stabel/ci_scripts :/.github/workflows; then
     backrow=yes
   fi
@@ -23,7 +23,7 @@ log=$(mktemp) || exit
     xcrun swift test --package-path ../../packages/tokens/apple
   fi
   if [ $backrow = yes ]; then
-    xcrun swift test --package-path ../subscriptions/core
+    xcrun swift test --package-path ../backrow/core
     ./release.sh preview backrow
   fi
 ) 2>&1 | tee "$log"

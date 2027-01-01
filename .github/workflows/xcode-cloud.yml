@@ -1,4 +1,4 @@
-# Asks if Xcode Cloud has tested and built the commit of a pull request, for swift.yml and subscriptions-core.yml.
+# Asks if Xcode Cloud has tested and built the commit of a pull request, for swift.yml and backrow-core.yml.
 # It finds a Mac at once. scripts/ready.sh sends the commit there, and ci_post_clone.sh is what it runs.
 name: Xcode Cloud
 

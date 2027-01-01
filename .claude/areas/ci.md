@@ -55,7 +55,7 @@ by `coordination`, after a yes from the repo owner.
 | Xcode Cloud              | 25 hours a month, for all three apps. Keep 6 of them | App Store Connect, the tab Xcode Cloud   |
 
 - **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
-  `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
+  `backrow-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
   `coordination` when half is used, and keep about 2 for two uploads of Stabel. Count the minutes of the
   jobs in the API, each rounded up. The real number is higher, since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
@@ -71,7 +71,7 @@ by `coordination`, after a yes from the repo owner.
   `gh api -X POST repos/olejorgenbakken/ojb/actions/runs/<run>/rerun-failed-jobs`. If the repo is made
   private, delete the workflow, since it waits on a Linux machine.
 - **A green Mac build counts until something it reads changes.** What it reads is under `paths` in `swift.yml`
-  and `subscriptions-core.yml`. GitHub looks at the whole pull request, so a new commit with only text starts a Mac
+  and `backrow-core.yml`. GitHub looks at the whole pull request, so a new commit with only text starts a Mac
   again. To see the newest green commit, and what it has not seen, here for Stabel:
 
   ```sh
@@ -127,7 +127,7 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
 - **`products/stabel/ci_scripts/ci_post_clone.sh`** runs before the build. It tests Stabel, and tests and builds Backrow,
   whichever is changed. The tests of `products/stabel/core` run when the core, the library, `reps` or the script is changed
   against `main`, by the choice of `quality`, since Linux runs all but four of them each time. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
-  Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
+  Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `backrow-core.yml` must be in it: what
   is only in one of them gets green without being built.
 - **It uploads nothing.** Apple's own way needs a product for each app, and the first setup is only made in Xcode, on a Mac with
   administrator rights. The work for it rests in #386. A way without that Mac was found on 2026-12-30, and `coordination`
@@ -163,7 +163,7 @@ with the product.
    says that Xcode Cloud built it. No Mac at GitHub is used. #342 was the first, green 5 and a half minutes after "ready".
 3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
-   together with `main`. What the build reads is `paths` in `swift.yml` and `subscriptions-core.yml`, and nowhere else.
+   together with `main`. What the build reads is `paths` in `swift.yml` and `backrow-core.yml`, and nowhere else.
 4. **After a fix, run `ready.sh` again.** It makes the pull request a draft and ready again, since GitHub asks for the
    answer only then, and a push to one that is ready starts a Mac at once. When Xcode Cloud never took it, GitHub takes over.
 5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
@@ -179,7 +179,7 @@ with the product.
 Two things it does not see. It is green also when the watch app is missing in the iPhone app, which `release.sh` finds
 before an upload. And when `DEVELOPER_DIR` in the workflows gets a newer Xcode, the repo owner changes it in `Reserve` the same day.
 
-Whoever reads a change looks for `swift.yml`, `subscriptions-core.yml`, `xcode-cloud.yml`, `release.sh`, `ci_post_clone.sh`
+Whoever reads a change looks for `swift.yml`, `backrow-core.yml`, `xcode-cloud.yml`, `release.sh`, `ci_post_clone.sh`
 and the schemes in it. A change there can make `app` green
 without a build.
 

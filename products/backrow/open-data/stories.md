@@ -16,4 +16,4 @@ The language model [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-
 
 ## How they are made
 
-With `plots.py`, `stories.py` and `model.py` in [products/subscriptions/open-data](https://github.com/olejorgenbakken/ojb/tree/main/products/subscriptions/open-data).
+With `plots.py`, `stories.py` and `model.py` in [products/backrow/open-data](https://github.com/olejorgenbakken/ojb/tree/main/products/backrow/open-data).

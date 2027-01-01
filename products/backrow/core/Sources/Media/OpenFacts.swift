@@ -1,7 +1,7 @@
 public import Foundation
 
 /// What Wikidata says about films and series, from a file in the app that is the same for everybody.
-/// So nobody is told which titles a person has. Made by `products/subscriptions/open-data/titles.py`.
+/// So nobody is told which titles a person has. Made by `products/backrow/open-data/titles.py`.
 public struct OpenFacts: Sendable {
   public static let none = OpenFacts()
 

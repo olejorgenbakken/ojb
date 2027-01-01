@@ -3,7 +3,7 @@ import Testing
 
 @testable import Media
 
-/// The films are invented. The file is made as `products/subscriptions/open-data/stories.py` makes it.
+/// The films are invented. The file is made as `products/backrow/open-data/stories.py` makes it.
 struct StoriesTests {
   static let vocabulary = "[UNK]\n[CLS]\n[SEP]\nlight\n##house\n##s\nkeep\n,\n?\ncafe\n2\n##0"
 
