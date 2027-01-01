@@ -1083,7 +1083,7 @@ same in Health is counted as read from there.
 What was typed in about the body is left out of the backup too: weighings, height, birth date and sex,
 and the food plan with its history, since it holds the weight. `FoodFiles` keeps them in
 `NotInBackup/body.json`, and moves what an older `food.json` had there. A file that cannot be read is
-put aside in the same folder. They do not follow to a new phone through a backup. A weight that was
+deleted, and the app says so. They do not follow to a new phone through a backup. A weight that was
 saved to Health is read from there again.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
@@ -1095,7 +1095,7 @@ A log that cannot be opened is not a broken one. iPhone and Apple Watch lock the
 until the first unlock, and the app may be started before that. `Store.isUnread` is then true: nothing
 is saved, sent or merged, and no session is ended, until the log is read. What comes from the other
 device waits in `NotInBackup/Inbox`, and is removed only after it is merged and saved. Only a file that
-opens but holds something else is put aside.
+opens but holds something else is deleted, and the app says so.
 
 Food follows the same rule. `Kitchen.isUnread` stays true until both `food.json` and `care.json` can
 be read. While they are unread, food is not saved, sent to Health or the watch, or shown as an empty

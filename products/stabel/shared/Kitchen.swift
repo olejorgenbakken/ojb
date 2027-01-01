@@ -73,7 +73,7 @@ import SwiftUI
   }
   private func load() {
     do {
-      let loaded = try files.read(at: .now)
+      let loaded = try files.read()
       diary = loaded.diary
       careNeedsAnswer = loaded.careNeedsAnswer
       isUnread = false
@@ -84,7 +84,7 @@ import SwiftUI
       storageProblem = nil
       if let error = loaded.problem {
         problem =
-          "Some food data could not be read. The file is kept. \(error.localizedDescription)"
+          "Some food data could not be read and was deleted. \(error.localizedDescription)"
         storageProblem = problem
       }
     } catch {

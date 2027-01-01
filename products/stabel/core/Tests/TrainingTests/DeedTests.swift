@@ -349,26 +349,18 @@ private struct Kept {
     try logs.write(Log())
     try foods.write(Diary())
     try foods.writeCare(true)
-    for name in ["training.json", "food.json"] {
-      try Data("x".utf8).write(to: folder.appending(path: name))
-    }
-    _ = try logs.read(at: now)
-    _ = try foods.read(at: now)
-    let incoming = folder.appending(path: "in")
-    try Data("x".utf8).write(to: incoming)
-    try logs.receive(incoming, at: now)
-    var log = Log()
-    try logs.mergeReceived(at: now, into: &log, save: logs.write)
     let hidden = folder.appending(path: "NotInBackup")
+    for name in ["training-unread-1.json", "1-unread-1.json", "body-unread-1.json"] {
+      try Data("x".utf8).write(to: hidden.appending(path: name))
+    }
     func unread() throws -> Int {
       try FileManager.default.contentsOfDirectory(atPath: hidden.path)
         .count { $0.contains("unread") }
     }
-    #expect(try unread() == 3)
     try logs.removeUnread()
     #expect(try unread() == 1)
     try foods.removeCareAndUnread()
     #expect(try unread() == 0)
-    #expect(try foods.read(at: now).diary.needsCare == nil)
+    #expect(try foods.read().diary.needsCare == nil)
   }
 }

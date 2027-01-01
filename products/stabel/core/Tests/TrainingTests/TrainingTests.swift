@@ -1359,18 +1359,23 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(!saved.contains("deltoids"))
     #expect(try files.read(at: now).log.pains == [knee])
   }
-  @Test func painThatCannotBeReadIsKeptAndDoesNotStopTheTraining() throws {
+  @Test func painThatCannotBeReadIsDeletedAndDoesNotStopTheTraining() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     let changes = [Change(date: now, kind: .easyWeek(until: now))]
     try files.write(Log(changes: changes, pains: [knee]))
     let hidden = folder.appending(path: "NotInBackup")
     try Data("broken".utf8).write(to: hidden.appending(path: "pain.json"))
-    try Data("deltoids".utf8).write(to: folder.appending(path: "training-unread-1.json"))
+    // An older app kept what it could not read, in both.
+    for place in [folder, hidden] {
+      try Data("deltoids".utf8).write(to: place.appending(path: "training-unread-1.json"))
+    }
     let read = try files.read(at: now)
     #expect(read.problem != nil && read.log == Log(changes: changes))
-    try files.write(read.log)
-    let names = try FileManager.default.contentsOfDirectory(atPath: hidden.path)
-    #expect(names.contains { $0.hasPrefix("pain-unread-") })
-    #expect(names.contains("training-unread-1.json") && !saved.contains("deltoids"))
+    for place in [folder, hidden] {
+      #expect(
+        try FileManager.default.contentsOfDirectory(atPath: place.path)
+          .allSatisfy { !$0.contains("unread") })
+    }
+    #expect(try files.read(at: now).problem == nil)
   }
 }

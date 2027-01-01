@@ -90,7 +90,7 @@ import UserNotifications
       #endif
       if let error = read.problem {
         problem =
-          "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
+          "Some training data could not be read and was deleted. \(error.localizedDescription)"
         storageProblem = problem
       }
       prepare()
@@ -287,7 +287,7 @@ import UserNotifications
       let damaged = try files.mergeReceived(at: .now, into: &merged, save: files.write)
       if let damaged {
         problem =
-          "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
+          "Some training from the other device could not be read. Nothing was deleted there. \(damaged.localizedDescription)"
       }
     } catch {
       problem = "Training from the other device was not saved. \(error.localizedDescription)"
