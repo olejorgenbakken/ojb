@@ -12,9 +12,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left
-- Squats, lunges and hip thrusts no longer count as sets for the hamstrings
+- Squats, lunges, step-ups, leg presses and hip thrusts no longer count as sets for the hamstrings
 - Rows also count as sets for the shoulders
-- New plans of two days have leg curls
+- New plans with two training days a week include leg curls
 - If a machine has nothing light enough for pain after its weights are changed, the rest of the exercise is left out
 - Saved data that cannot be read is now deleted, and Stabel starts without it
 
