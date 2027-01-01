@@ -100,10 +100,10 @@ at the top of #482.
 ## Machines
 
 The apps need a Mac. `.cursor/environment.json` asks for macOS and Xcode 27.2.
-A saved environment uses that file only when its location points at it. Until
-then a session runs `pnpm install` when it starts, as `CLAUDE.md` says, and
-tells the repo owner. GitHub's Mac jobs use Xcode 27.3, so a green build here
-is not the merge gate. The gate is still the one in `CLAUDE.md`.
+The saved environment runs the JSON on its dashboard page. Until that JSON
+matches the file, a session runs `pnpm install` when it starts, as `CLAUDE.md`
+says, and tells the repo owner. GitHub's Mac jobs use Xcode 27.3, so a green
+build here is not the merge gate. The gate is still the one in `CLAUDE.md`.
 
 watchOS is not on the machine until it is downloaded. A session that must see
 an Apple Watch screen runs `xcodebuild -downloadPlatform watchOS` first. The
