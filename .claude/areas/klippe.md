@@ -115,6 +115,7 @@ Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the firs
   type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
 - **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
 - No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
+- No tree rises through the ledge, also where only a wide page draws it (#690).
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
   six types. The trees are to have the height and the width they have in nature.
 - **The look of all six is approved by the repo owner on 2026-12-31**, also Mixed and Wet as they are:

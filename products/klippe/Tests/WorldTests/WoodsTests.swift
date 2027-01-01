@@ -57,6 +57,20 @@ func treesKeepTheirDistance(type: Int) {
   }
 }
 
+/// A wide page widens the ledge to over where the trees stand.
+@Test func noTreeRisesThroughALedge() {
+  for seed in 1...5 as ClosedRange<UInt64> {
+    var track = Track(seed: seed, biome: .forest)
+    while track.nextChoice != nil { track = track.taking(.left) }
+    let site = sites(track)[0]
+    for tree in Woods.of(track).planted(on: site) {
+      for edge in [track.before.edge, track.after!.edge] where tree.z > edge.z - Ledge.deep - Ledge.behind && tree.z < edge.z + Ledge.ahead {
+        #expect(site.floor(tree.x, tree.z) + tree.high <= edge.y, "seed \(seed), \(tree)")
+      }
+    }
+  }
+}
+
 /// Neither a branch nor a trunk is where the car or the eye can be, on any of the ways or over a gap between two platforms.
 @Test(arguments: Woods.all.indices)
 func treesLeaveTheRoadOpen(type: Int) {
