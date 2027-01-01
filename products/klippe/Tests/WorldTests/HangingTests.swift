@@ -30,6 +30,8 @@ private func driven(falling count: Int = 0, from revs: Double = 1, isStill: Bool
 private func finished(each: (Game, inout Hanging) -> Void = { _, _ in }) -> (hanging: Hanging, game: Game) {
   var game = Game(track: Track(seed: 3))
   var (pilot, hanging) = (Pilot(takingLeft: true), Hanging())
+  // Without wind on a clear track the car stays nearer the middle, so it takes the nuts on purpose.
+  pilot.isGreedy = true
   hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: false)
   while !game.isStopped {
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
@@ -147,10 +149,11 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
   }
   let share = Double(standing) / Double(windy)
   #expect(share > 0.1 && share < 0.35, "\(share)")
-  // None in dead calm.
-  var calm = Track(seed: 3)
+  // None in dead calm, and none when the weather is not windy.
+  var calm = Track(seed: 3, weather: .windy)
   calm.winds = calm.winds.map { _ in 0 }
   #expect(Sock.platforms(of: Game(track: calm)).isEmpty)
+  #expect(Sock.platforms(of: Game(track: Track(seed: 3, weather: .clear))).isEmpty)
 }
 
 // MARK: The spark plug

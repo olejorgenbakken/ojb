@@ -491,7 +491,7 @@ public struct World: Sendable {
     if let (tells, since) = leaving {
       let camera = moment.camera
       batches += tells.drawn(
-        on: Tells.Hold(camera, of: tells.page), open: 1, up: Float(since * since) / 0.05 * 200 * tells.page.scale, clock: clock, dark: moment.dark,
+        on: Tells.Hold(camera, of: tells.page), open: 1, up: Float(since * since) / 0.05 * 200 * tells.page.scale, dark: moment.dark,
         half: camera.half)
       leaving = since < 0.22 ? (tells, since + step) : nil
     }

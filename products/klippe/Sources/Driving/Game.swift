@@ -12,7 +12,6 @@ enum Feel {
   static let sideAfterLanding = 0.5
   /// The car always turns faster than the wind can push it.
   static let leastTurning = 0.6
-  static let strongestWind = 5.0
   static let jump = 14.0
   /// Gravity is less on the way up and more on the way down, so the car hangs a little and lands
   /// heavily. A jump is as high as with `gravity` all the way, and on level ground it takes as long.
@@ -567,7 +566,7 @@ public struct Game: Equatable, Sendable {
   }
   var lift: Double { place == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 
-  /// How the wind pushes in the next jump, or in this one: metres a second to the right.
+  /// How the wind pushes in the next jump, or in this one: metres a second to the right. Only windy weather blows.
   public var wind: Double { wind(from: lastPlatform) }
   /// The hardest it blows on the part of the track that is known.
   public var strongestWind: Double {
@@ -579,11 +578,11 @@ public struct Game: Equatable, Sendable {
     guard track.winds.indices.contains(platform) else { return 0 }
     // It is still down in the fog.
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
-    let isWindy = track.weather(at: track.platforms[platform].end).contains(.windy)
+    guard track.weather(at: track.platforms[platform].end).contains(.windy) else { return 0 }
     let wind = track.winds[platform] * track.place(at: track.platforms[platform].end).wind * (model == .paper ? Feel.paperWind : 1)
-      * (isWindy ? Feel.windyWind : 1)
+      * Feel.windyWind
     // The car can always steer against it, and still cross to the next platform.
-    let most = min(isWindy ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
+    let most = min(Feel.strongestWindy, Feel.sideSpeed * turning - Feel.leastAcross)
     return max(-most, min(most, wind))
   }
 

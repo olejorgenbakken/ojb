@@ -69,5 +69,5 @@ One model, the same on the road, at the top, in prices and in the workshop.
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
 - The windsock has bands of rock and pale stone. It stands on a pole beside some of the jumps where
-  the wind is felt, on the side it blows to, and it is on the tracks to choose from (the repo owner, 2026-12-31).
+  the wind is felt, on the side it blows to (the repo owner, 2026-12-31). It is not on the tracks to choose from.
 - It is a thing in the world with the light of the hour. It hangs quite still when there is no wind.

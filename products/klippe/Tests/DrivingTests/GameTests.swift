@@ -266,7 +266,9 @@ func everyTrackCanBeFinishedWithEachUpgrade(upgrade: Upgrade, level: Int) {
 
 @Test func windPushesOnlyInTheAir() {
   var windy = track([(-10, 60), (68, 500)])
-  windy.winds = [3, 0]
+  windy.weather = .windy
+  // The same push as before, when wind blew in all weather.
+  windy.winds = [3 / Feel.windyWind, 0]
   var game = Game(track: windy)
   while game.car.z < 59 { game.advance(by: tick, input: Input()) }
   #expect(game.car.x == 0)
@@ -455,7 +457,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
   #expect(game(.dust, [.headlights: 3]).dust == 0.35)
   #expect(game(.rain, in: .roofs).grip == game(.clear).grip && game(.rain, in: .sea).grip == game(.rain).grip)
   #expect(airTime(game(.clear, in: .desert)) > airTime(game(.clear)) * 1.08)
-  #expect(abs(game(.windy).wind) > abs(game(.clear).wind) * 1.5)
+  #expect(game(.clear).wind == 0 && abs(game(.windy).wind) > 1)
   #expect(abs(game(.windy, [.spoiler: 3]).push) < abs(game(.windy).push) / 3)
 }
 
@@ -470,9 +472,14 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
 }
 
 @Test func biomesChangeTheDriving() {
-  func game(_ biome: Biome) -> Game { Game(track: Track(seed: 3, weather: .clear, daytime: .evening, biome: biome)) }
+  func game(_ biome: Biome, weather: Weather = .clear) -> Game {
+    Game(track: Track(seed: 3, weather: weather, daytime: .evening, biome: biome))
+  }
   #expect(game(.desert).lift > 0 && game(.canyon).lift == 0)
-  #expect(abs(game(.forest).wind) < abs(game(.canyon).wind) && abs(game(.canyon).wind) < abs(game(.peaks).wind))
+  #expect(game(.forest).wind == 0 && game(.canyon).wind == 0 && game(.peaks).wind == 0)
+  #expect(
+    abs(game(.forest, weather: .windy).wind) < abs(game(.canyon, weather: .windy).wind)
+      && abs(game(.canyon, weather: .windy).wind) < abs(game(.peaks, weather: .windy).wind))
 }
 
 /// None is on a sign or there from the start with two kinds, and each can be met.
@@ -567,9 +574,11 @@ private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Dayt
     guard ways.count == 2 else { continue }
     checked += 1
     #expect(ways.count { !$0.fog.isEmpty } == 1)
-    let low = ways.first { !$0.fog.isEmpty }!, high = ways.first { $0.fog.isEmpty }!
+    var low = ways.first { !$0.fog.isEmpty }!, high = ways.first { $0.fog.isEmpty }!
     let first = track.platforms.count
     #expect(low.platforms[first].top < high.platforms[first].top - 3)
+    // Fog is only in clear weather, and wind only when it is windy.
+    (low.weather, high.weather) = (.windy, .windy)
     let (inside, above) = (Game(track: low), Game(track: high))
     #expect(inside.wind(from: first) == 0 && above.wind(from: first) != 0)
   }
@@ -609,7 +618,8 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
     var game = calm
     var pilot = Pilot(taking: side)
     while game.status == .driving, game.tally.hazards == 0 { game.advance(by: tick, input: pilot.input(for: game)) }
-    #expect(game.tally.hazards == 3 && abs(game.strongestWind) > abs(calm.strongestWind))
+    #expect(game.tally.hazards == 3 && game.weather.contains(.windy) && abs(game.strongestWind) > 0)
+    #expect(calm.weather.contains(.windy) || calm.strongestWind == 0)
     return
   }
   Issue.record("No windy way")

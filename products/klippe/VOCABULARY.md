@@ -38,7 +38,7 @@ the stone are three things for sale. A touch there, or on a sign by the car, onl
 bottom do something with one touch: the large one is New offers, Buy or Remove after what is chosen, and the arrow goes on to
 the tracks. What is bought goes from the shop to its place by the car, while the part comes to the car from the side where it
 belongs. What is sold leaves its place empty. The tracks are pictures of themselves over the car, with the
-nuts and the windsock on each. A touch on one makes its place all there is, with its name and its conditions, and then the
+nuts on each. A touch on one makes its place all there is, with its name and its conditions, and then the
 large button says "Go to track 4/8". The arrow before it goes back to the pictures, and a touch on the scene does nothing. What each condition does is learned on the way.
 
 | Name       | What it is                                                                                                                                                                                                                                     | Swift name             |
@@ -50,7 +50,7 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | frame      | The dark edges around the part that is chosen in the workshop. What is solid is on the car, and an empty frame is where an offer would be.                                                                                                     |
 | tracks     | Where the next track is chosen.                                                                                                                                                                                                                | `Stage.tracks`         |
 | outlook    | Where the next track is chosen: the places over the car, on boards. The one that is chosen comes to the eye, its road is built towards the car, and the ledge changes block by block. It takes 0.85 seconds, and goes backwards from anywhere. |
-| conditions | What is known about a track before it is driven. The road and the weather each have a sign and a name, the wind is on the windsock, and the hour is in the picture. A phenomenon is never there, since it is found on the way.                 | `facts`                |
+| conditions | What is known about a track before it is driven. The road and the weather each have a sign and a name, and the hour is in the picture. A phenomenon is never there, since it is found on the way.                                              | `facts`                |
 | offer      | One upgrade that can be bought.                                                                                                                                                                                                                | `offers`               |
 | new offers | Other things for sale, for 3 nuts, and 1 more each time in the same workshop.                                                                                                                                                                  | `newOffers`            |
 | slot       | Room for one upgrade. A car has 6, and the `Moon buggy` 7. Some cars have more room for one kind, and cannot have another. A full car has one removed by hand.                                                                                 | `slots`, `Model.holds` |
@@ -122,7 +122,7 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | put ahead    | On the platform it missed, at top speed.                                                                                                                      | `putAhead`                                   |
 | slide        | Moving sideways, also a little after the thumb is lifted.                                                                                                     | `slide`                                      |
 | lean         | How far the car tips to the side.                                                                                                                             | `lean`                                       |
-| wind         | The push to one side while the car is in the air. It is there in all weather.                                                                                 | `wind`, `winds`                              |
+| wind         | The push to one side while the car is in the air. It is there only when the weather is windy.                                                                 | `wind`, `winds`                              |
 
 | wait | The car stands still until the thumbs it is driven with are on the screen: at the first start of a run, after a pause, a call, another app or a turn of the phone. | `Hands.wait`, `isWaiting` |
 
@@ -177,12 +177,12 @@ Where a track goes. It lasts all the way, and has a rule that no change can take
 A sign has one kind, and it comes on top of what is there. Two kinds are the most, and `Clear` takes all away. A track
 begins with one kind or none.
 
-| Sign                                      | Effect line                                          | Swift name      |
-| ----------------------------------------- | ---------------------------------------------------- | --------------- |
-| `Clear`                                   | none                                                 | `Weather.clear` |
-| `Rain`, or `Snow` in the peaks            | The road is slippery, but not in `Roofs`             | `Weather.rain`  |
-| `Dust`, only in the canyon and the desert | Only the nearest road is seen                        | `Weather.dust`  |
-| `Windy`                                   | The wind pushes much harder. As a way it is a hazard | `Weather.windy` |
+| Sign                                      | Effect line                                                 | Swift name      |
+| ----------------------------------------- | ----------------------------------------------------------- | --------------- |
+| `Clear`                                   | none                                                        | `Weather.clear` |
+| `Rain`, or `Snow` in the peaks            | The road is slippery, but not in `Roofs`                    | `Weather.rain`  |
+| `Dust`, only in the canyon and the desert | Only the nearest road is seen                               | `Weather.dust`  |
+| `Windy`                                   | The wind pushes the car in the air. As a way it is a hazard | `Weather.windy` |
 
 What it looks like comes and goes over a second or two. The rules change at once.
 
@@ -376,8 +376,8 @@ The frame of an upgrade's sign and of a car's board shows the rarity by what it 
 | the most       | The most nuts the car can get on the way, before the revs, whichever ways it takes. It is worked out when the track begins and is the same all the way.                    | `mostNuts`                          |
 | cut            | Of a number: carved into metal, with walls and a floor.                                                                                                                    | `Digits`                            |
 | counted        | At the finish: from what the track gave to what the revs make of it, on the nut itself. A touch does not wait for it.                                                      | `World.paid`, `World.paying`        |
-| windsock       | Shows the wind in the next jump. It stands at some of the jumps where the wind is felt, and hangs from the picture of a track where one is chosen.                         | `Sock.hung`, `Sock.platforms`       |
-| tells          | What hangs from a picture where a track is chosen, and says what it pays and how it blows: a nut on a thread, and the windsock.                                            | `Tells`                             |
+| windsock       | Shows the wind in the next jump. It stands at some of the jumps where the wind is felt.                                                                                    | `Sock.hung`, `Sock.platforms`       |
+| tells          | What hangs from a picture where a track is chosen, and says what it pays: a nut on a thread.                                                                               | `Tells`                             |
 | told           | What VoiceOver says while driving: the wind before a jump when it is new, and after a fall "Revs 2", "No nuts left" or "The run is over".                                  | `Told`                              |
 | resting        | No thumb is on the screen for half a second. Then the pause button is there, and always with VoiceOver, Switch Control or a keyboard.                                      | `areResting`                        |
 | missing        | The thumbs the car waits for, which are drawn where they go.                                                                                                               | `Missing`, `missing(in:)`           |

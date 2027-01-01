@@ -19,7 +19,7 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - A new touch ends all that moves, and nothing waits for a movement.
 - With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
-- **(proposed)** Nothing in the menus moves by itself except the windsock, the place behind the car, and the car on the front page
+- **(proposed)** Nothing in the menus moves by itself except the place behind the car, and the car on the front page
   and the end page.
 - **Haptics are only for what means something** (chosen by the repo owner on 2026-12-30). On the road: a fall, which is the
   strongest of all, a softer one when something on the car took it, a spark plug that is screwed tight, a landing less than 1.5 metres

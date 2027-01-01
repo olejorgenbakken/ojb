@@ -204,7 +204,7 @@ func theCarStandsStillWhileThePlaceChanges(_ biome: Biome, _ shape: Float) throw
   }
 }
 
-// MARK: The nut and the windsock
+// MARK: The nut
 
 /// Where the corners of a batch are on the screen, from 0 to 1 across and down.
 private func corners(_ batches: [Batch], through camera: Camera) -> [SIMD2<Float>] {
@@ -218,27 +218,23 @@ private func corners(_ batches: [Batch], through camera: Camera) -> [SIMD2<Float
   }
 }
 
-/// On every picture, and at the top when it is chosen, they are inside the edges, apart, and over the car.
+/// On every picture, and at the top when it is chosen, it is inside the edges and over the car. No windsock hangs there.
 @Test(arguments: [0.46, 0.75, 1.6, 2.17] as [Float], [1, 2, 3])
-func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
+func theNutHasRoom(_ shape: Float, _ count: Int) {
   let page = page(shape)
   let track = Track(seed: 5)
   var world = World(track: track)
   let here = world.frame(Game(track: track), step: step, sun: sun, shape: shape, shot: .ledge).camera
   for index in 0..<count {
-    for (isOpen, wind) in [(false, -7.0), (false, 0), (false, 7), (true, -7), (true, 0), (true, 7)] {
+    for isOpen in [false, true] {
       let area = page.areas(count)[index]
-      let tells = Tells(page: page, index: index, count: count, area: area, wind: wind, pay: 12)
-      let all = tells.drawn(on: Tells.Hold(here, of: page), open: isOpen ? 1 : 0, clock: 3, dark: 0, half: here.half)
+      let tells = Tells(page: page, index: index, count: count, area: area, pay: 12)
+      let all = tells.drawn(on: Tells.Hold(here, of: page), open: isOpen ? 1 : 0, dark: 0, half: here.half)
       let room = isOpen ? Area(low: .zero, high: [1, Outlook.foot]) : area
-      let sock = corners(all.filter { $0.mesh == Blocks.sock }, through: here)
+      #expect(all.allSatisfy { $0.mesh != Blocks.sock })
       let nut = corners(all.filter { $0.mesh == Blocks.engraved }, through: here)
-      for (name, points) in [("nut", nut), ("sock", sock)] {
-        let (low, high) = (points.reduce(SIMD2(repeating: 9)) { pointwiseMin($0, $1) }, points.reduce(SIMD2(repeating: -9)) { pointwiseMax($0, $1) })
-        #expect(low.x > room.low.x && high.x < room.high.x && low.y > room.low.y && high.y < room.high.y, "\(name) \(index) \(isOpen) \(wind): \(low) \(high) in \(room)")
-      }
-      let gap = (sock.map(\.x).min() ?? 0) - (nut.map(\.x).max() ?? 1)
-      #expect(gap > 0, "they are over each other by \(gap)")
+      let (low, high) = (nut.reduce(SIMD2(repeating: 9)) { pointwiseMin($0, $1) }, nut.reduce(SIMD2(repeating: -9)) { pointwiseMax($0, $1) })
+      #expect(low.x > room.low.x && high.x < room.high.x && low.y > room.low.y && high.y < room.high.y, "nut \(index) \(isOpen): \(low) \(high) in \(room)")
     }
   }
 }
