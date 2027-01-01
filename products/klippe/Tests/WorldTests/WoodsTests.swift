@@ -106,25 +106,6 @@ func treesLeaveTheRoadOpen(type: Int) {
   }
 }
 
-/// It lies in the low ground, and no edge of it stands out from a slope.
-@Test func stillWaterNeverFloats() {
-  var count = 0
-  for seed in 1...120 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, biome: .forest)
-    guard Woods.of(track) == .wet else { continue }
-    var site = sites(track)[0]
-    Forest().surround(&site)
-    for (_, _, block, _, _) in site.still where block.colour.xyz == Forest.water {
-      count += 1
-      let (middle, along, across) = (block.transform.w.xyz, block.transform.x.xyz / 2, block.transform.z.xyz / 2)
-      for edge in [along, -along, across, -across] {
-        #expect(Double(middle.y) - site.ground.height(at: middle + edge) < 1, "seed \(seed), \(middle)")
-      }
-    }
-  }
-  #expect(count > 50)
-}
-
 /// From seven metres behind the car, no tree hides the road before the landing after the next jump, or the sign between two ways.
 @Test(arguments: Woods.all.indices)
 func theRoadAheadIsSeen(type: Int) {

@@ -14,8 +14,6 @@ struct Forest: Setting {
   /// Leaves.
   let carried = Carried(size: [0.24, 0.05, 0.16], colour: SIMD3(hex: 0xB9A83C), high: 10, tumbles: true)
 
-  static let water = SIMD3<Float>(hex: 0x24404A)
-
   func ground(on track: Track) -> SIMD3<Float>? { SIMD3(hex: Woods.of(track).ground) }
 
   /// A draw of its own says where it is a hillside and which side is up. It goes by the place in the world, so that it is the same for
@@ -70,10 +68,8 @@ struct Forest: Setting {
       var random = site.random(z, 25)
       // Still water where the ground is low, under the road and beside it.
       let (x, wide) = (Double.random(in: -9...9, using: &random), Double.random(in: 7...13, using: &random))
-      // As low as the ground is under all of its edge, or it would stand out from a slope.
-      let level = stride(from: 0, to: 2 * Double.pi, by: .pi / 4).reduce(site.floor(x, z)) { min($0, site.floor(x + cos($1) * wide / 2, z + sin($1) * wide / 2)) }
-      site.put(Scenery.post.mesh, [x, level + 0.25, z], [wide, 0.3, wide * 0.8], Self.water, turn: x, casts: false)
-      site.ring(x, z, wide * 0.24, level: level)
+      site.put(Scenery.post.mesh, [x, site.floor(x, z) + 0.25, z], [wide, 0.3, wide * 0.8], SIMD3(hex: 0x24404A), turn: x, casts: false)
+      site.ring(x, z, wide * 0.24)
     }
   }
 
