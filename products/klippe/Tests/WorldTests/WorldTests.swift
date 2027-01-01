@@ -630,11 +630,26 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(rain(dry) == (0, 0))
   let wet = dry.taking(.left)
   let all = (0..<60).map { _ in rain(wet) }
-  #expect((0.4...0.6).contains(all[0].sky) && all.last!.sky > 0.95)
+  #expect((0.05...0.15).contains(all[0].sky) && all.last!.sky > 0.95)
   #expect(zip(all, all.dropFirst()).allSatisfy { $0.sky <= $1.sky && $1.sky - $0.sky < 0.1 })
   #expect(all.allSatisfy { $0.sky == $0.road })
   for _ in 0..<60 { _ = rain(dry) }
   #expect(rain(dry).sky < 0.05)
+}
+
+/// The sky went from sand to blue in the frame where a dusty way was left.
+@Test func theDustLeavesTheSkyOverSomeSeconds() {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = Track(seed: 25, biome: .canyon)
+  var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: false), World(track: track))
+  var last: SIMD3<Float>?
+  while game.track.ways.count < 2 || game.car.z < 800, game.status == .driving {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let sky = world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46).light.horizon
+    if let last { #expect((sky - last).length < 0.02) }
+    last = sky
+  }
+  #expect(game.track.ways.count == 2)
 }
 
 /// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.

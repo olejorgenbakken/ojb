@@ -73,15 +73,10 @@ struct Air: Sendable {
   var (snow, dirt, lean) = (0.0, 0.0, 0.0)
   /// How much the sky or the sea shines by itself, from 0 to 1.
   var glow = 0.0
+  /// How much of the dust is left with the lamps of the car. A way can change them.
+  var throughLamps = 1.0
   /// How high the road is. What falls does not jump with the car from one platform to the next.
   var ground = 0.0
-
-  /// Somebody who drives into a way has seen its weather already, so half of it is there at once.
-  mutating func enter(_ game: Game) {
-    rain = max(rain, game.strength(of: .rain) / 2)
-    dust = max(dust, game.strength(of: .dust) / 2)
-    windy = max(windy, game.strength(of: .windy) / 2)
-  }
 
   mutating func follow(_ game: Game, step: Double, isStill: Bool) {
     func ease(_ value: inout Double, to goal: Double, over seconds: Double) { value += (goal - value) * min(1, step / seconds) }
@@ -91,6 +86,7 @@ struct Air: Sendable {
     ease(&dust, to: game.strength(of: .dust), over: change)
     ease(&windy, to: game.strength(of: .windy), over: change)
     ease(&wind, to: game.wind, over: 0.4)
+    ease(&throughLamps, to: game.dustThroughLamps, over: 1)
     if !isStill { blown += wind * step }
     ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
@@ -98,6 +94,22 @@ struct Air: Sendable {
     ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
+  }
+}
+
+/// The pillars of dust along one way. Those of a way that is left sink where they are, before there are any along the next.
+struct Storm: Sendable {
+  private(set) var path: Path
+  private var ways: Int
+  /// How much they have risen, from 0 to 1.
+  private(set) var share = 0.0
+
+  init(_ path: Path, ways: Int) { (self.path, self.ways) = (path, ways) }
+
+  mutating func follow(_ track: Track, on path: Path, step: Double) {
+    if share == 0 { (self.path, ways) = (path, track.ways.count) }
+    let isThere = ways == track.ways.count && track.phenomena.contains(.duststorm)
+    share = max(0, min(1, share + (isThere ? step : -step) / 2))
   }
 }
 
@@ -130,6 +142,7 @@ public struct Moment: Sendable {
   var hanging: Hanging?
   var roll = 0.0
   var air = Air()
+  var storm: Storm?
   /// How the car is turned, when it is not only by its driving.
   var twist: Twist?
   /// The ledges, and how far ahead of its place the front of each is.
@@ -141,6 +154,9 @@ public struct Moment: Sendable {
   public var isStill = false
   /// Nuts have a dark edge.
   public var isEdged = false
+
+  /// How much the dust hides of another way, from 0 to 1.
+  func dust(over way: Track) -> Float { Float(game.strength(of: .dust, on: way) * air.throughLamps) }
 
   /// The clock for such movement.
   var idle: Double { isStill ? 0 : clock }
@@ -265,6 +281,7 @@ public struct World: Sendable {
   /// The haze, how much of the sun is left, and `sight`. They change slowly, also when the weather does not.
   private var air: SIMD3<Float>?
   private var weather: Air?
+  private var storm: Storm?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
   private var hanging = Hanging()
@@ -384,8 +401,8 @@ public struct World: Sendable {
       let blocks = coming?.blocks(for: game.track) ?? Blocks(track: game.track, path: Path(game.track))
       (path, parts, coming) = (blocks.path, [blocks], nil)
       // The way had this haze already when it was seen from the other.
-      if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
-      weather?.enter(game)
+      let seen = Blocks.haze(dust: Float(game.strength(of: .dust) * (weather?.throughLamps ?? 1)))
+      if let before = air { air?.x = max(before.x, seen, Blocks.air(game).x) }
     }
     if shot == .driving, coming == nil, let choice = game.track.nextChoice, game.car.z > choice.z - Coming.before { coming = Coming(game) }
     clock += step
@@ -435,8 +452,10 @@ public struct World: Sendable {
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
     if self.weather == nil { weather.blown = 0 }
-    self.weather = weather
-    moment.air = weather
+    var storm = storm ?? Storm(path, ways: ways)
+    storm.follow(game.track, on: path, step: self.weather == nil ? 60 : step)
+    (self.weather, self.storm) = (weather, storm)
+    (moment.air, moment.storm) = (weather, storm)
     // On a page that stands still, all of it is as it is in the workshop.
     if shot == .driving { doing.follow(game, clock: clock, step: step, isStill: isStill) } else { doing = Car.Doing(clock: isStill ? 0 : Float(clock)) }
     moment.doing = doing
@@ -483,7 +502,7 @@ public struct World: Sendable {
     // As light as it was, so that the dust does not shine at night.
     let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
     // Fog has the colour of the sky.
-    let dust = game.isInFog ? 0 : Float(game.dust)
+    let dust = game.isInFog ? 0 : Float(weather.dust * weather.throughLamps)
     sky += (sand - sky) * 0.8 * dust
     let blue = 0.35 * air.y * (1 - dust)
     light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue

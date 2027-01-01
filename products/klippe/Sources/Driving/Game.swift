@@ -595,7 +595,9 @@ public struct Game: Equatable, Sendable {
     return there.contains(weather) ? 1 : 0
   }
   /// How much of the road is hidden, from 0 to 1.
-  public var dust: Double { max(dust(on: nil), isInFog ? Feel.fogHides * value(.lamps, Feel.lampsDust, without: 1) : 0) }
+  public var dust: Double { max(strength(of: .dust), isInFog ? Feel.fogHides : 0) * dustThroughLamps }
+  /// How much of what hides the road is left with the lamps of the car, from 0 to 1.
+  public var dustThroughLamps: Double { value(.lamps, Feel.lampsDust, without: 1) }
   public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
   public var isOnSlope: Bool { track.slopes.contains { $0.contains(car.z) } }
   /// The side in the morning shade is icy, on a platform with room to drive beside it.
@@ -603,7 +605,6 @@ public struct Game: Equatable, Sendable {
     let platform = track.platforms[lastPlatform]
     return track.isIcy(platform) && car.x < platform.centre.x - 0.3
   }
-  public func dust(on way: Track?) -> Double { strength(of: .dust, on: way) * value(.lamps, Feel.lampsDust, without: 1) }
   /// How well the wheels hold sideways.
   var grip: Double {
     if isOnIce, !changes.contains(.splash) { return Feel.iceGrip }
