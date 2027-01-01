@@ -179,8 +179,9 @@ Several agents work here at once, each on its own branch.
   before starting, and again before finishing. What is only on a local `main`
   reaches nobody else.
 - **A commit names its files**, so nothing else comes along.
-- **A pull request is merged with a merge commit**, not a squash, because others
-  may have built on the commits.
+- **A pull request is rebased onto `main`**, not merged with a merge commit and
+  not squashed (the repo owner, 2027-01-01). Each commit stays, and `main` stays
+  linear.
 - **Solve a conflict by keeping what both sides meant.** Ask the session that
   wrote the other side when that is unclear.
 - **Say so before editing a file another session is working in**, and say when
@@ -366,7 +367,7 @@ it again until it is taken, and nobody pushes to `mac/` by hand. After a fix, ru
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
 - **Auto-merge waits for `check` only.** When `test`, `browser` or another job runs too, wait for it before
-  turning auto-merge on, with a merge commit.
+  turning auto-merge on, and rebase it onto `main`.
 - **`main` takes no direct push,** so a change to text only is a pull request too.
 - **When GitHub starts no jobs,** the pull request says which checks were run by
   hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
