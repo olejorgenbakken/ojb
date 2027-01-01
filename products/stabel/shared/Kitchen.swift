@@ -21,6 +21,8 @@ import SwiftUI
   private(set) var isUnread = false
   /// A corrupt saved answer needs to be given again before using food-plan advice.
   private(set) var careNeedsAnswer = false
+  /// Kilos can do harm to somebody with an eating disorder, and an answer that was lost may be yes.
+  var hidesWeight: Bool { careNeedsAnswer || diary.needsCare == true }
   var plan: FoodPlan? {
     guard !isUnread, !careNeedsAnswer,
       !(diary.needsCare == true && diary.plan?.course == .lose)

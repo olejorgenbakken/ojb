@@ -156,6 +156,8 @@ struct Ready: View {
           Button("Place, \(store.log.spot.kind.name)", systemImage: store.log.spot.kind.symbol) {
             place()
           }.labelStyle(.iconOnly)
+            // Without its own tint the symbol and what is behind it are the same yellow.
+            .tint(.gray).foregroundStyle(.white)
         }
         ToolbarItemGroup(placement: .bottomBar) {
           // Everything is rested before the first session, so the goal it was made for is shown.
@@ -167,7 +169,7 @@ struct Ready: View {
             let hours = workout?.hours(store.log) ?? 0
             HStack(spacing: 5) {
               Icon(
-                .muscle(workout?.leastRested(store.log) ?? "Chest"),
+                .muscle(workout?.leastRested(store.log)?.name ?? "Chest"),
                 // It grows with the text, and would squeeze the button.
                 size: textSize.isAccessibilitySize ? 22 : 34,
                 status: .muscle(hours == 0 ? .ready : .resting))
@@ -781,7 +783,8 @@ struct SetPage: View {
         stretch
       } else {
         let isAsked = !isWarmup && entry.lift.way != .fast && Shown.repsLeft.isOn
-        VStack(spacing: 6) {
+        // One line more than else, so Done needs the room on the smallest watch.
+        VStack(spacing: workout.isUnwarmed ? 2 : 6) {
           if isNew { name(entry.lift) }
           if entry.start.tooHeavy == true {
             Text("Lightest exceeds estimate. Choose other equipment.")

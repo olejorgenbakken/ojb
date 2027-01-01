@@ -174,7 +174,7 @@ private struct GoalCard: View {
       let span = isFalling ? nil : kitchen.arrival(at: .now)?.span
       WayChart(
         points: trend, color: .weight, fill: .weight.opacity(0.13), now: "\(kg.weight) kg",
-        goal: (goal, "\(goal.formatted()) kg"), span: span, when: arrival)
+        goal: (goal, "\(goal.formatted()) kg"), span: span, when: arrival, isWeight: true)
       if !signs.contains(where: { $0 != .little }) {
         Facts {
           Moved("\((kg - trend[0].value).signed) kg", "Weight")

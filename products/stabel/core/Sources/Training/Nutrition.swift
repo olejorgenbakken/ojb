@@ -215,7 +215,9 @@ nonisolated struct Vital: Hashable, Sendable {
     guard let from = calendar.date(byAdding: .day, value: end - count, to: today),
       let to = calendar.date(byAdding: .day, value: end, to: today)
     else { return [] }
-    return days.filter { $0.date >= from && $0.date < to }.map(\.value)
+    // Today begins at one where the clock skips midnight.
+    let (first, last) = (calendar.startOfDay(for: from), calendar.startOfDay(for: to))
+    return days.filter { $0.date >= first && $0.date < last }.map(\.value)
   }
   /// The average of the last days. Three days are the least that say it.
   func average(_ count: Int, at now: Date, withToday: Bool = false) -> Double? {
