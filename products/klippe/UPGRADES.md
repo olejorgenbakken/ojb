@@ -7,7 +7,7 @@ How a run holds together, and what was measured. The names and what each upgrade
 
 - A run is 8 tracks with a workshop between them, and begins with 0 nuts and the revs at 1.
 - **Revs** start at 1 on each track, and have 4 as the top. A spark plug gives 0.25. Each rev above 1 gives 5 % more speed, and all that the track
-  pays is multiplied by the revs.
+  pays is multiplied by the revs. Upgrades can change the numbers.
 - **A bad landing**, right at an edge, takes 0.25 in revs.
 - **A fall** halves the revs. With the revs at 1 it takes all the nuts, also those from the tracks before. With no nuts it ends the run.
 - **Nuts buy upgrades**, so whoever spends all of them starts the next track with nothing to pay for a fall with.
@@ -15,17 +15,17 @@ How a run holds together, and what was measured. The names and what each upgrade
 
 ## The upgrades
 
-There are 23. Each lasts for the rest of the run and has three levels, and four of them a fourth: Piston, Streak, Spoiler and Toll. Towing has one.
+There are 17, in four kinds: speed, air, safety and nuts. Each lasts for the rest of the run and has three levels, and `Spare wheel` has one. A car
+has room for 6, and the `Moon buggy` for 7. Drawbacks belong to the cars, and not to the upgrades.
 
-- **No upgrade changes where the revs start or how high they go**, and none has a drawback but Lowrider and Autopilot, which go in the next package.
-- **Those that change the revs:** Toll puts more spark plugs on the road, Magnet pulls them in, Streak gives 0.25 for landings in a row, and Autopilot
-  takes some for each jump it makes. It can do nothing with the revs at 1.
-- **Towing** makes the first fall cost nothing, once in a run. It is not for sale again after that.
-- **Gone on 2026-12-31**, since they did nothing without parts or a start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A run
-  that was saved with one gets back what it cost.
-- **The 17 upgrades that replace these**, with slots and cars, are in #584 and #587.
+- **Those that change the revs:** `Tune-up` gives more for each spark plug, `No limit` raises the top to 5, 6 or 7, `Turbo` makes each rev give more
+  speed, `Hydraulics` makes a bad landing cost less, and `Magnet` pulls the spark plugs in.
+- **`Spare wheel`** makes the first fall it can save cost nothing, once in a run. It is not for sale again after that.
+- **A run that was saved with an upgrade that is gone** gets back what it cost.
 
 ## What was measured
+
+Measured before the 17 upgrades, the cars and the road came together, so it says nothing of the game as it is now.
 
 Simulated drivers, 150 runs each, with `PlayTest.swift` and `SET=main/quick SEEDS=1-150`. They compare one version with another, and do not say how
 it goes for people. Before is with four parts and ×, and after is with revs and nuts as lives.
