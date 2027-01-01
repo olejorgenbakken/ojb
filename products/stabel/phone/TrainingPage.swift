@@ -30,6 +30,12 @@ struct Training: View {
       .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
       .onAppear { last = focus ?? last }
+      // Only for the pictures of the sketch: a muscle in the state that is asked for.
+      .task(id: store.log.workouts.count) {
+        guard let muscle = Sketch.muscle(store.log) else { return }
+        try? await Task.sleep(for: .seconds(1))
+        focus = muscle
+      }
       // The next day it is as it was.
       .onChange(of: isEnough) { isWhole = false }
       .task(
@@ -120,7 +126,7 @@ struct Training: View {
     case .muscle:
       let low = PresentationDetent.height(sheet)
       MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
-        .presentationDetents(covers ? [.large] : [low, .large])
+        .presentationDetents(covers || Sketch.isLarge ? [.large] : [low, .large])
         .presentationBackgroundInteraction(covers ? .disabled : .enabled(upThrough: low))
         .presentationDragIndicator(.visible)
     }
@@ -323,6 +329,25 @@ private struct MuscleButton: View {
       .accessibilityValue(muscle.long(log))
       .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction(.default, pick)
+  }
+}
+
+/// Launch options that are only for the sketch of issue 650.
+private enum Sketch {
+  static let isLarge = UserDefaults.standard.bool(forKey: "large")
+  static func muscle(_ log: Log) -> Int? {
+    guard !log.workouts.isEmpty else { return nil }
+    func best(_ state: MuscleState, _ by: (Muscle) -> Double) -> Int? {
+      Muscle.trained.indices.filter { Muscle.trained[$0].state(log) == state }
+        .max { by(Muscle.trained[$0]) < by(Muscle.trained[$1]) }
+    }
+    return switch UserDefaults.standard.string(forKey: "state") {
+    case "ready": best(.ready) { $0.sets(log) }
+    case "resting": best(.resting) { Double($0.hours(log)) }
+    case "done": best(.done) { $0.sets(log) }
+    case "pain": best(.pain) { $0.sets(log) }
+    default: nil
+    }
   }
 }
 

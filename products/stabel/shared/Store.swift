@@ -1111,8 +1111,9 @@ import UserNotifications
     /// Shows training that never happened. It is never saved.
     func pretend() {
       isPretending = true
+      let nearer = UserDefaults.standard.double(forKey: "nearer") * 3600
       log = .example(
-        in: Library.shared.byID, until: .now, form: Vital.nights(until: .now).form)
+        in: Library.shared.byID, until: .now + nearer, form: Vital.nights(until: .now).form)
       // A question comes after 16 weeks, and the example is shorter.
       if let plan = log.plans.firstIndex(where: { plan in
         plan.parts.contains { $0.id == "machine-pec-fly" }
