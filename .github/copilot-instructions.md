@@ -9,7 +9,7 @@ is different. The only rule it changes is which model gets a task.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `AskUserQuestion`              | `ask_user`, still one question at a time                                                                           |
 | `send_message`                 | `send_session_message`, when the session has it. Otherwise a comment on the issue or pull request that it is about |
-| `get_session`, `context_usage` | Not in every session. Without them a session cannot see how many tokens it has used                                |
+| `get_session`, `context_usage` | `get_session` has no `context_usage`. See "The context window" below                                               |
 | A private artifact             | Not in every session. Without it, ask `coordination` how the repo owner is to see it                               |
 
 A comment is public, so what cannot be public is never sent that way.
@@ -23,6 +23,7 @@ writes and Opus only reads. In Claude Code, `CLAUDE.md` holds.
 | Task                                                  | `model`             | `reasoning_effort` |
 | ----------------------------------------------------- | ------------------- | ------------------ |
 | Search, count, make pictures, follow a build          | `gpt-6.1-terra`     | low                |
+| `coordination` itself                                 | `claude-sonnet-5.6` | medium             |
 | Text, small fixes, small changes to websites          | `claude-sonnet-5.6` | medium             |
 | New features in the apps, SwiftUI, the database       | `claude-sonnet-5.6` | medium             |
 | A hard fault, or one that Sonnet failed at twice      | `claude-opus-5.6`   | low                |
@@ -43,6 +44,26 @@ writes and Opus only reads. In Claude Code, `CLAUDE.md` holds.
 
 Why each was chosen is in `.claude/areas/adviser-efficiency.md`. What a subject loads is in
 `.claude/areas/coordination.md`.
+
+## The context window
+
+It is 200,000 tokens, and the conversation is cut down to a summary at about 160,000. So the
+limits are lower than in `CLAUDE.md`: **from 120,000 a session starts nothing new, and at
+140,000 it hands over at once.** One that has already been summarised hands over too. This
+shows what is used and the size of the window:
+
+```sh
+jq -rs 'map(select(.type == "session.usage_record").data.usage) | last | "\(.inputTokens) of \(.maxPromptTokens)"' \
+  ~/.copilot/session-state/"$COPILOT_AGENT_SESSION_ID"/events.jsonl
+```
+
+## Archiving
+
+**`archive_session` only takes sessions that the one who calls it started or coordinates.** So
+`coordination` archives its finished ones before it hands over, and starts the new one with
+`detached: true`, so that the new one is not under the old. The new one tries to archive the
+old one, and those that still ran. What is refused is given to the repo owner as links in one
+message, to archive by hand.
 
 ## What costs
 
