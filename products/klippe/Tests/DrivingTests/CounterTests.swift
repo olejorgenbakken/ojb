@@ -38,7 +38,7 @@ private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 
 
   counter.touch(.car)
   #expect(counter.deal(in: run).kind == .newOffers)
-  #expect(counter.words(in: run) == .init(title: "Commuter", effect: "Turns faster. No extra slot"))
+  #expect(counter.words(in: run) == .init(title: "Commuter", effect: "Turns faster. Room for 6 upgrades"))
   counter.touch(.car)
   #expect(counter == Counter())
 }

@@ -264,7 +264,7 @@ are for level 1, 2 and 3. `withWings` adds another line for `Air brake`.
 | Sign         | What it is                                            | Effect line                                                                                                | Rarity   | Swift name   |
 | ------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------- | ------------ |
 | `Turbo`      | Each rev gives more speed.                            | Each rev gives 6 % more speed<br>Each rev gives 7 % more speed<br>Each rev gives 8 % more speed            | Common   | `turbo`      |
-| `Nitro`      | The speed comes back faster.                          | Gains speed 30 % faster<br>Gains speed 60 % faster<br>Gains speed twice as fast                            | Uncommon | `nitro`      |
+| `Nitro`      | The speed comes back faster.                          | Speeds up 30 % faster<br>Speeds up 60 % faster<br>Speeds up twice as fast                                  | Uncommon | `nitro`      |
 | `Gearbox`    | Less speed is lost uphill.                            | Loses only half as much speed uphill<br>Loses only a quarter as much speed uphill<br>Loses no speed uphill | Rare     | `gearbox`    |
 | `Tune-up`    | Each spark plug gives more revs.                      | Each spark plug gives 0.3 revs<br>Each spark plug gives 0.4 revs<br>Each spark plug gives 0.5 revs         | Common   | `tuneUp`     |
 | `Hydraulics` | A bad landing costs less.                             | A bad landing costs only 0.15 revs<br>A bad landing costs only 0.1 revs<br>A bad landing costs no revs     | Uncommon | `hydraulics` |
@@ -290,11 +290,11 @@ are for level 1, 2 and 3. `withWings` adds another line for `Air brake`.
 
 ### Nuts
 
-| Sign        | What it is                                         | Effect line                                                                                                                                                      | Rarity   | Swift name  |
-| ----------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------- |
-| `Magnet`    | Nuts and spark plugs come to the car from further. | Pulls in nuts and spark plugs from 1 metre further<br>Pulls in nuts and spark plugs from 2 metres further<br>Pulls in nuts and spark plugs from 3 metres further | Common   | `magnet`    |
-| `Taximeter` | A nut for each stretch that is driven.             | A nut every 300 metres<br>A nut every 220 metres<br>A nut every 150 metres                                                                                       | Uncommon | `taximeter` |
-| `Satnav`    | Places that are not common come more often.        | Rare places show up more often                                                                                                                                   | Rare     | `satnav`    |
+| Sign        | What it is                                         | Effect line                                                                                                                                                                     | Rarity   | Swift name  |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------- |
+| `Magnet`    | Nuts and spark plugs come to the car from further. | Pulls in nuts and spark plugs from 1 metre further away<br>Pulls in nuts and spark plugs from 2 metres further away<br>Pulls in nuts and spark plugs from 3 metres further away | Common   | `magnet`    |
+| `Taximeter` | A nut for each stretch that is driven.             | A nut every 300 metres<br>A nut every 220 metres<br>A nut every 150 metres                                                                                                      | Uncommon | `taximeter` |
+| `Satnav`    | Places that are not common come more often.        | Rare places show up more often                                                                                                                                                  | Rare     | `satnav`    |
 
 ## Cars
 
@@ -302,14 +302,14 @@ Upgrades stay when the car is rebuilt, but what the new car has no room for come
 for 6 upgrades of any kind, and some more of one kind. The run starts with the `Commuter`. A car is for sale only after a track in
 the place it is from. Only the `Monster` has a place now, the canyon.
 
-| Name          | Slots and kinds       | Effect line                                                                | Rarity    | Price    | Swift name |
-| ------------- | --------------------- | -------------------------------------------------------------------------- | --------- | -------- | ---------- |
-| `Commuter`    | 6                     | Turns faster. No extra slot                                                | Common    | not sold | `commuter` |
-| `Mine cart`   | 6, +1 air, no speed   | Fast downhill and grips on a tilt. Slow uphill. +1 Air. No Speed           | Rare      | 16       | `cart`     |
-| `Monster`     | 6, +1 nuts, no safety | Can land a bit off the side. Jumps 10 % shorter. +1 Nuts. No Safety        | Common    | 22       | `monster`  |
-| `Paper plane` | 6, +1 speed, no air   | Glides. Wind and slopes move it more. No gliding in rain. +1 Speed. No Air | Rare      | 28       | `paper`    |
-| `Bus`         | 6, +2 safety, no nuts | Long, and rolls over steps. Turns worse. +2 Safety. No Nuts                | Uncommon  | 28       | `bus`      |
-| `Moon buggy`  | 7                     | Jumps once more in the air. +1 any                                         | Legendary | 36       | `buggy`    |
+| Name          | Slots and kinds       | Effect line                                                                                                | Rarity    | Price    | Swift name |
+| ------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- | --------- | -------- | ---------- |
+| `Commuter`    | 6                     | Turns faster. Room for 6 upgrades                                                                          | Common    | not sold | `commuter` |
+| `Mine cart`   | 6, +1 air, no speed   | Fast downhill, no sliding on tilted road. Slow uphill. Room for 1 more air upgrade. No speed upgrades      | Rare      | 16       | `cart`     |
+| `Monster`     | 6, +1 nuts, no safety | Lands even if it just misses the side. Jumps 10 % shorter. Room for 1 more nut upgrade. No safety upgrades | Common    | 22       | `monster`  |
+| `Paper plane` | 6, +1 speed, no air   | Glides, but not in rain. Wind and hills move it more. Room for 1 more speed upgrade. No air upgrades       | Rare      | 28       | `paper`    |
+| `Bus`         | 6, +2 safety, no nuts | Long, and rolls over steps. Turns worse. Room for 2 more safety upgrades. No nut upgrades                  | Uncommon  | 28       | `bus`      |
+| `Moon buggy`  | 7                     | Jumps again in the air. Room for 1 more upgrade                                                            | Legendary | 36       | `buggy`    |
 
 ## Road types
 

@@ -5,7 +5,7 @@ extension Upgrade {
     func each(_ words: String...) -> String { words[max(1, min(level, words.count)) - 1] }
     switch self {
     case .turbo: return "Each rev gives \(each("6", "7", "8")) % more speed"
-    case .nitro: return each("Gains speed 30 % faster", "Gains speed 60 % faster", "Gains speed twice as fast")
+    case .nitro: return each("Speeds up 30 % faster", "Speeds up 60 % faster", "Speeds up twice as fast")
     case .gearbox:
       return each("Loses only half as much speed uphill", "Loses only a quarter as much speed uphill", "Loses no speed uphill")
     case .tuneUp: return "Each spark plug gives \(each("0.3", "0.4", "0.5")) revs"
@@ -21,7 +21,7 @@ extension Upgrade {
     case .gps:
       return each("Always three tracks to choose from", "Three tracks to choose from, and 2 more nuts at the finish", "Three tracks to choose from, and 4 more nuts at the finish")
     case .spareWheel: return "One fall in a run costs nothing"
-    case .magnet: return "Pulls in nuts and spark plugs from \(each("1 metre", "2 metres", "3 metres")) further"
+    case .magnet: return "Pulls in nuts and spark plugs from \(each("1 metre", "2 metres", "3 metres")) further away"
     case .taximeter: return "A nut every \(each("300", "220", "150")) metres"
     case .satnav: return "Rare places show up more often"
     }
@@ -32,12 +32,12 @@ extension Model {
   /// What is good about it, what is bad, and its places for upgrades besides the six that all have.
   public var effect: String {
     switch self {
-    case .commuter: "Turns faster. No extra slot"
-    case .cart: "Fast downhill and grips on a tilt. Slow uphill. +1 Air. No Speed"
-    case .monster: "Can land a bit off the side. Jumps 10 % shorter. +1 Nuts. No Safety"
-    case .paper: "Glides. Wind and slopes move it more. No gliding in rain. +1 Speed. No Air"
-    case .bus: "Long, and rolls over steps. Turns worse. +2 Safety. No Nuts"
-    case .buggy: "Jumps once more in the air. +1 any"
+    case .commuter: "Turns faster. Room for 6 upgrades"
+    case .cart: "Fast downhill, no sliding on tilted road. Slow uphill. Room for 1 more air upgrade. No speed upgrades"
+    case .monster: "Lands even if it just misses the side. Jumps 10 % shorter. Room for 1 more nut upgrade. No safety upgrades"
+    case .paper: "Glides, but not in rain. Wind and hills move it more. Room for 1 more speed upgrade. No air upgrades"
+    case .bus: "Long, and rolls over steps. Turns worse. Room for 2 more safety upgrades. No nut upgrades"
+    case .buggy: "Jumps again in the air. Room for 1 more upgrade"
     }
   }
 }

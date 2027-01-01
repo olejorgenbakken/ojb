@@ -35,7 +35,7 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
   /// hidden until there is a daily run, and `open` from then on, since nobody can do what it says before that.
   public var fact: Fact {
     switch self {
-    case .uphill: Fact(.common, .open, "Finish a track with the steepest climb there is and two rows of hops")
+    case .uphill: Fact(.common, .open, "Finish a track with the steepest climb and two rows of short platforms")
     case .wreck: Fact(.common, .hidden, "Finish a track with one part left")
     case .squirrel: Fact(.common, .open, "Take every nut on a Forest track with four nuts or more, and finish it")
     case .goat: Fact(.common, .open, "Reach the finish in the Peaks in wind, without a fall on the track")
@@ -70,7 +70,7 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
     case .oh: Fact(.legendary, .hidden, "See a trace of something very large in each of the six places, in any number of runs")
     case .bicycle: Fact(.rare, .hidden, "Finish a track with Lowrider on a Trike")
     case .carsick: Fact(.rare, .hidden, "Drive through bend after bend in a Bus, and finish the track")
-    case .soggy: Fact(.rare, .hidden, "Reach the finish in a Paper car in rain or snow")
+    case .soggy: Fact(.rare, .hidden, "Reach the finish in a Paper plane in rain or snow")
     case .tiptoe: Fact(.legendary, .hint("Not all ways suit a Monster"), "Drive a narrow way to its end in a Monster")
     case .bubbles: Fact(.uncommon, .hidden, "Reach the finish in a Soapbox in rain or snow")
     case .charter: Fact(.legendary, .hidden, "Finish a track in a Bus with Wings on it")

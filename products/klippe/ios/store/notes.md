@@ -8,15 +8,15 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### New
 
 - There are 17 new upgrades, for speed, air, safety and nuts, and the car has room for six
-- You start in the Commuter, and the Monster can be for sale after a Canyon track. Each car has its own strengths and weaknesses
+- You start in the Commuter, and the Monster may be for sale after a Canyon track. Each car has its own strengths and weaknesses
 - Warn before an edge is a setting now, and no longer an upgrade
 - Each Forest track is now one of six kinds: spruce, pine, beech, mountain birch, mixed or wet forest
 - In the Forest, the road stands on legs of round logs, over ravines and along hillsides
 
 ### Better
 
-- The signs you saved and put up at tracks, the tools and the harder tracks with drawbacks are gone
-- A saved run gives back the nuts for upgrades that are gone or have no room
+- Saved signs, tools and harder tracks with drawbacks are gone
+- You get the nuts back for saved upgrades that are gone or no longer fit
 - The first hill after your first choice is gentle
 
 ### Fixed
