@@ -30,6 +30,12 @@ struct Training: View {
       .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
       .onAppear { last = focus ?? last }
+      // Only for the pictures of the sketch: a muscle in the state that is asked for.
+      .task(id: store.log.workouts.count) {
+        guard let muscle = Sketch.muscle(store.log) else { return }
+        try? await Task.sleep(for: .seconds(1))
+        focus = muscle
+      }
       // The next day it is as it was.
       .onChange(of: isEnough) { isWhole = false }
       .task(
@@ -119,10 +125,16 @@ struct Training: View {
     case .pain: PainSheet()
     case .muscle:
       let low = PresentationDetent.height(sheet)
-      MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
-        .presentationDetents(covers ? [.large] : [low, .large])
-        .presentationBackgroundInteraction(covers ? .disabled : .enabled(upThrough: low))
-        .presentationDragIndicator(.visible)
+      Group {
+        if Sketch.isNew {
+          NewMuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
+        } else {
+          MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
+        }
+      }
+      .presentationDetents(covers || Sketch.isLarge ? [.large] : [low, .large])
+      .presentationBackgroundInteraction(covers ? .disabled : .enabled(upThrough: low))
+      .presentationDragIndicator(.visible)
     }
   }
   private var shown: Binding<Open?> {
@@ -481,6 +493,225 @@ private struct MuscleSheet: View {
       }
       .frame(height: size.isAccessibilitySize ? 220 : 140)
     }
+  }
+}
+
+/// Launch options that are only for the sketch of issue 650.
+private enum Sketch {
+  static let isNew = UserDefaults.standard.string(forKey: "sketch") == "new"
+  static let isLarge = UserDefaults.standard.bool(forKey: "large")
+  static func muscle(_ log: Log) -> Int? {
+    guard !log.workouts.isEmpty else { return nil }
+    func best(_ state: MuscleState, _ by: (Muscle) -> Double) -> Int? {
+      Muscle.trained.indices.filter { Muscle.trained[$0].state(log) == state }
+        .max { by(Muscle.trained[$0]) < by(Muscle.trained[$1]) }
+    }
+    return switch UserDefaults.standard.string(forKey: "state") {
+    case "ready": best(.ready) { $0.sets(log) }
+    case "resting": best(.resting) { Double($0.hours(log)) }
+    case "done": best(.done) { $0.sets(log) }
+    case "pain": best(.pain) { $0.sets(log) }
+    default: nil
+    }
+  }
+}
+
+/// How a muscle is, its sets and its rest, then its strength, then its exercises.
+private struct NewMuscleSheet: View {
+  var muscle: Muscle, close: () -> Void
+  private let store = Store.shared
+  @State private var at: Date?
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    let log = store.log
+    let lift = log.mainLift(of: muscle.parts)
+    let best = lift.map { log.progress(of: $0, until: .now) } ?? []
+    // With no session there is nothing to count or draw yet.
+    let isEmpty = log.workouts.isEmpty && log.active == nil
+    NavigationStack {
+      List {
+        Section {
+          state(log)
+          sets(log, isEmpty: isEmpty)
+        }.listRowSeparator(.hidden)
+        if !isEmpty {
+          Section {
+            if let lift, best.count > 1 {
+              strength(lift, best)
+            } else {
+              Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
+            }
+          }
+        }
+        Section {
+          Button {
+            close()
+            Model.shared.trainingPath.append(Place.library(muscle.name))
+          } label: {
+            HStack {
+              Label("\(muscle.name) exercises", systemImage: "list.bullet")
+              Spacer()
+              Sign("chevron.right")
+            }.contentShape(.rect)
+          }.buttonStyle(.plain)
+        }
+      }
+      .contentMargins(.top, 0, for: .scrollContent)
+      .labelStyle(.row)
+      .navigationTitle(muscle.name).toolbarTitleDisplayMode(.inlineLarge)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close, action: close) }
+      }
+    }
+    .onChange(of: muscle.name) { at = nil }
+  }
+  @ViewBuilder private func state(_ log: Log) -> some View {
+    let hours = muscle.hours(log)
+    switch muscle.state(log) {
+    case .ready: MuscleLine("Ready", isStrong: true) { StateDisc(state: .ready) }
+    case .done: MuscleLine("Done", isStrong: true) { StateDisc(state: .done) }
+    case .resting: rest(log, hours)
+    case .pain:
+      ForEach(log.hurting.filter { muscle.parts.contains($0.part) }, id: \.key) {
+        PainRow(pain: $0)
+      }
+      if hours > 0 { rest(log, hours) }
+    }
+  }
+  private func rest(_ log: Log, _ hours: Int) -> some View {
+    MuscleLine("Resting", "About \(hours) h left", isStrong: true) {
+      Ring(
+        part: min(1, muscle.rested(log) / Log.isRested), symbol: "bed.double.fill",
+        color: .recovery)
+    }
+  }
+  private func sets(_ log: Log, isEmpty: Bool) -> some View {
+    let goal = muscle.goal(log)
+    let (least, most) = (max(1, goal.lowerBound), goal.upperBound)
+    let range = most > least ? "\(least)–\(most)" : "\(least)"
+    return MuscleLine(
+      isEmpty ? "Weekly goal" : "Sets in 7 days",
+      isEmpty ? "\(range) \(most == 1 ? "set" : "sets")" : "\(Int(muscle.sets(log))) of \(range)"
+    ) {
+      Ring(part: muscle.filled(log), symbol: "repeat", color: .brandText)
+    }
+  }
+  private func unit(_ best: [Exposure]) -> String { best.contains { $0.body > 0 } ? "reps" : "kg" }
+  private func strength(_ lift: Lift, _ best: [Exposure]) -> some View {
+    let near =
+      at.flatMap { at in
+        best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
+      } ?? best.last!
+    let site = store.log.site(of: lift.id, until: .now).map { ", at \($0)" } ?? ""
+    return VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(lift.name).fontWeight(.medium)
+        Ends {
+          Text("\(Int(near.best.rounded())) \(unit(best))".whole)
+            .font(.sans(28, .title, bold: true)).monospacedDigit()
+            .contentTransition(.numericText())
+        } end: {
+          // The day takes the place of the progress while a finger is on the line.
+          Group {
+            if at != nil {
+              Text(near.date, format: .dateTime.day().month(.abbreviated))
+            } else if let more = best.gain, let span = best.span {
+              Text("\(more > 0 ? "+" : "")\(more) \(unit(best)) in \(span)")
+            }
+          }.font(.sans(15, .subheadline))
+        }
+        Text(
+          (near.isFromRepsDone
+            ? "At least, from reps done"
+            : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
+            + site
+        )
+        .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }.accessibilityElement(children: .combine)
+      Chart(best, id: \.date) { one in
+        LineMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
+          .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 2.5, lineCap: .round))
+          .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
+          .accessibilityValue(
+            "\(one.isFromRepsDone ? "At least " : "")\(Int(one.best.rounded())) \(unit(best))")
+        if one.date == near.date {
+          PointMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
+            .foregroundStyle(Color.brandText).symbolSize(80)
+            .accessibilityHidden(true)
+        }
+      }
+      .accessibilityLabel(
+        "\(near.isFromRepsDone ? "Strength from reps done" : "Estimated best") for \(lift.name)"
+      )
+      .chartXSelection(value: $at)
+      .chartXScale(range: .plotDimension(startPadding: 8, endPadding: 8))
+      .chartXAxis {
+        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
+          AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+            .foregroundStyle(Color.grey)
+        }
+      }
+      .chartYScale(domain: best.room)
+      .chartYAxis {
+        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
+          AxisGridLine()
+          AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
+        }
+      }
+      .frame(height: size.isAccessibilitySize ? 220 : 140)
+    }.padding(.vertical, 4)
+  }
+}
+
+/// One answer about a muscle: a picture, its name and its figure at the end.
+private struct MuscleLine<Picture: View>: View {
+  var name: String, value: String?, isStrong: Bool
+  @ViewBuilder var picture: Picture
+  init(
+    _ name: String, _ value: String? = nil, isStrong: Bool = false,
+    @ViewBuilder picture: () -> Picture
+  ) {
+    self.name = name
+    self.value = value
+    self.isStrong = isStrong
+    self.picture = picture()
+  }
+  var body: some View {
+    IconRow(spacing: 12) {
+      picture.accessibilityHidden(true)
+      Ends {
+        Text(name).fontWeight(isStrong ? .semibold : .regular)
+      } end: {
+        if let value { Text(value.whole).foregroundStyle(.secondary).monospacedDigit() }
+      }
+    }.accessibilityElement(children: .combine)
+  }
+}
+/// The state, as by the body, in the size of the rings.
+private struct StateDisc: View {
+  var state: MuscleState
+  @ScaledMetric(relativeTo: .body) private var scale = 1.0
+  var body: some View { state.badge(44 * min(scale, 1.6)) }
+}
+/// The system's ring, in the size of the other icons in the list.
+private struct Ring: View {
+  var part: Double, symbol: String, color: Color
+  @State private var natural = 58.0
+  @ScaledMetric(relativeTo: .body) private var scale = 1.0
+  var body: some View {
+    let side = 44 * min(scale, 1.6)
+    Gauge(value: part) {
+      EmptyView()
+    } currentValueLabel: {
+      Image(systemName: symbol).foregroundStyle(color)
+    }
+    .gaugeStyle(.accessoryCircularCapacity).tint(color).fixedSize()
+    .onGeometryChange(for: Double.self) {
+      $0.size.width
+    } action: {
+      natural = $0
+    }
+    .scaleEffect(side / max(1, natural)).frame(width: side, height: side)
   }
 }
 
