@@ -15,6 +15,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- The outside of a bend, a hill, the front of a platform, a landing at the edge and a fall no longer slow the car
+- A fall takes all the nuts, and the revs stay as they are
 - Wind only blows when the weather is windy
 - The windsock is gone from the tracks to choose from
 - Saved signs, tools and harder tracks with drawbacks are gone

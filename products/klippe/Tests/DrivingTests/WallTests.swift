@@ -176,7 +176,10 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 @Test func threeFallsAtOneGapAndThenOver() {
   var game = Game(track: level(4), nuts: 1)
   game.tally.times = 4
-  while game.tally.falls < 3 { game.advance(by: tick, input: Input()) }
+  while game.tally.falls < 3 {
+    if !game.canPay { game.give(1) }
+    game.advance(by: tick, input: Input())
+  }
   #expect(!game.achievements.contains(.stubborn) && game.status == .driving)
   while game.lastPlatform == 0 { game.advance(by: tick, input: Input(jump: game.car.z > 58)) }
   #expect(game.achievements.contains(.stubborn))

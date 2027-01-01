@@ -7,9 +7,9 @@ extension Upgrade {
     case .turbo: return "Each rev gives \(each("6", "7", "8")) % more speed"
     case .nitro: return each("Speeds up 30 % faster", "Speeds up 60 % faster", "Speeds up twice as fast")
     case .gearbox:
-      return each("Loses only half as much speed uphill", "Loses only a quarter as much speed uphill", "Loses no speed uphill")
+      return each("Uphill takes no speed", "Uphill takes no speed", "Uphill takes no speed")
     case .tuneUp: return "Each spark plug gives \(each("0.3", "0.4", "0.5")) revs"
-    case .hydraulics: return each("A bad landing costs only 0.15 revs", "A bad landing costs only 0.1 revs", "A bad landing costs no revs")
+    case .hydraulics: return each("A bad landing costs no revs", "A bad landing costs no revs", "A bad landing costs no revs")
     case .noLimit: return "revs can go up to \(each("5", "6", "7"))"
     case .jets: return "Jumps \(each("18", "31", "44")) % higher"
     case .wings: return each("Hold to glide and fall 40 % slower", "Hold to glide and fall half as fast", "Hold to glide and fall 58 % slower")

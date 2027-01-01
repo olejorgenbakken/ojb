@@ -31,11 +31,8 @@ enum Feel {
   /// How much faster it goes for each rev above the first, as a share. The first is without `turbo`.
   static let revSpeed = [0.05, 0.06, 0.07, 0.08]
   static let nitro = [1.3, 1.6, 2]
-  /// What is left of the speed it loses uphill.
-  static let gearbox = [0.5, 0.25, 0]
-  /// What a spark plug gives, and what a bad landing costs. The first is without anything.
+  /// What a spark plug gives. The first is without anything.
   static let plugRevs = [0.25, 0.3, 0.4, 0.5]
-  static let badLandingCost = [0.25, 0.15, 0.1, 0]
   static let mostRevs = [4.0, 5, 6, 7]
   static let jetsJump = [1.2, 2, 2.8]
   /// What is left of `gravity` on the way down with `wings`.
@@ -127,7 +124,6 @@ enum Feel {
   static let badLanding = 0.3
   /// How many of the platforms have a spark plug.
   static let timesShare = 0.06
-  static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
   /// How fast a bend pulls the car outwards, for each metre a second and for how sharp it is.
@@ -136,9 +132,6 @@ enum Feel {
   static let bendSpeed = 7.0
   static let bendGain = 7.0
   static let bendLoss = 4.5
-  /// What the speed falls to on the outside of a bend, and how fast.
-  static let outsideSpeed = 18.0
-  static let outsideLoss = 10.0
   /// How stiffly the lean follows, and how soon it comes to rest. It swings a little past.
   static let leanSpring = 120.0
   static let leanRest = 13.0
@@ -207,9 +200,9 @@ public struct Tally: Equatable, Sendable {
   public var falls = 0
   /// Nuts that were picked up.
   public var nuts = 0
-  /// The revs, which all that the track pays is multiplied by. A fall halves them.
+  /// The revs, which all that the track pays is multiplied by. A fall leaves them.
   public var times = Feel.firstTimes
-  /// The most that was, also when a fall halved them.
+  /// The most that was.
   public var mostTimes = Feel.firstTimes
   /// The longest jump that was landed, in metres.
   public var jump = 0.0
@@ -519,11 +512,11 @@ public struct Game: Equatable, Sendable {
   public var hasSpare: Bool { level(.spareWheel) > 0 && !hasUsedSpare }
   /// Without what a bend or a boost gives.
   public var topSpeed: Double { ownSpeed + land }
-  /// What the land gives or takes. Downhill is above 0.
+  /// What the land gives. Downhill is above 0. Uphill takes nothing.
   private var land: Double {
     let land = Feel.slopeSpeed * track.steepness(at: car.z)
     let felt = land * (model == .cart ? Feel.cartLand : model == .paper ? Feel.paperLand : 1)
-    return felt < 0 ? felt * value(.gearbox, Feel.gearbox, without: 1) : felt
+    return max(0, felt)
   }
   /// The part of it that is the same everywhere. It follows the revs.
   private var ownSpeed: Double { ownSpeed(at: tally.times) }
@@ -747,10 +740,6 @@ public struct Game: Equatable, Sendable {
     switch side {
     case .inside where speed >= topSpeed && speed <= topSpeed + Feel.bendSpeed:
       speed = min(topSpeed + Feel.bendSpeed, speed + Feel.bendGain * time)
-    case .outside where speed > Feel.outsideSpeed:
-      speed = max(Feel.outsideSpeed, speed - Feel.outsideLoss * time)
-    case .outside:
-      speed = min(Feel.outsideSpeed, speed + acceleration * time)
     default:
       speed =
         speed > topSpeed
@@ -984,17 +973,10 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// Whether there is something to take for a fall. The revs go first, and then all the nuts.
-  public var canPay: Bool { hasSpare || tally.times > Feel.firstTimes || nuts + tally.earned > 0 }
+  /// Whether there is something to take for a fall. The revs stay, so they are not what is paid.
+  public var canPay: Bool { hasSpare || nuts + tally.earned > 0 }
 
-  /// Takes the revs down, and what was given on the way as much.
-  private mutating func lower(to revs: Double) {
-    let share = tally.times > Feel.firstTimes ? (revs - Feel.firstTimes) / (tally.times - Feel.firstTimes) : 0
-    tally.given[.tuneUp] = tally.given[.tuneUp].flatMap { share > 0 ? $0 * share : nil }
-    tally.times = (revs * 100).rounded() / 100
-  }
-
-  /// Halves the revs, to the nearest quarter. With none above the first it takes all the nuts, and without nuts it ends the run.
+  /// Takes all the nuts, and without nuts it ends the run. The revs stay, so the speed does too.
   private mutating func fall() {
     tally.falls += 1
     fell()
@@ -1008,23 +990,11 @@ public struct Game: Equatable, Sendable {
     if hasSpare {
       hasUsedSpare = true
     } else {
-      if tally.times > Feel.firstTimes {
-        lower(to: max(Feel.firstTimes, (tally.times * 2).rounded() / 4))
-      } else {
-        (nuts, tally.nuts, tally.hazards, tally.isBroke) = (0, 0, 0, true)
-        tally.given[.taximeter] = nil
-      }
+      (nuts, tally.nuts, tally.hazards, tally.isBroke) = (0, 0, 0, true)
+      tally.given[.taximeter] = nil
       pause = Feel.fallPause
     }
     putBack()
-  }
-
-  /// Right at an edge, or up by the front, but for a bus. A monster is made to land past the side.
-  private func isBadLanding(on platform: Box, from before: Double) -> Bool {
-    if model == .bus, before < platform.top { return false }
-    let side = platform.size.x / 2 - abs(car.x - platform.centre.x)
-    let along = min(car.z - platform.start, platform.end - car.z)
-    return before < platform.top || along < Feel.badLanding || (model == .monster ? 0...Feel.badLanding ~= side : side < Feel.badLanding)
   }
 
   private enum Third {
@@ -1057,8 +1027,7 @@ public struct Game: Equatable, Sendable {
       if before >= platform.top {
         guard climb <= 0 else { continue }
       } else if car.y > platform.top - platform.size.y - 1, !(isBelow && index < count && platform.start < track.below.last!.end) {
-        // The front of a platform: the car gets up, but loses speed. From below it can come up beside one, which is no front.
-        if model != .bus { speed = min(speed, Feel.speedAfterEdge) }
+        // The front of a platform: the car gets up. From below it can come up beside one, which is no front.
         if wasInAir { deeds.done.insert(.chinup) }
       } else {
         continue
@@ -1067,10 +1036,7 @@ public struct Game: Equatable, Sendable {
         (landings, landedAfter) = (landings + 1, max(0, car.z - platform.start))
         impact = max(impact, -climb)
         slide *= Feel.sideAfterLanding
-        if !isHelped {
-          if isBadLanding(on: platform, from: before) { lower(to: max(Feel.firstTimes, tally.times - Feel.badLandingCost[level(.hydraulics)])) }
-          row += 1
-        }
+        if !isHelped { row += 1 }
         if !isOver(platform) {
           car.x = platform.centre.x + (car.x > platform.centre.x ? 0.5 : -0.5) * platform.size.x
           slide = 0

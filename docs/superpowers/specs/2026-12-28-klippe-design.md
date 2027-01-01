@@ -192,7 +192,7 @@ The track bends gently and the camera follows. The repo owner chose what a bend 
 
 - The inside gives extra speed for a short while, and so a lead on the chaser. It also makes the next
   jump longer.
-- The outside costs speed. The kart cannot fall off in a bend.
+- The outside no longer costs speed. The kart cannot fall off in a bend.
 
 **Proposed:** bends are on the long floors only, with a straight part before the next jump. The floor
 after a bend is long enough for the longer jump.

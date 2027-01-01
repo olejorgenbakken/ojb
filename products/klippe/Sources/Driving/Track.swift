@@ -248,7 +248,7 @@ public struct Track: Equatable, Sendable {
   /// Where the road is down in the sea of fog.
   public private(set) var fog: [ClosedRange<Double>] = []
   /// In order. The land is level before the first, and at the finish.
-  public private(set) var slopes: [Slope] = []
+  public internal(set) var slopes: [Slope] = []
 
   /// Metres down for each metre ahead. The rules count height from the land, so there it is only a little faster downwards.
   public func steepness(at z: Double) -> Double {

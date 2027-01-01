@@ -61,30 +61,22 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   #expect(early.tally.times == 1 && early.tally.nuts == 1 && early.tally.falls == 0)
 }
 
-/// From 4 to 2 to 1, then all the nuts, and then the run.
-@Test func aFallHalvesTheRevsAndThenTakesTheNuts() {
+/// A fall keeps the revs. It takes all the nuts, and then the run.
+@Test func aFallKeepsTheRevsAndThenTakesTheNuts() {
   var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140])], length: 900), nuts: 7)
   game.tally.times = 4
-  var seen: [[Double]] = []
-  while game.status == .driving {
-    let falls = game.tally.falls
-    game.give(1)
-    while game.tally.falls == falls { game.advance(by: 1.0 / 60, input: Input()) }
-    seen.append([game.tally.times, Double(game.nuts + game.tally.earned)])
-    if seen.count == 3 { break }
-  }
-  #expect(seen == [[2, 9], [1, 9 + 0], [1, 0]] || seen == [[2, 8], [1, 9], [1, 0]])
-  #expect(game.status == .driving && game.tally.isBroke)
-  while game.tally.falls == 3 { game.advance(by: 1.0 / 60, input: Input()) }
-  #expect(game.status == .over && game.tally.mostTimes == 1)
-  // To the nearest quarter, and never under 1.
+  game.give(1)
+  while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
+  #expect(game.tally.times == 4 && game.nuts + game.tally.earned == 0 && game.status == .driving && game.tally.isBroke)
+  while game.tally.falls == 1 { game.advance(by: 1.0 / 60, input: Input()) }
+  #expect(game.status == .over && game.tally.times == 4)
   func after(_ revs: Double) -> Double {
-    var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140])], length: 900))
+    var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140])], length: 900), nuts: 1)
     game.tally.times = revs
     while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
     return game.tally.times
   }
-  #expect([1.25, 1.75, 2.25, 2.5, 3].map(after) == [1, 1, 1.25, 1.25, 1.5])
+  #expect([1.25, 1.75, 2.25, 2.5, 3].map(after) == [1.25, 1.75, 2.25, 2.5, 3])
 }
 
 /// 5 % for each rev above the first.
@@ -97,8 +89,8 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   #expect(zip(speeds, [24, 25.2, 27.6]).allSatisfy { abs($0 - $1) < 1e-9 })
 }
 
-/// Only right at an edge, and a monster is made to land past the side.
-@Test func aBadLandingCostsAQuarter() {
+/// A landing at the edge used to take revs. It no longer does.
+@Test func aBadLandingKeepsTheRevs() {
   func landed(x: Double, jumpingAt edge: Double = 126, model: Model = .commuter, revs: Double = 2) -> Double? {
     let road = [Box(centre: [0, -0.5, 60], size: [12, 1, 140]), Box(centre: [0, -0.5, 240], size: [6, 1, 200])]
     var game = Game(track: Track(platforms: road, length: 330), model: model)
@@ -108,9 +100,9 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
     }
     return game.tally.falls == 0 ? game.tally.times : nil
   }
-  #expect(landed(x: 0) == 2 && landed(x: 2.5) == 2 && landed(x: 2.9) == 1.75 && landed(x: 3.15) == 1.75 && landed(x: 3.8) == nil)
+  #expect(landed(x: 0) == 2 && landed(x: 2.5) == 2 && landed(x: 2.9) == 2 && landed(x: 3.15) == 2 && landed(x: 3.8) == nil)
   #expect(landed(x: 2.9, revs: 1) == 1)
-  #expect(landed(x: 3.4, model: .monster) == 2 && landed(x: 2.9, model: .monster) == 1.75)
+  #expect(landed(x: 3.4, model: .monster) == 2 && landed(x: 2.9, model: .monster) == 2)
 }
 
 /// Along the road both ends are edges too. The jump is the same each time, and the platform ends a little further on.
@@ -123,7 +115,7 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
     while game.landings == 0, game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input(jump: game.car.z > 126)) }
     guard game.tally.falls == 0 else { continue }
     let isNear = min(game.landedAfter, road[1].end - game.car.z) < Feel.badLanding
-    #expect((game.tally.times == 1.75) == isNear, "\(long)")
+    #expect(game.tally.times == 2, "\(long) near \(isNear)")
     if isNear { bad += 1 } else { good += 1 }
   }
   #expect(bad > 0 && good > 0, "\(bad) \(good)")
