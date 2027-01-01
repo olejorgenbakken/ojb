@@ -37,7 +37,7 @@ extension Frame {
 }
 
 /// Drives a whole track and looks at every tenth frame.
-@Test(arguments: (Biome.allCases + Biome.coming).map { ($0, UInt64($0.title.count)) } + [(.forest, 26), (.forest, 31)])
+@Test(arguments: (Biome.allCases + Biome.coming).map { ($0, UInt64($0.title.count)) } + [5, 21, 26, 31].map { (.forest, $0) })
 func everyFrameCanBeDrawn(biome: Biome, seed: UInt64) {
   let track = Track(seed: seed, biome: biome)
   var game = Game(track: track)
@@ -54,9 +54,9 @@ func everyFrameCanBeDrawn(biome: Biome, seed: UInt64) {
     for _ in 0..<10 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     let frame = world.frame(game, step: 1.0 / 6, sun: sun, shape: 0.48)
     for batch in frame.batches { #expect(batch.instances.allSatisfy { ($0.transform.w + $0.look).sum().isFinite }) }
-    // Of what is in the picture or has its shadow there. The buffer has room for four of these. The forest has most, by its finish.
-    #expect(frame.heaviness.instances <= 4000)
-    #expect(frame.heaviness.triangles <= (biome == .forest ? 115_000 : 75_000))
+    // Of what is in the picture or has its shadow there. The buffer has room for three of the forest, which has most. Of seeds 1 to 36, 21 has the most triangles and 5 the most instances.
+    #expect(frame.heaviness.instances <= (biome == .forest ? 5200 : 4000))
+    #expect(frame.heaviness.triangles <= (biome == .forest ? 130_000 : 75_000))
   }
 }
 

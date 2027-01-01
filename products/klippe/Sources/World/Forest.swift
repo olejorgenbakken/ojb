@@ -7,7 +7,7 @@ struct Forest: Setting {
   /// A fall counts at `Feel.fallDepth`, and all of it is seen.
   let depth = 11.0
   /// Nearly all the way to where the haze is full, since a wide screen shows that much on both sides.
-  let reach = 312.0
+  let reach = 330.0
   let fine = 12.0
   let steep = 72.0
   // Chosen by the repo owner on 2026-12-30.

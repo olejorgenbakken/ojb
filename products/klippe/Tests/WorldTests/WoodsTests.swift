@@ -126,6 +126,31 @@ func theForestStaysWhenAWayIsTaken(type: Int) throws {
   }
 }
 
+/// On a wide screen the ground goes on into the haze on both sides with trees on it, and the trees stay when a way is taken.
+@Test(arguments: 1...12 as ClosedRange<UInt64>) func theSidesAreFull(seed: UInt64) throws {
+  let track = Track(seed: seed, biome: .forest)
+  let choice = try #require(track.nextChoice)
+  func built(_ track: Track) -> (ground: [SIMD2<Double>], trees: [SIMD2<Double>]) {
+    let side = Blocks(track: track, path: Path(track)).sides[.forest]!
+    func flat(_ block: Instance) -> SIMD2<Double> { [Double(block.transform.w.x), Double(block.transform.w.z)] }
+    return (side.ground.still.map { flat($0.block) }, side.far.map { flat($0.block) })
+  }
+  let (path, before) = (Path(track), built(track))
+  for z in stride(from: 0.0, to: choice.z, by: 40) {
+    for side in [-280.0, -200, -120, 120, 200, 280] {
+      let at = path.place([0, 0, z]), turn = Double(path.heading(at: z))
+      let there = SIMD2(Double(at.x) + cos(turn) * side, Double(at.z) - sin(turn) * side)
+      #expect(before.ground.contains { away($0, there) < 40 }, "\(z), \(side)")
+      #expect(before.trees.contains { away($0, there) < 50 }, "\(z), \(side)")
+    }
+  }
+  for side in choice.sides {
+    let way = track.taking(side), eye = Path(way).place([0, 0, choice.end - 20])
+    func seen(_ trees: [SIMD2<Double>]) -> Set<SIMD2<Double>> { Set(trees.filter { away($0, [Double(eye.x), Double(eye.z)]) < 330 }) }
+    #expect(seen(before.trees) == seen(built(way).trees), "\(side)")
+  }
+}
+
 /// They stand as the type says: as many of each kind, as high and as thick.
 @Test(arguments: Woods.all.indices)
 func theSharesAreKept(type: Int) {

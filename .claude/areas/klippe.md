@@ -108,6 +108,10 @@ the pictures for the App Store (#491).
   before it is made. Without them the ground past it moved by up to 17 metres while it was seen.
 - **No tree stands within 9 metres of where a way is chosen**, since the same place belongs to another way after it. A tree as near to two ways
   is always of the first of them (`isFirst`).
+- **The forest fills the picture to both sides, also on a wide screen**, out to where the haze is full. Beside the trees along the road stand
+  groves of four or nine simple trees (`Grove` in `Woods.swift`), of the kinds the type has.
+- **The ground more than about 110 metres from any road does not follow the road**, but lies at the level where the track begins. A way that is not known yet
+  can come back near what is seen, and would move it.
 
 ## Places that are coming
 
@@ -166,8 +170,9 @@ in `VOCABULARY.md`.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
-  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
-  by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
+  Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 129,000 triangles in the picture at the most
+  on an upright iPhone, and 217,000 where the picture is 2.4 times as wide as it is high (seeds 1 to 36). The others have under 70,000 on an
+  upright iPhone. Nobody has measured a frame on a phone.
 - **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
 - **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
 - **A sign that hangs swings up over the car**, since the eye would go through its plate. This is provisional.

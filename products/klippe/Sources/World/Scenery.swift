@@ -178,29 +178,42 @@ extension Mesh {
   fileprivate static func grove(of kind: Woods.Kind) -> Mesh {
     var mesh = Mesh()
     let (from, wide) = (Float(kind.crown.from), Float(kind.crown.wide / Woods.Grove.wide))
+    var random = SeededRandom(state: 31)
+    /// Five corners around a tree, up to so much nearer to it or further out than `out`.
+    func ring(_ at: SIMD2<Float>, _ high: Float, _ out: Float, uneven: Float = 0) -> [SIMD3<Float>] {
+      let start = Float.random(in: 0...1, using: &random)
+      return (0..<5).map { side in
+        let (angle, out) = ((Float(side) + start) / 5 * 2 * .pi, out * .random(in: 1 - uneven...1 + uneven, using: &random))
+        return [at.x + cos(angle) * out, high - 0.5, at.y + sin(angle) * out]
+      }
+    }
+    func close(_ ring: [SIMD3<Float>], _ at: SIMD2<Float>, _ high: Float, up: Float) {
+      let end: SIMD3<Float> = [at.x, high - 0.5, at.y]
+      for side in 0..<5 { mesh.add([ring[side], ring[(side + 1) % 5], end], out: (ring[side] + ring[(side + 1) % 5]) / 2 - [at.x, ring[side].y - up, at.y]) }
+    }
     guard kind == .spruce else {
       for (index, tree) in places(2, 2, 6).enumerated() {
-        let (low, high) = (from * tree.high - 0.5, tree.high * (1 - from))
-        let turn = Float(index) * 1.9
-        let lumps: [(at: SIMD3<Float>, size: SIMD3<Float>)] = [
-          ([0.1 * cos(turn), 0.68, 0.1 * sin(turn)], [0.36, 0.34, 0.36]), ([-0.08 * cos(turn), 0.3, -0.08 * sin(turn)], [0.44, 0.32, 0.44]),
-        ]
-        mesh.addLeaves(
-          lumps.map { ([tree.at.x + $0.at.x * wide, low + $0.at.y * high, tree.at.y + $0.at.z * wide], $0.size * [wide, high, wide]) }, 31 + UInt64(index))
+        let (high, low) = (tree.high * (1 - from), from * tree.high), turn = Float(index) * 1.9
+        let top = tree.at + SIMD2(cos(turn), sin(turn)) * wide * 0.1
+        let wider = ring(tree.at, low + 0.32 * high, wide * 0.47, uneven: 0.12)
+        // Turned half a side, so that the corners of one are between those of the other.
+        let narrower = wider.indices.map { side -> SIMD3<Float> in
+          let middle = (wider[side] + wider[(side + 1) % 5]) / 2 - [tree.at.x, 0, tree.at.y]
+          return [top.x + middle.x * 0.92, low + 0.76 * high - 0.5, top.y + middle.z * 0.92]
+        }
+        close(wider, tree.at, low, up: -1)
+        close(narrower, top, low + high, up: 1)
+        for side in 0..<5 {
+          let (a, b, c, d) = (wider[side], wider[(side + 1) % 5], narrower[side], narrower[(side + 1) % 5]), middle: SIMD3<Float> = [tree.at.x, low + 0.5 * high - 0.5, tree.at.y]
+          mesh.add([a, b, c], out: (a + b + c) / 3 - middle)
+          mesh.add([c, b, d], out: (b + c + d) / 3 - middle)
+        }
       }
       return mesh
     }
-    for (index, tree) in places(3, 3, 4).enumerated() {
-      for (low, top, out) in [(from, Float(0.66), wide / 2), (0.44, 1, wide * 0.32)] {
-        let edge = (0..<5).map { side -> SIMD3<Float> in
-          let angle = (Float(side) + Float(index) * 0.37 + low) / 5 * 2 * .pi
-          return [tree.at.x + cos(angle) * out, low * tree.high - 0.5, tree.at.y + sin(angle) * out]
-        }
-        for side in 0..<5 {
-          let (a, b) = (edge[side], edge[(side + 1) % 5])
-          mesh.add([a, b, [tree.at.x, top * tree.high - 0.5, tree.at.y]], out: (a + b) / 2 - [tree.at.x, low - 1, tree.at.y])
-        }
-      }
+    for tree in places(3, 3, 4) {
+      close(ring(tree.at, from * tree.high, wide / 2), tree.at, 0.66 * tree.high, up: 1)
+      close(ring(tree.at, 0.44 * tree.high, wide * 0.32), tree.at, tree.high, up: 1)
     }
     return mesh
   }

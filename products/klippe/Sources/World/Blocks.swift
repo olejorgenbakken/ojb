@@ -71,7 +71,7 @@ struct Blocks: Part {
     let ground: Ground
     let far: [(z: Double, mesh: Int, block: Instance)]
 
-    /// Only the ground goes under what is `coming`.
+    /// Only the ground, and what fills it, goes along what is `coming`.
     fileprivate init(_ all: [Stretch], coming: [Stretch], in biome: Biome) {
       let stretches = all.filter { $0.biome == biome }
       let ground = Ground(stretches + coming.filter { $0.biome == biome }, in: biome)

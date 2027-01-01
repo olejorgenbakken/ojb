@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Six kinds of forest: spruce, pine, mixed, beech, mountain birch and wet
+
 ### Fixed
 
 - Dragging in the workshop turns only the car, and the view no longer goes through the floor

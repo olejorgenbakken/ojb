@@ -35,14 +35,15 @@ struct Ground {
     (self.size, reach) = (size, setting.reach)
     for mark in stretches.flatMap({ Self.marks(on: $0, depth: setting.depth) }) { marks[Self.cell(mark.at, Self.near), default: []].append(mark) }
     guard setting.steep < reach else {
-      for corner in squares(of: size) { corners[corner] = made(corner, setting, track) }
-      for corner in corners.keys.sorted(by: { ($0.x, $0.y) < ($1.x, $1.y) }) { lay(corner, 1, colour) }
+      let all = squares(of: size)
+      for corner in all { corners[corner] = made(corner, setting, track) }
+      for corner in all { lay(corner, 1, colour) }
       return
     }
     let wide = Self.wide, large = size * Double(wide)
-    let steep = squares(of: large, within: setting.steep), all = squares(of: large)
+    let all = squares(of: large), steep = Set(squares(of: large, within: setting.steep))
     self.steep = steep
-    for square in all.union(steep) {
+    for square in all {
       for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
         let corner = (square &+ [x, y]) &* wide
         if corners[corner] == nil { corners[corner] = made(corner, setting, track) }
@@ -64,7 +65,7 @@ struct Ground {
         corners[corner] = edge ?? other ?? made(corner, setting, track)
       } }
     }
-    for square in all.union(steep).sorted(by: { ($0.x, $0.y) < ($1.x, $1.y) }) {
+    for square in all {
       guard steep.contains(square) else {
         lay(square &* wide, wide, colour)
         continue
@@ -73,55 +74,69 @@ struct Ground {
     }
   }
 
-  /// The squares of that size that are near enough to a way, and a little more.
-  func squares(of size: Double, within reach: Double? = nil) -> Set<SIMD2<Int>> {
-    let out = Int(((reach ?? self.reach) / size).rounded(.up))
-    var wanted: Set<SIMD2<Int>> = []
-    for cell in Set(marks.values.joined().map { Self.cell($0.at, size) }) {
-      for x in -out...out { for y in -out...out where x * x + y * y <= out * out { wanted.insert(cell &+ [x, y]) } }
+  /// The squares of that size that are near enough to a way, and a little more, always in the same order.
+  func squares(of size: Double, within reach: Double? = nil) -> [SIMD2<Int>] {
+    let out = Int(((reach ?? self.reach) / size).rounded(.up)), cells = Set(marks.values.joined().map { Self.cell($0.at, size) })
+    guard let first = cells.first else { return [] }
+    let low = cells.reduce(first) { pointwiseMin($0, $1) } &- out, high = cells.reduce(first) { pointwiseMax($0, $1) } &+ out
+    let deep = high.y - low.y + 1
+    // Most are near many places on the way, and a list is much quicker than a set.
+    var isWanted = [Bool](repeating: false, count: (high.x - low.x + 1) * deep)
+    for cell in cells {
+      for x in -out...out {
+        let half = Int(Double(out * out - x * x).squareRoot()), row = (cell.x + x - low.x) * deep + cell.y - low.y
+        for index in row - half...row + half { isWanted[index] = true }
+      }
     }
-    return wanted
+    return isWanted.indices.filter { isWanted[$0] }.map { low &+ [$0 / deep, $0 % deep] }
   }
 
-  /// All that are less than two of their squares away. The nearest is among them, or it is too far away to be looked for.
-  private func around(_ at: SIMD2<Double>) -> [Mark] {
+  /// All that are less than so many times `near` away, and some more.
+  private func around(_ at: SIMD2<Double>, _ times: Int, _ look: (Mark) -> Void) {
     let cell = Self.cell(at, Self.near)
-    return (-2...2).flatMap { x in (-2...2).flatMap { y in marks[cell &+ [x, y]] ?? [] } }
+    for x in -times...times { for y in -times...times { marks[cell &+ [x, y]]?.forEach(look) } }
   }
 
-  /// How far away the nearest way is, and how far along it.
-  func nearest(_ at: SIMD2<Double>) -> (away: Double, z: Double)? {
-    around(at).map { mark in
-      let to = mark.at - at
-      return (away: (to * to).sum().squareRoot(), z: mark.z)
-    }.min { $0.away < $1.away }
+  /// How far away the nearest way is, how far along it, and how high the ground is there.
+  func nearest(_ at: SIMD2<Double>) -> (away: Double, z: Double, height: Double)? {
+    var found: (away: Double, z: Double, height: Double)?
+    for times in 1...3 {
+      around(at, times) { mark in
+        let to = mark.at - at, away = (to * to).sum()
+        if away < found?.away ?? .infinity { found = (away, mark.z, mark.height) }
+      }
+      // One outside these squares can be nearer.
+      if let found, found.away.squareRoot() < Double(times) * Self.near { break }
+    }
+    return found.map { ($0.away.squareRoot(), $0.z, $0.height) }
   }
 
   private func made(_ corner: SIMD2<Int>, _ setting: any Setting, _ track: Track) -> (height: Double, z: Double)? {
     let at = SIMD2(Double(corner.x), Double(corner.y)) * size
-    var (sum, weights, most, nearest) = (0.0, 0.0, Double.infinity, (away: Double.infinity, mark: Mark?.none))
-    var (rise, shares) = (0.0, 0.0)
-    for mark in around(at) {
+    guard let nearest = nearest(at) else { return nil }
+    let isShaped = setting.steep < reach
+    // No way tells how high it is where none is near, or it would move when one that was not known comes past. It goes to where the road begins.
+    let out = isShaped ? max(0, min(1, (nearest.away - setting.steep) / 40)) : 0, far = out * out * (3 - 2 * out)
+    guard far < 1 else { return (0, nearest.z) }
+    var (sum, weights, most, rise, shares) = (0.0, 0.0, Double.infinity, 0.0, 0.0)
+    around(at, 1) { mark in
       let to = mark.at - at
       let away = (to * to).sum().squareRoot()
-      if away < nearest.away { nearest = (away, mark) }
-      // The nearest way counts most, and halfway between two it is a mean of both.
-      if size < 40 {
-        let side = -(to * mark.right).sum(), part = away * away + 9, share = 1 / (part * part * part)
-        rise += share * setting.rise(side < 0 ? min(side, 8 - away) : max(side, away - 8), at: at, on: track)
-        shares += share
-      }
-      guard away < Self.near else { continue }
-      let weight = (1 - away / Self.near) * (1 - away / Self.near) / (away * away + 1600)
+      guard away < Self.near else { return }
+      let fade = (1 - away / Self.near) * (1 - away / Self.near), weight = fade / (away * away + 1600)
       sum += weight * mark.height
       weights += weight
       // Never up into a way that is lower than the others.
       most = min(most, mark.height + 0.4 * max(0, away - 40))
+      // The nearest way counts most, and halfway between two it is a mean of both.
+      guard isShaped else { return }
+      let side = -(to * mark.right).sum(), part = away * away + 9, share = fade / (part * part * part)
+      rise += share * setting.rise(side < 0 ? min(side, 8 - away) : max(side, away - 8), at: at, on: track)
+      shares += share
     }
-    guard let mark = nearest.mark else { return nil }
-    let height = weights > 0 ? min(most, sum / weights) : mark.height, up = shares > 0 ? rise / shares : 0
+    let height = (weights > 0 ? min(most, sum / weights) : nearest.height) + (shares > 0 ? rise / shares : 0)
     // Rounded, so that it is the same when it is made again with more of the track.
-    return (((height + up) * 100).rounded() / 100, mark.z)
+    return ((height * (1 - far) * 100).rounded() / 100, nearest.z)
   }
 
   private mutating func lay(_ corner: SIMD2<Int>, _ wide: Int, _ colour: SIMD3<Float>) {
