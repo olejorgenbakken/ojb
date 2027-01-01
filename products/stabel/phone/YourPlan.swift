@@ -490,7 +490,8 @@ private struct PlanVerdict: View {
 /// Asked before losing weight, a date, or figures of one's own. It can be changed for as long as it
 /// matters.
 struct CareQuestion: View {
-  var draft: PlanDraft
+  /// The plan that is being made, when it is asked for one.
+  var draft: PlanDraft?
   private let kitchen = Kitchen.shared
   var body: some View {
     let answer = kitchen.careNeedsAnswer ? nil : kitchen.diary.needsCare
@@ -503,7 +504,7 @@ struct CareQuestion: View {
           guard let new else { return }
           withAnimation {
             kitchen.answer(needsCare: new, Store.shared.log)
-            guard new else { return }
+            guard new, let draft else { return }
             draft.wishes = .init()
             if draft.shown == .lose { (draft.course, draft.goal) = (.keep, nil) }
           }

@@ -7,11 +7,17 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
+- The game stopped for a moment each time you chose a way
+- Rain, snow, dust and wind over a way came suddenly, looked too large up close and disappeared as you drove in
 - Dragging in the workshop turns only the car, and the view no longer goes through the floor
 - On a wide screen, the ground under the car goes all the way out to the sides when you choose a track and when you start it
 - With a keyboard, a track no longer starts behind the settings
 - On a wide screen, the spark plug you lose in a fall lands on the road
 - With iPhone on its side, the nut falls from higher up into the workshop
+
+### Try first
+
+1. Choose a few ways. Does the game keep moving smoothly each time?
 
 ## 202612311742
 

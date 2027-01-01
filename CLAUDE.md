@@ -1,5 +1,7 @@
 # Working in this monorepo
 
+In GitHub Copilot, `.github/copilot-instructions.md` says what is different there, such as the names of tools.
+
 ## Load the `taste` skill before the first judgement call
 
 `.claude/skills/taste/` holds every aesthetic and technical decision the owner
@@ -163,7 +165,7 @@ pnpm install   # also points core.hooksPath at .githooks/
 before a push, and what is pushed is public.
 
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
-contents. Claude cannot write that file, so it is made by hand.
+contents. Claude cannot write that file, so it is made by hand. Copilot has the same hook in `.github/hooks/`.
 
 ## Working together in git
 

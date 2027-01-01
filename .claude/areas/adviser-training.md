@@ -31,6 +31,15 @@ Not looked at: safety stops in the Smith machine, lunges, step-ups and good morn
 lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
 a fixed post, but its name still says doorframe.
 
+## Weights changed during a session
+
+Judgement. With a limit from pain, or in an easy session, a lower weight never gives more repetitions. When a set
+is done and the lightest is over the pain limit, the rest of the exercise is left out. An easy session without pain
+takes the lightest, with the fewest repetitions and the same sets.
+
+**Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
+by judgement.
+
 ## Approved words
 
 With warm-up sets off, only before the first set of the first lift that would have had them: "A few lighter reps
@@ -44,5 +53,6 @@ reps. Change them if you want, and confirm when the set is done." The yes is for
 
 - **Swaps:** no study shows that one helps who stopped getting stronger (nearest: 10.1519/JSC.0000000000004258),
   so the app asks and promises nothing. The part of #193 on training is built and agreed.
+- **Not judged:** a session that starts with pain on a machine whose lightest is over the limit.
 - **Not judged:** when weight is added and when an easy week is due. **Movements:** the 40 for the plans are
   right in 11ec00a (#205), seen as stills of the start and the turn only.
