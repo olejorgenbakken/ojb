@@ -38,14 +38,14 @@ import Testing
     let url = folder.appending(path: name)
     let original = try Data(contentsOf: url)
     try lock(url, true)
-    #expect(throws: (any Error).self) { try foodFiles.read(at: now) }
+    #expect(throws: (any Error).self) { try foodFiles.read() }
     try lock(url, false)
     #expect(try Data(contentsOf: url) == original)
-    #expect(try foodFiles.read(at: now).diary.needsCare == true)
+    #expect(try foodFiles.read().diary.needsCare == true)
   }
   @Test func missingFoodFilesAreAFirstRun() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
-    let read = try foodFiles.read(at: now)
+    let read = try foodFiles.read()
     #expect(read.diary == Diary())
     #expect(read.problem == nil)
     #expect(!read.careNeedsAnswer)
@@ -58,7 +58,7 @@ import Testing
     var diary = Diary()
     diary.chosen = plan
     try foodFiles.write(diary)
-    #expect(try foodFiles.read(at: now).careNeedsAnswer)
+    #expect(try foodFiles.read().careNeedsAnswer)
   }
   @Test func corruptFoodWaitsUntilCareCanBeRead() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
@@ -69,17 +69,19 @@ import Testing
     try JSONEncoder().encode(false).write(to: care)
     let original = try Data(contentsOf: food)
     try lock(care, true)
-    #expect(throws: (any Error).self) { try foodFiles.read(at: now) }
+    #expect(throws: (any Error).self) { try foodFiles.read() }
     #expect(try Data(contentsOf: food) == original)
     try lock(care, false)
-    let read = try foodFiles.read(at: now)
+    let read = try foodFiles.read()
     #expect(read.diary.needsCare == false)
     #expect(read.problem != nil)
     #expect(!FileManager.default.fileExists(atPath: food.path))
-    #expect(
-      try FileManager.default.contentsOfDirectory(
-        atPath: folder.appending(path: "NotInBackup").path
-      ).contains { $0.hasPrefix("food-unread-") })
+    #expect(try unread().isEmpty)
+  }
+  private func unread() throws -> [URL] {
+    try [folder, folder.appending(path: "NotInBackup")].flatMap {
+      try FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)
+    }.filter { $0.lastPathComponent.contains("unread") }
   }
   /// Food, a person, a weight and a plan that was changed.
   func full() -> Diary {
@@ -105,14 +107,14 @@ import Testing
     defer { try? FileManager.default.removeItem(at: folder) }
     let diary = full()
     try foodFiles.write(diary)
-    #expect(try foodFiles.read(at: now).diary == diary)
+    #expect(try foodFiles.read().diary == diary)
     // A new phone gets only this one.
     let food = folder.appending(path: "food.json")
     let taken = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: food))
     #expect(taken.body == Diary())
     #expect(taken.bites == diary.bites && taken.water == diary.water)
     try FileManager.default.removeItem(at: folder.appending(path: "NotInBackup"))
-    let new = try foodFiles.read(at: now)
+    let new = try foodFiles.read()
     #expect(new.diary == taken && new.problem == nil && !new.careNeedsAnswer)
   }
   @Test func theBodyIsMovedOutOfAnOldFile() throws {
@@ -127,35 +129,31 @@ import Testing
     #expect(throws: (any Error).self) { try foodFiles.write(diary) }
     #expect(try JSONDecoder().decode(Diary.self, from: Data(contentsOf: food)) == diary)
     try FileManager.default.removeItem(at: hidden)
-    #expect(try foodFiles.read(at: now).diary == diary)
+    #expect(try foodFiles.read().diary == diary)
     #expect(try JSONDecoder().decode(Diary.self, from: Data(contentsOf: food)).body == Diary())
-    #expect(try foodFiles.read(at: now).diary == diary)
+    #expect(try foodFiles.read().diary == diary)
     // The app stopped between the two files: the body's own file is the newest.
     var changed = diary
     changed.weigh(Weighing(at: now + 60, kg: 69))
     try foodFiles.write(changed)
     try JSONEncoder().encode(diary).write(to: food)
-    #expect(try foodFiles.read(at: now).diary == changed)
+    #expect(try foodFiles.read().diary == changed)
   }
   @Test func aBodyThatCannotBeReadLeavesTheFood() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     let diary = full()
     try foodFiles.write(diary)
     try Data("invalid".utf8).write(to: folder.appending(path: "NotInBackup/body.json"))
+    // An older app kept what it could not read.
     try Data("old".utf8).write(to: folder.appending(path: "food-unread-1.json"))
-    let read = try foodFiles.read(at: now)
+    try Data("old".utf8).write(to: folder.appending(path: "NotInBackup/body-unread-1.json"))
+    let read = try foodFiles.read()
     #expect(read.problem != nil)
     #expect(read.diary.bites == diary.bites && read.diary.body == Diary())
-    let names = try FileManager.default.contentsOfDirectory(
-      atPath: folder.appending(path: "NotInBackup").path)
-    #expect(names.contains { $0.hasPrefix("body-unread-") })
-    #expect(names.contains("food-unread-1.json"))
-    #expect(
-      try FileManager.default.contentsOfDirectory(atPath: folder.path).allSatisfy {
-        !$0.contains("unread")
-      })
+    #expect(try unread().isEmpty)
+    #expect(try foodFiles.read().problem == nil)
   }
-  @Test func corruptFoodStaysWhenCareCannotBeSetAside() throws {
+  @Test func corruptFoodStaysWhenCareCannotBeAskedForAgain() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let food = folder.appending(path: "food.json")
@@ -165,37 +163,44 @@ import Testing
     try contents.write(to: food)
     try contents.write(to: care)
     try contents.write(to: hidden)
-    #expect(throws: (any Error).self) { try foodFiles.read(at: now) }
+    #expect(throws: (any Error).self) { try foodFiles.read() }
     #expect(try Data(contentsOf: food) == contents)
   }
-  @Test func corruptCareIsSetAsideWithoutAnAnswer() throws {
+  @Test func corruptCareIsDeletedAndAskedForAgain() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let care = folder.appending(path: "care.json")
     try Data("invalid".utf8).write(to: care)
-    let read = try foodFiles.read(at: now)
+    let read = try foodFiles.read()
     #expect(read.diary.needsCare == nil)
     #expect(read.careNeedsAnswer)
     #expect(read.problem != nil)
     #expect(!FileManager.default.fileExists(atPath: care.path))
     let hidden = folder.appending(path: "NotInBackup", directoryHint: .isDirectory)
-    #expect(
-      try FileManager.default.contentsOfDirectory(atPath: hidden.path)
-        .contains { $0.hasPrefix("care-unread-") })
+    for file in try unread() { #expect(try Data(contentsOf: file).isEmpty) }
     #expect(
       try hidden.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
-    #expect(try foodFiles.read(at: now).careNeedsAnswer)
+    #expect(try foodFiles.read().careNeedsAnswer)
     try foodFiles.writeCare(false)
-    let answered = try foodFiles.read(at: now)
+    let answered = try foodFiles.read()
     #expect(answered.diary.needsCare == false)
     #expect(!answered.careNeedsAnswer)
+  }
+  @Test func anAnswerAnOlderAppKeptAsideIsDeletedAndStillAskedFor() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try foodFiles.write(Diary())
+    let old = folder.appending(path: "NotInBackup/care-unread-1.json")
+    try Data("yes".utf8).write(to: old)
+    #expect(try foodFiles.read().careNeedsAnswer)
+    #expect(!FileManager.default.fileExists(atPath: old.path))
+    #expect(try foodFiles.read().careNeedsAnswer)
   }
   @Test func oldCareIsMovedIntoBackupExcludedFolder() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let oldCare = folder.appending(path: "care.json")
     try JSONEncoder().encode(true).write(to: oldCare)
-    let read = try foodFiles.read(at: now)
+    let read = try foodFiles.read()
     let care = folder.appending(path: "NotInBackup/care.json")
     #expect(read.diary.needsCare == true)
     #expect(!read.careNeedsAnswer)
@@ -220,7 +225,7 @@ import Testing
         id: id, name: "X", plan: 0, began: now, changed: now,
         entries: [
           .init(
-            lift: decoded, sets: 3, together: nil,
+            lift: decoded, sets: 3,
             start: .init(kg: 50, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [set])
         ])
       w.ended = now + 60

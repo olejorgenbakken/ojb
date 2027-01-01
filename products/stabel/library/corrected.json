@@ -228,22 +228,34 @@
   ],
   "helps": {
     "1-arm-half-kneeling-lat-pulldown": ["biceps"],
-    "1-leg-box-squat": ["gluteal"],
+    "1-leg-box-squat": ["hamstring", "adductors"],
     "air-bike": ["obliques"],
     "alternate-back-lunges": ["adductors"],
     "alternating-high-cable-row": ["biceps", "trapezius"],
+    "alternating-split-squat-jumps": ["hamstring", "calves"],
     "alternative-dumbbell-gorilla-rows": ["biceps", "trapezius"],
-    "backward-medicine-ball-throw": ["quadriceps", "gluteal", "hamstring"],
+    "backward-medicine-ball-throw": [
+      "quadriceps",
+      "hamstring",
+      "lower-back",
+      "deltoids"
+    ],
     "barbell-row-overhand": ["biceps", "trapezius"],
     "bench-dips": ["chest", "deltoids"],
     "bodyweight-alternating-lateral-lunge": ["adductors"],
     "bodyweight-alternating-reverse-lunges": ["adductors"],
     "bodyweight-squat": ["adductors"],
-    "cable-chop": ["obliques"],
-    "cable-judo-flip": ["obliques"],
-    "cable-russian-twists": ["obliques"],
+    "cable-chop": ["abs"],
+    "cable-incline-pushdown": ["triceps"],
+    "cable-judo-flip": ["abs"],
+    "cable-pallof-press": ["abs"],
+    "cable-russian-twists": ["abs"],
+    "cable-standing-low-to-high-wood-chopper": ["abs"],
+    "cable-wood-chopper": ["abs"],
+    "cable-woodchoppers": ["abs"],
     "close-grip-lat-pulldown": ["biceps"],
     "close-grip-supinated-lat-pulldown": ["biceps"],
+    "core-rotation": ["abs"],
     "cross-body-crunch": ["obliques"],
     "decline-oblique-crunch": ["obliques"],
     "dips": ["deltoids"],
@@ -252,32 +264,45 @@
     "dumbbell-bradford-press": ["triceps"],
     "dumbbell-bulgarian-split-squat": ["adductors"],
     "dumbbell-close-grip-bench-press": ["deltoids"],
-    "dumbbell-cyclist-squat": ["gluteal"],
+    "dumbbell-cyclist-squat": ["gluteal", "hamstring", "adductors"],
     "dumbbell-feet-elevated-glute-bridge": ["hamstring"],
     "dumbbell-figure-four-heels-elevated-hip-thrust": ["hamstring"],
     "dumbbell-goblet-forward-lunge": ["adductors"],
     "dumbbell-goblet-squat": ["adductors"],
+    "dumbbell-hip-thrust": ["hamstring", "quadriceps"],
     "dumbbell-snatch": ["deltoids", "trapezius"],
     "dumbbell-underhand-bench-press": ["deltoids", "triceps"],
+    "dynamic-planche": ["chest", "triceps", "abs"],
     "elbow-to-knee": ["obliques"],
     "elevated-cable-rows": ["biceps", "trapezius"],
+    "frog-stand": ["triceps", "abs"],
     "helms-row": ["biceps", "trapezius"],
     "high-row": ["biceps", "trapezius"],
     "ice-cream-maker": ["biceps", "abs"],
     "incline-bench-pull": ["biceps", "deltoids"],
+    "incline-chest-supported-dumbbell-row": ["biceps", "deltoids"],
+    "incline-row-rings": ["biceps", "trapezius", "deltoids"],
     "incline-shoulder-press-up": ["triceps"],
     "inverted-row": ["biceps", "trapezius"],
     "kettlebell-assisted-bulgarian-split-squat": ["adductors"],
     "kickstand-rdl": ["gluteal"],
     "kroc-row": ["biceps"],
+    "lat-pull-dumbbell": ["biceps"],
     "lat-pulldown-cross-body-single-arm": ["biceps"],
     "lat-pulldown-leaning-back": ["biceps"],
     "lat-pulldown-straight-back": ["biceps"],
     "low-box-squat-wide-stance": ["adductors"],
+    "lunge-pass-through": ["hamstring", "calves"],
     "machine-plate-loaded-t-bar-row": ["biceps", "trapezius"],
     "overhead-slam": ["abs"],
-    "perpendicular-unilateral-landmine-row": ["upper-back", "biceps"],
+    "pallof-press-with-rotation": ["abs", "deltoids"],
+    "perpendicular-unilateral-landmine-row": [
+      "biceps",
+      "trapezius",
+      "deltoids"
+    ],
     "pin-bench-press-barbell": ["deltoids"],
+    "pin-squat": ["hamstring", "abs"],
     "plate-twist": ["obliques"],
     "pseudo-planche-push-up": ["triceps", "chest"],
     "renegade-row": ["biceps", "chest", "triceps"],
@@ -287,7 +312,7 @@
     "seated-bench-press": ["triceps", "deltoids"],
     "seated-row-machine": ["biceps", "deltoids", "trapezius"],
     "shoulder-press-on-multi-press": ["triceps"],
-    "side-jackknife": ["obliques"],
+    "side-jackknife": ["abs"],
     "single-arm-cable-row-with-rotation-floor": ["biceps", "trapezius"],
     "single-arm-heavy-row": ["biceps", "trapezius"],
     "single-arm-kettlebell-clean-and-jerk": [
@@ -296,45 +321,129 @@
       "hamstring",
       "triceps"
     ],
-    "single-leg-lunge-with-kettlebell": ["adductors"],
+    "single-arm-plank-to-row": ["biceps", "abs", "obliques", "trapezius"],
+    "single-leg-lunge-with-kettlebell": ["hamstring", "adductors"],
+    "sliding-lateral-lunge": ["adductors", "hamstring"],
     "smith-machine-slight-incline-press": ["triceps", "deltoids"],
-    "smith-machine-split-squat": ["gluteal"],
+    "smith-machine-split-squat": ["hamstring", "adductors"],
     "smith-press": ["triceps"],
     "squat-stand-coordination": ["adductors"],
+    "standing-cable-lift": ["abs", "deltoids"],
+    "standing-cable-wood-chop": ["abs", "deltoids"],
     "sumo-squats": ["adductors"],
+    "trunk-rotation-with-cable": ["abs"],
     "unilateral-cable-row": ["biceps", "trapezius"],
     "unilateral-cross-body-cable-pulldown": ["biceps", "deltoids"],
-    "vpushup": ["deltoids"],
+    "vpushup": ["triceps", "chest", "abs"],
     "walking-lunge": ["adductors"],
     "wide-grip-supinated-lat-pulldown": ["biceps"]
   },
   "facts": {
+    "1-leg-box-squat": {
+      "main": ["quadriceps", "gluteal"]
+    },
+    "alternating-split-squat-jumps": {
+      "main": ["quadriceps", "gluteal"]
+    },
+    "backward-medicine-ball-throw": {
+      "main": ["gluteal"]
+    },
     "barbell-floor-press": {
       "length": "short"
+    },
+    "cable-chop": {
+      "main": ["obliques"]
+    },
+    "cable-incline-pushdown": {
+      "main": ["upper-back"],
+      "family": "Straight-arm pulldown",
+      "movement": "pullover",
+      "bends": ["shoulder"],
+      "length": null
     },
     "cable-incline-triceps-extension": {
       "length": "long"
     },
+    "cable-judo-flip": {
+      "main": ["obliques"]
+    },
+    "cable-pallof-press": {
+      "main": ["obliques"]
+    },
+    "cable-russian-twists": {
+      "main": ["obliques"]
+    },
+    "cable-standing-low-to-high-wood-chopper": {
+      "main": ["obliques"]
+    },
+    "cable-wood-chopper": {
+      "main": ["obliques"]
+    },
+    "cable-woodchoppers": {
+      "main": ["obliques"]
+    },
+    "core-rotation": {
+      "main": ["obliques"]
+    },
     "cross-over-with-bands": {
       "joints": "isolation"
+    },
+    "dumbbell-cyclist-squat": {
+      "main": ["quadriceps"]
     },
     "dumbbell-donkey-kick": {
       "joints": "isolation"
     },
+    "dumbbell-hip-thrust": {
+      "main": ["gluteal"]
+    },
+    "dynamic-planche": {
+      "main": ["deltoids"]
+    },
+    "frog-stand": {
+      "main": ["deltoids"]
+    },
     "incline-barbell-triceps-extension": {
       "length": "long"
+    },
+    "incline-chest-supported-dumbbell-row": {
+      "main": ["upper-back", "trapezius"]
+    },
+    "incline-row-rings": {
+      "main": ["upper-back"]
     },
     "kneeling-cable-triceps-extension": {
       "length": "long"
     },
+    "lat-pull-dumbbell": {
+      "main": ["upper-back"]
+    },
     "low-cable-triceps-extension": {
       "length": "long"
+    },
+    "lunge-pass-through": {
+      "main": ["quadriceps", "gluteal"]
     },
     "lying-close-grip-barbell-triceps-extension-behind-the-head": {
       "length": "long"
     },
+    "pallof-press-with-rotation": {
+      "main": ["obliques"]
+    },
+    "perpendicular-unilateral-landmine-row": {
+      "main": ["upper-back"]
+    },
+    "pin-squat": {
+      "main": ["quadriceps", "gluteal"]
+    },
     "seated-triceps-press": {
       "length": "long"
+    },
+    "side-jackknife": {
+      "main": ["obliques"]
+    },
+    "single-arm-plank-to-row": {
+      "main": ["upper-back"]
     },
     "single-arm-pronated-dumbbell-triceps-extension": {
       "length": "long"
@@ -344,6 +453,21 @@
     },
     "single-arm-triceps-extension": {
       "length": "long"
+    },
+    "single-leg-lunge-with-kettlebell": {
+      "main": ["quadriceps", "gluteal"]
+    },
+    "sliding-lateral-lunge": {
+      "main": ["quadriceps", "gluteal"]
+    },
+    "smith-machine-split-squat": {
+      "main": ["quadriceps", "gluteal"]
+    },
+    "standing-cable-lift": {
+      "main": ["obliques"]
+    },
+    "standing-cable-wood-chop": {
+      "main": ["obliques"]
     },
     "standing-dumbbell-triceps-extension": {
       "length": "long"
@@ -356,6 +480,12 @@
     },
     "suspension-standing-triceps-extension": {
       "length": "long"
+    },
+    "trunk-rotation-with-cable": {
+      "main": ["obliques"]
+    },
+    "vpushup": {
+      "main": ["deltoids"]
     }
   },
   "shoulders": [

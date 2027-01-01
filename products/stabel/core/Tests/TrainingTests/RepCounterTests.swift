@@ -99,7 +99,7 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
       name: "Push", plan: 0, began: now, changed: now,
       entries: [
         .init(
-          lift: Lift(row), sets: 9, together: nil,
+          lift: Lift(row), sets: 9,
           start: .init(kg: 40, reps: 10, isFirst: false, warmups: 0, gain: 0))
       ])
     for (index, set) in sets.enumerated() {

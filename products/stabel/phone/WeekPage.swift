@@ -55,7 +55,7 @@ private struct DayRows: View {
     if Shown.weight.isOn {
       let kg = kitchen.diary.weighings.last { calendar.isDate($0.at, inSameDayAs: day) }?.kg
       // Weight has no tab, so today is always the way to it.
-      if kitchen.diary.needsCare == true {
+      if kitchen.hidesWeight {
         if isToday { row(.topic(.weight), "Weight") { open(.weight) } }
       } else if let kg {
         row(.topic(.weight), "\(kg.weight) kg") { open(.weight) }
@@ -476,7 +476,7 @@ struct DayPage: View {
       .reduce(0) { $0 + $1.minutes }
     // Figures can do harm to somebody with an eating disorder.
     let weighing =
-      Shown.weight.isOn && kitchen.diary.needsCare != true
+      Shown.weight.isOn && !kitchen.hidesWeight
       ? kitchen.diary.weighings.last { calendar.isDate($0.at, inSameDayAs: day) } : nil
     if slept != nil || steps != nil || cardio >= 1 || weighing != nil {
       Section {

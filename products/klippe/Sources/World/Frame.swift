@@ -145,8 +145,8 @@ public struct Moment: Sendable {
   var storm: Storm?
   /// How the car is turned, when it is not only by its driving.
   var twist: Twist?
-  /// The ledges, and how far ahead of its place the front of each is.
-  var ledges: [(ledge: Ledge, out: Double)] = []
+  /// The ledges, how far ahead of its place the front of each is, and how much there is on each side of it.
+  var ledges: [(ledge: Ledge, out: Double, beside: Double)] = []
   /// How much this is a page and not the road, from 0 to 1.
   var page: Float = 0
 
@@ -544,7 +544,7 @@ public struct World: Sendable {
   /// Puts the car where the shot has it, and the eye where it sees it, or on its way there from the last shot.
   private mutating func see(
     _ game: inout Game, as shot: Shot, on bench: Bench, step: Double, shape: Float
-  ) -> (twist: Twist, page: Float, ledges: [(ledge: Ledge, out: Double)]) {
+  ) -> (twist: Twist, page: Float, ledges: [(ledge: Ledge, out: Double, beside: Double)]) {
     if let seen, seen.shot != shot || isPutElsewhere {
       front.first = front.now
       isPutElsewhere = false
@@ -626,7 +626,7 @@ public struct World: Sendable {
     seen = (shot, goal, twist, page, game.car)
 
     // There are words right under the edge in the workshop, so there it is where the page has it.
-    var out = 0.0
+    var (out, beside) = (0.0, 0.0)
     if shot == .workshop {
       var standing = Camera()
       standing.stand(before: place, heading: heading, on: bench)
@@ -635,9 +635,11 @@ public struct World: Sendable {
       if let move { out *= Double(move.share) }
     } else if shot == .ledge, isUnderPictures {
       out = move.map { front.first + (Ledge.ahead - front.first) * Double($0.share) } ?? Ledge.ahead
+      // As wide as the page is where the pictures end, which is the furthest away.
+      beside = max(0, min(Ledge.beside, 11.5 * Double(shape) - Ledge.wide / 2)) * Double(move?.share ?? 1)
     }
     front.now = out
-    return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0) })
+    return (twist, page, [before, after].compactMap { $0 }.map { ($0, $0 == ledge ? out : 0, $0 == ledge ? beside : 0) })
   }
 
   /// How low the eye can be there without going into the road or a ledge: over what it is above, and less the further beside it is.
