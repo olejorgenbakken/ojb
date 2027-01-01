@@ -38,6 +38,24 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
   #expect(track.trait == plan.trait && track.weather == plan.weather && track.biome == plan.biome)
 }
 
+/// Speed from the finish of one track is still there on the next, also after the leap from the ledge.
+@Test func speedFromOneTrackIsKeptOnTheNext() {
+  var run = Run(seed: 1)
+  #expect(run.game().speed == 0)
+  drive(&run)
+  #expect(run.stage == .workshop)
+  run.choose(.tracks)
+  run.choose(.track(0))
+  var next = run.game()
+  #expect(next.speed > 10, "\(next.speed)")
+  let kept = next.speed
+  next.arrive(rolling: true)
+  while next.isArriving { next.advance(by: 1.0 / 120, input: Input()) }
+  #expect(next.speed == kept, "\(next.speed) \(kept)")
+  next.advance(by: 0.2, input: Input())
+  #expect(next.speed >= kept - 1e-9, "\(next.speed) \(kept)")
+}
+
 @Test(arguments: 1...60 as ClosedRange<UInt64>, [false, true])
 func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
   var run = Run(seed: seed)
