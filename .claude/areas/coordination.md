@@ -48,9 +48,10 @@ The new one:
 
 ## What each subject loads
 
-The model and the effort come from the table in `CLAUDE.md` in Claude Code, where all are from Anthropic, and from the
-one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01). This
-table holds in both. Its rows are proposed by a session, not by the repo owner.
+The model and the effort come from the table in `CLAUDE.md` in Claude Code, where all are from Anthropic, from the
+one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01),
+and from the one in `.github/grok-instructions.md` in Grok Build, which is provisional until the repo owner chooses.
+This table holds in all three. Its rows are proposed by a session, not by the repo owner.
 
 | Subject                                 | Loads                                                    | Judged by                                                        |
 | --------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |

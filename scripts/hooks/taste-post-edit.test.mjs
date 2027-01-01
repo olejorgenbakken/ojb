@@ -49,3 +49,43 @@ test("a clean file says nothing to Copilot", () => {
   });
   assert.deepEqual([status, stdout], [0, ""]);
 });
+
+test("Grok Build gets a violation as context, with exit 0", () => {
+  const { status, stdout } = run({
+    tool_name: "Write",
+    tool_input: { path: bad },
+  });
+  assert.equal(status, 0);
+  assert.match(JSON.parse(stdout).additional_context, /bad\.css:1/u);
+});
+
+test("Grok Build may give the arguments as JSON in a string", () => {
+  const { status, stdout } = run({
+    tool_name: "Write",
+    tool_input: JSON.stringify({ path: bad }),
+  });
+  assert.equal(status, 0);
+  assert.match(JSON.parse(stdout).additional_context, /bad\.css:1/u);
+});
+
+test("Grok Build afterFileEdit reads the path at the top", () => {
+  const { status, stdout } = run({ file_path: bad, edits: [] });
+  assert.equal(status, 0);
+  assert.match(JSON.parse(stdout).additional_context, /bad\.css:1/u);
+});
+
+test("a clean file says nothing to Grok Build", () => {
+  const { status, stdout } = run({
+    tool_name: "Write",
+    tool_input: { path: good },
+  });
+  assert.deepEqual([status, stdout], [0, ""]);
+});
+
+test("a tool that wrote no file says nothing", () => {
+  const { status, stdout, stderr } = run({
+    tool_name: "Shell",
+    tool_input: { command: "true" },
+  });
+  assert.deepEqual([status, stdout, stderr], [0, "", ""]);
+});

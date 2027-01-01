@@ -1,6 +1,7 @@
 # Working in this monorepo
 
 In GitHub Copilot, `.github/copilot-instructions.md` says what is different there, such as the names of tools.
+In Grok Build, `AGENTS.md` is what is loaded, and `.github/grok-instructions.md` says what is different there.
 
 ## Load the `taste` skill before the first judgement call
 
@@ -137,12 +138,12 @@ one place where an absolute in the table is scoped rather than universal.
 
 Four layers, because no one of them covers the rules:
 
-| Layer       | Command                               | Catches                                                    |
-| ----------- | ------------------------------------- | ---------------------------------------------------------- |
-| Tokens      | `@ojb/tokens`                         | Wrong values — there is no token for a radius or an accent |
-| Lint        | `pnpm lint`                           | TypeScript and JSX, including a11y rules                   |
-| Taste check | `pnpm check:taste`                    | CSS and conventions no linter has a rule for               |
-| Hooks       | `.githooks/`, `.claude/settings.json` | The above, before a commit and after an edit               |
+| Layer       | Command                                                     | Catches                                                    |
+| ----------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| Tokens      | `@ojb/tokens`                                               | Wrong values — there is no token for a radius or an accent |
+| Lint        | `pnpm lint`                                                 | TypeScript and JSX, including a11y rules                   |
+| Taste check | `pnpm check:taste`                                          | CSS and conventions no linter has a rule for               |
+| Hooks       | `.githooks/`, `.claude/settings.json`, `.cursor/hooks.json` | The above, before a commit and after an edit               |
 
 The taste check is the one that exists only because the others cannot see
 these rules. Its rule table is `scripts/taste/rules.mjs`, and every rule cites
@@ -166,6 +167,7 @@ before a push, and what is pushed is public.
 
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
 contents. Claude cannot write that file, so it is made by hand. Copilot has the same hook in `.github/hooks/`.
+Grok Build has it in `.cursor/hooks.json`.
 
 ## Working together in git
 
@@ -206,6 +208,7 @@ without asking the repo owner, and picks the model and the effort:
 Sonnet writes the code and Opus only reads it (the repo owner, 2027-01-01), to use fewer tokens.
 What each subject loads, such as iOS, 3D or UI, is in `.claude/areas/coordination.md`.
 In Copilot, the table in `.github/copilot-instructions.md` replaces this one, with models from several vendors.
+In Grok Build, the table in `.github/grok-instructions.md` replaces this one, until the repo owner chooses.
 
 - **A task is one pull request.** Small things in the same app are gathered in one task.
 - **At most one task in each app at a time**, since two would edit the same files.
@@ -375,7 +378,9 @@ permission for.
 
 ## Apple apps are built in GitHub Actions
 
-The sessions have no Xcode and no simulator. Xcode Cloud builds Stabel and Backrow and runs
+A session in Claude Code or Copilot has no Xcode and no simulator. A Grok Build
+session on macOS has Xcode and the iOS Simulator; `.github/grok-instructions.md`
+says what that machine lacks. Xcode Cloud builds Stabel and Backrow and runs
 their tests at each change to them. When it does not answer, the job `app` does it on a Mac at GitHub.
 `stabel.yml` uploads the app, and is started by hand.
 

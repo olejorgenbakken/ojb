@@ -62,6 +62,7 @@ The world, the shapes and the sound are made in code, with Swift and Metal. The 
 | [`.claude/skills/taste`](.claude/skills/taste) | Every design and technical decision, as it was stated              |
 | [`.claude/areas`](.claude/areas)               | What is decided and learnt in each part, and what the advisers say |
 | [`CLAUDE.md`](CLAUDE.md)                       | How the work is done, by several sessions at once                  |
+| [`AGENTS.md`](AGENTS.md)                       | What Grok Build loads, and where the rest of the rules are         |
 
 ## How it is made
 
@@ -99,6 +100,9 @@ say how in their own READMEs.
 `.claude/settings.json` holds the hook that checks each edit against the taste. Claude cannot write that file, so it is
 changed by hand or with `/hooks`. [`.github/hooks`](.github/hooks) has the same hook for GitHub Copilot, and
 [`.github/copilot-instructions.md`](.github/copilot-instructions.md) says what else is different there.
+[`.cursor/hooks.json`](.cursor/hooks.json) has the same hook for Grok Build, and
+[`.github/grok-instructions.md`](.github/grok-instructions.md) says what else is different there.
+[`.cursor/environment.json`](.cursor/environment.json) is the Mac that a cloud agent starts on.
 
 ## Licence
 

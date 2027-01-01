@@ -9,7 +9,9 @@ crash job, `stabel-crashes.yml` and `scripts/stabel-crashes.mjs`, which is turne
 
 ## A Mac build, step by step
 
-No session has a Mac. Whoever makes a change to an app sends its own build, and reads the answer.
+A session in Claude Code or Copilot has no Mac. A Grok Build session on macOS has one, and GitHub's
+Mac build is still the gate into `main`. Whoever makes a change to an app sends its own build, and
+reads the answer.
 
 1. **Get the whole diff read by somebody who did not write it.** It runs inside the Apple account. They look for network,
    programs that are started, files outside the app, keys, build scripts and new packages.
