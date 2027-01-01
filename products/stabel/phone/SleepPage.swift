@@ -60,27 +60,29 @@ struct PainRow: View {
   var pain: Pain
   private let store = Store.shared
   var body: some View {
-    HStack(spacing: 12) {
+    IconRow(spacing: 12) {
       Icon(pain.mark, size: 44, status: .muscle(.pain))
-      VStack(alignment: .leading, spacing: 1) {
-        Text(pain.name).fontWeight(.medium)
-        Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        #if OWN
-          if let advice = pain.advice(at: .now) {
-            Text(PainWords.text(advice)).fixedSize(horizontal: false, vertical: true)
-          }
-        #endif
-      }
-      Spacer()
-      Button("Pain is gone") {
-        withAnimation {
+      Ends {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(pain.name).fontWeight(.medium)
+          Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           #if OWN
-            store.gone(pain)
-          #else
-            store.healed(pain)
+            if let advice = pain.advice(at: .now) {
+              Text(PainWords.text(advice)).fixedSize(horizontal: false, vertical: true)
+            }
           #endif
         }
-      }.buttonStyle(.bordered).tint(.primary)
+      } end: {
+        Button("Pain is gone") {
+          withAnimation {
+            #if OWN
+              store.gone(pain)
+            #else
+              store.healed(pain)
+            #endif
+          }
+        }.buttonStyle(.bordered).tint(.primary)
+      }
     }
   }
 }

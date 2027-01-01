@@ -28,9 +28,11 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - Icons are for the muscles seen from this side. They stand just outside the outline, so that nearness says
     what belongs together, and the line is short and faint. An icon never covers a muscle or another icon.
     They are hidden while the body turns or is zoomed.
-  - The explanation of the states is not on the page. It shows when a muscle is tapped, in a sheet with the
-    state in words, what it means, sets, strength and rest. The body and the row of muscles stay above the
-    sheet and can be tapped.
+  - A tap on a muscle opens a sheet, and the body and the row of muscles stay above it and can be tapped.
+  - **The sheet says each thing once, and has no sentence that explains it.** Chosen by the repo owner on 2027-01-01 from
+    pictures (#650). First how the muscle is, then the sets in 7 days, strength with its curve, and the exercises
+    last. Rest and sets have a ring around their icon: rest is full when it can be trained hard again, and sets at
+    the lowest number in the goal. Until then there is a gap in the ring. "About" says that rest is an estimate.
   - **A chosen muscle is focused on**: the body turns and the camera moves in, also from the row.
     Closing the sheet goes back to the whole body. With reduced motion it is a plain cut.
   - **Nothing on the page moves when a muscle is chosen.** Decided on 2026-12-29 after trying four ways: the
@@ -43,7 +45,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - **The icons are there from the first day**, with yellow muscles, on the watch too. Decided on 2026-12-29. It replaces
     a calm start without icons, which looked like a fault on a real phone.
   - Provisional: the icons fade out while a muscle is open, since the sheet says the same. Before the first
-    session the sheet gives the goal for the week and the exercises, without sets, rest and strength.
+    session the sheet gives "Ready", the goal for the week and the exercises, without strength.
   - Provisional: a muscle that mostly helps is shown only while it rests or hurts, as the plan has no goal for
     it. Without the body the row is a grid. With the largest text the sheet covers the page.
 
