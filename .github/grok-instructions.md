@@ -56,7 +56,7 @@ Grok Build offers here. In Claude Code, `CLAUDE.md` holds. In Copilot,
 | UI and UX: a sketch, a new page, a new look              | `gpt-6.3-astra`     | medium | 272k    |
 | 3D: a new model, body, movement or scene                 | `gpt-6.3-astra`     | high   | 272k    |
 | 3D: a change to what is there                            | `gpt-6.2-sol`       | high   | 272k    |
-| Icons and flat drawings, as SVG                          | `gpt-6.3-astra`     | medium | 272k    |
+| Icons and flat drawings, as SVG                          | `gpt-6.2-sol`       | medium | 272k    |
 | A game: how it plays, what is on the track, balance      | `gpt-6.3-astra`     | medium | 272k    |
 | Data: food tables, open data, counting, long PDFs, scans | `gpt-6.2-sol`       | high   | 1m      |
 | Scripts, builds and workflows                            | `gpt-6.2-sol`       | medium | 272k    |
@@ -65,7 +65,7 @@ Grok Build offers here. In Claude Code, `CLAUDE.md` holds. In Copilot,
 | Reading and trying a change that Claude did not write    | `claude-opus-5-6`   | medium | 300k    |
 | Reading and trying a change that Claude wrote            | `gpt-6.3-astra`     | medium | 272k    |
 | Security                                                 | `gpt-6.3-astra`     | medium | 272k    |
-| Law, health, training and food                           | `claude-opus-5-6`   | high   | 300k    |
+| Law, health, training and food                           | `claude-opus-5-6`   | medium | 300k    |
 
 - **Model, effort and context are always given.** Left out, a new one gets
   those of the one that starts it. They go in `model_options`. Composer has no
@@ -79,7 +79,8 @@ Grok Build offers here. In Claude Code, `CLAUDE.md` holds. In Copilot,
   row, it starts a helper if the piece is large, and else does it itself.
 - **A model that is not offered** is replaced by the one in the nearest row, and
   the pull request says so. GPT-6.1 Terra and GPT-6.2 Astra are not offered
-  here. Haiku 5.5 is not offered here either.
+  here. Haiku 5.5 is not offered here either. GPT-6.3 Astra has no SVG score
+  on the board read on 2027-01-01, so icons use GPT-6.2 Sol.
 - **Included usage** covers Grok 4.7 and Composer 2.5. The others are paid from
   prepaid credit. The table prefers the measured choice over the included pool.
 
@@ -122,7 +123,7 @@ files written with the edit tools, and not those written from a shell.
 
 - **The author is the repo owner's account.** The co-author line says that an
   agent made it.
-- **A merge commit begins with `Merge`**, as git writes it. Another subject must
+- **A pull request is rebased onto `main`**, as `CLAUDE.md` says. A subject must
   have one of the types in `.commitlintrc.json`.
 - **A line such as `Refs #482` comes in a paragraph before the co-author line.**
   A body line has at most 80, and what comes after `Refs` is a footer, which has 100.

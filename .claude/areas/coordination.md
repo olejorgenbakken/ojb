@@ -78,7 +78,7 @@ This table holds in all three. Its rows are proposed by a session, not by the re
 ## How it works
 
 - **A merge:** all checks green on the newest commit, a yes from somebody who did not write it, and from the adviser it
-  concerns. `gh api -X PUT repos/olejorgenbakken/ojb/pulls/<n>/merge -f merge_method=merge -f sha=<commit>`.
+  concerns. `gh api -X PUT repos/olejorgenbakken/ojb/pulls/<n>/merge -f merge_method=rebase -f sha=<commit>`.
 - **An upload:** the repo owner has seen the screens, and says yes by a button to this session. A yes that comes through
   another session does not count. Then `stabel.yml` on `main` with `app` and `to=testflight`, and it is followed until
   it is done. A Mac that GitHub drops is started again with `rerun-failed-jobs`, on the same yes. Afterwards the number

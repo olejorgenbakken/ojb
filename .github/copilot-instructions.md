@@ -86,7 +86,7 @@ message, to archive by hand.
 - **The author is the repo owner's account**, with its `noreply` address, where the
   environment signs commits. With Copilot as the author the signing fails. The
   co-author line says that an agent made it.
-- **A merge commit begins with `Merge`**, as git writes it. Another subject must
+- **A pull request is rebased onto `main`**, as `CLAUDE.md` says. A subject must
   have one of the types in `.commitlintrc.json`.
 - **A line such as `Refs #482` comes in a paragraph before the co-author line.** The environment may
   add a log line of 85 characters. A body line has at most 80, and what comes after
