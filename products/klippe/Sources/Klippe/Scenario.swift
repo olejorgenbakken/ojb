@@ -63,7 +63,7 @@ struct Scenario {
       there.choices.indices.contains(choice)
       ? there.platforms[there.choices[choice].approach].start - number("before", 10) : number("z", 200)
     let stand = Stand(size: [Float(number("width", 430)), Float(number("height", 900))])
-    world.purse = stand.purse()
+    (world.purse, world.isLow) = (stand.purse(), Stand.isLow(stand.size))
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
     func drive(_ input: Input) {
       game.advance(by: step, input: input)
@@ -112,8 +112,9 @@ struct Scenario {
     // The ground and the car as they are under the pictures of the tracks, which are left out.
     if options["page"] == "tracks" {
       let car = Game(track: game.track, changes: changes, levels: levels)
-      let place = Outlook.Place(car, in: world)
-      var outlook = Outlook(home: place, places: [place, place])
+      // Each has a world of its own, as in the game, which does not come there from the road.
+      let place = Outlook.Place(car, in: World(track: car.track))
+      var outlook = Outlook(home: Outlook.Place(car, in: world), places: [place, place])
       let page = Outlook.Page(size: [Float(number("width", 430)), Float(number("height", 900))])
       for _ in 0..<90 { _ = outlook.layers(step: step, sun: sun, on: page) }
       for _ in 0..<Int(number("after", 0) * 60) { _ = outlook.advance(by: step, to: 0) }

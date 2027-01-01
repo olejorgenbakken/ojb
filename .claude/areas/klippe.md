@@ -54,7 +54,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - At the finish the same nut counts, and what paid stands beside it. The plug pushes it up, and then it goes down and off the thread.
 - **The plug that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road, and is left behind
   (the repo owner, 2026-12-30). On a wide screen the thread hangs out past the road, so there it goes in as it falls and lands right inside the
-  edge (#549, `coordination`, provisional).
+  edge (#549, `coordination`, provisional). It falls past a road that has no room for it beside the car (#675).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
 - **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons
@@ -67,6 +67,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
   bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
 - **The ground under the car fills the page at the choice of track**, up to the pictures and out to both sides on every screen (the repo owner, #552).
+  The ledge a track begins on does the same (#674). Seven times as wide as high is the most.
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - The shop is wholly random.
 - Lamps lights what is hard to see.

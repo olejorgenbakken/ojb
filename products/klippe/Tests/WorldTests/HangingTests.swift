@@ -86,7 +86,7 @@ extension Hanging {
   /// On a screen, with the thread where that has it.
   fileprivate func on(_ size: SIMD2<Float>) -> Hanging {
     var new = self
-    new.aim(at: Stand(size: size).purse(), half: camera(size).half)
+    new.aim(at: Stand(size: size).purse(), half: camera(size).half, isLow: Stand.isLow(size))
     return new
   }
   fileprivate func drawn(_ camera: Camera) -> [Batch] { drawn(from: camera, dark: 0) }
@@ -202,7 +202,7 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
   var game = Game(track: Track(seed: 1))
   var pilot = Pilot(takingLeft: true)
   var world = World(track: game.track)
-  world.purse = Stand(size: size).purse()
+  (world.purse, world.isLow) = (Stand(size: size).purse(), Stand.isLow(size))
   let path = Path(game.track)
   while game.status == .driving, game.track.ways.isEmpty {
     for _ in 0..<6 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
@@ -290,7 +290,7 @@ private func read(_ batches: [Batch]) -> String {
     var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
     pilot.isGreedy = true
     world.isStill = isStill
-    world.purse = Stand(size: size).purse()
+    (world.purse, world.isLow) = (Stand(size: size).purse(), Stand.isLow(size))
     func next(_ input: Input) -> (loose: Hanging.Loose?, at: SIMD2<Float>?) {
       game.advance(by: 1.0 / 60, input: input)
       let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y)
@@ -322,6 +322,23 @@ private func read(_ batches: [Batch]) -> String {
     // It is gone in the end, and not while it is seen.
     #expect(world.loose == nil && way.count > 30 && way.count < 299, "\(way.count)")
   }
+}
+
+/// It lands right inside the edge of the road, also from a jump, and falls past one that has no room for it beside the car.
+@Test(arguments: [8, 5, 4, 1.6], [-6, 0, 9.0]) func thePlugNeverGoesIntoTheCar(wide: Double, up: Double) {
+  let (road, car) = (Box(centre: [0, -0.5, 50], size: [wide, 1, 200]), SIMD3(0, 1.0, 0))
+  var loose = Hanging.Loose(words: "1.25", size: 0.9, place: [5, 4, 0], speed: [0, up, 12])
+  loose.comeIn(over: [road], from: car)
+  var hasLanded = false
+  for _ in 0..<90 {
+    loose.fall(on: [road], step: 1.0 / 60)
+    #expect(loose.place.x - loose.size / 2 > car.x + 1)
+    if loose.speed.y > 1, loose.speed.x == 0, loose.place.y < 2, !hasLanded {
+      hasLanded = true
+      #expect(abs(loose.place.x - (wide / 2 - loose.size)) < 0.2, "\(loose.place)")
+    }
+  }
+  #expect(hasLanded == (wide >= 5), "\(loose.place)")
 }
 
 /// A fall takes the plug off the end of the thread, and one with lower revs comes on. All of it then rests.
@@ -433,7 +450,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   let track = Track(seed: 3)
   let stand = Stand(size: size)
   var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
-  world.purse = stand.purse()
+  (world.purse, world.isLow) = (stand.purse(), Stand.isLow(size))
   let place = SIMD2((world.purse.x + 1) / 2 * size.x, (1 - world.purse.y) / 2 * size.y)
   #expect(place.x > 0 && place.x < size.x - Stand.nut / 2 && place.y < size.y - Stand.nut / 2)
   // On the edge of the stone.
@@ -460,7 +477,7 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
   let waits = way[way.count - 1]
   #expect((way[way.count - 60].at - waits.at).length < 1 && place.y - waits.at.y > 40 && waits.wide > way[0].wide - 1, "\(waits)")
   // On an iPhone on its side it is let go from high up, or it would not be seen to fall.
-  if size.x > 1.9 * size.y { #expect(place.y - waits.at.y > 0.4 * size.y, "\(waits)") }
+  if Stand.isLow(size) { #expect(place.y - waits.at.y > 0.4 * size.y, "\(waits)") }
   world.isPageOpen = true
   var hits: [Double] = []
   for _ in 0..<120 {
@@ -484,9 +501,10 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
 
 /// An iPhone pulls the nut down as hard on its side as upright, in points, and the other screens as before.
 @Test func theNutFallsAsHardHoweverThePhoneIsHeld() {
-  func pull(_ size: SIMD2<Float>) -> Float { Hanging.Layout(half: size / 2, nut: 0.8, isAside: 0).upright }
-  #expect(pull([874, 402]) == pull([402, 874]))
-  for size in sizes where size.x < 1.9 * size.y { #expect(pull(size) == Hanging.Layout.size(size / 2)) }
+  func pull(_ size: SIMD2<Float>) -> Float { Hanging.Layout(half: size / 2, nut: 0.8, isAside: 0, isLow: Stand.isLow(size)).upright }
+  #expect(pull([874, 402]) == pull([402, 874]) && pull([667, 375]) == pull([375, 667]))
+  // A wide window on a Mac is none.
+  for size in sizes + [[1920, 800], [1920, 480]] where !Stand.isLow(size) { #expect(pull(size) == Hanging.Layout.size(size / 2)) }
 }
 
 /// What is on the page lets the nut go, whenever it comes: the first frame of it is the first frame that the nut falls.
@@ -552,6 +570,21 @@ private func brass(_ batches: [Batch], from camera: Camera, on size: SIMD2<Float
     let place = Stand.phone.purse()
     #expect(abs(last.x - (place.x + 1) / 2 * 402) < 1.5 && abs(last.y - (1 - place.y) / 2 * 874) < 1.5)
   }
+}
+
+/// The black one goes on from where it is when it comes off the end, also when a touch took the time from the count.
+@Test(arguments: [0.1, 0.8, 1.2, 2]) func theBlackOneComesOffWhereItIs(wait: Double) {
+  let size = SIMD2<Float>(667, 375)
+  let camera = camera(size)
+  var (hanging, game) = finished()
+  for _ in 0..<Int(wait * 60) { hanging.follow(game, isDriving: true, paid: (13, 26), step: 1.0 / 60, isStill: false) }
+  var way: [Float] = []
+  for _ in 0..<120 {
+    hanging.follow(game, isDriving: false, hasPlace: true, paid: (13, 26), step: 1.0 / 60, isStill: false)
+    if let white = hanging.on(size).drawn(camera).ceramic.first { way.append(Around.View(camera, size: size).point(white.transform.w.xyz).y) }
+  }
+  let steps = zip(way, way.dropFirst()).map { $1 - $0 }
+  #expect(zip(steps, steps.dropFirst()).allSatisfy { abs($1 - $0) < 12 }, "\(steps)")
 }
 
 /// The nut while it falls from the thread, `frames` after it was let go.
