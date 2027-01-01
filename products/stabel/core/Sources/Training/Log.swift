@@ -763,9 +763,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
             30,
             max(
               1,
-              Int(
-                (30 * (raw * (1 + Double(lift.reps.lowerBound + Coach.aim) / 30) / target.kg - 1))
-                  .rounded(.down)) - Coach.aim))
+              Coach.whole(
+                30 * (raw * (1 + Double(lift.reps.lowerBound + Coach.aim) / 30) / target.kg - 1))
+                - Coach.aim))
         }
       } else if now.timeIntervalSince(lastMachine.date) > 21 * Self.day,
         now.timeIntervalSince(rested(since: lastMachine.date)) <= 21 * Self.day
@@ -785,7 +785,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let raw = guess ?? lift.opening
       let strength = raw * (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
       if target.kg > 0, abs(target.kg - raw) > 0.000_001 {
-        let able = Int((30 * (strength / target.kg - 1)).rounded(.down)) - Coach.aim
+        let able = Coach.whole(30 * (strength / target.kg - 1)) - Coach.aim
         target.reps = min(30, max(1, able))
         tooHeavy = able < 1
       }

@@ -41,6 +41,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Eaten was shown as measured after only a few days of food
 - Weight was still shown when the answer about eating disorders was lost
 - 244 exercises showed the wrong muscles
+- A change of machine could be lost when a set was logged on the other device
+- A typed weight that was far too high could close the app
+- A tap just after a change on the other device could log a set or start a session by mistake
 
 ### Try first
 

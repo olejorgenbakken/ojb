@@ -166,8 +166,9 @@ nonisolated struct Exposure: Sendable {
     let isDone = isFromRepsDone || isLeftUnknown
     return sets.map { ($0.kg + body) * (1 + Double(isDone ? $0.reps : $0.able) / 30) }.max() ?? 0
   }
-  /// The strength as it is shown: kilos lifted once, or repetitions without a weight.
-  var best: Double { body > 0 ? 30 * (strength / body - 1) : strength }
+  /// The strength as it is shown: kilos lifted once, or repetitions without a weight. It is shown in
+  /// whole numbers, which a weight typed by mistake would be too large for.
+  var best: Double { min(body > 0 ? 30 * (strength / body - 1) : strength, 1_000_000) }
 }
 
 /// Decides the next set from the ones before it. Double progression, steered by repetitions left:
@@ -411,14 +412,17 @@ nonisolated enum Coach {
   /// Repetitions with `aim` left, from the same formula turned around.
   private static func reps(at kg: Double, _ strength: Double) -> Int {
     guard kg > 0 else { return 0 }
-    return Int((30 * (strength / kg - 1)).rounded(.down)) - aim
+    return whole(30 * (strength / kg - 1)) - aim
   }
 
   /// Repetitions at another weight that are as hard as the ones that were done.
   private static func repsDone(at kg: Double, as reps: Int, at old: Double) -> Int {
     guard kg > 0 else { return 0 }
-    return Int((30 * (old * (1 + Double(reps) / 30) / kg - 1)).rounded(.down))
+    return whole(30 * (old * (1 + Double(reps) / 30) / kg - 1))
   }
+
+  /// Rounded down. A weight typed by mistake can give a number too large to count with.
+  static func whole(_ reps: Double) -> Int { Int(min(reps.rounded(.down), 1_000)) }
 
   /// No stronger over 16 weeks: the line through the strength is flat or falling. Fewer sessions are
   /// only chance. A break starts it over, since being weaker after one is not standing still.

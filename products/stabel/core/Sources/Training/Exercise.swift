@@ -162,7 +162,11 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// Without a weight there are more repetitions, not a weight that may be impossible to hold.
   /// Light and heavy give the same growth near failure (10.1249/mss.0000000000003897).
   func growsInReps(at kg: Double) -> Bool { body > 0 && kg == 0 }
-  var heaviest: Double { min(weights?.to ?? .infinity, top ?? .infinity) }
+  var heaviest: Double {
+    // A "Heaviest here" under all there is now was said of other weights.
+    let cap = top.flatMap { $0 < (weights?.from ?? 0) - 0.000_001 ? nil : $0 }
+    return min(weights?.to ?? .infinity, cap ?? .infinity)
+  }
   /// More repetitions than usual make up for the weight that is missing.
   func isCapped(_ target: Target) -> Bool {
     isHard && heaviest > 0 && target.kg >= heaviest - 0.05 && target.reps > reps.upperBound
@@ -205,7 +209,15 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   func turned(_ kg: Double, by steps: Int) -> Double {
     let here = below(kg)
     let isBetween = here < 0 || kg > weight(at: here) + 0.000_001
-    return weight(at: here + steps + (isBetween && steps < 0 ? 1 : 0))
+    let there = weight(at: here + steps + (isBetween && steps < 0 ? 1 : 0))
+    // One under all there is does not get heavier by turning down.
+    return steps < 0 ? min(there, kg) : there
+  }
+  /// Where the crown can be. A number just over the lightest has one step under it, to get there.
+  func crownRange(for kg: Double) -> ClosedRange<Double> {
+    let here = position(of: kg)
+    let low = here == 0 && kg > weight(at: 0) + 0.000_001 ? -1.0 : 0
+    return low...Double(max(1, position(of: min(heaviest, 500)), here))
   }
   private var hasNone: Bool { weights == nil && lightest > 0 }
   private func weight(at position: Int) -> Double {
@@ -216,7 +228,8 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   private func below(_ kg: Double) -> Int {
     guard kg >= lightest - 0.000_001 else { return hasNone ? 0 : -1 }
     // The heaviest may be less than a whole step from the one before.
-    let steps = (min(kg, heaviest) - lightest) / step
+    // Anything can be typed, and a huge number would not fit in the count of steps.
+    let steps = (min(kg, heaviest, 1_000_000) - lightest) / step
     let whole =
       kg < heaviest ? (steps + 0.000_001).rounded(.down) : (steps - 0.000_001).rounded(.up)
     return Int(whole) + (hasNone ? 1 : 0)

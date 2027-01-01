@@ -300,7 +300,7 @@ struct UpNext: View {
   }
   private func begin() {
     store.start()
-    model.training = true
+    if store.active != nil { model.training = true }
   }
   /// Asks first when something has no equipment here.
   private func startButton(_ name: String, _ label: () -> some View) -> some View {
