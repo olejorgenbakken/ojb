@@ -5,6 +5,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Fixed
+
+- Dragging in the workshop turns only the car, and the view no longer goes through the floor
+- On a wide screen, the ground under the car goes all the way out to the sides when you choose a track
+- On Mac, a track no longer starts behind the settings
+
+## 202612311742
+
 ### New
 
 - Revs have taken the place of ×. They start each track at 1 and go up to 4. More revs make the car faster, and the track pays more nuts
