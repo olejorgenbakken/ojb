@@ -7,11 +7,14 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 The following were approved for logging on 2026-12-28 and are implemented.
 Delivery between real paired devices and VoiceOver on real devices remain unverified.
 
-- **All the sets of an exercise are done before the next one begins**, with the full rest between them. The plan no longer
+- Provisional, a yes from `adviser-training` and not confirmed by him: all the sets of an exercise are done
+  before the next one begins, with the full rest between them. The plan no longer
   goes back and forth between two exercises (#641), so a session holds fewer sets in the same time, and two days a
-  week for strength or power take up to 64 minutes when 60 is chosen. `adviser-training` said yes.
-- **Before a session it says when the muscle that takes longest is rested**: "Chest resting, 12 h left". It is the same muscle
-  and the same hours on both devices, in place of a percentage. Read by `adviser-training` (#309).
+  week for strength or power take up to 64 minutes when 60 is chosen.
+- Provisional, read by `adviser-training` and not confirmed by him (#309): before a session it says when the
+  muscle that takes longest is rested, "Chest resting, 12 h left". It is the same muscle
+  and the same hours on both devices, in place of a percentage. Every main
+  muscle the app names counts, but not in a stretch.
 
 - **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
 
@@ -21,8 +24,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   more, so this is not applied to smaller steps. The 34% limit is the training agent's
   judgement, not a research finding.
 - **The weight shown is one the equipment has**, such as 20 or 22.5 lb, and never only a rounded 22 (#647).
-  Decided on 2027-01-01. The calculation keeps the exact number. What is turned to on the watch goes to the
-  nearest, and what the app suggests still goes down. What somebody types stays as typed. Not decided: what is shown when the steps are
+  Decided by him on 2027-01-01, with the exact number kept in the calculation. Provisional, not said by him:
+  the crown goes to the next weight there is in the direction it is turned, what the app suggests still goes
+  down, and what somebody types stays as typed. Not decided: what is shown when the steps are
   not known, and how an old set in another unit is shown.
 - Provisional, chosen by `coordination` on 2026-12-29 and not confirmed by him: the icons at the top
   of the session open "This session", where a tap does an exercise now and a swipe leaves it out,

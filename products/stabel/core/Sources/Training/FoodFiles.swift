@@ -40,7 +40,7 @@ nonisolated struct FoodFiles: Sendable {
     let decodedBody = decoded(Diary.self, from: savedBody)
     if let decodedBody { diary.body = decodedBody }
     // An older app kept the answer itself.
-    if hasUnreadCare { try loseCare([oldCare]) }
+    if hasUnreadCare { try loseCare(savedCare == nil ? [oldCare] : []) }
     let answerData = savedCare ?? (hasUnreadCare ? nil : savedOldCare)
     var careNeedsAnswer =
       answerData == nil
