@@ -40,8 +40,8 @@ nonisolated enum Program {
     case .power: few?.power ?? power
     }
   }
-  /// The plans as they were before an accepted plan was always stored. A goal without stored plans
-  /// is from then, and somebody follows these.
+  /// The plans as they were before an accepted plan was always stored, but with the leg curls two days
+  /// now have. A goal without stored plans is from then, and somebody follows these.
   static func before(for aim: Aim) -> [Plan] {
     var plans = week(for: aim)
     let days = plans.count

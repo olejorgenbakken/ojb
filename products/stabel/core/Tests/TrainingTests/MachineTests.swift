@@ -99,19 +99,93 @@ private let cable = "machine-seated-cable-row"
     #expect(abs(WeightUnit.lb.value(workout.target.kg) - 20) < 0.000_001)
   }
   private func isThere(_ kg: Double, on lift: Lift) -> Bool {
-    abs(lift.nearest(kg) - kg) < 0.000_001
+    abs(lift.lighter(kg) - kg) < 0.000_001
   }
-  @Test func aChosenWeightIsOneThereIs() {
-    let odd = lift(press, .kg, Weights(from: 7, to: 52, step: 5))
-    #expect([0, 9, 10, 11.9, 30, 90].map(odd.nearest) == [7, 7, 12, 12, 32, 52])
-    let pounds = lift(cable, .lb, Weights(from: 12.5, to: 100, step: 5))
-    for (turned, there) in [(13.0, 12.5), (21, 22.5), (24.9, 22.5), (25.1, 27.5), (300, 100)] {
-      let kg = pounds.nearest(WeightUnit.lb.kilograms(turned))
-      #expect(abs(WeightUnit.lb.value(kg) - there) < 0.000_001)
+  @Test func theCrownOnlyGivesWeightsThereAre() {
+    func all(_ lift: Lift, from kg: Double, by steps: [Int]) -> [Double] {
+      steps.map { (lift.unit.value(lift.turned(kg, by: $0)) * 1000).rounded() / 1000 }
     }
+    let odd = lift(press, .kg, Weights(from: 7, to: 52, step: 5))
+    #expect(all(odd, from: 12, by: [-3, -1, 1, 2, 20]) == [7, 7, 17, 22, 52])
+    #expect(all(odd, from: 3, by: [1]) == [7])
+    let pounds = lift(cable, .lb, Weights(from: 12.5, to: 100, step: 5))
+    #expect(all(pounds, from: WeightUnit.lb.kilograms(22.5), by: [-1, 1]) == [17.5, 27.5])
+    // The heaviest is less than a whole step from the one before.
+    #expect(all(pounds, from: WeightUnit.lb.kilograms(97.5), by: [1, 2]) == [100, 100])
+    #expect(all(pounds, from: pounds.heaviest, by: [-1]) == [97.5])
+    #expect(pounds.position(of: pounds.heaviest) == 18)
     // The steps are not known here, so they are the usual ones, and none is allowed.
     let bar = Lift(byID["barbell-bench-press"]!)
-    #expect([0, 21, 21.3, 61.2].map(bar.nearest) == [0, 20, 22.5, 60])
+    #expect(all(bar, from: 0, by: [1, 2]) == [20, 22.5])
+    #expect(all(bar, from: 20, by: [-1, 1]) == [0, 22.5])
+    // A typed number between two goes to the next one in the direction it is turned.
+    #expect(all(bar, from: 21.3, by: [-1, 1]) == [20, 22.5])
+    #expect(bar.position(of: 21.3) == bar.position(of: 20))
+  }
+  private func going(_ log: Log, kg: Double, reps: Int = 8, most: Double? = nil) -> Log {
+    var log = log
+    var workout = log.next(in: byID, now: now)
+    workout.entries = [
+      Workout.Entry(
+        lift: log.spot.lift(byID[cable]!), sets: 3,
+        start: .init(kg: kg, reps: reps, isFirst: false, warmups: 0, gain: 0, most: most)),
+      Workout.Entry(
+        lift: Lift(byID["barbell-bench-press"]!), sets: 2, start: .init(kg: 50, reps: 8, isFirst: false, warmups: 0, gain: 0)),
+    ]
+    log.active = workout
+    return log
+  }
+  private func select(_ log: inout Log, _ weights: Weights) {
+    log.select(
+      Apparatus(
+        id: machineID, name: "Cable", exercise: cable, unit: .kg, weights: weights, changed: now),
+      byID, now: now + 30)
+  }
+  private let machineID = UUID()
+  @Test func aLimitFromPainStandsWhenTheMachineChanges() throws {
+    var log = Log()
+    log.save(.gym, at: now - day)
+    log.choose(Spot.gym.id, at: now - day)
+    select(&log, Weights(from: 5, to: 100, step: 5))
+    log = going(log, kg: 20, most: 20)
+
+    var lighter = log
+    lighter.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    select(&lighter, Weights(from: 4, to: 100, step: 7))
+    let target = try #require(lighter.active?.target)
+    #expect(lighter.active?.entries[0].start.most == 20 && target.kg == 18)
+    #expect(target.reps <= 8 && target.reason != .moreReps)
+
+    // Nothing is as light as the last set, so what is left of it is left out.
+    var heavier = log
+    heavier.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    select(&heavier, Weights(from: 25, to: 100, step: 5))
+    #expect(heavier.active?.entries[0].isDone == true && heavier.active?.at == 1)
+    #expect(heavier.active?.entries[0].done.count == 1)
+
+    // Before the first set it is as when a session starts with pain.
+    select(&log, Weights(from: 25, to: 100, step: 5))
+    let entry = try #require(log.active?.entries[0])
+    #expect(entry.sets == 2 && entry.start.kg == 25 && entry.start.most == 20)
+    #expect(entry.start.reps == entry.lift.reps.lowerBound)
+  }
+  @Test func lessWeightInAnEasySessionIsNotMoreRepetitions() throws {
+    var log = Log()
+    log.save(.gym, at: now - day)
+    log.choose(Spot.gym.id, at: now - day)
+    select(&log, Weights(from: 5, to: 100, step: 5))
+    log = going(log, kg: 20)
+    log.active?.isEasy = true
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let next = try #require(log.active?.target)
+    select(&log, Weights(from: 4, to: 100, step: 7))
+    let target = try #require(log.active?.target)
+    #expect(target.kg < next.kg && target.reps == next.reps && target.reason == next.reason)
+    // Only heavier ones are there, and that is not easy.
+    select(&log, Weights(from: 40, to: 100, step: 5))
+    let heavy = try #require(log.active?.target)
+    #expect(heavy.kg == 40 && heavy.reason == .same && heavy.reps == 8)
+    #expect(log.active?.entries[0].sets == 3)
   }
   @Test func aCableOnlyUsedWithPainIsNotANewOne() {
     var log = Log()

@@ -873,14 +873,14 @@ struct SetPage: View {
       unit: lift.unit.rawValue,
       text: lift.unit.value(store.kg).formatted(.number.precision(.fractionLength(0...2))),
       value: Binding {
-        lift.unit.value(store.kg)
+        Double(lift.position(of: store.kg))
       } set: {
-        let turned = lift.nearest(lift.unit.kilograms($0))
         // The crown also answers when the number changes by itself, and a typed one stays.
-        if turned != lift.nearest(store.kg) { store.kg = turned }
+        let steps = Int($0.rounded()) - lift.position(of: store.kg)
+        if steps != 0 { store.kg = lift.turned(store.kg, by: steps) }
       },
-      range: lift.unit.value(lift.weights?.from ?? 0)...lift.unit.value(min(lift.heaviest, 500)),
-      step: lift.unit.value(lift.step), field: $field)
+      range: 0...Double(max(1, lift.position(of: min(lift.heaviest, 500)))),
+      step: 1, field: $field)
   }
   private var reps: some View {
     Dial(
