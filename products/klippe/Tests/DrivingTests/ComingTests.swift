@@ -32,6 +32,6 @@ private func told(_ track: Track) -> String {
     }
   }
   for biome in Biome.allCases { all += told(Track(seed: 7, biome: biome).taking(.right)) }
-  // From when the road got its hills.
-  #expect(mark(of: all) == 18_245_809_921_506_271_277)
+  // From when the land no longer climbs.
+  #expect(mark(of: all) == 11_143_401_769_932_475_894)
 }

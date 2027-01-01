@@ -672,9 +672,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(frame(.rain, .morning, .roofs).fog.y > 0.9 && frame(.windy, .morning, .roofs).fog.y == 0)
 }
 
-/// It begins level, goes down as steeply as the seed says, and is level at the finish. The part of a way that is seen before it is
+/// It begins level, goes down as steeply as the seed says, never climbs, and is level at the finish. The part of a way that is seen before it is
 /// taken does not move then.
-@Test func theLandGoesUpAndDown() throws {
+@Test func theLandGoesDown() throws {
   var seen: Set<Double> = []
   for seed in 1...60 as ClosedRange<UInt64> {
     var track = Track(seed: seed, difficulty: 0.5)
@@ -685,13 +685,14 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     }
     let path = Path(track)
     #expect(track.steepness(at: track.start) == 0 && track.steepness(at: track.length - 20) == 0, "seed \(seed)")
+    #expect(track.slopes.allSatisfy { $0.steepness >= 0 }, "seed \(seed)")
     for (slope, next) in zip(track.slopes, track.slopes.dropFirst()) {
       let (from, to) = (slope.range.upperBound, next.range.lowerBound)
       #expect(abs(Double(path.height(at: from) - path.height(at: to)) - slope.steepness * (to - from)) < 0.3, "seed \(seed)")
       seen.insert(slope.steepness)
     }
   }
-  #expect(seen == Set(Slope.all) && Slope.all.first == -0.1 && Slope.all.last == 0.25)
+  #expect(seen == Set(Slope.all) && Slope.all.first == 0 && Slope.all.last == 0.25)
 }
 
 /// What is drawn of a platform that slides is where the rules have it, also on a way that is not chosen, and one that leans is lower where
