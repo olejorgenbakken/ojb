@@ -594,7 +594,10 @@ and all of it can be undone at once in Log.
 
 A muscle that helps counts as half a set, as in Pelland. Abs count only where they are the main
 muscle, since they hold the body still in most lifts without being trained by it. That is our own
-judgement. There is no goal for endurance,
+judgement. The hamstrings do not count in squats, leg presses, lunges, split squats, step-ups and hip
+thrusts. They hardly grew in [squats](https://doi.org/10.1007/s00421-019-04181-y), nor in [hip
+thrusts](https://doi.org/10.3389/fphys.2023.1279170), and the rest is judgement. The shoulders count as
+helping in every row, also by judgement. `helpsIn` in `library/facts.mjs` has both. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
 
 ### The muscles that come first
@@ -631,6 +634,7 @@ more growth: [calves](https://doi.org/10.3389/fphys.2023.1272106),
 [triceps](https://doi.org/10.1080/17461391.2022.2100279). Across all exercises the difference is
 [trivial](https://doi.org/10.1055/a-2615-4935), so the others are chosen without it. Two sessions a week
 have dumbbells for the bench press, since warming up for a second heavy bar takes the time of the sets.
+They also have two sets of leg curls, so that the hamstrings get four sets without the squats.
 
 ### The length of a session
 
@@ -1100,8 +1104,8 @@ opens but holds something else is deleted, and the app says so.
 Food follows the same rule. `Kitchen.isUnread` stays true until both `food.json` and `care.json` can
 be read. While they are unread, food is not saved, sent to Health or the watch, or shown as an empty
 log. The care answer stays in `NotInBackup/care.json`; an existing root `care.json` is moved there
-only after it is read and saved. A corrupt answer is kept in `NotInBackup`; no answer is presumed,
-and plan advice waits until the answer is given again. Step and cardio targets stay hidden when the
+only after it is read and saved. A corrupt answer is deleted, and an empty file in `NotInBackup`
+says that it was lost. No answer is presumed, no body weight is shown, and plan advice waits until the answer is given again. Step and cardio targets stay hidden when the
 answer says care is needed.
 
 It has not been tried with real health data, and neither has sending from a real phone to

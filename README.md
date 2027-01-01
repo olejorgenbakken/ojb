@@ -61,7 +61,7 @@ The world, the shapes and the sound are made in code, with Swift and Metal. The 
 | [`packages/tokens`](packages/tokens)           | Colour, type and space as code, for the web, Apple and Android     |
 | [`.claude/skills/taste`](.claude/skills/taste) | Every design and technical decision, as it was stated              |
 | [`.claude/areas`](.claude/areas)               | What is decided and learnt in each part, and what the advisers say |
-| [`CLAUDE.md`](CLAUDE.md)                       | How the work is done, by several Claude sessions at once           |
+| [`CLAUDE.md`](CLAUDE.md)                       | How the work is done, by several sessions at once                  |
 
 ## How it is made
 
@@ -97,7 +97,8 @@ The apps need a Mac with Xcode 27. [Stabel](products/stabel/README.md) and [Klip
 say how in their own READMEs.
 
 `.claude/settings.json` holds the hook that checks each edit against the taste. Claude cannot write that file, so it is
-changed by hand or with `/hooks`.
+changed by hand or with `/hooks`. [`.github/hooks`](.github/hooks) has the same hook for GitHub Copilot, and
+[`.github/copilot-instructions.md`](.github/copilot-instructions.md) says what else is different there.
 
 ## Licence
 

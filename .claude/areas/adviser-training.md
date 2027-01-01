@@ -16,6 +16,10 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
   triceps 10.1080/17461391.2022.2100279, 14 to 21 people each. Across all exercises it is trivial, 10.1055/a-2615-4935.
 - **Shoulders**, 10.2478/hukin-2020-0033: a bench press hardly works the side and the back. 13 men, activity and
   not growth. That a plan needs two direct sets, and that abs only count as the main muscle, is judgement.
+- **What helps** (the repo owner, 2027-01-01, #606 and #607): the hamstrings do not count in squats, leg presses,
+  lunges, split squats, step-ups and hip thrusts, 10.1007/s00421-019-04181-y, 10.1249/mss.0000000000003957 and
+  10.3389/fphys.2023.1279170. Lunges, split squats and step-ups are judgement. `deltoids` helps in every row, judgement from
+  activity only. Two direct sets for the shoulders stay. Parts of the chest and the back are not built.
 - **Rest:** over a minute may give a little more growth, 10.3389/fspor.2024.1429789. The shares for shorter and
   longer rest, and the floors of 60 and 90 seconds, are judgement.
 - Schoenfeld 2019, Ingram, Alizadeh, Bosquet, the three on muscle length, incline bench 82 %, WHO, Huang.
@@ -31,6 +35,15 @@ Not looked at: safety stops in the Smith machine, lunges, step-ups and good morn
 lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
 a fixed post, but its name still says doorframe.
 
+## Weights changed during a session
+
+Judgement. With a limit from pain, or in an easy session, a lower weight never gives more repetitions. When a set
+is done and the lightest is over the pain limit, the rest of the exercise is left out. An easy session without pain
+takes the lightest, with the fewest repetitions and the same sets.
+
+**Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
+by judgement.
+
 ## Approved words
 
 With warm-up sets off, only before the first set of the first lift that would have had them: "A few lighter reps
@@ -44,5 +57,6 @@ reps. Change them if you want, and confirm when the set is done." The yes is for
 
 - **Swaps:** no study shows that one helps who stopped getting stronger (nearest: 10.1519/JSC.0000000000004258),
   so the app asks and promises nothing. The part of #193 on training is built and agreed.
+- **Not judged:** a session that starts with pain on a machine whose lightest is over the limit.
 - **Not judged:** when weight is added and when an easy week is due. **Movements:** the 40 for the plans are
   right in 11ec00a (#205), seen as stills of the start and the turn only.

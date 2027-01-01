@@ -21,7 +21,7 @@ struct PersonFacts: View {
         }.disabled(isFilling)
       }
       // Without the weight the plan asks for it once, as none can be made from nothing.
-      if Shown.weight.isOn || Self.known == nil {
+      if !kitchen.careNeedsAnswer, Shown.weight.isOn || Self.known == nil {
         LabeledContent("Weight") { number("kg", $kg) }.labeledContentStyle(GreyValue())
       }
       LabeledContent("Height") { number("cm", $person.height) }.labeledContentStyle(GreyValue())

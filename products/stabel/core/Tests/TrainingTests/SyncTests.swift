@@ -177,6 +177,25 @@ private struct TwoDevices {
     phone.merge(before)
     #expect(phone == watch && phone.restUntil == nil)
   }
+  @Test func aRestThatWasSkippedDoesNotComeBack() {
+    var phone = Log().next(in: byID, now: now)
+    phone.log(kg: 20, reps: 8, left: 2, at: now + 10)
+    var watch = phone
+    watch.log(kg: 20, reps: 8, left: 2, at: now + 110)
+    let resting = watch
+    watch.skipRest(at: now + 115)
+    // The iPhone has not heard of the second set, and skips the rest after the first.
+    phone.skipRest(at: now + 120)
+    var direct = phone
+    direct.merge(watch)
+    phone.merge(resting)
+    #expect(phone.restUntil == resting.restUntil)
+    phone.merge(watch)
+    #expect(phone == direct && phone.restUntil == nil)
+    // An older copy comes late.
+    phone.merge(resting)
+    #expect(phone.restUntil == nil)
+  }
   @Test func aPlaceKeepsWhatWasChangedOnEach() {
     var phone = Log()
     phone.save(.gym, at: now)

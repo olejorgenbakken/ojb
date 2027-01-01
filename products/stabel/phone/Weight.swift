@@ -38,7 +38,7 @@ struct KnownBalance: View {
   }
 }
 
-/// A line with a gap where nothing is known.
+/// A line with a gap where nothing is known. A day alone is no line.
 struct PiecesMark: ChartContent {
   var pieces: [[Vital.Day]]
   var body: some ChartContent {
@@ -48,6 +48,9 @@ struct PiecesMark: ChartContent {
           x: .value("Day", $0.date), y: .value("Value", $0.value),
           series: .value("", "way \(piece[0].date)"))
       }
+    }
+    ForEach(pieces.filter { $0.count == 1 }.flatMap(\.self)) {
+      PointMark(x: .value("Day", $0.date), y: .value("Value", $0.value)).symbolSize(40)
     }
   }
 }
@@ -97,11 +100,6 @@ struct WayChart: View {
         PiecesMark(pieces: pieces)
           .foregroundStyle(color)
           .lineStyle(.init(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
-        // A weighing alone is no line.
-        ForEach(pieces.filter { $0.count == 1 }.flatMap(\.self)) {
-          PointMark(x: .value("Day", $0.date), y: .value("Value", $0.value))
-            .foregroundStyle(color).symbolSize(40)
-        }
         PointMark(x: .value("Day", last.date), y: .value("Now", last.value))
           .foregroundStyle(color).symbolSize(110)
           .annotation(
@@ -267,7 +265,11 @@ struct WeighSheet: View {
 /// Every weighing, and where the weight is going.
 struct WeightPage: View {
   @Environment(\.dynamicTypeSize) private var size
+  @Environment(\.dismiss) private var dismiss
   private let kitchen = Kitchen.shared
+  /// The answer that was lost may have been yes. It stands while the page closes after a yes, so that
+  /// no weight is seen by somebody who did not open the page for it.
+  @State private var isAsking = Kitchen.shared.careNeedsAnswer
   @State private var days = 30
   @State private var at: Date?
   @State private var weighing = false
@@ -283,15 +285,28 @@ struct WeightPage: View {
       } else if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      weight.listRowSeparator(.hidden)
-      if let reweighed { told(reweighed) }
-      if kitchen.isWeightRead { weighings }
+      if kitchen.careNeedsAnswer || isAsking {
+        CareQuestion()
+      } else {
+        weight.listRowSeparator(.hidden)
+        if let reweighed { told(reweighed) }
+        if kitchen.isWeightRead { weighings }
+      }
+    }
+    .onChange(of: kitchen.careNeedsAnswer) { _, isMissing in
+      if isMissing {
+        (isAsking, weighing, correcting) = (true, false, nil)
+      } else if kitchen.diary.needsCare == true {
+        dismiss()
+      } else {
+        isAsking = false
+      }
     }
     .listSectionSpacing(22)
     .navigationTitle("Weight")
     .toolbar {
       Button("Add weight", systemImage: "plus") { weighing = true }
-        .tint(.primary).disabled(kitchen.isUnread)
+        .tint(.primary).disabled(kitchen.isUnread || kitchen.careNeedsAnswer || isAsking)
     }
     .sheet(isPresented: $weighing) { WeighSheet() }
     .sheet(item: $correcting) { WeighSheet($0) { reweighed = $0 ?? reweighed } }

@@ -582,6 +582,12 @@ extension Shift.Reason {
   var name: String {
     if case .goal(let goal) = self { return "Fits the goal \(goal.name.lowercased())" }
     if !Shown.weight.isOn, self != .weaker { return "Fits what is burned" }
+    if Kitchen.shared.hidesWeight {
+      switch self {
+      case .pace, .reached, .fast: return "Fits what is burned"
+      default: break
+      }
+    }
     return switch self {
     case .pace(let was, let wanted):
       "\(was.signed) kg a week, not \(wanted.signed)"

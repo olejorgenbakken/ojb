@@ -5,6 +5,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Each Forest track is now one of six kinds: spruce, pine, beech, mountain birch, mixed or wet forest
+- In the Forest, the road stands on legs of round logs, over ravines and along hillsides
+
 ### Fixed
 
 - The game stopped for a moment each time you chose a way
@@ -18,6 +23,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Try first
 
 1. Choose a few ways. Does the game keep moving smoothly each time?
+2. Drive a few Forest tracks. Does the game keep moving smoothly, and do you always see the road ahead?
 
 ## 202612311742
 

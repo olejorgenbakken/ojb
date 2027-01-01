@@ -114,10 +114,10 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     }.sorted { $0.date < $1.date }
   }
   /// Whether some food on an earlier day is probably not written down. It is not said to somebody
-  /// who figures can do harm, or to somebody under 18.
+  /// who figures can do harm, or to somebody who is not known to be an adult.
   func isPartial(_ day: Date, before now: Date, _ calendar: Calendar = .current) -> Bool {
     let (day, today) = (calendar.startOfDay(for: day), calendar.startOfDay(for: now))
-    guard needsCare != true, person.age(at: now) ?? 18 >= 18, day < today,
+    guard needsCare != true, person.isAdult(at: now), day < today,
       bites.contains(where: {
         !$0.isGone && $0.nutrients.kcal > 0 && calendar.isDate($0.at, inSameDayAs: day)
       }), let next = calendar.date(byAdding: .day, value: 1, to: day)

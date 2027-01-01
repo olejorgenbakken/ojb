@@ -95,8 +95,8 @@ by `coordination`, after a yes from the repo owner.
 - **`check` on `main` counts only from GitHub Actions,** since the repo owner chose that source on 2026-12-29. Before,
   any app that may write checks here could have made it green.
 - **When GitHub refuses a green one** with `check` "expected", make it a draft and then ready again. That gives
-  a new run on the same commit. `convert_to_draft` and `ready_for_review` are under `pulls/<number>/ccr/` in
-  `gh api`. Cancel the new Mac run only when `app` and `test` are green on that same commit. It worked on #205.
+  a new run on the same commit. `gh pr ready <number> --undo` and `gh pr ready <number>` do it. In a session from
+  Claude they are `convert_to_draft` and `ready_for_review` under `pulls/<number>/ccr/` in `gh api`. Cancel the new Mac run only when `app` and `test` are green on that same commit. It worked on #205.
 - **Push first, and mark it ready some seconds later.** The newest `app` on the commit can
   be the skipped one from the draft, and the real one is then in the run from "ready".
 - **Anyone can download what a run keeps** while the repo is public. `stabel-simulator` is the only one,

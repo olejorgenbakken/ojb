@@ -41,7 +41,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   /// The one being done.
   var at = 0
   var restUntil: Date?
+  /// The set the last rest came after. It stands when that rest is skipped, and `restChanged` says
+  /// when, so that another device does not bring it back.
   var restFrom: Date?
+  var restChanged: Date?
 
   var isOver: Bool { entries.allSatisfy(\.isDone) }
   var current: Entry { entries[at] }
@@ -81,7 +84,14 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     else { return next }
     // The machine got other weights after the last set, so that one may not be there any more.
     var there = Coach.fitted(next, to: lift)
-    if there.kg != next.kg { there.reason = .same }
+    guard there.kg != next.kg else { return next }
+    let isLower = there.kg < next.kg
+    there.reason = .same
+    // It is to be light, so what is missing in weight is not made up for.
+    if entry.start.most != nil || isEasy && lift.isHard {
+      there.reps = isLower ? next.reps : lift.reps.lowerBound
+      if isLower, next.reason == .easy { there.reason = .easy }
+    }
     return there
   }
   private func target(after last: Done, in entry: Entry) -> Target {
@@ -109,14 +119,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     changed = now
     let lift = current.lift
     if current.isDone { moveOn() }
-    if isOver {
-      (restFrom, restUntil) = (nil, nil)
-    } else {
-      rest(warming ? 60 : rest(after: lift), from: now)
-    }
-  }
-  private mutating func rest(_ seconds: TimeInterval, from now: Date) {
-    (restFrom, restUntil) = (now, now + seconds)
+    let until = isOver ? nil : now + (warming ? 60 : rest(after: lift))
+    (restFrom, restUntil, restChanged) = (now, until, now)
   }
   private func rest(after lift: Lift) -> TimeInterval { (options ?? Options()).rest(after: lift) }
   private mutating func moveOn() {
@@ -124,12 +128,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
 
   mutating func skipRest(at now: Date) {
-    (restFrom, restUntil, changed) = (nil, nil, now)
+    (restUntil, restChanged, changed) = (nil, now, now)
   }
   mutating func restMore(_ seconds: TimeInterval, at now: Date) {
     guard let until = restUntil else { return }
-    restUntil = until + seconds
-    changed = now
+    (restUntil, restChanged, changed) = (until + seconds, now, now)
   }
 
   /// Takes the last set back, wherever in the session it was.
@@ -216,6 +219,32 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       ?? entries.firstIndex { !$0.isDone } ?? 0
     changed = now
     if isOver { skipRest(at: now) }
+  }
+  /// The exercise goes on with what a machine has now. `start` is how it would start with that.
+  mutating func select(_ lift: Lift, start: Start, for index: Int, at now: Date) {
+    let old = entries[index]
+    (entries[index].lift, entries[index].start, changed) = (lift, start, now)
+    // A limit from pain stands. Weights on another machine cannot be compared with it.
+    if let was = old.lift.machine?.id, was != lift.machine?.id { return }
+    guard let most = old.start.most else { return }
+    let last = old.currentWorking.last
+    let limit = min(most, last?.kg ?? most, start.most ?? most)
+    let light = lift.lighter(limit)
+    entries[index].start.most = limit
+    entries[index].start.reps = min(start.reps, old.start.reps)
+    if start.kg > light {
+      (entries[index].start.kg, entries[index].start.gain) = (light, 0)
+    }
+    guard light > limit + 0.05, !old.isDone else { return }
+    // Nothing is light enough, and the last set was lighter than all there is.
+    if last != nil {
+      entries[index].sets = entries[index].working.count
+      if at == index { moveOn() }
+      if isOver { skipRest(at: now) }
+    } else {
+      (entries[index].start.kg, entries[index].start.reps) = (light, lift.reps.lowerBound)
+      if !old.cannotBeLighter { entries[index].sets = max(1, old.sets - 1) }
+    }
   }
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
@@ -343,8 +372,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
 
   /// The order and the place in the session are from the one that was changed last. Every set from
-  /// both is in it, once. So is the rest, unless it came after a set the last one had not heard of:
-  /// what ended a rest there was for an earlier one.
+  /// both is in it, once. The rest is the one after the newest set, as it was last changed: what
+  /// ended a rest on a device that had not heard of that set was for an earlier one.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
     func rank(_ workout: Workout) -> (Date, String, Int, Date) {
@@ -355,6 +384,13 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
     let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
     let ends = [new.ended, old.ended].compactMap { $0 }
+    func age(_ workout: Workout) -> (Date, Date, Date) {
+      (
+        workout.restFrom ?? .distantPast, workout.restChanged ?? .distantPast,
+        workout.restUntil ?? .distantPast
+      )
+    }
+    let rested = age(old) > age(new) ? old : new
     self = new
     // An older app leaves out the place.
     for index in entries.indices where entries[index].lift.place == nil {
@@ -410,17 +446,14 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
-    let heard = new.entries.flatMap { $0.done + ($0.removed ?? []) }.map(\.at).max()
-    if let from = old.restFrom, heard.map({ $0 < from }) ?? true,
-      entries.contains(where: { $0.done.contains { $0.at == from } })
-    {
-      (restFrom, restUntil) = (from, old.restUntil)
-    }
+    (restFrom, restUntil, restChanged) = (rested.restFrom, rested.restUntil, rested.restChanged)
+    // The set was undone.
+    if !entries.contains(where: { $0.done.contains { $0.at == restFrom } }) { restUntil = nil }
     if let end = ends.max() {
       ended = max(end, entries.flatMap(\.done).map(\.at).max() ?? end)
       tidy()
     } else if isOver {
-      (restFrom, restUntil) = (nil, nil)
+      if restUntil != nil { (restUntil, restChanged) = (nil, changed) }
     } else if current.isDone {
       moveOn()
     }
@@ -436,7 +469,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
     if !removed.isEmpty { entries[0].removed = removed }
     at = 0
-    (restFrom, restUntil) = (nil, nil)
+    (restFrom, restUntil, restChanged) = (nil, nil, nil)
   }
 }
 
