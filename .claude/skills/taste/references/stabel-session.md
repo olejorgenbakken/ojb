@@ -52,6 +52,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   answer in a set can be undone until the next set is done, and "Did it hurt?" stands above the time that is left.
 - **The next weight can be changed during the rest**, by a tap on the next set, on both devices. Decided on
   2026-12-29. Provisional: on the watch it is the number for the crown, since a watch has no number pad.
+- **Skip in the rest ends that rest and nothing else, and moving to another exercise never ends it** (#642).
+  Decided on 2027-01-01. Provisional: a tap within a second after Start, Done and Skip have changed place is ignored,
+  since it was for the one that was there before.
 - **The plates on each side of a bar are shown**: "20 + 10 each side". Nothing is shown when it is not known what the
   bar weighs. Kilos first. Decided on 2026-12-29. Provisional: they are the plates the figure has on, 25 and 15 kg
   too, and several of one size are "2 × 20".

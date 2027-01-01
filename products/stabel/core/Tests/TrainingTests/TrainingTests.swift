@@ -799,6 +799,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(workout.current.lift.id == "dumbbell-incline-bench-press")
     #expect(workout.entries.last?.lift.id == "barbell-bench-press")
   }
+  @Test func aRestGoesOnWhateverComesNext() throws {
+    var resting = Log().next(in: byID, now: now)
+    resting.log(kg: 20, reps: 8, left: 2, at: now)
+    let (from, until) = (try #require(resting.restFrom), try #require(resting.restUntil))
+    let lift = Lift(byID["dumbbell-lateral-raise"]!)
+    let (doing, last) = (resting.current, resting.entries.last!)
+    let moves: [(inout Workout) -> Void] = [
+      { $0.go(to: last, at: now + 5) },
+      { $0.later(at: now + 5) },
+      { $0.swap(to: lift, start: Log().start(lift, now: now), at: now + 5) },
+      { $0.leaveOut(doing, at: now + 5) },
+      { $0.leaveOut(last, at: now + 5) },
+    ]
+    for (index, move) in moves.enumerated() {
+      var workout = resting
+      move(&workout)
+      #expect(workout.changed == now + 5, "Move \(index) did nothing")
+      #expect(workout.restFrom == from && workout.restUntil == until, "Move \(index)")
+    }
+    resting.leaveOut(at: now + 5) { _ in true }
+    #expect(resting.isOver && resting.restUntil == nil)
+  }
   @Test func aSwapInTheMiddleKeepsWhatIsDone() {
     var workout = Log().next(in: byID, now: now)
     workout.log(kg: 20, reps: 8, left: 2, at: now)

@@ -857,6 +857,7 @@ struct SetPage: View {
     }
   }
   private func log(_ left: Int?) {
+    guard !store.isJustTraded else { return }
     Haptic.done.play()
     store.done(left: left)
   }

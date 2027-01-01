@@ -20,6 +20,11 @@ import UserNotifications
   var reps = 0
   var left: Int?
   private var lastStep: ContinuousClock.Instant?
+  /// When the main button last changed between Start, Done and Skip, also because of the other
+  /// device. A tap within a second of it was for the one that was there before. A press outside the
+  /// app meets the other device first, so only what was done here stops it, by `lastStep`.
+  private var traded: ContinuousClock.Instant?
+  var isJustTraded: Bool { traded.map { $0.duration(to: .now) < .seconds(1) } ?? false }
   /// What the watch has felt of the set that is being done.
   var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
@@ -301,6 +306,7 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
+    let wasResting = rest != nil
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
@@ -311,6 +317,7 @@ import UserNotifications
       && previous?.current.done.map(\.key) == log.active?.current.done.map(\.key)
     if !sameSet { prepare() }
     if log.active == nil { hold = nil }
+    if wasResting != (rest != nil) { traded = .now }
     Bell.set(for: log.active?.restUntil)
   }
 
@@ -657,11 +664,10 @@ import UserNotifications
         end()
         result = .finished
       } else if rest != nil {
-        skipRest()
+        skipRest(isTap: false)
         result = .restSkipped
       } else if workout.current.lift.way == .stretch, hold == nil {
         startHold()
-        lastStep = .now
         return .holdStarted
       } else {
         guard kg.isFinite, kg >= 0, reps > 0 else {
@@ -672,7 +678,7 @@ import UserNotifications
         let fixed =
           workout.target.reason == .warmup
           || [.fast, .stretch].contains(workout.current.lift.way)
-        done(left: fixed ? 4 : Shown.repsLeft.isOn ? left : nil)
+        done(left: fixed ? 4 : Shown.repsLeft.isOn ? left : nil, isTap: false)
         result = .logged
       }
     } else {
@@ -682,6 +688,7 @@ import UserNotifications
     }
     guard lastSaveSucceeded else {
       (log, kg, reps, left, felt, hold, told) = previous
+      (traded, lastStep) = (nil, nil)
       Bell.set(
         for: hold?.until ?? active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
       )
@@ -716,7 +723,10 @@ import UserNotifications
     prepare()
     save()
   }
-  func done(left: Int?) {
+  /// A tap can be too soon after the last. A hold that is over and a step are not taps.
+  func done(left: Int?, isTap: Bool = true) {
+    guard !isTap || !isJustTraded else { return }
+    (traded, lastStep) = (.now, .now)
     #if OWN
       if pained?.isFromSet == true { pained = nil }
     #endif
@@ -729,7 +739,10 @@ import UserNotifications
     change { $0.undo(at: .now) }
     Bell.set(for: nil)
   }
-  func skipRest() {
+  /// Ends the rest and nothing else. A second tap has no rest to end.
+  func skipRest(isTap: Bool = true) {
+    guard log.active?.restUntil != nil, !isTap || !isJustTraded else { return }
+    (traded, lastStep) = (.now, .now)
     change(keeps: true) { $0.skipRest(at: .now) }
     Bell.set(for: nil)
     // The hands are busy when it is time for the other side, so it begins by itself.
@@ -742,6 +755,7 @@ import UserNotifications
   func startHold() {
     let now = Date.now
     hold = (now, now + Double(max(1, reps)))
+    (traded, lastStep) = (.now, .now)
     Bell.set(for: hold?.until, saying: "Hold is over")
   }
   /// The best plan for a goal. The one that is followed stays as it was when it is good enough.
@@ -767,7 +781,10 @@ import UserNotifications
     change(keeps: true) { $0.restMore(30, at: .now) }
     Bell.set(for: log.active?.restUntil)
   }
-  func later() { change { $0.later(at: .now) } }
+  func later() {
+    change { $0.later(at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
   func go(to entry: Workout.Entry) {
     guard log.active?.current != entry else { return }
     change { $0.go(to: entry, at: .now) }
@@ -803,7 +820,7 @@ import UserNotifications
     let lift = log.spot.lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
-    Bell.set(for: nil)
+    Bell.set(for: log.active?.restUntil)
   }
   /// The heaviest there is here of what the exercise is done with. Nothing takes it back.
   func cap(at top: Double?) {
@@ -879,11 +896,9 @@ import UserNotifications
           && was.contains { $0.lift == entry.lift && $0.start.most == nil }
       })
     // The session is over when it left nothing to do.
-    if log.active == nil {
-      hold = nil
-      Bell.set(for: nil)
-    }
+    if log.active == nil { hold = nil }
     prepare()
+    Bell.set(for: log.active?.restUntil)
     save()
   }
   func undoPain() {
@@ -891,6 +906,7 @@ import UserNotifications
     pained = nil
     log.undo(last.pain, to: last.old, last.before, at: .now)
     prepare()
+    Bell.set(for: log.active?.restUntil)
     save()
   }
   func healed(_ pain: Pain) {
@@ -1055,9 +1071,10 @@ import UserNotifications
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
         self.start()
         for _ in 0..<sets where log.active?.isOver == false {
-          done(left: 2)
+          done(left: 2, isTap: false)
         }
-        if !start.bool(forKey: "rest") { skipRest() }
+        if !start.bool(forKey: "rest") { skipRest(isTap: false) }
+        (traded, lastStep) = (nil, nil)
       }
       if start.bool(forKey: "hurt") { hurts("deltoids", isLeft: true, .moderate) }
     #endif
@@ -1648,7 +1665,7 @@ private struct HoldEnds: ViewModifier {
       #if os(watchOS)
         Haptic.done.play()
       #endif
-      withAnimation { Store.shared.done(left: 4) }
+      withAnimation { Store.shared.done(left: 4, isTap: false) }
     }
   }
 }
@@ -1669,7 +1686,7 @@ private struct RestEnds: ViewModifier {
       try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
       guard !Task.isCancelled, Store.shared.active?.restUntil == until else { return }
       if Self.isNow(until) { Haptic.go.play() }
-      withAnimation { Store.shared.skipRest() }
+      withAnimation { Store.shared.skipRest(isTap: false) }
     }
   }
   /// The app may have slept past the moment, and then it is no longer news.

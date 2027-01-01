@@ -168,11 +168,12 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// The exercises with something left to do.
   var undoneCount: Int { entries.count { !$0.isDone } }
-  /// Another exercise comes now. The first that is not done comes after it.
+  /// Another exercise comes now. The first that is not done comes after it. A rest goes on, since
+  /// the body needs it whatever comes next.
   mutating func go(to entry: Entry, at now: Date) {
     guard let index = index(of: entry), index != at, !entries[index].isDone else { return }
     at = index
-    skipRest(at: now)
+    changed = now
   }
   /// Leaves one out of this session. The last one is not, since that is to end the session.
   mutating func leaveOut(_ entry: Entry, at now: Date) {
@@ -216,7 +217,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries.firstIndex { $0.lift == doing && !$0.isDone }
       ?? entries.firstIndex { !$0.isDone } ?? 0
     changed = now
-    if isOver || current.lift != doing { skipRest(at: now) }
+    if isOver { skipRest(at: now) }
   }
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
@@ -286,7 +287,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries.insert(new, at: at + 1)
       at += 1
     }
-    skipRest(at: now)
+    changed = now
   }
 
   /// The exercises with more than last time, and how much. An easy session is meant to be less, so
@@ -348,11 +349,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
 
   /// The order and the place in the session are from the one that was changed last. Every set from
-  /// both is in it, once.
+  /// both is in it, once. So is the rest, unless it came after a set the last one had not heard of:
+  /// what ended a rest there was for an earlier one.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
-    func rank(_ workout: Workout) -> (Date, String, Int) {
-      (workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at)
+    func rank(_ workout: Workout) -> (Date, String, Int, Date) {
+      (
+        workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at,
+        workout.restUntil ?? .distantPast
+      )
     }
     let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
     let ends = [new.ended, old.ended].compactMap { $0 }
@@ -410,6 +415,12 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         }
       let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
+    }
+    let heard = new.entries.flatMap { $0.done + ($0.removed ?? []) }.map(\.at).max()
+    if let from = old.restFrom, heard.map({ $0 < from }) ?? true,
+      entries.contains(where: { $0.done.contains { $0.at == from } })
+    {
+      (restFrom, restUntil) = (from, old.restUntil)
     }
     if let end = ends.max() {
       ended = max(end, entries.flatMap(\.done).map(\.at).max() ?? end)
