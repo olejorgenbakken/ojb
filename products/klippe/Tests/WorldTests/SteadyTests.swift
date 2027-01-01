@@ -147,6 +147,9 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   }
 }
 
+/// The first choice leads into a duststorm, and the second out of it (#659).
+@Test func thePillarsOfDustRiseAndSink() { nothingChangesWhileItIsSeen(biome: .canyon, seed: 25) }
+
 /// Whoever chooses a way sees what lies on it.
 @Test(arguments: 1...6 as ClosedRange<UInt64>) func theNutsOfAllWaysAreSeen(seed: UInt64) throws {
   let track = Track(seed: seed)

@@ -1,7 +1,7 @@
 import SceneKit
 
 /// What an exercise stands on during a session: a round platform of rubber with the mark pressed
-/// into its front. It moves in and out with the exercise.
+/// into its front. It turns with the body, and moves in and out with the exercise.
 enum Platform {
   static let wide: Float = 8.6, high: Float = 0.3
   private static let rubber = SCNMaterial(), mark = SCNMaterial()
@@ -18,7 +18,7 @@ enum Platform {
     node.addChildNode(logo)
     return node
   }
-  /// The front edge, for the camera to keep in the picture with the mark on it.
+  /// The edge nearest the camera, for it to keep in the picture. The mark is there at first.
   static func edge(_ turn: Float) -> V3 {
     Turn(angle: turn, axis: V3(0, 1, 0)).act(V3(0, Space.ground - high, wide))
   }

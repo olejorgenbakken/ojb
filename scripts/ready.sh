@@ -33,9 +33,10 @@ for try in {1..10}; do
   echo "Xcode Cloud has not taken number $try"
 done
 git push -q origin "$head:refs/heads/$branch"
-# "Ready" is what makes GitHub ask for the answer, so one that is ready already is made a draft first.
-[ "$draft" = true ] || gh api -X POST "$repo/pulls/$number/ccr/convert_to_draft" >/dev/null
+# "Ready" is what makes GitHub ask for the answer, so one that is ready already is made a draft first. The paths under ccr/ are
+# only found in sessions from Claude, where `gh pr ready` may be refused.
+[ "$draft" = true ] || gh pr ready "$number" --undo >/dev/null 2>&1 || gh api -X POST "$repo/pulls/$number/ccr/convert_to_draft" >/dev/null
 # GitHub needs a moment between the push and "ready".
 sleep 10
-gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
+gh pr ready "$number" >/dev/null 2>&1 || gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
 [ "$taken" = 0 ] && echo "${head:0:8} is ready, and a Mac at GitHub builds it" || echo "${head:0:8} is ready, and with Xcode Cloud"

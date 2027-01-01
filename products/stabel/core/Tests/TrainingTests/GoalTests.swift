@@ -140,7 +140,7 @@ private let areas: [Set<String>] = [
           name: "", plan: 0, began: now - days * day, changed: now - days * day,
           entries: [
             .init(
-              lift: press, sets: 1, together: nil,
+              lift: press, sets: 1,
               start: .init(kg: 100, reps: 8, isFirst: false, warmups: 0, gain: 0),
               done: [Done(kg: 100, reps: 8, left: 2, at: now - days * day)])
           ])
@@ -329,7 +329,7 @@ private let areas: [Set<String>] = [
       for one in (0..<count).reversed() {
         let began = now - (Double(week * 7 + one) + 0.5) * day
         let entry = Workout.Entry(
-          lift: press, sets: 1, together: nil,
+          lift: press, sets: 1,
           start: .init(kg: 100, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [])
         log.workouts.append(
           Workout(name: "", plan: 0, began: began, changed: began, entries: [entry]))

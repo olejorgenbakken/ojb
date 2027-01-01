@@ -52,17 +52,21 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   number of the most this car can get on the chosen track (`mostNuts` in `Game.swift`). The pause button is in the upper left corner when no
   thumb is down.
 - At the finish the same nut counts, and what paid stands beside it. The plug pushes it up, and then it goes down and off the thread.
-- **The plug that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road or falls past it, and is
-  left behind (the repo owner, 2026-12-30).
+- **The plug that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road, and is left behind
+  (the repo owner, 2026-12-30). On a wide screen the thread hangs out past the road, so there it goes in as it falls and lands right inside the
+  edge (#549, `coordination`, provisional).
 - **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
   place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
 - **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons
   stand one over the other at the right, and in a low one (`Stand.isLow`) the words are beside the signs.
+- **A drag in the workshop turns only the car**, round and round, and never the eye (the repo owner, #576). A pinch still goes closer.
 - **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
-  for a stiff body (`Tumble.swift`), with the sound and the knock at the touch.
+  for a stiff body (`Tumble.swift`), with the sound and the knock at the touch. On an iPhone on its side the thread is drawn up through it
+  first, so that it falls from high up, as fast as upright (#549, `coordination`, provisional).
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
   bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
+- **The ground under the car fills the page at the choice of track**, up to the pictures and out to both sides on every screen (the repo owner, #552).
 - The car is the green pickup. Each upgrade is a real thing from a car, at its own place, and its sign shows the same thing.
 - The shop is wholly random.
 - Lamps lights what is hard to see.
@@ -160,6 +164,11 @@ in `VOCABULARY.md`.
   where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
   The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
+- **The next ways are built in the background** from 150 metres before a choice (`Coming` in `Frame.swift`). The one that is the same track as
+  the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.
+- **The weather over a way grows from nothing at 235 metres and stays when the way is chosen** (#570), since no choice is nearer than 240 to the
+  one before it. Each drop becomes smaller the closer it is, down to what falls around the car, where the weather comes over a second. The
+  pillars of a duststorm rise and sink over two (#659), or fade with Reduce Motion, and the sky takes the colour of the dust with it. The sizes and times are provisional.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
   Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,

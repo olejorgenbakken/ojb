@@ -21,7 +21,13 @@ nonisolated extension Workout {
     guard !isOver else { return nil }
     let target = self.target
     let done = entries.reduce(0) { $0 + $1.done.count }
-    return NextSet(set: "\(id) \(current.lift.id) \(done)", kg: target.kg, reps: target.reps)
+    var set = "\(id) \(current.lift.id) \(done)"
+    // A number that was told for one machine is not the one for another, or for other weights on it.
+    if let machine = current.lift.machine {
+      let weights = machine.weights
+      set += " \(machine.id) \(machine.unit) \(weights.from) \(weights.to) \(weights.step)"
+    }
+    return NextSet(set: set, kg: target.kg, reps: target.reps)
   }
   /// The numbers to show outside the app: what was chosen for the set to do now, and else the plan.
   /// What the watch is counting is not shown there.

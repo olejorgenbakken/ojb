@@ -232,6 +232,7 @@ extension Deed {
     case .pain(_, let now): "\(now.name), \(now.level.name.lowercased())"
     case .options: "Rest and warm-up sets"
     case .plan: "Food plan"
+    case .weight where Kitchen.shared.hidesWeight: "Weight"
     case .weight(_, let was, let now):
       (now ?? was).map { "\($0.kg.formatted(.number.precision(.fractionLength(0...1)))) kg" }
         ?? "Weight"

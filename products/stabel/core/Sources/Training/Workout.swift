@@ -4,7 +4,7 @@ import Foundation
 /// tap and sent between the phone and the watch.
 nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   struct Entry: Codable, Hashable, Sendable {
-    var lift: Lift, sets: Int, together: String?
+    var lift: Lift, sets: Int
     /// What the first set is, decided when the session starts.
     var start: Start
     var done: [Done] = []
@@ -41,7 +41,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   /// The one being done.
   var at = 0
   var restUntil: Date?
+  /// The set the last rest came after. It stands when that rest is skipped, and `restChanged` says
+  /// when, so that another device does not bring it back.
   var restFrom: Date?
+  var restChanged: Date?
 
   var isOver: Bool { entries.allSatisfy(\.isDone) }
   var current: Entry { entries[at] }
@@ -75,6 +78,24 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       return entry.start.warmups > count && warmups.indices.contains(done)
         ? warmups[done] : first
     }
+    let next = target(after: last, in: entry)
+    guard let old = last.machine, let machine = lift.machine,
+      (old.unit, old.weights) != (machine.unit, machine.weights)
+    else { return next }
+    // The machine got other weights after the last set, so that one may not be there any more.
+    var there = Coach.fitted(next, to: lift)
+    guard there.kg != next.kg else { return next }
+    let isLower = there.kg < next.kg
+    there.reason = .same
+    // It is to be light, so what is missing in weight is not made up for.
+    if entry.start.most != nil || isEasy && lift.isHard {
+      there.reps = isLower ? next.reps : lift.reps.lowerBound
+      if isLower, next.reason == .easy { there.reason = .easy }
+    }
+    return there
+  }
+  private func target(after last: Done, in entry: Entry) -> Target {
+    let lift = entry.lift
     if let most = entry.start.most.map({ min($0, last.kg) }) {
       let next = Coach.next(lift, after: last)
       return next.kg <= most && last.kg <= most
@@ -97,41 +118,21 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     entries[at].done.append(set)
     changed = now
     let lift = current.lift
-    // The other in the pair is ready while this one rests.
-    if !warming, let next = partner() {
-      at = next
-      rest(entries[next].working.count == current.working.count ? 20 : rest(after: lift), from: now)
-      return
-    }
     if current.isDone { moveOn() }
-    if isOver {
-      (restFrom, restUntil) = (nil, nil)
-    } else {
-      rest(warming ? 60 : rest(after: lift), from: now)
-    }
-  }
-  private mutating func rest(_ seconds: TimeInterval, from now: Date) {
-    (restFrom, restUntil) = (now, now + seconds)
+    let until = isOver ? nil : now + (warming ? 60 : rest(after: lift))
+    (restFrom, restUntil, restChanged) = (now, until, now)
   }
   private func rest(after lift: Lift) -> TimeInterval { (options ?? Options()).rest(after: lift) }
-  private func partner() -> Int? {
-    guard let letter = current.together else { return nil }
-    return entries.indices.filter {
-      $0 != at && entries[$0].together == letter && !entries[$0].isDone
-    }
-    .min { entries[$0].working.count < entries[$1].working.count }
-  }
   private mutating func moveOn() {
     if let next = entries.indices.first(where: { !entries[$0].isDone }) { at = next }
   }
 
   mutating func skipRest(at now: Date) {
-    (restFrom, restUntil, changed) = (nil, nil, now)
+    (restUntil, restChanged, changed) = (nil, now, now)
   }
   mutating func restMore(_ seconds: TimeInterval, at now: Date) {
     guard let until = restUntil else { return }
-    restUntil = until + seconds
-    changed = now
+    (restUntil, restChanged, changed) = (until + seconds, now, now)
   }
 
   /// Takes the last set back, wherever in the session it was.
@@ -168,11 +169,12 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// The exercises with something left to do.
   var undoneCount: Int { entries.count { !$0.isDone } }
-  /// Another exercise comes now. The first that is not done comes after it.
+  /// Another exercise comes now. The first that is not done comes after it. A rest goes on, since
+  /// the body needs it whatever comes next.
   mutating func go(to entry: Entry, at now: Date) {
     guard let index = index(of: entry), index != at, !entries[index].isDone else { return }
     at = index
-    skipRest(at: now)
+    changed = now
   }
   /// Leaves one out of this session. The last one is not, since that is to end the session.
   mutating func leaveOut(_ entry: Entry, at now: Date) {
@@ -216,7 +218,33 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries.firstIndex { $0.lift == doing && !$0.isDone }
       ?? entries.firstIndex { !$0.isDone } ?? 0
     changed = now
-    if isOver || current.lift != doing { skipRest(at: now) }
+    if isOver { skipRest(at: now) }
+  }
+  /// The exercise goes on with what a machine has now. `start` is how it would start with that.
+  mutating func select(_ lift: Lift, start: Start, for index: Int, at now: Date) {
+    let old = entries[index]
+    (entries[index].lift, entries[index].start, changed) = (lift, start, now)
+    // A limit from pain stands. Weights on another machine cannot be compared with it.
+    if let was = old.lift.machine?.id, was != lift.machine?.id { return }
+    guard let most = old.start.most else { return }
+    let last = old.currentWorking.last
+    let limit = min(most, last?.kg ?? most, start.most ?? most)
+    let light = lift.lighter(limit)
+    entries[index].start.most = limit
+    entries[index].start.reps = min(start.reps, old.start.reps)
+    if start.kg > light {
+      (entries[index].start.kg, entries[index].start.gain) = (light, 0)
+    }
+    guard light > limit + 0.05, !old.isDone else { return }
+    // Nothing is light enough, and the last set was lighter than all there is.
+    if last != nil {
+      entries[index].sets = entries[index].working.count
+      if at == index { moveOn() }
+      if isOver { skipRest(at: now) }
+    } else {
+      (entries[index].start.kg, entries[index].start.reps) = (light, lift.reps.lowerBound)
+      if !old.cannotBeLighter { entries[index].sets = max(1, old.sets - 1) }
+    }
   }
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
@@ -276,7 +304,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   mutating func swap(to lift: Lift, start: Start, at now: Date) {
     let old = current
     var new = Entry(
-      lift: lift, sets: max(1, old.sets - old.working.count), together: old.together, start: start)
+      lift: lift, sets: max(1, old.sets - old.working.count), start: start)
     new.replaced = old.lift.id
     if old.done.isEmpty {
       new.removed = old.removed
@@ -286,7 +314,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries.insert(new, at: at + 1)
       at += 1
     }
-    skipRest(at: now)
+    changed = now
   }
 
   /// The exercises with more than last time, and how much. An easy session is meant to be less, so
@@ -317,13 +345,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     return left.minutes
   }
   var seconds: TimeInterval {
-    let kept = entries.filter { $0.sets > 0 }
-    return kept.reduce(0) { sum, entry in
-      let isPaired = entry.together != nil && kept.count { $0.together == entry.together } > 1
-      let alone = rest(after: entry.lift)
-      let rest = isPaired ? (20 + alone) / 2 : alone
-      return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
-        + 60
+    entries.filter { $0.sets > 0 }.reduce(0) { sum, entry in
+      sum + Double(entry.sets) * (entry.lift.work + rest(after: entry.lift))
+        + Double(entry.start.warmups) * 85 + 60
     }
   }
 
@@ -348,14 +372,25 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
 
   /// The order and the place in the session are from the one that was changed last. Every set from
-  /// both is in it, once.
+  /// both is in it, once. The rest is the one after the newest set, as it was last changed: what
+  /// ended a rest on a device that had not heard of that set was for an earlier one.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
-    func rank(_ workout: Workout) -> (Date, String, Int) {
-      (workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at)
+    func rank(_ workout: Workout) -> (Date, String, Int, Date) {
+      (
+        workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at,
+        workout.restUntil ?? .distantPast
+      )
     }
     let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
     let ends = [new.ended, old.ended].compactMap { $0 }
+    func age(_ workout: Workout) -> (Date, Date, Date) {
+      (
+        workout.restFrom ?? .distantPast, workout.restChanged ?? .distantPast,
+        workout.restUntil ?? .distantPast
+      )
+    }
+    let rested = age(old) > age(new) ? old : new
     self = new
     // An older app leaves out the place.
     for index in entries.indices where entries[index].lift.place == nil {
@@ -411,11 +446,14 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
+    (restFrom, restUntil, restChanged) = (rested.restFrom, rested.restUntil, rested.restChanged)
+    // The set was undone.
+    if !entries.contains(where: { $0.done.contains { $0.at == restFrom } }) { restUntil = nil }
     if let end = ends.max() {
       ended = max(end, entries.flatMap(\.done).map(\.at).max() ?? end)
       tidy()
     } else if isOver {
-      (restFrom, restUntil) = (nil, nil)
+      if restUntil != nil { (restUntil, restChanged) = (nil, changed) }
     } else if current.isDone {
       moveOn()
     }
@@ -431,7 +469,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
     if !removed.isEmpty { entries[0].removed = removed }
     at = 0
-    (restFrom, restUntil) = (nil, nil)
+    (restFrom, restUntil, restChanged) = (nil, nil, nil)
   }
 }
 

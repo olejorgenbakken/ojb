@@ -6,11 +6,12 @@
   "family": "Squat",
   "kind": "strength",
   "main": [
-   "hamstring",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
-   "gluteal"
+   "hamstring",
+   "adductors"
   ],
   "load": "body",
   "needs": [
@@ -1528,12 +1529,12 @@
   "family": "Split squat",
   "kind": "power",
   "main": [
-   "hamstring"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
-   "calves",
-   "gluteal",
-   "quadriceps"
+   "hamstring",
+   "calves"
   ],
   "load": "body",
   "needs": [],
@@ -2944,12 +2945,13 @@
   "family": "Backward medicine ball throw",
   "kind": "power",
   "main": [
-   "deltoids"
+   "gluteal"
   ],
   "helps": [
    "quadriceps",
-   "gluteal",
-   "hamstring"
+   "hamstring",
+   "lower-back",
+   "deltoids"
   ],
   "load": "medicine-ball",
   "needs": [],
@@ -12117,10 +12119,10 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "obliques"
+   "abs"
   ],
   "load": "cable",
   "needs": [],
@@ -12754,23 +12756,24 @@
  },
  {
   "level": "beginner",
-  "length": "short",
+  "length": null,
   "id": "cable-incline-pushdown",
   "name": "Cable incline pushdown",
   "also": [],
-  "family": "Pushdown",
+  "family": "Straight-arm pulldown",
   "kind": "strength",
   "main": [
    "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "triceps"
+  ],
   "load": "cable",
   "needs": [],
   "joints": "isolation",
-  "movement": "elbow-extension",
+  "movement": "pullover",
   "bends": [
-   "shoulder",
-   "elbow"
+   "shoulder"
   ],
   "support": "supported",
   "back": 0,
@@ -12904,10 +12907,10 @@
   "family": "Cable judo flip",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "obliques"
+   "abs"
   ],
   "load": "cable",
   "needs": [],
@@ -13249,11 +13252,10 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "chest",
-   "triceps"
+   "abs"
   ],
   "load": "cable",
   "needs": [],
@@ -13970,10 +13972,10 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "obliques"
+   "abs"
   ],
   "load": "cable",
   "needs": [],
@@ -14431,9 +14433,11 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
+   "obliques"
+  ],
+  "helps": [
    "abs"
   ],
-  "helps": [],
   "load": "cable",
   "needs": [],
   "joints": "isolation",
@@ -14756,9 +14760,11 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
+   "obliques"
+  ],
+  "helps": [
    "abs"
   ],
-  "helps": [],
   "load": "cable",
   "needs": [],
   "joints": "isolation",
@@ -14794,7 +14800,9 @@
   "main": [
    "obliques"
   ],
-  "helps": [],
+  "helps": [
+   "abs"
+  ],
   "load": "cable",
   "needs": [],
   "movement": "trunk-rotation",
@@ -17809,11 +17817,10 @@
   "family": "Core rotation",
   "kind": "strength",
   "main": [
-   "quadriceps",
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "obliques"
+   "abs"
   ],
   "load": "body",
   "needs": [],
@@ -21785,12 +21792,12 @@
   "family": "Squat",
   "kind": "strength",
   "main": [
-   "hamstring",
-   "calves",
    "quadriceps"
   ],
   "helps": [
-   "gluteal"
+   "gluteal",
+   "hamstring",
+   "adductors"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -23079,10 +23086,12 @@
   "family": "Hip thrust",
   "kind": "strength",
   "main": [
-   "gluteal",
+   "gluteal"
+  ],
+  "helps": [
+   "hamstring",
    "quadriceps"
   ],
-  "helps": [],
   "load": "dumbbell",
   "needs": [
    "bench"
@@ -26858,10 +26867,12 @@
   "family": "Dynamic planche",
   "kind": "strength",
   "main": [
-   "abs"
+   "deltoids"
   ],
   "helps": [
-   "obliques"
+   "chest",
+   "triceps",
+   "abs"
   ],
   "load": "body",
   "needs": [],
@@ -29443,11 +29454,12 @@
   "family": "Frog stand",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "biceps",
+   "deltoids"
+  ],
+  "helps": [
+   "triceps",
    "abs"
   ],
-  "helps": [],
   "load": "body",
   "needs": [],
   "joints": "compound",
@@ -34207,11 +34219,13 @@
   "family": "Row",
   "kind": "strength",
   "main": [
-   "biceps",
    "upper-back",
    "trapezius"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "deltoids"
+  ],
   "load": "dumbbell",
   "needs": [
    "adjustable-bench"
@@ -34935,12 +34949,13 @@
   "family": "Row",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "biceps",
-   "upper-back",
-   "trapezius"
+   "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "trapezius",
+   "deltoids"
+  ],
   "load": "suspension",
   "needs": [],
   "joints": "compound",
@@ -39980,7 +39995,7 @@
    "upper-back"
   ],
   "helps": [
-   "gluteal"
+   "biceps"
   ],
   "load": "dumbbell",
   "needs": [],
@@ -42571,12 +42586,12 @@
   "family": "Lunge",
   "kind": "strength",
   "main": [
-   "hamstring"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
-   "calves",
-   "gluteal",
-   "quadriceps"
+   "hamstring",
+   "calves"
   ],
   "load": "kettlebell",
   "needs": [],
@@ -47885,12 +47900,11 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "chest",
-   "deltoids",
-   "triceps"
+   "abs",
+   "deltoids"
   ],
   "load": "cable",
   "needs": [],
@@ -48680,12 +48694,12 @@
   "family": "Row",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "trapezius"
+   "upper-back"
   ],
   "helps": [
-   "upper-back",
-   "biceps"
+   "biceps",
+   "trapezius",
+   "deltoids"
   ],
   "load": "landmine",
   "needs": [],
@@ -49053,11 +49067,11 @@
   "family": "Squat",
   "kind": "strength",
   "main": [
-   "hamstring",
-   "gluteal",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
+   "hamstring",
    "abs"
   ],
   "load": "barbell",
@@ -59052,10 +59066,10 @@
   "family": "Side jackknife",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
-   "obliques"
+   "abs"
   ],
   "load": "body",
   "needs": [],
@@ -61478,13 +61492,14 @@
   "family": "Row",
   "kind": "strength",
   "main": [
-   "deltoids",
-   "biceps",
-   "upper-back",
-   "obliques",
-   "abs"
+   "upper-back"
   ],
-  "helps": [],
+  "helps": [
+   "biceps",
+   "abs",
+   "obliques",
+   "trapezius"
+  ],
   "load": "kettlebell",
   "needs": [],
   "joints": "compound",
@@ -62836,11 +62851,11 @@
   "family": "Lunge",
   "kind": "strength",
   "main": [
-   "calves",
-   "gluteal",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
+   "hamstring",
    "adductors"
   ],
   "load": "kettlebell",
@@ -64012,13 +64027,12 @@
   "family": "Lunge",
   "kind": "strength",
   "main": [
-   "hamstring",
-   "gluteal",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
-   "calves",
-   "obliques"
+   "adductors",
+   "hamstring"
   ],
   "load": "barbell",
   "needs": [],
@@ -65077,11 +65091,12 @@
   "family": "Split squat",
   "kind": "strength",
   "main": [
-   "hamstring",
-   "quadriceps"
+   "quadriceps",
+   "gluteal"
   ],
   "helps": [
-   "gluteal"
+   "hamstring",
+   "adductors"
   ],
   "load": "smith",
   "needs": [],
@@ -67529,9 +67544,10 @@
   "family": "Standing cable lift",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
+   "abs",
    "deltoids"
   ],
   "load": "cable",
@@ -67635,9 +67651,10 @@
   "family": "Twist",
   "kind": "strength",
   "main": [
-   "abs"
+   "obliques"
   ],
   "helps": [
+   "abs",
    "deltoids"
   ],
   "load": "cable",
@@ -74888,7 +74905,7 @@
    "obliques"
   ],
   "helps": [
-   "upper-back"
+   "abs"
   ],
   "load": "cable",
   "needs": [],
@@ -76387,13 +76404,12 @@
   "family": "Vpushup",
   "kind": "strength",
   "main": [
-   "chest",
-   "quadriceps",
-   "abs",
-   "triceps"
+   "deltoids"
   ],
   "helps": [
-   "deltoids"
+   "triceps",
+   "chest",
+   "abs"
   ],
   "load": "body",
   "needs": [],
