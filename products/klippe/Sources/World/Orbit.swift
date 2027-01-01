@@ -14,7 +14,8 @@ public struct Orbit: Equatable, Sendable {
   public static let home = View(yaw: 150 * .pi / 180, zoom: 1)
   /// How far down the eye looks.
   static let pitch = 11 * Double.pi / 180
-  private static let zooms = 0.6...1.3
+  /// Further than `zooms` it goes slower, and never past `most`, where the eye is still well clear of the car.
+  private static let (zooms, most) = (0.6...1.3, 0.45...1.6)
   /// How much it turns for each point the hand moves.
   private static let pace = 0.0075
   /// How long it coasts, in seconds, and how fast at the most.
@@ -68,7 +69,8 @@ public struct Orbit: Equatable, Sendable {
   /// More than 1 is closer.
   public mutating func pinch(_ by: Double) {
     touch()
-    view.zoom /= pow(max(0.2, by), Self.zooms.contains(view.zoom) ? 1 : 0.35)
+    let zoom = view.zoom / pow(max(0.2, by), Self.zooms.contains(view.zoom) ? 1 : 0.35)
+    view.zoom = max(Self.most.lowerBound, min(Self.most.upperBound, zoom))
   }
 
   /// A part of a whole turn, for keys and for VoiceOver.

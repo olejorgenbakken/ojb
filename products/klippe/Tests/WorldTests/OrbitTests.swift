@@ -27,3 +27,12 @@ import Testing
   }
   #expect(orbit.rounds == 3)
 }
+
+/// No pinch or wheel takes the eye into the car, or far away from it. The car is 1.75 metres to its nose.
+@Test(arguments: [1.25, 3, 25, 1 / 1.25, 0.1]) func aPinchStaysClearOfTheCar(_ by: Double) {
+  var orbit = Orbit()
+  for _ in 0..<60 {
+    orbit.pinch(by)
+    #expect(orbit.view.zoom * 9.6 > 4 && orbit.view.zoom < 2, "\(orbit.view.zoom)")
+  }
+}
