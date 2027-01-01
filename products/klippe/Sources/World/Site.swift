@@ -49,7 +49,7 @@ struct Site {
   /// Metres along the track that are built here.
   let from: Double
   let last: Double
-  private let ground: Ground
+  let ground: Ground
   /// Where the ways go, and which piece of this one it is.
   let taken: [(place: SIMD3<Float>, piece: Range<Double>?)]
   /// It has what is as near to another way as to this one, also when one of them is taken.
@@ -168,8 +168,8 @@ struct Site {
   }
 
   /// Three thin rings on the water around what stands in it.
-  mutating func ring(_ x: Double, _ z: Double, _ radius: Double) {
-    put(Blocks.ring, [x, floor(x, z) + 0.1, z], [radius, 1, radius], palette.ring, casts: false)
+  mutating func ring(_ x: Double, _ z: Double, _ radius: Double, level: Double? = nil) {
+    put(Blocks.ring, [x, (level ?? floor(x, z)) + 0.1, z], [radius, 1, radius], palette.ring, casts: false)
   }
 
   /// One thin thing from the ground and up.

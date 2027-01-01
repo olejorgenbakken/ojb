@@ -226,8 +226,14 @@ extension Woods {
       guard z >= ends.from, z < ends.to, !isAtChoice else { return nil }
       let up = site.top(z) - site.floor(x, z)
       let reach = tree.kind.reach(high, trunk, between: up + Self.eye.lowerBound, and: up + Self.eye.upperBound)
-      // In a jump too the car has the air between the two platforms to itself.
-      let roads = [site.track.platforms.last { $0.start <= z }, site.track.platforms.first { $0.end >= z }].compactMap { $0 }
+      // In a jump too the car has the air between the two platforms to itself, and at a choice there is one for each way.
+      let platforms = site.track.platforms
+      let (last, next) = (platforms.last { $0.start <= z }, platforms.first { $0.end >= z })
+      let roads = platforms.filter { one in
+        if one.start <= z, let last, one.end > last.start { return true }
+        if one.end >= z, let next, one.start < next.end { return true }
+        return false
+      }
       guard !roads.contains(where: { abs($0.centre.x - x) < $0.size.x / 2 + reach + Self.beside }) else { return nil }
       guard site.hasNoRoad(x, z, reach + Self.beside), !clear.contains(where: { Self.squared($0 - at) < (reach + 1) * (reach + 1) }) else { return nil }
       return Planted(kind: tree.kind, x: x, z: z, high: high, trunk: trunk, random: random)
