@@ -115,6 +115,7 @@ unavoidable, is in `references/global-first.md`.
 | Borders         | Floating layers, form fields, tables — nowhere else                |
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |
+| A screen        | Builds on the one before it. Crowded, or several long lists: ask   |
 | Animation       | The voice decides. None in `quiet`; reduced motion always wins     |
 | Charts          | Pattern, shape or a label, and colour where it helps               |
 | Icons           | Instead of a word they say as clearly. Lucide, SF Symbols on Apple |
@@ -168,7 +169,7 @@ reasoning.
 - `references/css-authoring.md` — nesting for state only, no classes, tokens plus local vars, no inline styles
 - `references/typography.md` — typeface, scale, weights, measure, the serif's role
 - `references/colour.md` — greyscale system, OKLCH derivation, both modes, where red is allowed
-- `references/form-space-motion.md` — spacing units, the three border exceptions, density, haptics; radius and motion defer to `voices.md`
+- `references/form-space-motion.md` — spacing units, the three border exceptions, density, what a screen carries, haptics; radius and motion defer to `voices.md`
 - `references/language.md` — English, impersonal voice, error message form, docs and commits
 - `references/stack.md` — modernity policy, Solid, Moon, pnpm, the native-API list
 - `references/code.md` — feature folders, TypeScript flags, typed errors, testing
