@@ -35,6 +35,13 @@ test("Copilot gets a violation as context, with exit 0", () => {
   assert.match(JSON.parse(stdout).additionalContext, /bad\.css:1/u);
 });
 
+test("Copilot may give the arguments as JSON in a string", () => {
+  const toolArgs = JSON.stringify({ path: bad });
+  const { status, stdout } = run({ toolName: "edit", toolArgs });
+  assert.equal(status, 0);
+  assert.match(JSON.parse(stdout).additionalContext, /bad\.css:1/u);
+});
+
 test("a clean file says nothing to Copilot", () => {
   const { status, stdout } = run({
     toolName: "create",

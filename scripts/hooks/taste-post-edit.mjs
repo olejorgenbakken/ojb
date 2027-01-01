@@ -33,19 +33,23 @@ async function readPayload() {
  * @returns {string | undefined}
  */
 function editedFile(payload) {
-  const path = payload?.tool_input?.file_path ?? payload?.toolArgs?.path;
+  const args = payload?.toolArgs;
+  // Copilot gives the arguments as JSON in a string, or as an object.
+  const copilot = typeof args === "string" ? JSON.parse(args) : args;
+  const path = payload?.tool_input?.file_path ?? copilot?.path;
   return typeof path === "string" ? path : undefined;
 }
 
 let payload;
+let file;
 try {
   payload = await readPayload();
+  file = editedFile(payload);
 } catch {
   // A malformed payload is the harness's problem, not a taste failure.
   exit(0);
 }
 
-const file = editedFile(payload);
 if (file === undefined) {
   exit(0);
 }
