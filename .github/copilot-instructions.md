@@ -47,7 +47,8 @@ Why each was chosen is in `.claude/areas/adviser-efficiency.md`. What a subject 
 
 ## The context window
 
-It is 200,000 tokens, and the conversation is cut down to a summary at about 160,000. So the
+It was 200,000 tokens in the session where it was read, on Opus on 2027-01-01, and the
+conversation was cut down to a summary at about 160,000. So the
 limits are lower than in `CLAUDE.md`: **from 120,000 a session starts nothing new, and at
 140,000 it hands over at once.** One that has already been summarised hands over too. This
 shows what is used and the size of the window:
@@ -59,7 +60,8 @@ jq -rs 'map(select(.type == "session.usage_record").data.usage) | last | "\(.inp
 
 ## Archiving
 
-**`archive_session` only takes sessions that the one who calls it started or coordinates.** So
+**`archive_session` only takes sessions that the one who calls it started or coordinates**, as
+its description says. It has not been tried across a handover. So
 `coordination` archives its finished ones before it hands over, and starts the new one with
 `detached: true`, so that the new one is not under the old. The new one tries to archive the
 old one, and those that still ran. What is refused is given to the repo owner as links in one
