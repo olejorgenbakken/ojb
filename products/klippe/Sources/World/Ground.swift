@@ -8,7 +8,7 @@ struct Ground {
   /// Metres between two corners.
   private let size: Double
   /// A way says how high the ground is this far from it, and nothing further away.
-  private static let near = 160.0
+  static let near = 160.0
 
   /// How high the ground must be at one place on a way, and how far along the way that is.
   private struct Mark {

@@ -100,6 +100,8 @@ the pictures for the App Store (#491).
   metres, and 5 to 9 in the mountain birch. `rise` in `Forest.swift` is the shape, by the place in the world, so that it is the same
   for all ways at a choice. The side that goes up is one for each track (provisional). Between two ways it is a mean of both.
 - **`fine` is the metres between two corners of the ground**, 12 in the forest and 40 elsewhere, so no mesh for each track is needed.
+- **The ground knows the ways after the next choice too** (`coming` in `Blocks.swift`), since that choice can be as near as 255 metres when the one
+  before it is made. Without them the ground past it moved by up to 17 metres while it was seen.
 - **No tree stands within 9 metres of where a way is chosen**, since the same place belongs to another way after it. A tree as near to two ways
   is always of the first of them (`isFirst`).
 
