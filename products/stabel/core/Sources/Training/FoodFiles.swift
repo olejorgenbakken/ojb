@@ -10,11 +10,14 @@ nonisolated struct FoodFiles: Sendable {
   private var body: URL { hidden.appending(path: "body.json") }
   private var care: URL { hidden.appending(path: "care.json") }
   private var oldCare: URL { folder.appending(path: "care.json") }
+  private var lostCare: URL { hidden.appending(path: "care-unread-.json") }
 
-  func read(at now: Date) throws -> (
+  /// Throws, and changes nothing, when a file cannot be opened now. One that opens but holds something
+  /// else is deleted, and `problem` says why.
+  func read() throws -> (
     diary: Diary, problem: (any Error)?, careNeedsAnswer: Bool
   ) {
-    // All are opened before anything is moved.
+    // All are opened before anything is deleted.
     let (savedFood, savedBody, savedCare, savedOldCare) = try (
       LogFiles.contents(of: food), LogFiles.contents(of: body), LogFiles.contents(of: care),
       LogFiles.contents(of: oldCare)
@@ -36,22 +39,19 @@ nonisolated struct FoodFiles: Sendable {
     let isOld = diary.body != Diary()
     let decodedBody = decoded(Diary.self, from: savedBody)
     if let decodedBody { diary.body = decodedBody }
-    if hasUnreadCare, savedOldCare != nil {
-      try setAside(oldCare, at: now)
-    }
+    // An older app kept the answer itself.
+    if hasUnreadCare { try loseCare([oldCare]) }
     let answerData = savedCare ?? (hasUnreadCare ? nil : savedOldCare)
     var careNeedsAnswer =
       answerData == nil
       && (hasUnreadCare || diary.plan?.course == .lose || diary.plan?.wishes != nil)
-    let answerFile = savedCare == nil ? oldCare : care
     var answer: Bool?
     if let answerData {
       do {
         answer = try JSONDecoder().decode(Bool.self, from: answerData)
       } catch {
         problem = error
-        try setAside(answerFile, at: now)
-        if savedCare != nil, savedOldCare != nil { try setAside(oldCare, at: now) }
+        try loseCare([care, oldCare])
         careNeedsAnswer = true
       }
     }
@@ -60,9 +60,9 @@ nonisolated struct FoodFiles: Sendable {
       if savedCare == nil { try writeCare(answer) }
       if savedOldCare != nil { try FileManager.default.removeItem(at: oldCare) }
     }
-    if savedFood != nil, decodedDiary == nil { try setAside(food, at: now) }
-    if savedBody != nil, decodedBody == nil { try setAside(body, at: now) }
-    try? hideOldUnread()
+    if savedFood != nil, decodedDiary == nil { try FileManager.default.removeItem(at: food) }
+    if savedBody != nil, decodedBody == nil { try FileManager.default.removeItem(at: body) }
+    try? removeUnread { $0 != lostCare.lastPathComponent }
     if isOld { try? write(diary) }
     return (diary, problem, careNeedsAnswer)
   }
@@ -81,35 +81,27 @@ nonisolated struct FoodFiles: Sendable {
     try JSONEncoder().encode(answer).write(to: care, options: .atomic)
   }
   static let names = ["food", "body", "care"]
-  /// Deletes the answer about pregnancy, breastfeeding and eating disorders, and what could not be
-  /// read and was kept aside. Nothing else does.
+  /// Deletes the answer about pregnancy, breastfeeding and eating disorders, and that one is missing.
   func removeCareAndUnread() throws {
     for file in [care, oldCare] where FileManager.default.fileExists(atPath: file.path) {
       try FileManager.default.removeItem(at: file)
     }
-    try LogFiles.removeUnread(in: [hidden]) { name in Self.names.contains { name.hasPrefix($0) } }
+    try removeUnread { _ in true }
   }
-
-  /// It may hold what a backup may not take.
-  private func setAside(_ file: URL, at now: Date) throws {
-    let name =
-      "\(file.deletingPathExtension().lastPathComponent)-unread-\(now.timeIntervalSince1970)-\(UUID().uuidString).json"
-    try LogFiles.leaveOutOfBackup(hidden)
-    try FileManager.default.moveItem(at: file, to: hidden.appending(path: name))
-  }
-  /// They were kept beside the food before.
-  private func hideOldUnread() throws {
-    let old = try FileManager.default.contentsOfDirectory(
-      at: folder, includingPropertiesForKeys: nil
-    ).filter { $0.lastPathComponent.hasPrefix("food-unread-") }
-    if old.isEmpty { return }
-    try LogFiles.leaveOutOfBackup(hidden)
-    for file in old {
-      try FileManager.default.moveItem(
-        at: file, to: hidden.appending(path: file.lastPathComponent))
+  private func removeUnread(_ isOne: (String) -> Bool) throws {
+    try LogFiles.removeUnread(in: [folder, hidden]) { name in
+      Self.names.contains { name.hasPrefix($0) } && isOne(name)
     }
   }
 
+  /// Throws away an answer that cannot be read. An empty file says that it is asked for again.
+  private func loseCare(_ files: [URL]) throws {
+    try LogFiles.leaveOutOfBackup(hidden)
+    try Data().write(to: lostCare)
+    for file in files where FileManager.default.fileExists(atPath: file.path) {
+      try FileManager.default.removeItem(at: file)
+    }
+  }
   private func hasUnreadCare() throws -> Bool {
     let files: [URL]
     do {

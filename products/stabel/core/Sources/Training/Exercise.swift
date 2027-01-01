@@ -198,4 +198,11 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     if machine != nil { return min(heaviest, weights?.floor(kg) ?? kg) }
     return min(heaviest, weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step))
   }
+  /// The weight there is that is closest, for a number somebody chooses. What the app suggests is
+  /// from `round`. The steps are counted from the lightest, since not all begin at a whole one.
+  func nearest(_ kg: Double) -> Double {
+    min(
+      heaviest,
+      weights?.round(kg) ?? max(0, lightest + ((kg - lightest) / step).rounded() * step))
+  }
 }

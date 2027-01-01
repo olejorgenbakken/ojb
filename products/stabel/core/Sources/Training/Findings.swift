@@ -231,7 +231,8 @@ nonisolated extension Findings {
       apart.keys.sorted().map { date in
         let today = calendar.startOfDay(for: date)
         func before(_ days: Int) -> Date {
-          calendar.date(byAdding: .day, value: -days, to: today) ?? today
+          // Today begins at one where the clock skips midnight.
+          calendar.startOfDay(for: calendar.date(byAdding: .day, value: -days, to: today) ?? today)
         }
         var values: [Factor: Double] = [:]
         values[.sleep] = nights[today]

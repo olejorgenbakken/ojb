@@ -11,8 +11,8 @@ final class Theatre {
     let root = SCNNode(), table = SCNNode(), holder = SCNNode(), body = Body()
     let platform = Platform.make()
     init() {
-      [table, platform].forEach(root.addChildNode)
-      table.addChildNode(holder)
+      root.addChildNode(table)
+      [holder, platform].forEach(table.addChildNode)
       holder.addChildNode(body.root)
       platform.isHidden = true
     }
@@ -550,6 +550,8 @@ final class Theatre {
         }
       )
     }
+    // It turns with the body, and begins with the mark to the front.
+    figure.platform.simdEulerAngles.y = sides[0].side.turn
     body.stand(next, at: still ?? 0, gear: tools)
     (playing, clock, isPaused) = (still == nil ? move : nil, 0, false)
     release()

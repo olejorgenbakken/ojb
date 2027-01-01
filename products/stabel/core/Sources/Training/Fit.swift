@@ -329,16 +329,12 @@ nonisolated struct Fit {
   private func rounds(_ workout: Workout, isTrade: Bool = false, keeps id: String? = nil)
     -> [Workout]
   {
-    units(workout).compactMap { unit in
-      if unit.contains(where: { workout.entries[$0].lift.id == id }) { return nil }
-      if isTrade, unit.contains(where: { workout.entries[$0].lift.way != nil }) { return nil }
+    workout.entries.indices.compactMap { index in
+      let entry = workout.entries[index]
+      if entry.sets == 0 || entry.lift.id == id || isTrade && entry.lift.way != nil { return nil }
       var new = workout
-      for index in unit {
-        let step = workout.entries[index].lift.way == .stretch ? 2 : 1
-        new.entries[index].sets -= step
-        guard new.entries[index].sets >= fewest(workout.entries[index].lift) else { return nil }
-      }
-      return new
+      new.entries[index].sets -= entry.lift.way == .stretch ? 2 : 1
+      return new.entries[index].sets >= fewest(entry.lift) ? new : nil
     }
   }
   private func fewest(_ lift: Lift) -> Int {
@@ -350,19 +346,15 @@ nonisolated struct Fit {
   }
   /// One round more, up to five.
   private func additions(_ workout: Workout) -> [Workout] {
-    units(workout).compactMap { unit in
-      guard
-        unit.allSatisfy({
-          workout.entries[$0].lift.way == nil && workout.entries[$0].sets < Self.sets
-        })
-      else { return nil }
+    workout.entries.indices.compactMap { index in
+      let entry = workout.entries[index]
+      guard entry.sets > 0, entry.lift.way == nil, entry.sets < Self.sets else { return nil }
       var new = workout
-      for index in unit { new.entries[index].sets += 1 }
+      new.entries[index].sets += 1
       return new
     }
   }
-  /// One smaller exercise for one that trains what comes first. What is done in turn stays small, so
-  /// nobody has to hold two big stations.
+  /// One smaller exercise for one that trains what comes first.
   private func exchanges(_ workout: Workout) -> [Workout] {
     let ids = Set(workout.entries.filter { $0.sets > 0 }.map(\.lift.id))
     return workout.entries.indices.flatMap { index -> [Workout] in
@@ -371,22 +363,11 @@ nonisolated struct Fit {
         !kept.contains(old.lift.id)
       else { return [] }
       return others.compactMap { other in
-        guard !ids.contains(other.lift.id), old.together == nil || !other.lift.isCompound else {
-          return nil
-        }
+        guard !ids.contains(other.lift.id) else { return nil }
         var new = workout
         (new.entries[index].lift, new.entries[index].start) = (other.lift, other.start)
         return new.grown
       }
-    }
-  }
-  /// What is done in turn changes together, so nobody waits for the other half of a pair.
-  private func units(_ workout: Workout) -> [[Int]] {
-    let kept = workout.entries.indices.filter { workout.entries[$0].sets > 0 }
-    return kept.compactMap { index in
-      guard let letter = workout.entries[index].together else { return [index] }
-      let unit = kept.filter { workout.entries[$0].together == letter }
-      return unit.first == index ? unit : nil
     }
   }
 }
@@ -486,7 +467,7 @@ nonisolated extension Log {
         && aim.areas.contains { exercise.main.contains($0.rawValue) }
     }.map {
       let lift = spot.lift($0)
-      return Workout.Entry(lift: lift, sets: 0, together: nil, start: start(lift, now: now))
+      return Workout.Entry(lift: lift, sets: 0, start: start(lift, now: now))
     }
   }
   /// The weeks with what is left out exchanged for what trains the same muscles, and with what is
@@ -517,11 +498,6 @@ nonisolated extension Log {
           used.insert(new.id)
           part.id = new.id
           return part
-        }
-        for letter in Set(week[at].parts.compactMap(\.together))
-        where week[at].parts.count(where: { $0.together == letter }) == 1 {
-          let index = week[at].parts.firstIndex { $0.together == letter }!
-          week[at].parts[index].together = nil
         }
       }
       week.removeAll { $0.parts.allSatisfy { $0.way == .stretch } }
@@ -601,10 +577,6 @@ nonisolated extension Log {
         }
       }
       plan.parts.removeAll { $0.sets == 0 }
-      for at in plan.parts.indices {
-        let letter = plan.parts[at].together
-        if plan.parts.count(where: { $0.together == letter }) == 1 { plan.parts[at].together = nil }
-      }
       return plan
     }
   }

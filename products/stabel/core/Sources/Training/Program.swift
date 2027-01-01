@@ -1,11 +1,9 @@
 import Foundation
 
-/// What to do in one session. Exercises beside each other in `together` share their rest.
+/// What to do in one session, all sets of an exercise before the next.
 nonisolated struct Plan: Codable, Hashable, Sendable {
   struct Part: Codable, Hashable, Sendable {
     var id: String, sets: Int
-    /// Parts with the same letter are done in turn.
-    var together: String?
     var way: Way?
   }
   var name: String, parts: [Part]
@@ -60,7 +58,11 @@ nonisolated enum Program {
           }
         if let old { plans[at].parts[part].id = old }
         // Whole body had one set less for the calves and the abs.
-        if at == 0, days < 4, plans[at].parts[part].together == "B" {
+        if at == 0, days < 4,
+          [
+            "standing-calf-raise-machine", "machine-seated-calf-raise", "kneeling-cable-crunch",
+          ].contains(plans[at].parts[part].id)
+        {
           plans[at].parts[part].sets = 3
         }
       }
@@ -141,8 +143,8 @@ nonisolated enum Program {
       parts: [
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "dumbbell-incline-bench-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-pushdown", sets: 3),
         .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
     Plan(
@@ -150,28 +152,28 @@ nonisolated enum Program {
       parts: [
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "barbell-deadlift", sets: 2, way: .heavy),
-        .init(id: "machine-leg-extension", sets: 2, together: "A"),
-        .init(id: "seated-leg-curl", sets: 2, together: "A"),
-        .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+        .init(id: "machine-leg-extension", sets: 2),
+        .init(id: "seated-leg-curl", sets: 2),
+        .init(id: "machine-seated-calf-raise", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
     Plan(
       name: "Back and arms",
       parts: [
         .init(id: "lat-pulldown", sets: 4),
         .init(id: "machine-seated-cable-row", sets: 4),
-        .init(id: "butterfly-reverse", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "A"),
-        .init(id: "dumbbell-hammer-curl", sets: 4, together: "B"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 4, together: "B"),
+        .init(id: "butterfly-reverse", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "dumbbell-hammer-curl", sets: 4),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 4),
       ]),
     Plan(
       name: "Bench and arms",
       parts: [
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "incline-machine-chest-press", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
         .init(id: "machine-pec-fly", sets: 3),
       ]),
     Plan(
@@ -180,8 +182,8 @@ nonisolated enum Program {
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "barbell-deadlift", sets: 2, way: .heavy),
         .init(id: "neutral-grip-lat-pulldown", sets: 3),
-        .init(id: "lying-leg-curl", sets: 2, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "A"),
+        .init(id: "lying-leg-curl", sets: 2),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
         .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
   ]
@@ -195,20 +197,20 @@ nonisolated enum Program {
       parts: [
         .init(id: "barbell-bench-press", sets: 5, way: .fast),
         .init(id: "dumbbell-incline-bench-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-        .init(id: "cable-pec-fly", sets: 3, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-pushdown", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "cable-pec-fly", sets: 3),
       ]),
     Plan(
       name: "Fast squat",
       parts: [
         .init(id: "barbell-squat", sets: 5, way: .fast),
         .init(id: "barbell-romanian-deadlift", sets: 3),
-        .init(id: "machine-leg-extension", sets: 3, together: "A"),
-        .init(id: "seated-leg-curl", sets: 3, together: "A"),
-        .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+        .init(id: "machine-leg-extension", sets: 3),
+        .init(id: "seated-leg-curl", sets: 3),
+        .init(id: "machine-seated-calf-raise", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
     size[2],
     Plan(
@@ -216,8 +218,8 @@ nonisolated enum Program {
       parts: [
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "incline-machine-chest-press", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 4, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 4, together: "A"),
+        .init(id: "ez-bar-preacher-curl", sets: 4),
+        .init(id: "ez-bar-skullcrusher", sets: 4),
         .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
     Plan(
@@ -226,8 +228,8 @@ nonisolated enum Program {
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "barbell-bent-over-row", sets: 3),
         .init(id: "neutral-grip-lat-pulldown", sets: 3),
-        .init(id: "lying-leg-curl", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "A"),
+        .init(id: "lying-leg-curl", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
       ]),
   ]
 
@@ -236,10 +238,10 @@ nonisolated enum Program {
     parts: [
       .init(id: "machine-hack-squat", sets: 4),
       .init(id: "machine-hip-abduction", sets: 3),
-      .init(id: "machine-leg-extension", sets: 4, together: "A"),
-      .init(id: "seated-leg-curl", sets: 4, together: "A"),
-      .init(id: "standing-calf-raise-machine", sets: 4, together: "B"),
-      .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+      .init(id: "machine-leg-extension", sets: 4),
+      .init(id: "seated-leg-curl", sets: 4),
+      .init(id: "standing-calf-raise-machine", sets: 4),
+      .init(id: "kneeling-cable-crunch", sets: 3),
     ])
   private static let legsAndBack = Plan(
     name: "Legs and back",
@@ -247,33 +249,33 @@ nonisolated enum Program {
       .init(id: "machine-hack-squat", sets: 4),
       .init(id: "lat-pulldown", sets: 4),
       .init(id: "machine-hip-abduction", sets: 3),
-      .init(id: "machine-leg-extension", sets: 3, together: "A"),
-      .init(id: "seated-leg-curl", sets: 3, together: "A"),
-      .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
-      .init(id: "dumbbell-hammer-curl", sets: 3, together: "B"),
+      .init(id: "machine-leg-extension", sets: 3),
+      .init(id: "seated-leg-curl", sets: 3),
+      .init(id: "machine-seated-calf-raise", sets: 3),
+      .init(id: "dumbbell-hammer-curl", sets: 3),
     ])
   private static let legsAndChest = Plan(
     name: "Legs and chest",
     parts: [
       .init(id: "machine-hack-squat", sets: 4),
       .init(id: "dumbbell-bench-press", sets: 4),
-      .init(id: "machine-leg-extension", sets: 3, together: "A"),
-      .init(id: "seated-leg-curl", sets: 3, together: "A"),
+      .init(id: "machine-leg-extension", sets: 3),
+      .init(id: "seated-leg-curl", sets: 3),
       .init(id: "machine-pec-fly", sets: 3),
-      .init(id: "standing-calf-raise-machine", sets: 3, together: "B"),
-      .init(id: "ez-bar-preacher-curl", sets: 3, together: "B"),
+      .init(id: "standing-calf-raise-machine", sets: 3),
+      .init(id: "ez-bar-preacher-curl", sets: 3),
     ])
   private static let legsAndShoulders = Plan(
     name: "Legs and shoulders",
     parts: [
       .init(id: "machine-hack-squat", sets: 4),
       .init(id: "leverage-shoulder-press", sets: 4),
-      .init(id: "machine-leg-extension", sets: 3, together: "A"),
-      .init(id: "seated-leg-curl", sets: 3, together: "A"),
-      .init(id: "butterfly-reverse", sets: 3, together: "B"),
-      .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-      .init(id: "standing-calf-raise-machine", sets: 3, together: "C"),
-      .init(id: "ez-bar-preacher-curl", sets: 3, together: "C"),
+      .init(id: "machine-leg-extension", sets: 3),
+      .init(id: "seated-leg-curl", sets: 3),
+      .init(id: "butterfly-reverse", sets: 3),
+      .init(id: "dumbbell-lateral-raise", sets: 3),
+      .init(id: "standing-calf-raise-machine", sets: 3),
+      .init(id: "ez-bar-preacher-curl", sets: 3),
     ])
   private static let backAndShoulders = Plan(
     name: "Back and shoulders",
@@ -281,20 +283,20 @@ nonisolated enum Program {
       .init(id: "lat-pulldown", sets: 4),
       .init(id: "machine-seated-cable-row", sets: 4),
       .init(id: "leverage-shoulder-press", sets: 3),
-      .init(id: "butterfly-reverse", sets: 3, together: "A"),
-      .init(id: "dumbbell-lateral-raise", sets: 3, together: "A"),
-      .init(id: "dumbbell-hammer-curl", sets: 3, together: "B"),
-      .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "B"),
+      .init(id: "butterfly-reverse", sets: 3),
+      .init(id: "dumbbell-lateral-raise", sets: 3),
+      .init(id: "dumbbell-hammer-curl", sets: 3),
+      .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
     ])
   private static let backAndCore = Plan(
     name: "Back and core",
     parts: [
       .init(id: "lat-pulldown", sets: 4),
       .init(id: "machine-seated-cable-row", sets: 4),
-      .init(id: "machine-crunch", sets: 4, together: "A"),
-      .init(id: "dumbbell-lateral-raise", sets: 4, together: "A"),
-      .init(id: "dumbbell-hammer-curl", sets: 3, together: "B"),
-      .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "B"),
+      .init(id: "machine-crunch", sets: 4),
+      .init(id: "dumbbell-lateral-raise", sets: 4),
+      .init(id: "dumbbell-hammer-curl", sets: 3),
+      .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
     ])
   private static let backAndChest = Plan(
     name: "Back and chest",
@@ -303,8 +305,8 @@ nonisolated enum Program {
       .init(id: "dumbbell-bench-press", sets: 4),
       .init(id: "machine-seated-cable-row", sets: 3),
       .init(id: "machine-pec-fly", sets: 3),
-      .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-      .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+      .init(id: "ez-bar-preacher-curl", sets: 3),
+      .init(id: "ez-bar-skullcrusher", sets: 3),
       .init(id: "kneeling-cable-crunch", sets: 3),
     ])
   private static let shouldersAndArms = Plan(
@@ -312,10 +314,10 @@ nonisolated enum Program {
     parts: [
       .init(id: "leverage-shoulder-press", sets: 4),
       .init(id: "machine-pec-fly", sets: 3),
-      .init(id: "dumbbell-lateral-raise", sets: 4, together: "A"),
-      .init(id: "butterfly-reverse", sets: 4, together: "A"),
-      .init(id: "ez-bar-preacher-curl", sets: 4, together: "B"),
-      .init(id: "ez-bar-skullcrusher", sets: 4, together: "B"),
+      .init(id: "dumbbell-lateral-raise", sets: 4),
+      .init(id: "butterfly-reverse", sets: 4),
+      .init(id: "ez-bar-preacher-curl", sets: 4),
+      .init(id: "ez-bar-skullcrusher", sets: 4),
       .init(id: "kneeling-cable-crunch", sets: 3),
     ])
   private static let chestAndCore = Plan(
@@ -323,10 +325,10 @@ nonisolated enum Program {
     parts: [
       .init(id: "dumbbell-bench-press", sets: 4),
       .init(id: "incline-machine-chest-press", sets: 3),
-      .init(id: "machine-crunch", sets: 4, together: "A"),
-      .init(id: "dumbbell-lateral-raise", sets: 4, together: "A"),
-      .init(id: "ez-bar-preacher-curl", sets: 3, together: "B"),
-      .init(id: "ez-bar-skullcrusher", sets: 3, together: "B"),
+      .init(id: "machine-crunch", sets: 4),
+      .init(id: "dumbbell-lateral-raise", sets: 4),
+      .init(id: "ez-bar-preacher-curl", sets: 3),
+      .init(id: "ez-bar-skullcrusher", sets: 3),
       .init(id: "kneeling-cable-crunch", sets: 3),
     ])
 
@@ -336,30 +338,30 @@ nonisolated enum Program {
       parts: [
         .init(id: "barbell-bench-press", sets: 4),
         .init(id: "dumbbell-incline-bench-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-        .init(id: "cable-pec-fly", sets: 3, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "cable-pec-fly", sets: 3),
       ]),
     Plan(
       name: "Legs",
       parts: [
         .init(id: "barbell-squat", sets: 4),
         .init(id: "barbell-romanian-deadlift", sets: 3),
-        .init(id: "machine-leg-extension", sets: 3, together: "A"),
-        .init(id: "seated-leg-curl", sets: 3, together: "A"),
-        .init(id: "standing-calf-raise-machine", sets: 3, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+        .init(id: "machine-leg-extension", sets: 3),
+        .init(id: "seated-leg-curl", sets: 3),
+        .init(id: "standing-calf-raise-machine", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
     Plan(
       name: "Back and arms",
       parts: [
         .init(id: "lat-pulldown", sets: 4),
         .init(id: "machine-seated-cable-row", sets: 4),
-        .init(id: "butterfly-reverse", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "A"),
-        .init(id: "dumbbell-hammer-curl", sets: 4, together: "B"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 4, together: "B"),
+        .init(id: "butterfly-reverse", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "dumbbell-hammer-curl", sets: 4),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 4),
       ]),
     Plan(
       name: "Chest and arms",
@@ -367,10 +369,10 @@ nonisolated enum Program {
         .init(id: "dumbbell-bench-press", sets: 4),
         .init(id: "incline-machine-chest-press", sets: 3),
         .init(id: "machine-pec-fly", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 4, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 4, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+        .init(id: "ez-bar-preacher-curl", sets: 4),
+        .init(id: "ez-bar-skullcrusher", sets: 4),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
     Plan(
       name: "Legs and back",
@@ -379,8 +381,8 @@ nonisolated enum Program {
         .init(id: "barbell-bent-over-row", sets: 3),
         .init(id: "neutral-grip-lat-pulldown", sets: 3),
         .init(id: "barbell-hip-thrust", sets: 3),
-        .init(id: "seated-leg-curl", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "A"),
+        .init(id: "seated-leg-curl", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
       ]),
   ]
 
@@ -398,10 +400,10 @@ nonisolated enum Program {
         .init(id: "barbell-squat", sets: 4),
         .init(id: press, sets: 4),
         .init(id: "lat-pulldown", sets: 4),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
-        .init(id: "standing-calf-raise-machine", sets: 4, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 4, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
+        .init(id: "standing-calf-raise-machine", sets: 4),
+        .init(id: "kneeling-cable-crunch", sets: 4),
       ])
   }
   private static let sizeInTwo = [
@@ -413,10 +415,10 @@ nonisolated enum Program {
         .init(id: "barbell-romanian-deadlift", sets: 3),
         .init(id: "dumbbell-incline-bench-press", sets: 4),
         .init(id: "machine-seated-cable-row", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
   ]
   private static let sizeInThree = [
@@ -427,10 +429,10 @@ nonisolated enum Program {
         .init(id: "barbell-romanian-deadlift", sets: 3),
         .init(id: "dumbbell-bench-press", sets: 4),
         .init(id: "machine-seated-cable-row", sets: 4),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
     Plan(
       name: "Whole body",
@@ -438,10 +440,10 @@ nonisolated enum Program {
         .init(id: "machine-leg-press", sets: 4),
         .init(id: "incline-machine-chest-press", sets: 3),
         .init(id: "neutral-grip-lat-pulldown", sets: 4),
-        .init(id: "seated-leg-curl", sets: 3, together: "C"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "C"),
-        .init(id: "dumbbell-hammer-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
+        .init(id: "seated-leg-curl", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
+        .init(id: "dumbbell-hammer-curl", sets: 3),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
       ]),
   ]
   private static let sizeInFour = [
@@ -451,20 +453,20 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 4),
         .init(id: "lat-pulldown", sets: 4),
         .init(id: "dumbbell-incline-bench-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-        .init(id: "butterfly-reverse", sets: 3, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "butterfly-reverse", sets: 3),
       ]),
     Plan(
       name: "Legs and core",
       parts: [
         .init(id: "barbell-squat", sets: 4),
         .init(id: "barbell-romanian-deadlift", sets: 3),
-        .init(id: "machine-leg-extension", sets: 3, together: "A"),
-        .init(id: "seated-leg-curl", sets: 3, together: "A"),
-        .init(id: "standing-calf-raise-machine", sets: 3, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+        .init(id: "machine-leg-extension", sets: 3),
+        .init(id: "seated-leg-curl", sets: 3),
+        .init(id: "standing-calf-raise-machine", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
     Plan(
       name: "Upper body",
@@ -472,8 +474,8 @@ nonisolated enum Program {
         .init(id: "dumbbell-bench-press", sets: 4),
         .init(id: "machine-seated-cable-row", sets: 4),
         .init(id: "machine-pec-fly", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
         .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
     Plan(
@@ -481,8 +483,8 @@ nonisolated enum Program {
       parts: [
         .init(id: "machine-leg-press", sets: 4),
         .init(id: "barbell-hip-thrust", sets: 3),
-        .init(id: "seated-leg-curl", sets: 3, together: "A"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "A"),
+        .init(id: "seated-leg-curl", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
         .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
       ]),
   ]
@@ -493,10 +495,10 @@ nonisolated enum Program {
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "barbell-bench-press", sets: 3, way: .heavy),
         .init(id: "lat-pulldown", sets: 4),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
-        .init(id: "machine-seated-calf-raise", sets: 4, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 4, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-pushdown", sets: 3),
+        .init(id: "machine-seated-calf-raise", sets: 4),
+        .init(id: "kneeling-cable-crunch", sets: 4),
       ]),
     Plan(
       name: "Squat and bench",
@@ -505,10 +507,10 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 3, way: .heavy),
         .init(id: "barbell-romanian-deadlift", sets: 3),
         .init(id: "machine-seated-cable-row", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
   ]
   private static let strengthInThree = [
@@ -520,8 +522,8 @@ nonisolated enum Program {
         .init(id: "barbell-deadlift", sets: 2, way: .heavy),
         .init(id: "machine-seated-cable-row", sets: 4),
         .init(id: "machine-pec-fly", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
         .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
     Plan(
@@ -530,10 +532,10 @@ nonisolated enum Program {
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "barbell-deadlift", sets: 2, way: .heavy),
         .init(id: "incline-machine-chest-press", sets: 3),
-        .init(id: "dumbbell-hammer-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+        .init(id: "dumbbell-hammer-curl", sets: 3),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
       ]),
   ]
   private static let strengthInFour = [
@@ -543,8 +545,8 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "lat-pulldown", sets: 4),
         .init(id: "dumbbell-incline-bench-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-pushdown", sets: 3),
         .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
     strength[1],
@@ -554,10 +556,10 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "machine-seated-cable-row", sets: 4),
         .init(id: "machine-pec-fly", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-        .init(id: "butterfly-reverse", sets: 3, together: "B"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "butterfly-reverse", sets: 3),
       ]),
     strength[4],
   ]
@@ -569,10 +571,10 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "lat-pulldown", sets: 3),
         .init(id: "machine-leg-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
-        .init(id: "machine-seated-calf-raise", sets: 4, together: "B"),
-        .init(id: "kneeling-cable-crunch", sets: 4, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-pushdown", sets: 3),
+        .init(id: "machine-seated-calf-raise", sets: 4),
+        .init(id: "kneeling-cable-crunch", sets: 4),
       ]),
     Plan(
       name: "Fast bench, heavy squat",
@@ -581,10 +583,10 @@ nonisolated enum Program {
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "machine-seated-cable-row", sets: 3),
         .init(id: "barbell-romanian-deadlift", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
-        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
   ]
   private static let powerInThree = [
@@ -599,10 +601,10 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 5, way: .fast),
         .init(id: "lat-pulldown", sets: 4),
         .init(id: "dumbbell-incline-bench-press", sets: 3),
-        .init(id: "dumbbell-curl", sets: 3, together: "A"),
-        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
-        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
-        .init(id: "cable-pec-fly", sets: 3, together: "B"),
+        .init(id: "dumbbell-curl", sets: 3),
+        .init(id: "cable-rope-pushdown", sets: 3),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+        .init(id: "cable-pec-fly", sets: 3),
       ]),
     power[1],
     Plan(
@@ -611,8 +613,8 @@ nonisolated enum Program {
         .init(id: "barbell-bench-press", sets: 4, way: .heavy),
         .init(id: "machine-seated-cable-row", sets: 4),
         .init(id: "incline-machine-chest-press", sets: 3),
-        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
-        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "ez-bar-preacher-curl", sets: 3),
+        .init(id: "ez-bar-skullcrusher", sets: 3),
         .init(id: "dumbbell-lateral-raise", sets: 3),
       ]),
     Plan(
@@ -620,8 +622,8 @@ nonisolated enum Program {
       parts: [
         .init(id: "barbell-squat", sets: 3, way: .heavy),
         .init(id: "barbell-hip-thrust", sets: 3),
-        .init(id: "lying-leg-curl", sets: 3, together: "A"),
-        .init(id: "kneeling-cable-crunch", sets: 3, together: "A"),
+        .init(id: "lying-leg-curl", sets: 3),
+        .init(id: "kneeling-cable-crunch", sets: 3),
         .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
       ]),
   ]
