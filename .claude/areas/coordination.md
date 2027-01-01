@@ -52,15 +52,23 @@ The model and the effort come from the table in `CLAUDE.md` in Claude Code, wher
 one in `.github/copilot-instructions.md` in Copilot, where the vendor is chosen freely (the repo owner, 2027-01-01). This
 table holds in both. Its rows are proposed by a session, not by the repo owner.
 
-| Subject                      | Loads                                                    | Judged by                                     |
-| ---------------------------- | -------------------------------------------------------- | --------------------------------------------- |
-| iPhone, Apple Watch          | `write-swift`, `apple-screen-check`, the file of the app | A fresh reader, as `quality.md` says          |
-| 3D: models, bones, movements | `3d.md`                                                  | A fresh reader, blind, from the picture       |
-| UI and UX                    | `taste`, `adviser-ui.md`                                 | The repo owner, from the drawing              |
-| Websites                     | `taste`, `modern-web-guidance`, `websites.md`            | A fresh reader, when code is changed          |
-| Words                        | `taste`, `adviser-writing.md`                            | `adviser-writing`                             |
-| Database                     | `supabase`, `supabase-postgres-best-practices`           | A fresh reader, before the migration runs     |
-| Security, law, health        | The file of the adviser                                  | The adviser, and the repo owner when in doubt |
+| Subject                                 | Loads                                                    | Judged by                                                        |
+| --------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| iPhone, Apple Watch                     | `write-swift`, `apple-screen-check`, the file of the app | A fresh reader, as `quality.md` says                             |
+| 3D: models, bones, movements            | `3d.md`                                                  | A fresh reader, blind, from the picture                          |
+| UI and UX                               | `taste`, `adviser-ui.md`                                 | The repo owner, from the drawing                                 |
+| Websites                                | `taste`, `modern-web-guidance`, `websites.md`            | A fresh reader, when code is changed                             |
+| Words                                   | `taste`, `adviser-writing.md`                            | `adviser-writing`                                                |
+| Database                                | `supabase`, `supabase-postgres-best-practices`           | A fresh reader, before the migration runs                        |
+| Games                                   | `klippe.md`                                              | The repo owner, by playing it                                    |
+| Icons and drawings                      | `taste`, `adviser-icons.md`                              | The repo owner, from the drawing                                 |
+| Charts and numbers                      | `taste`, `adviser-charts.md`                             | `adviser-charts`                                                 |
+| Suggestions, counting, statistics       | `adviser-models.md`, the file of the app                 | A limit set before it is measured                                |
+| Data from others                        | `.claude/service-terms.md`, the file of the app          | `adviser-legal` for the licence, then a count against the source |
+| Scripts, builds, workflows              | `ci.md`                                                  | A run that is green                                              |
+| App Store, posts                        | `app-store.md` or `socials.md`, `adviser-writing.md`     | `adviser-writing`, and the repo owner before it is out           |
+| First run, accessibility, Apple's rules | `taste`, the file of the adviser                         | The adviser                                                      |
+| Security, law, health                   | The file of the adviser                                  | The adviser, and the repo owner when in doubt                    |
 
 - **A task with two subjects follows the hardest one.** It is split only when the parts are in different files and
   each is large, since every new session reads the rules again.
