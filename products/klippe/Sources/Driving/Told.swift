@@ -29,7 +29,7 @@ public struct Told: Equatable, Sendable {
 
   /// After a fall that is not the last.
   static func words(after game: Game) -> String {
-    game.status == .over ? "The run is over" : game.tally.isBroke && game.nuts + game.tally.earned == 0 && game.tally.times == Feel.firstTimes ? "No nuts left" : words(revs: game.tally.times)
+    game.status == .over ? "The run is over" : game.tally.isBroke && game.nuts + game.tally.earned == 0 ? "No nuts left" : words(revs: game.tally.times)
   }
 
   public static func words(revs: Double) -> String { "Revs \(revs.formatted())" }

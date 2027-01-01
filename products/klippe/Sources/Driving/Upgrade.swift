@@ -6,11 +6,11 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
   case turbo
   /// Gains it faster.
   case nitro
-  /// Loses less of it uphill.
+  /// Uphill takes no speed.
   case gearbox
   /// Each spark plug gives more revs.
   case tuneUp
-  /// A bad landing costs less of them.
+  /// A bad landing costs no revs.
   case hydraulics
   /// The revs can go higher.
   case noLimit

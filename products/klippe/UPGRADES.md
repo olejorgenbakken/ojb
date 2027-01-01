@@ -8,8 +8,8 @@ How a run holds together, and what was measured. The names and what each upgrade
 - A run is 8 tracks with a workshop between them, and begins with 0 nuts and the revs at 1.
 - **Revs** start at 1 on each track, and have 4 as the top. A spark plug gives 0.25. Each rev above 1 gives 5 % more speed, and all that the track
   pays is multiplied by the revs. Upgrades can change the numbers.
-- **A bad landing**, right at an edge, takes 0.25 in revs.
-- **A fall** halves the revs. With the revs at 1 it takes all the nuts, also those from the tracks before. With no nuts it ends the run.
+- **A bad landing**, right at an edge, takes no revs.
+- **A fall** leaves the revs. It takes all the nuts, also those from the tracks before. With no nuts it ends the run.
 - **Nuts buy upgrades**, so whoever spends all of them starts the next track with nothing to pay for a fall with.
 - Platforms are made long enough for the car at the highest revs, and gaps short enough for the revs at 1.
 
@@ -19,7 +19,7 @@ There are 17, in four kinds: speed, air, safety and nuts. Each lasts for the res
 has room for 6, and the `Moon buggy` for 7. Drawbacks belong to the cars, and not to the upgrades.
 
 - **Those that change the revs:** `Tune-up` gives more for each spark plug, `No limit` raises the top to 5, 6 or 7, `Turbo` makes each rev give more
-  speed, `Hydraulics` makes a bad landing cost less, and `Magnet` pulls the spark plugs in.
+  speed, `Hydraulics` is still sold, and `Magnet` pulls the spark plugs in.
 - **`Spare wheel`** makes the first fall it can save cost nothing, once in a run. It is not for sale again after that.
 - **A run that was saved with an upgrade that is gone** gets back what it cost.
 

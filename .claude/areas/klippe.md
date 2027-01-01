@@ -77,17 +77,19 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 ## Revs and lives (the repo owner, 2026-12-31, #580 and #587)
 
-- **Revs** took the place of ×. They start at 1 on each track, are never under 1 and have 4 as the top. A spark plug on the road gives 0.25, and a bad
-  landing takes 0.25. Each rev above 1 gives 5 % more speed, and the revs multiply all that a track pays.
-- **Nuts are the lives.** A fall halves the revs. With the revs at 1 it takes all the nuts, also those from the tracks before. With no nuts it ends
+- **Revs** took the place of ×. They start at 1 on each track, are never under 1 and have 4 as the top. A spark plug on the road gives 0.25. A bad
+  landing takes none. Each rev above 1 gives 5 % more speed, and the revs multiply all that a track pays.
+- **Nuts are the lives.** A fall leaves the revs. It takes all the nuts, also those from the tracks before. With no nuts it ends
   the run. A run begins with none.
+- **Driving speed is not cut** by the outside of a bend, uphill, the front of a platform, a bad landing or a fall (the repo owner, 2027-01-01). Less
+  revs still means a slower car.
 - **The misfire is only seen and heard**: a cough, and a sooty plug for two seconds. The car looks the same after a fall.
 - **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen, in the workshop, or on the tracks to choose from.
 - **Wind is only weather**, the same kind of thing as rain and dust. It pushes only when the weather is windy, and a chosen track shows `Windy` as a sign.
 - **The parts of the car, the lost parts on the road and the old car are gone**, and so are the upgrades that did nothing without them or without a
   start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A saved run gets back what they cost. Soapbox is no longer for sale,
   and Fragile is on no new track. `Spare wheel` takes one fall in a run.
-- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, half of the revs is rounded to the nearest quarter, the plug is
+- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, the plug is
   sooty for two seconds, and one in three of the jumps with 1.5 metres a second or more has a windsock.
 - **Packages 1 to 3 are all in** (#482 has the order). `PlayTest.swift` measures the numbers, and `UPGRADES.md` has what it said before package 2.
 

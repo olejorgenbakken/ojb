@@ -101,7 +101,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(lands(.commuter, past: 0.2) && !lands(.commuter, past: 0.5) && lands(.monster, past: 0.5) && !lands(.monster, past: 0.8))
 }
 
-/// The front of a platform takes the speed of all but a bus.
+/// The front of a platform used to take the speed of all but a bus. It no longer does.
 @Test func aBusRollsOverAStep() {
   func speed(_ model: Model) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, 0, 330], size: [8, 1, 400])], length: 500)
@@ -112,8 +112,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
     #expect(game.tally.falls == 0 && game.isOnPlatform, "\(model)")
     return game.speed
   }
-  #expect(speed(.commuter) < 12 && speed(.bus) > 24)
-  // Up by the front after a short gap costs a bus no revs.
+  #expect(speed(.commuter) > 24 && speed(.bus) > 24)
   func revs(_ model: Model) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, -0.5, 332.5], size: [8, 1, 400])], length: 500)
     track.winds = [0, 0]
@@ -122,7 +121,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
     while game.car.z < 136 { game.advance(by: 1.0 / 120, input: Input()) }
     return game.tally.times
   }
-  #expect(revs(.commuter) < 2 && revs(.bus) == 2)
+  #expect(revs(.commuter) == 2 && revs(.bus) == 2)
 }
 
 /// Downhill gives a cart and a paper plane more than the others.

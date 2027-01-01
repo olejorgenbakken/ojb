@@ -21,6 +21,31 @@ private let straight = track([(-10, 11_000)])
   #expect(game.speed == 24)
 }
 
+/// The outside of a bend used to take speed down to 18. It no longer does.
+@Test func theOutsideOfABendKeepsTopSpeed() {
+  var track = Track(platforms: [Box(centre: [0, -0.5, 1000], size: [12, 1, 2040])], length: 1500)
+  track.bends = [Bend(start: 100, length: 80, sharpest: 1 / 50)]
+  var game = Game(track: track)
+  game.advance(by: 3, input: Input())
+  while game.car.z < 170 {
+    game.advance(by: tick, input: Input(steer: game.car.x > -4 ? -1 : 0))
+  }
+  #expect(game.car.z > 140 && game.speed > 23, "z \(game.car.z) x \(game.car.x) speed \(game.speed)")
+}
+
+/// Uphill used to take speed. Downhill still gives it. No seed gives a climb, so this one is made here.
+@Test func uphillDoesNotTakeSpeed() {
+  func topSpeed(steepness: Double) -> Double {
+    var track = straight
+    track.slopes = [Slope(range: 100...200, steepness: steepness)]
+    var game = Game(track: track)
+    game.put(at: [0, 0, 200])
+    return game.topSpeed
+  }
+  #expect(topSpeed(steepness: -0.1) == Feel.topSpeed)
+  #expect(topSpeed(steepness: 0.1) > Feel.topSpeed)
+}
+
 @Test func jumpsOncePerPress() {
   var game = Game(track: straight)
   var takeOffs = 0
@@ -52,13 +77,14 @@ private let straight = track([(-10, 11_000)])
   #expect(game.speed == 0)
 }
 
-@Test func missingALedgeCostsSpeed() {
+/// The front of a platform used to take the speed down to 8. It no longer does.
+@Test func missingALedgeKeepsSpeed() {
   var ledge = track([(-10, 60), (60, 500)])
   ledge.platforms[1].centre.y += 1.5
   var game = Game(track: ledge)
   while game.car.z < 60 { game.advance(by: tick, input: Input()) }
   #expect(game.car.y == 1.5)
-  #expect(game.speed == 8)
+  #expect(game.speed > 8)
 }
 
 /// The gap is too wide, so the car falls every time.
@@ -178,7 +204,7 @@ private func finishing(
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    // Not stalled. Up a hill some cars are slower.
+    // Not stalled.
     if game.tally.falls > 0 || (game.car.z > game.track.start + 40 && game.speed < min(22, game.topSpeed - 2)) { return nil }
   }
   return game.status == .finished ? game.track : nil
@@ -400,7 +426,7 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   while game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
   #expect(game.tally.times == 3 && game.hasUsedSpare && !game.hasSpare && game.status == .driving)
   while game.tally.falls == 1 { game.advance(by: tick, input: Input()) }
-  #expect(game.tally.times == 1.5)
+  #expect(game.tally.times == 3)
   var used = Game(track: tooWide, upgrades: [.spareWheel: 1], hasUsedSpare: true)
   used.advance(by: 60, input: Input())
   #expect(used.status == .over)
@@ -603,7 +629,7 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
   var pilot = Pilot(taking: .left)
   while game.status == .driving, game.tally.hazards == 0 {
     game.advance(by: tick, input: pilot.input(for: game))
-    #expect(abs(game.topSpeed - Feel.revved(Feel.topSpeed, at: game.tally.times) - 16 * game.track.steepness(at: game.car.z)) < 0.001)
+    #expect(abs(game.topSpeed - Feel.revved(Feel.topSpeed, at: game.tally.times) - max(0, 16 * game.track.steepness(at: game.car.z))) < 0.001)
   }
   #expect(game.tally.hazards == 4 && game.tally.falls == 0 && game.track.platforms.contains { $0.size.x == 2.5 })
 }
