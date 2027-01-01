@@ -82,14 +82,15 @@ struct Blocks: Part {
   }
   let sides: [Biome: Built]
   let path: Path
-  /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
+  /// One of the ways at the next choice or the last one, with other weather than before it: where it begins, and which of `rocks` it is.
   private struct Way {
     var track: Track
     var path: Path
     var start: SIMD3<Double>
-    var rock: Int
+    /// Nothing for the way that is driven, which has its haze in all of the view.
+    var rock: Int?
   }
-  private var ahead: [Way] = []
+  private let weathered: [Way]
   /// The painted stones of the way that is driven, and those of the others.
   let kerbs: (own: [Kerb], other: [Kerb])
   private let drops: [SIMD3<Double>]
@@ -116,25 +117,34 @@ struct Blocks: Part {
       others.append((track, Path(track), end))
       add(track, others.last!.path, from: end, to: end + Self.beyond)
     }
+    var weathered: [Way] = []
+    /// Other weather is seen over the way that has it, long before its sign can be read, and until the car is past where it begins.
+    func addWeather(_ way: Track, _ path: Path, _ side: Side, at choice: Choice, of before: Track, rock: Int?) {
+      let weather = way.weather(at: choice.end)
+      guard weather != before.weather(at: choice.end), !weather.isEmpty else { return }
+      let platform = before.platforms[choice.platform(side)]
+      weathered.append(Way(track: way, path: path, start: [platform.centre.x, platform.top, platform.start], rock: rock))
+    }
     for (index, side) in track.ways.enumerated() {
-      let before = Track.before(track, choice: index)
-      for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
+      let (before, choice, isLast) = (Track.before(track, choice: index), track.choices[index], index == track.ways.count - 1)
+      if isLast { addWeather(track, path, side, at: choice, of: before, rock: nil) }
+      for other in choice.sides where other != side {
+        let way = before.taking(other)
+        let rock = stretches.count { $0.biome == way.place(at: choice.end) }
+        addWay(way, from: choice.end)
+        if isLast { addWeather(way, others.last!.path, other, at: choice, of: before, rock: rock) }
+      }
     }
     if let choice = track.nextChoice {
       for side in choice.sides {
         let way = track.taking(side)
         let rock = stretches.count { $0.biome == way.place(at: choice.end) }
         addWay(way, from: choice.end)
-        // Other weather is seen over the way that has it, long before its sign can be read.
-        let weather = way.weather(at: choice.end)
-        if weather != track.weather(at: choice.end), !weather.isEmpty {
-          let platform = track.platforms[choice.platform(side)]
-          let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
-          ahead.append(Way(track: way, path: Path(way), start: start, rock: rock))
-        }
+        addWeather(way, others.last!.path, side, at: choice, of: track, rock: rock)
       }
     }
     self.others = others
+    self.weathered = weathered
     markers = stretches.flatMap(Signs.markers)
     sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, in: $1) }
     kerbs = (stretches.prefix(own).flatMap(Self.kerbs), stretches.dropFirst(own).flatMap(Self.kerbs))
@@ -171,7 +181,7 @@ struct Blocks: Part {
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
       // Dust hides the way that has it, also from here.
-      let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
+      let dust = weathered.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
       // All that is built, so that nothing comes from nowhere. Only thin rings are not there further away, where they would flicker.
       for one in rock.still {
         guard moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : .infinity) else { continue }
@@ -210,7 +220,7 @@ struct Blocks: Part {
       }
       ledges.boxes += self.ledge(ledge, out: out).map(beside)
     }
-    for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
+    for way in weathered where moment.isNear(way.start.z, behind: Self.overWay, ahead: .infinity) { boxes += weather(over: way, moment) }
     func isHere(_ kerb: Kerb) -> Bool { kerb.biome == game.place && moment.isNear(kerb.z) }
     boxes += kerbs.other.filter(isHere).map { beside($0.block) }
     boxes += kerbs.own.filter(isHere).map { lit($0, moment) }
@@ -630,7 +640,8 @@ struct Blocks: Part {
   }
 
   /// The weather over one of the next ways, seen from here: out over its own side, and as high as the walls.
-  /// Each drop is larger than it is around the car, or it would be too small to see from so far away.
+  /// A drop far away is larger than one around the car, or it would be too small to see, and becomes as small as those on the way there.
+  private static let overWay = 90.0
   private func weather(over way: Way, _ moment: Moment) -> [Instance] {
     let (track, clock) = (way.track, moment.idle)
     let dust = Self.haze(dust: Float(moment.game.dust(on: track)))
@@ -646,9 +657,10 @@ struct Blocks: Part {
         let place: SIMD3<Double> = [
           middle - wide / 2 + around(drop.x * wide + speed.x * clock, wide),
           way.start.y - 6 + around(drop.y * high + speed.y * clock, high),
-          way.start.z + around(drop.z * 90 + speed.z * clock, 90),
+          way.start.z + around(drop.z * Self.overWay + speed.z * clock, Self.overWay),
         ]
-        var one = Instance(way.path.transform(at: place, scale: size), grey: grey, glow: 0.12, colour: colour, castsShadow: false)
+        let far = Float(max(0.22, min(1, (place.z - moment.game.car.z) / Self.overWay)))
+        var one = Instance(way.path.transform(at: place, scale: size * far), grey: grey, glow: 0.12, colour: colour, castsShadow: false)
         one.colour.w = dust * 0.7
         return one
       }
