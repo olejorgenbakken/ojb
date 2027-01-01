@@ -200,7 +200,7 @@ private struct GoalCard: View {
   }
   /// The middle one, so that a single exercise does not decide it. One without a clear change is none.
   private func strength(_ climbs: [(lift: Lift, times: [Exposure])]) -> String? {
-    let parts = climbs.compactMap(\.times.climb).map { $0.isClear ? $0.share : 0 }.sorted()
+    let parts = climbs.compactMap(\.times.climb).map { $0.gain != 0 ? $0.share : 0 }.sorted()
     guard parts.count > 1 else { return nil }
     let middle = (parts[(parts.count - 1) / 2] + parts[parts.count / 2]) / 2
     guard abs(middle) >= 0.005 else { return "About the same" }

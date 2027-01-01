@@ -44,7 +44,7 @@ extension Story {
     guard let climb = log.progress(of: lift, until: .now).climb, climb.gain > 0 else { return nil }
     self.climb = climb
     name = lift.name
-    let isBody = times.contains { $0.body > 0 }
+    let isBody = climb.times.contains { $0.body > 0 }
     note = isBody ? "Estimated repetitions, without a weight" : "Estimated one-rep max"
     // The name of a place is never on a picture.
     if log.site(of: exercise.id, until: .now) != nil { note += ", at one place" }
