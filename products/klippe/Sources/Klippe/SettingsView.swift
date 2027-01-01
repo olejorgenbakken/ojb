@@ -44,6 +44,7 @@ struct SettingsView: View {
       if Self.canPlayHaptics { Toggle("Haptics", isOn: $menu.settings.hasHaptics).toggleStyle(.switch).frame(minHeight: 44) }
       colours
       WideButton(act: menu.showWall) { Worded("Number plates, \(menu.wall.count) of \(Achievement.allCases.count)", symbol: "licenseplate.fill") }
+      if Privacy.page != nil { WideButton(act: menu.showPrivacy) { Worded("Privacy", symbol: "hand.raised.fill") } }
     }
     // The ring around what is selected is outside the card.
     .padding(5)

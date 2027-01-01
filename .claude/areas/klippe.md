@@ -90,6 +90,10 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+**The privacy page** (#488) is `PrivacyView.swift`, and shows `ios/store/privacy.md` with the form of Stabel's. The row in
+Settings and the page are not there while the text has something in square brackets. The Mac build from SwiftPM has no
+text, so it never shows them.
+
 ## The road
 
 Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the first part of package 3.

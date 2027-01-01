@@ -34,6 +34,9 @@ final class Menu {
   private(set) var isSettingUp = false
   /// The wall of number plates is over the settings.
   private(set) var isAtWall = false
+  /// The privacy page is over the settings, and which of its groups is open.
+  private(set) var isAtPrivacy = false
+  var privacyGroup: Int?
   /// The plate that is in front of everything.
   private(set) var plate: Plate?
   /// The one the keys are at, how many there are beside each other, and where they hang.
@@ -271,12 +274,17 @@ final class Menu {
   /// And the wall that is over them.
   func hideSettings() {
     leaveWall()
-    (plate, isSettingUp) = (nil, false)
+    (plate, isSettingUp, isAtPrivacy, privacyGroup) = (nil, false, false, nil)
+  }
+
+  func showPrivacy() {
+    if question != nil { ask(nil) }
+    isAtPrivacy = true
   }
 
   /// One step back, and from the road to the pause.
   func goBack() {
-    if plate != nil { putBack() } else if isAtWall { leaveWall() } else if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { leaveTrack() } else if isPaused { resume() } else { pause() }
+    if plate != nil { putBack() } else if isAtWall { leaveWall() } else if privacyGroup != nil { privacyGroup = nil } else if isAtPrivacy { isAtPrivacy = false } else if isSettingUp { hideSettings() } else if question != nil { ask(nil) } else if isInWorkshop { stepBack() } else if isAtTracks { leaveTrack() } else if isPaused { resume() } else { pause() }
   }
 
   // MARK: The number plates
@@ -384,6 +392,8 @@ final class Menu {
       if doesIt { turnPlate() }
     } else if isAtWall {
       pressAtWall(key)
+    } else if isAtPrivacy {
+      if doesIt { goBack() }
     } else if isSettingUp {
       if doesIt { hideSettings() }
       if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
@@ -554,6 +564,8 @@ struct MenuView: View {
       Group {
         if menu.isAtWall {
           WallView(menu: menu)
+        } else if menu.isAtPrivacy, let page = Privacy.page {
+          PrivacyView(menu: menu, page: page)
         } else if menu.isSettingUp {
           SettingsView(menu: menu)
         } else if menu.isAtFront {
