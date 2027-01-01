@@ -346,6 +346,31 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
   }
 }
 
+/// Nor does a wide page show where the ground ends to the sides, from the foot of the pictures and down.
+@Test(arguments: [0.46, 0.75, 1.33, 1.6, 2.17, 3] as [Float]) func theGroundReachesTheSides(_ shape: Float) throws {
+  var outlook = outlook(from: .canyon, to: [.roofs, .peaks])
+  for _ in 0..<3 { _ = outlook.layers(step: 1, sun: sun, on: page(shape)) }
+  let car = try #require(outlook.see(nil, shape: shape).last)
+  // Only the top of it, at the front. What is nearer is wider on the page.
+  let front = car.instances(of: .ledge).filter { $0.transform.z.xyz.length > 10 && $0.transform.y.xyz.length < 1 }.flatMap { slab in
+    [-0.5, 0.5].map { car.frame.camera.matrix * (slab.transform * SIMD4<Float>($0, 0.5, 0.5, 1)) }
+  }
+  let across = front.map { ($0.x / $0.w + 1) / 2 }
+  #expect(try #require(across.min()) <= 0 && #require(across.max()) >= 1, "\(across)")
+}
+
+/// The boards by the sea go on from one part of the ground to the next, with no bare ground between.
+@Test func theRowsOnTheGroundAreAsFarApart() throws {
+  let track = Track(seed: 5, biome: .sea)
+  var world = World(track: track)
+  world.isUnderPictures = true
+  let frame = world.frame(Game(track: track), step: step, sun: sun, shape: 2.17, shot: .ledge)
+  let boards = frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.z.xyz.length < 1 }
+  let rows = Set(boards.map { ($0.transform.w.z * 100).rounded() / 100 }).sorted()
+  let gaps = zip(rows, rows.dropFirst()).map { $1 - $0 }
+  #expect(rows.count > 20 && gaps.allSatisfy { abs($0 - 0.55) < 0.03 }, "\(gaps)")
+}
+
 /// What lies on the ground stays where it is while more of the ground comes up under the pictures.
 @Test func nothingSlidesUnderTheCar() {
   let track = Track(seed: 5, biome: .forest)
