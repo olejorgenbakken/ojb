@@ -680,10 +680,14 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     return blocks.filter { $0.look.x == 0.7 && $0.colour.xyz == Palette.sand * 0.8 }
   }
   func wide(_ one: Instance) -> Float { one.transform.x.xyz.length }
-  let (first, last) = (pillars(1.0 / 60), pillars(3))
-  #expect(!first.isEmpty && first.map(\.transform.w) == last.map(\.transform.w) && first.map(\.transform.y) == last.map(\.transform.y))
+  let (first, thin, last) = (pillars(1.0 / 60), pillars(0.5), pillars(3))
+  #expect(!first.isEmpty && first.map(\.transform.w.y) == last.map(\.transform.w.y) && first.map(\.transform.y) == last.map(\.transform.y))
   #expect(first.allSatisfy { wide($0) < 0.01 } && last.allSatisfy { wide($0) > 2 })
   #expect((first + last).allSatisfy { $0.colour.w < 0.96 })
+  // Each lump meets the one above it, also when they are thin.
+  for (one, next) in zip(thin, thin.dropFirst()) where one.transform.w.y < next.transform.w.y {
+    #expect(((next.transform.w.xyz - one.transform.w.xyz) * [1, 0, 1]).length < (wide(one) + wide(next)) / 2)
+  }
 }
 
 /// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
