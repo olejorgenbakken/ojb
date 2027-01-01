@@ -275,7 +275,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
 /// What nobody can find any more is hidden, and what somebody has is still there with its words.
 @Test func whatCannotBeFoundIsHidden() throws {
-  let gone: [Achievement] = [.wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist, .bicycle, .oasis, .scenic, .parrot,
+  let gone: [Achievement] = [.uphill, .wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist, .bicycle, .oasis, .scenic, .parrot,
     .later, .bargain, .elsewhere]
   #expect(gone.allSatisfy { $0.fact.before == .hidden })
   let file = #"{"finds":{"wreck":{"track":3},"donor":{"track":2}},"new":["donor"],"lostIn":["sea"],"driven":["soapbox"]}"#

@@ -98,9 +98,9 @@ the pictures for the App Store (#491).
 
 Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the first part of package 3.
 
-- **The land has a slope from the seed**, from 10 % up to 25 % down, and it is no hazard. It changes only on long platforms, and is level at the
+- **The land has a slope from the seed**, from level to 25 % down, and it is no hazard. The land does not climb (the repo owner, 2027-01-01). It changes only on long platforms, and is level at the
   start, at the finish and by a tunnel. The first stretch after the first choice is at most 0.1 steep. The rules count height from the land, so only
-  the speed knows it: 4 metres a second more at the steepest.
+  the speed knows it: 4 metres a second more at the steepest. Uphill, the plate for a climb, is hidden.
 - **Six kinds of road have no sign**: bends, bumps, narrow, kicker, moving and tilted (`Kind`). All go with all, one at a time on track 1 and 2, up to
   two on 3 to 5, and three from 6. The first platform of each way shows its kinds. A way without one is easy. `Hard`, `limp` and `climb` are gone.
 - **3 of 10 kickers lead to a secret way.** The middle of the road before the next choice throws the car there.
@@ -169,7 +169,7 @@ in `VOCABULARY.md`.
 - **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
 - **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
   They hang there as hidden until they can be found (the repo owner, 2026-12-30). So do twelve that ask for what is gone: Wreck, Confetti, Typical,
-  Souvenir, Reunion, Puzzle, Donor, Polite, Proud, Bubbles, Caravan and Optimist. Who has one keeps it. New plates are #588. Once becomes `open` when there is a daily run.
+  Souvenir, Reunion, Puzzle, Donor, Polite, Proud, Bubbles, Caravan and Optimist. Uphill asks for a climb, and the land no longer climbs. Who has one keeps it. New plates are #588. Once becomes `open` when there is a daily run.
 - **The way to the wall is a button on the front page and one in the settings** (the repo owner, 2026-12-30). On the front page it is only a
   picture beside the gear.
 - **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.

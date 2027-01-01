@@ -77,8 +77,8 @@ public struct Slope: Equatable, Sendable {
   /// Metres down for each metre ahead. Below 0 it goes up.
   public let steepness: Double
 
-  /// All there are, from 10 % up to 25 % down.
-  public static let all = stride(from: -10, through: 25, by: 5).map { Double($0) / 100 }
+  /// All there are, from level to 25 % down. The land does not climb.
+  public static let all = stride(from: 0, through: 25, by: 5).map { Double($0) / 100 }
 }
 
 /// Something on the road that is taken by driving through it.
