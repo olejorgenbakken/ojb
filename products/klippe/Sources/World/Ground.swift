@@ -6,36 +6,41 @@ import Shapes
 /// down so slowly that nobody sees it, and is always well below the lowest of the ways near it.
 struct Ground {
   /// Metres between two corners.
-  private static let size = 40.0
+  private let size: Double
   /// A way says how high the ground is this far from it, and nothing further away.
-  private static let near = 160.0
+  static let near = 160.0
 
   /// How high the ground must be at one place on a way, and how far along the way that is.
   private struct Mark {
     var at: SIMD2<Double>
     var height: Double
     var z: Double
+    /// Across the road there.
+    var right: SIMD2<Double>
   }
   private var corners: [SIMD2<Int>: (height: Double, z: Double)] = [:]
   /// Two triangles for each square, since four corners are seldom in one plane.
   private(set) var still: [(z: Double, block: Instance)] = []
 
-  /// `reach` is how far from a way it is drawn.
-  init(_ stretches: [Stretch], depth: Double, reach: Double, colour: SIMD3<Float>) {
-    let marks = stretches.flatMap { Self.marks(on: $0, depth: depth) }
+  init(_ stretches: [Stretch], in biome: Biome) {
+    let (setting, track) = (biome.setting, stretches[0].track)
+    let (size, colour) = (setting.fine, setting.ground(on: track) ?? Palette(biome).ground)
+    self.size = size
+    let marks = stretches.flatMap { Self.marks(on: $0, depth: setting.depth) }
     var cells: [SIMD2<Int>: [Mark]] = [:]
     for mark in marks { cells[Self.cell(mark.at, Self.near), default: []].append(mark) }
-    let out = Int((reach / Self.size).rounded(.up))
+    let out = Int((setting.reach / size).rounded(.up))
     var wanted: Set<SIMD2<Int>> = []
-    for cell in Set(marks.map { Self.cell($0.at, Self.size) }) {
+    for cell in Set(marks.map { Self.cell($0.at, size) }) {
       for x in -out...out { for y in -out...out where x * x + y * y <= out * out { wanted.insert(cell &+ [x, y]) } }
     }
     for corner in wanted {
-      let at = SIMD2(Double(corner.x), Double(corner.y)) * Self.size
+      let at = SIMD2(Double(corner.x), Double(corner.y)) * size
       let cell = Self.cell(at, Self.near)
       // The nearest is within three of these, or it is too far away to be looked for.
       let around = (-2...2).flatMap { x in (-2...2).flatMap { y in cells[cell &+ [x, y]] ?? [] } }
       var (sum, weights, most, nearest) = (0.0, 0.0, Double.infinity, (away: Double.infinity, mark: Mark?.none))
+      var (rise, shares) = (0.0, 0.0)
       for mark in around {
         let to = mark.at - at
         let away = (to * to).sum().squareRoot()
@@ -45,17 +50,22 @@ struct Ground {
         sum += weight * mark.height
         weights += weight
         // Never up into a way that is lower than the others.
-        most = min(most, mark.height + 0.4 * max(0, away - Self.size))
+        most = min(most, mark.height + 0.4 * max(0, away - 40))
+        // The nearest way counts most, and halfway between two it is a mean of both.
+        guard size < 40 else { continue }
+        let side = -(to * mark.right).sum(), share = 1 / pow(away * away + 9, 3)
+        rise += share * setting.rise(side < 0 ? min(side, 8 - away) : max(side, away - 8), at: at, on: track)
+        shares += share
       }
       guard let mark = nearest.mark else { continue }
-      let height = weights > 0 ? min(most, sum / weights) : mark.height
+      let height = weights > 0 ? min(most, sum / weights) : mark.height, up = shares > 0 ? rise / shares : 0
       // Rounded, so that it is the same when it is made again with more of the track.
-      corners[corner] = ((height * 100).rounded() / 100, mark.z)
+      corners[corner] = (((height + up) * 100).rounded() / 100, mark.z)
     }
     for (corner, one) in corners.sorted(by: { ($0.key.x, $0.key.y) < ($1.key.x, $1.key.y) }) {
       func place(_ x: Int, _ y: Int) -> SIMD3<Float>? {
         let there = corner &+ [x, y]
-        return corners[there].map { [Float(Double(there.x) * Self.size), Float($0.height), Float(Double(there.y) * Self.size)] }
+        return corners[there].map { [Float(Double(there.x) * size), Float($0.height), Float(Double(there.y) * size)] }
       }
       guard let a = place(0, 0), let b = place(1, 0), let c = place(1, 1), let d = place(0, 1) else { continue }
       for (from, one_, two) in [(a, b, d), (c, d, b)] {
@@ -69,7 +79,7 @@ struct Ground {
 
   /// In the world, and the same as what is drawn there.
   func height(at place: SIMD3<Float>) -> Double {
-    let at = SIMD2(Double(place.x), Double(place.z)) / Self.size
+    let at = SIMD2(Double(place.x), Double(place.z)) / size
     let low = at.rounded(.down)
     let (corner, share) = (SIMD2(Int(low.x), Int(low.y)), at - low)
     guard let a = corners[corner]?.height, let b = corners[corner &+ [1, 0]]?.height, let c = corners[corner &+ [1, 1]]?.height,
@@ -91,7 +101,8 @@ struct Ground {
     let last = max(stretch.last, track.platforms.last { $0.start < stretch.last }?.end ?? 0)
     return stride(from: from, to: last, by: 16).map { z in
       let place = path.place([0, track.lowest(near: z) - depth, z])
-      return Mark(at: [Double(place.x), Double(place.z)], height: Double(place.y), z: z)
+      let heading = Double(path.heading(at: z))
+      return Mark(at: [Double(place.x), Double(place.z)], height: Double(place.y), z: z, right: [cos(heading), -sin(heading)])
     }
   }
 }
