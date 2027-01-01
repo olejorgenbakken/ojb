@@ -22,7 +22,7 @@ import Testing
   // With a finger, in the other direction.
   for _ in 0..<20 {
     orbit.hold()
-    for _ in 0..<13 { orbit.drag(10, 0) }
+    for _ in 0..<13 { orbit.drag(10) }
     orbit.release()
   }
   #expect(orbit.rounds == 3)

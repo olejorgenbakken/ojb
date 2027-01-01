@@ -347,15 +347,12 @@ func theNutAndTheSockHaveRoom(_ shape: Float, _ count: Int) {
 }
 
 /// What lies on the ground stays where it is while more of the ground comes up under the pictures.
-/// Also when the car is seen from high up in the workshop, where the front is far behind its place.
-@Test(arguments: [Orbit.home.pitch, 0.5]) func nothingSlidesUnderTheCar(_ pitch: Double) {
+@Test func nothingSlidesUnderTheCar() {
   let track = Track(seed: 5, biome: .forest)
   var world = World(track: track)
   world.isUnderPictures = true
-  var bench = Bench()
-  bench.view.pitch = pitch
   func patches(_ shot: Shot, _ step: Double) -> [SIMD4<Float>] {
-    let frame = world.frame(Game(track: track), step: step, sun: sun, shape: 0.46, shot: shot, bench: bench)
+    let frame = world.frame(Game(track: track), step: step, sun: sun, shape: 0.46, shot: shot)
     return frame.batches.filter { $0.of == .ledge }.flatMap(\.instances).filter { $0.transform.x.xyz.length < 20 }.map(\.transform.w)
   }
   _ = patches(.workshop, 0)

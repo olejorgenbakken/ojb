@@ -1,21 +1,19 @@
 import Driving
 import Foundation
 
-/// How the car in the workshop is seen when it is turned by hand. The car turns on its stone, and the eye only tilts.
+/// How the car in the workshop is seen when it is turned by hand. Only the car turns, on its stone, and the eye stays where it is.
 /// Angles are in radians.
 public struct Orbit: Equatable, Sendable {
   public struct View: Equatable, Sendable {
     /// 0 is with its back to the eye.
     public var yaw: Double
-    /// How far down the eye looks.
-    public var pitch: Double
     /// A share of the usual distance.
     public var zoom: Double
   }
 
-  public static let home = View(yaw: 150 * .pi / 180, pitch: 11 * .pi / 180, zoom: 1)
-  /// Never so low that the stone is only a line.
-  private static let pitches = (9 * Double.pi / 180)...(50 * Double.pi / 180)
+  public static let home = View(yaw: 150 * .pi / 180, zoom: 1)
+  /// How far down the eye looks.
+  static let pitch = 11 * Double.pi / 180
   private static let zooms = 0.6...1.3
   /// How much it turns for each point the hand moves.
   private static let pace = 0.0075
@@ -26,7 +24,7 @@ public struct Orbit: Equatable, Sendable {
   private static let pull = 9.0
 
   public private(set) var view = home
-  private var speed = View(yaw: 0, pitch: 0, zoom: 0)
+  private var speed = View(yaw: 0, zoom: 0)
   private var goal: Double?
   public private(set) var isHeld = false
   /// Seconds since the car was touched.
@@ -45,7 +43,7 @@ public struct Orbit: Equatable, Sendable {
 
   private mutating func touch() {
     (goal, sinceTouch) = (nil, 0)
-    speed = View(yaw: 0, pitch: 0, zoom: 0)
+    speed = View(yaw: 0, zoom: 0)
   }
 
   public mutating func hold() {
@@ -53,11 +51,12 @@ public struct Orbit: Equatable, Sendable {
     isHeld = true
   }
 
-  /// In points to the right and down. The near side of the car follows the hand.
-  public mutating func drag(_ across: Double, _ down: Double) {
+  /// In points to the right. The near side of the car follows the hand.
+  public mutating func drag(_ across: Double) {
+    // A hand that only goes up or down turns nothing.
+    guard across != 0 else { return }
     touch()
     view.yaw -= across * Self.pace
-    view.pitch += down * Self.pace * (Self.pitches.contains(view.pitch) ? 1 : 0.35)
   }
 
   /// With the speed of the hand when it let go, in points a second.
@@ -88,16 +87,16 @@ public struct Orbit: Equatable, Sendable {
 
   // MARK: Time
 
-  /// With Reduce Motion it is there at once, and stops when the hand does. How it was turned stays, and the tilt and the
-  /// distance go back, or there would not be room for the signs around it.
+  /// With Reduce Motion it is there at once, and stops when the hand does. How it was turned stays, and the distance
+  /// goes back, or there would not be room for the signs around it.
   public mutating func advance(by step: Double, isStill: Bool) {
     sinceTouch += step
     guard !isHeld, step > 0 else { return }
     let isLeft = sinceTouch > 0.25
     if isStill {
       if let goal { view.yaw = goal }
-      (goal, speed) = (nil, View(yaw: 0, pitch: 0, zoom: 0))
-      if isLeft { (view.pitch, view.zoom) = (Self.home.pitch, Self.home.zoom) }
+      (goal, speed) = (nil, View(yaw: 0, zoom: 0))
+      if isLeft { view.zoom = Self.home.zoom }
       return
     }
     if let goal {
@@ -109,15 +108,13 @@ public struct Orbit: Equatable, Sendable {
       speed.yaw = abs(speed.yaw) < 0.02 ? 0 : speed.yaw * kept
     }
     guard isLeft else { return }
-    for (path, near) in [(\View.pitch, 0.002), (\View.zoom, 0.002)] {
-      spring(path, to: Self.home[keyPath: path], step)
-      if abs(view[keyPath: path] - Self.home[keyPath: path]) < near { (view[keyPath: path], speed[keyPath: path]) = (Self.home[keyPath: path], 0) }
-    }
+    spring(\.zoom, to: Self.home.zoom, step)
+    if abs(view.zoom - Self.home.zoom) < 0.002 { (view.zoom, speed.zoom) = (Self.home.zoom, 0) }
   }
 
   /// Nothing moves any more, so the signs around the car can be put up.
   public var isAtRest: Bool {
-    !isHeld && sinceTouch > 0.25 && goal == nil && speed.yaw == 0 && view.pitch == Self.home.pitch && view.zoom == Self.home.zoom
+    !isHeld && sinceTouch > 0.25 && goal == nil && speed.yaw == 0 && view.zoom == Self.home.zoom
   }
 
   /// Goes there without going past it.
