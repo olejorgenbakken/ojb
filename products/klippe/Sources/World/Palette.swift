@@ -72,7 +72,7 @@ struct Palette {
       // Wood that the sun has worn, and shallow water.
       (road, strata) = (SIMD3(hex: 0xFFF5E2), colours([0x9A8068, 0x74604F, 0x5A4C46, 0x84705C]))
       (cap, ground, ring) = (SIMD3(hex: 0xB4905F), SIMD3(hex: 0x2C6474), SIMD3(hex: 0x6FA0A4))
-      sky = colours([0x17203E, 0xE8A682, 0xD4B896, 0x86BCCC])
+      sky = colours([0x17203E, 0xE8A682, 0xCEB292, 0x86BCCC])
     case .fjord:
       // Wet rock, grass, and deep water.
       (road, strata) = (SIMD3(hex: 0xFBF3E2), colours([0x77808A, 0x646E78, 0x4E5862, 0x59636C]))

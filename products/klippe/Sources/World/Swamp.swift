@@ -55,21 +55,21 @@ struct Swamp: Setting {
   }
 
   func surround(_ site: inout Site) {
-    for z in site.places(every: 12) {
+    for z in site.places(every: 14) {
       for side in [-1.0, 1] {
         var random = site.wild(z, side < 0 ? 833 : 834)
         for (step, near) in [12.0, 25, 42, 66].enumerated() {
           let x = side * (near + .random(in: 0...11, using: &random)), along = z + .random(in: -5...5, using: &random), draw = Double.random(in: 0...1, using: &random)
-          if draw < [0.36, 0.56, 0.62, 0.72][step], site.isEmpty(x, along, 6) {
+          if draw < [0.36, 0.52, 0.54, 0.56][step], site.isOwn(x, along), site.isEmpty(x, along, 6) {
             if draw < 0.07 { snag(x, along, &site, &random) } else { cypress(x, along, isNear: step < 2, &site, &random) }
-          } else if step < 3, draw > 0.72, site.isEmpty(x, along, 6) { bank(x, along, &site, &random) }
+          } else if step < 3, draw > 0.74, site.isOwn(x, along), site.isEmpty(x, along, 6) { bank(x, along, &site, &random) }
         }
         lilies(side * .random(in: 7.5...19, using: &random), z, &site, &random)
         if Double.random(in: 0...1, using: &random) < 0.28 { log(side * .random(in: 12...24, using: &random), z + 5, &site, &random) }
         // Small lights that come from nobody.
-        if Double.random(in: 0...1, using: &random) < 0.6 { for _ in 0..<3 {
+        if Double.random(in: 0...1, using: &random) < 0.6 { for _ in 0..<2 {
           let (x, along, up) = (side * Double.random(in: 9...28, using: &random), z + .random(in: -6...6, using: &random), Double.random(in: 1.2...3.6, using: &random))
-          site.put(Scenery.puff.mesh, [x, site.floor(x, along) + up, along], [0.34, 0.34, 0.34], Self.glow, glow: 1, casts: false, life: .floats(0.4, phase: along))
+          site.put(Scenery.crystal.mesh, [x, site.floor(x, along) + up, along], [0.34, 0.34, 0.34], Self.glow, glow: 1, casts: false, life: .floats(0.4, phase: along))
         } }
       }
     }
@@ -80,16 +80,16 @@ struct Swamp: Setting {
     let bark = Self.bark * Float.random(in: 0.82...1.08, using: &random), leaf = Self.leaves.randomElement(using: &random)! * Float.random(in: 0.88...1.05, using: &random)
     site.put(Coast.flare.mesh, [x, water - 0.5 + high / 2, z], [wide, high, wide], bark, turn: turn)
     let crown = high * .random(in: 0.5...0.66, using: &random)
-    site.put((isNear ? [Scenery.aspen, .pine].randomElement(using: &random)! : .bush).mesh, [x, water + high * 0.93, z], [crown, high * 0.36, crown], leaf, turn: turn)
+    site.put((isNear ? Scenery.aspen : .bush).mesh, [x, water + high * 0.93, z], [crown, high * 0.36, crown], leaf, turn: turn)
     guard isNear else { return }
     // Moss that hangs from the crown, each tuft thinner at its end.
-    for index in 0..<5 {
-      let (angle, out, long) = (turn + Double(index) * 1.26, crown * .random(in: 0.12...0.27, using: &random), Double.random(in: 3...6, using: &random))
+    for index in 0..<4 {
+      let (angle, out, long) = (turn + Double(index) * 1.57, crown * .random(in: 0.12...0.27, using: &random), Double.random(in: 3...6, using: &random))
       let at = SIMD3(x + cos(angle) * out, water + high * 0.9, z + sin(angle) * out)
-      site.put(Scenery.bush.mesh, at - [0, long * 0.42, 0], [0.55, long, 0.55], Self.moss * Float.random(in: 0.86...1.04, using: &random), casts: false)
+      site.put(Coast.wisp.mesh, at - [0, long * 0.42, 0], [0.7, long, 0.7], Self.moss * Float.random(in: 0.86...1.04, using: &random), casts: false)
     }
-    for index in 0..<2 {
-      let angle = turn + Double(index) * 2.1 + 0.4, out = wide * 0.5 + 1, tall = Double.random(in: 0.9...2, using: &random)
+    if Bool.random(using: &random) {
+      let angle = turn + 0.4, out = wide * 0.5 + 1, tall = Double.random(in: 0.9...2, using: &random)
       site.put(Coast.flare.mesh, [x + cos(angle) * out, water + tall * 0.3, z + sin(angle) * out], [tall * 0.9, tall, tall * 0.9], bark, turn: angle)
     }
     if Bool.random(using: &random) { site.ring(x, z, min(6, wide * 0.7)) }
@@ -106,10 +106,10 @@ struct Swamp: Setting {
   private func bank(_ x: Double, _ z: Double, _ site: inout Site, _ random: inout SeededRandom) {
     let (water, wide) = (site.floor(x, z), Double.random(in: 9...15, using: &random))
     site.put(Wild.hill.mesh, [x, water + 0.2, z], [wide, 1.9, wide * 1.3], Self.mud, turn: wide, casts: false)
-    for index in 0..<13 {
+    for index in 0..<7 {
       let (dx, dz, high) = (Double.random(in: -0.36...0.36, using: &random) * wide, Double.random(in: -0.42...0.42, using: &random) * wide, Double.random(in: 1.6...3.4, using: &random))
-      if index < 3 {
-        site.put(Coast.palm.mesh, [x + dx, water + 1, z + dz], [3, 1.8, 3], Self.leaves[1], turn: high)
+      if index < 1 {
+        site.put(Coast.fern.mesh, [x + dx, water + 1, z + dz], [3, 1.8, 3], Self.leaves[1], turn: high)
       } else {
         // Reeds stand close together at one end of it.
         site.put(0, [x + dx * 0.5, water + high * 0.5 + 0.3, z + wide * 0.4 + dz * 0.3], [0.1, high, 0.1], Self.reed * Float.random(in: 0.8...1.05, using: &random), roll: dx * 0.05, casts: false, pitch: dz * 0.04)
@@ -126,13 +126,13 @@ struct Swamp: Setting {
   }
 
   private func lilies(_ x: Double, _ z: Double, _ site: inout Site, _ random: inout SeededRandom) {
-    guard site.isEmpty(x, z, 3) else { return }
+    guard site.isOwn(x, z), site.isEmpty(x, z, 3) else { return }
     let water = site.floor(x, z)
     for index in 0..<6 {
       let (dx, dz, wide) = (Double.random(in: -3.4...3.4, using: &random), Double.random(in: -4.6...4.6, using: &random), Double.random(in: 0.9...2, using: &random))
       site.put(Wild.pan.mesh, [x + dx, water + 0.12 + Double(index) * 0.01, z + dz], [wide, 1, wide], Self.lily * Float.random(in: 0.84...1.08, using: &random), turn: dx * 3, casts: false)
       if index == 0, Double.random(in: 0...1, using: &random) < 0.4 { frog([x + dx, water + 0.2, z + dz], turn: dx, &site) }
-      if index == 1 { site.put(Scenery.bush.mesh, [x + dx, water + 0.34, z + dz], [0.5, 0.4, 0.5], SIMD3(hex: 0xA8707C), casts: false) }
+      if index == 1 { site.put(Scenery.crystal.mesh, [x + dx, water + 0.34, z + dz], [0.6, 0.5, 0.6], SIMD3(hex: 0xA8707C), casts: false) }
     }
   }
 
@@ -140,8 +140,8 @@ struct Swamp: Setting {
     let green = SIMD3<Float>(hex: 0x6E8C3A), (ahead, aside) = (SIMD3(sin(turn), 0, cos(turn)), SIMD3(cos(turn), 0, -sin(turn)))
     site.put(Scenery.puff.mesh, at + [0, 0.3, 0], [0.62, 0.5, 0.8], green, turn: turn, pitch: -0.3)
     for side in [-1.0, 1] {
-      site.put(Scenery.puff.mesh, at + aside * (side * 0.3) - ahead * 0.2 + [0, 0.16, 0], [0.26, 0.3, 0.52], green * 0.86, turn: turn)
-      site.put(Scenery.puff.mesh, at + aside * (side * 0.15) + ahead * 0.26 + [0, 0.56, 0], [0.17, 0.17, 0.17], Palette.tyre)
+      site.put(Scenery.bush.mesh, at + aside * (side * 0.3) - ahead * 0.2 + [0, 0.16, 0], [0.26, 0.3, 0.52], green * 0.86, turn: turn)
+      site.put(Scenery.crystal.mesh, at + aside * (side * 0.15) + ahead * 0.26 + [0, 0.56, 0], [0.17, 0.17, 0.17], Palette.tyre)
     }
   }
 }

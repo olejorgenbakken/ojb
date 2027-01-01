@@ -36,7 +36,7 @@ struct Ruins: Setting {
         site.add([x - 1.25, under - 2, z - 1.25], [x + 1.25, under - 1.3, z + 1.25], colour * 0.9)
         site.pole((x - 0.85)...(x + 0.85), (z - 0.85)...(z + 0.85), top: under - 2, colour, mesh: post)
         // It is made of drums, and there is a line between them.
-        for up in stride(from: low + 3.2, to: under - 3, by: 3) { site.put(post, [x, up, z], [1.76, 0.12, 1.76], colour * 0.62, casts: false) }
+        for up in stride(from: low + 3.2, to: under - 3, by: 4.5) { site.put(post, [x, up, z], [1.76, 0.12, 1.76], colour * 0.62, casts: false) }
         site.put(0, [x, low + 0.7, z], [2.8, 2, 2.8], colour * 0.86)
         if Double.random(in: 0...1, using: &random) < 0.42 { creeper([x + side * 0.9, under - 1.2, z], long: .random(in: 3...9, using: &random), wide: 1.1, side, &site, &random) }
       }
@@ -78,7 +78,7 @@ struct Ruins: Setting {
   private func creeper(_ top: SIMD3<Double>, long: Double, wide: Double, _ side: Double, _ site: inout Site, _ random: inout SeededRandom) {
     for index in 0..<4 {
       let high = long * .random(in: 0.45...1, using: &random)
-      site.put(Scenery.bush.mesh, top + [side * 0.1, 0.3 - high / 2, (Double(index) - 1.5) * wide * 0.42], [0.4, high * 1.05, wide * 0.62], Self.vine * Float.random(in: 0.8...1.08, using: &random))
+      site.put(Coast.wisp.mesh, top + [side * 0.1, 0.3 - high / 2, (Double(index) - 1.5) * wide * 0.42], [0.4, high * 1.05, wide * 0.62], Self.vine * Float.random(in: 0.8...1.08, using: &random))
     }
   }
 
@@ -88,19 +88,19 @@ struct Ruins: Setting {
         var random = site.wild(z, side < 0 ? 843 : 844)
         let row = Int((z + 60) / 13)
         // A temple now and then, first on one side and then on the other.
-        let hasTemple = row % 9 == (side < 0 ? 2 : 6) && site.isEmpty(side * 50, z, 22)
+        let hasTemple = row % 9 == (side < 0 ? 2 : 6) && site.isOwn(side * 50, z) && site.isEmpty(side * 50, z, 22)
         if hasTemple { temple(side, z, &site, &random) }
         let isByTemple = [(row + 2) % 9, (row + 1) % 9, row % 9, (row + 8) % 9, (row + 7) % 9].contains(side < 0 ? 2 : 6)
         for (step, near) in [14.0, 25, 38, 56, 78].enumerated() {
           let x = side * (near + .random(in: 0...10, using: &random)), along = z + .random(in: -6...6, using: &random), draw = Double.random(in: 0...1, using: &random)
-          guard !(isByTemple && step > 0 && step < 4), draw < [0.5, 0.74, 0.8, 0.86, 0.86][step], site.isEmpty(x, along, step == 0 ? 5 : 7) else { continue }
+          guard !(isByTemple && step > 0 && step < 4), draw < [0.42, 0.64, 0.68, 0.68, 0.6][step], site.isOwn(x, along), site.isEmpty(x, along, step == 0 ? 5 : 7) else { continue }
           tree(x, along, isLow: step == 0, &site, &random)
         }
-        for _ in 0..<4 {
+        for _ in 0..<3 {
           let (x, along, high) = (side * Double.random(in: 7...34, using: &random), z + .random(in: -6...6, using: &random), Double.random(in: 1.4...3.4, using: &random))
-          guard site.isEmpty(x, along, 2.5) else { continue }
+          guard site.isOwn(x, along), site.isEmpty(x, along, 2.5) else { continue }
           let isFern = Double.random(in: 0...1, using: &random) < 0.72, low = site.floor(x, along)
-          site.put(isFern ? Coast.palm.mesh : Scenery.bush.mesh, [x, low + high * (isFern ? 0.3 : 0.25), along], [high * 1.7, high, high * 1.7], Self.leaves.randomElement(using: &random)! * 0.94, turn: high * 9)
+          site.put(isFern ? Coast.fern.mesh : Scenery.bush.mesh, [x, low + high * (isFern ? 0.3 : 0.25), along], [high * 1.7, high, high * 1.7], Self.leaves.randomElement(using: &random)! * 0.94, turn: high * 9)
         }
         if row % 4 == (side < 0 ? 0 : 2), !isByTemple { remains(side, z, kind: row / 4, &site, &random) }
       }
@@ -125,7 +125,7 @@ struct Ruins: Setting {
   private func temple(_ side: Double, _ z: Double, _ site: inout Site, _ random: inout SeededRandom) {
     let (x, low) = (side * 50, site.floor(side * 50, z)), steps = 6, high = 3.9
     for step in 0..<steps {
-      let wide = 36 - Double(step) * 5, up = low + Double(step) * high, colour = stone(site, &random) * 0.94
+      let wide = 36 - Double(step) * 5.1, up = low + Double(step) * high, colour = stone(site, &random) * 0.94
       site.put(0, [x, up + high / 2 - 0.8, z], [wide, high, wide], colour)
       site.put(0, [x, up + high - 0.4, z], [wide + 0.9, 0.9, wide + 0.9], colour * 0.88)
       for edge in [-1.0, 1] { for _ in 0..<2 {

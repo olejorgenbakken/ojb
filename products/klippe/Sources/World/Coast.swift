@@ -15,6 +15,10 @@ enum Coast: Int, CaseIterable {
   /// A trunk that stands in water and is widest there.
   case flare
   case palm
+  /// What hangs, and is thinner at its end.
+  case wisp
+  /// As the palm, with fewer leaves, for what grows low.
+  case fern
 
   var mesh: Int { Blocks.coast + rawValue }
   static let meshes = allCases.map(\.made)
@@ -27,7 +31,9 @@ enum Coast: Int, CaseIterable {
     case .shade: .shade
     case .strand: .strand
     case .flare: .flare
-    case .palm: .palm
+    case .palm: .palm(leaves: 9)
+    case .fern: .palm(leaves: 6)
+    case .wisp: .wisp
     }
   }
 
@@ -127,13 +133,26 @@ extension Mesh {
     return mesh
   }()
 
+  fileprivate static let wisp: Mesh = {
+    var mesh = Mesh()
+    let rows: [(up: Float, out: Float)] = [(-0.5, 0.06), (0.16, 0.5), (0.5, 0.26)], sides = 5
+    func at(_ side: Int, _ row: Int) -> SIMD3<Float> {
+      let angle = Float(side) / Float(sides) * 2 * .pi
+      return [cos(angle) * rows[row].out, rows[row].up, sin(angle) * rows[row].out]
+    }
+    for side in 0..<sides { for row in 0..<2 { mesh.face([at(side, row), at(side + 1, row), at(side + 1, row + 1), at(side, row + 1)], out: (at(side, row) + at(side + 1, row)) * [1, 0, 1]) } }
+    return mesh
+  }()
+
   /// Leaves that bow over, each with a fold along its middle.
-  fileprivate static let palm: Mesh = {
+  fileprivate static func palm(leaves: Int) -> Mesh {
     var (mesh, random) = (Mesh(), SeededRandom(state: 83))
-    for leaf in 0..<9 {
-      let angle = (Float(leaf) + .random(in: -0.2...0.2, using: &random)) / 9 * 2 * .pi, droop = Float.random(in: 0.75...1.15, using: &random)
+    for leaf in 0..<leaves {
+      let angle = (Float(leaf) + .random(in: -0.2...0.2, using: &random)) / Float(leaves) * 2 * .pi, droop = Float.random(in: 0.75...1.15, using: &random)
       let (ahead, aside): (SIMD3<Float>, SIMD3<Float>) = ([cos(angle), 0, sin(angle)], [-sin(angle), 0, cos(angle)])
-      let line: [(Float, Float, Float)] = [(0.02, 0.2, 0.015), (0.2, 0.36, 0.075), (0.38, 0.2 * droop, 0.07), (0.5, -0.3 * droop, 0.005)]
+      let line: [(Float, Float, Float)] = leaves > 6
+        ? [(0.02, 0.2, 0.015), (0.2, 0.36, 0.075), (0.38, 0.2 * droop, 0.07), (0.5, -0.3 * droop, 0.005)]
+        : [(0.02, 0.1, 0.02), (0.26, 0.36, 0.11), (0.5, -0.2 * droop, 0.005)]
       for (one, two) in zip(line, line.dropFirst()) {
         for side in [Float(-1), 1] {
           func at(_ place: (Float, Float, Float), _ out: Float) -> SIMD3<Float> { ahead * place.0 + [0, place.1 - out * place.2 * 0.7, 0] + aside * (side * out * place.2) }
@@ -142,7 +161,7 @@ extension Mesh {
       }
     }
     return mesh
-  }()
+  }
 }
 
 extension Site {

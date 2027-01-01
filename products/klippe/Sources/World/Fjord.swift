@@ -21,7 +21,9 @@ struct Fjord: Setting {
 
   func carry(_ platform: Platform, on site: inout Site) {
     var random = site.random(platform.box.start, 821)
-    if platform.box.size.z > 22, platform.index > 0, !platform.isAside, Double.random(in: 0...1, using: &random) < 0.55 {
+    // Where another way is close by, there is only room for a narrow one.
+    let hasRoom = [platform.box.start, platform.box.centre.z, platform.box.end].allSatisfy { site.isFree(platform.box.centre.x, $0, 48) }
+    if hasRoom, platform.box.size.z > 22, platform.index > 0, !platform.isAside, Double.random(in: 0...1, using: &random) < 0.55 {
       bridge(under: platform, &site)
     } else {
       ledge(under: platform, &site, &random)
@@ -32,15 +34,15 @@ struct Fjord: Setting {
   private func ledge(under platform: Platform, _ site: inout Site, _ random: inout SeededRandom) {
     let (box, side) = (platform.box, wall(site)), (middles, length) = platform.pieces(about: 8)
     for z in middles {
-      let bottom = site.floor(box.centre.x, z) - 1.5
+      let bottom = site.floor(box.centre.x, z) - 1.5, isNarrow = platform.isAside || !site.isFree(box.centre.x, z, 48)
       var (top, step) = (platform.under, 0.0)
       while top > bottom {
         let low = step >= 4 ? min(bottom, top - 5) : top - [2, 3.6, 4.6, 6][Int(step)] * .random(in: 0.8...1.2, using: &random)
-        let (inside, outside) = platform.isAside ? (0.1, -0.2) : ([0.8, 4, 7.5, 11, 14, 14][min(5, Int(step))] + .random(in: 0...1.8, using: &random), -0.2 + step * 0.7 + .random(in: 0...1.1, using: &random))
+        let (inside, outside) = isNarrow ? (0.1, -0.2) : ([0.8, 4, 7.5, 11, 14, 14][min(5, Int(step))] + .random(in: 0...1.8, using: &random), -0.2 + step * 0.7 + .random(in: 0...1.1, using: &random))
         let (left, right) = side < 0 ? (platform.left - inside, platform.right + outside) : (platform.left - outside, platform.right + inside)
         site.add([left, low, max(box.start + 0.1, z - length / 2 - 0.3)], [right, top, min(box.end - 0.1, z + length / 2 + 0.3)], site.palette.strata[1 + Int(step) % 2] * Float.random(in: 0.88...1.06, using: &random), mesh: Blocks.stone)
         // Something grows where it is flat.
-        if step > 0, !platform.isAside {
+        if step > 0, !isNarrow {
           let wide = inside * (step > 1 ? 0.45 : 0.7), x = side < 0 ? left + wide / 2 : right - wide / 2
           site.put(Blocks.stone, [x, top + 0.05, z], [wide, 0.5, length * 0.9], site.palette.cap * Float.random(in: 0.84...1.02, using: &random), casts: false)
         }
@@ -104,10 +106,12 @@ struct Fjord: Setting {
           guard column != Coast.cleft else { continue }
           let share = Float.random(in: 0...0.9, using: &random), low = at(Coast.side(row, column) + (Coast.side(row, column + 1) - Coast.side(row, column)) * share)
           let tall = Double.random(in: 5...9.5, using: &random), mesh = [Scenery.spruce, .spruce, .birch].randomElement(using: &random)!
+          guard site.isEmpty(low.x, low.z, tall * 0.5) else { continue }
           site.put(mesh.mesh, low + [0, tall * 0.4, 0], [tall * (mesh == .spruce ? 0.46 : 0.6), tall * (mesh == .spruce ? 1.25 : 0.9), tall * (mesh == .spruce ? 0.46 : 0.6)], Self.trees.randomElement(using: &random)!, turn: tall, casts: isNear)
         }
         // A farm where it is nearly flat.
-        if Double.random(in: 0...1, using: &random) < 0.4 { farm(at(Coast.side(6, (Coast.cleft + 3) % Coast.columns)) - [side * 2, 0.8, 0], &site) }
+        let low = at(Coast.side(6, (Coast.cleft + 3) % Coast.columns)) - [side * 2, 0.8, 0]
+        if Double.random(in: 0...1, using: &random) < 0.4, site.isEmpty(low.x, low.z + 7, 16) { farm(low, &site) }
       }
     }
     for z in site.places(from: 210, every: 250) {
