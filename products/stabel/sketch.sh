@@ -59,22 +59,18 @@ largest="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilit
 # The first start is slow.
 WAIT=30 shot warm $(of ready) -sketch new
 rm -f "$out/warm.png"
-for mode in light dark; do
-  xcrun simctl ui "$phone" appearance $mode
-  for state in ready resting hurting empty; do
-    for sketch in old new; do shot "$sketch-$state-$mode" $(of $state) -sketch $sketch; done
-  done
-  shot "old-ready-$mode-large" $(of ready) -sketch old -large YES
-  for state in ready resting hurting empty; do
-    shot "new-$state-$mode-large" $(of $state) -sketch new -large YES
-  done
-done
-xcrun simctl ui "$phone" appearance light
 for state in ready resting hurting empty; do
   shot "new-$state-largest" $(of $state) -sketch new $largest
   shot "new-$state-largest-end" $(of $state) -sketch new $largest -end YES
 done
+for mode in light dark; do
+  xcrun simctl ui "$phone" appearance $mode
+  for state in ready resting hurting empty; do
+    shot "new-$state-$mode" $(of $state) -sketch new
+    shot "new-$state-$mode-large" $(of $state) -sketch new -large YES
+  done
+done
+shot new-resting-dark-largest $(of resting) -sketch new $largest
+xcrun simctl ui "$phone" appearance light
 shot new-done-light $(of finished) -sketch new
-shot old-ready-largest $(of ready) -sketch old $largest
-xcrun simctl ui "$phone" appearance dark
-shot new-resting-largest-dark $(of resting) -sketch new $largest
+shot old-ready-light-largest $(of ready) -sketch old $largest

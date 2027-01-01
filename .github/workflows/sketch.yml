@@ -34,7 +34,7 @@ jobs:
         run: products/stabel/release.sh preview
       - name: Take the pictures
         # So that there is time to keep the ones it has taken.
-        timeout-minutes: 17
+        timeout-minutes: 19
         run: products/stabel/sketch.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

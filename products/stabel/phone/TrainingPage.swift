@@ -522,6 +522,8 @@ private struct NewMuscleSheet: View {
   private let store = Store.shared
   @State private var at: Date?
   @Environment(\.dynamicTypeSize) private var size
+  /// As wide as the pictures above, so that all the words start on one line.
+  @ScaledMetric(relativeTo: .body) private var side = 44.0
   var body: some View {
     let log = store.log
     let lift = log.mainLift(of: muscle.parts)
@@ -549,7 +551,11 @@ private struct NewMuscleSheet: View {
             Model.shared.trainingPath.append(Place.library(muscle.name))
           } label: {
             HStack {
-              Label("\(muscle.name) exercises", systemImage: "list.bullet")
+              IconRow(spacing: 12) {
+                Image(systemName: "list.bullet").foregroundStyle(.tint)
+                  .frame(width: size.isAccessibilitySize ? nil : side).accessibilityHidden(true)
+                Text("Exercises")
+              }
               Spacer()
               Sign("chevron.right")
             }.contentShape(.rect)
@@ -570,16 +576,16 @@ private struct NewMuscleSheet: View {
     switch muscle.state(log) {
     case .ready: MuscleLine("Ready", isStrong: true) { StateDisc(state: .ready) }
     case .done: MuscleLine("Done", isStrong: true) { StateDisc(state: .done) }
-    case .resting: rest(log, hours)
+    case .resting: rest(log, hours, isStrong: true)
     case .pain:
       ForEach(log.hurting.filter { muscle.parts.contains($0.part) }, id: \.key) {
         PainRow(pain: $0)
       }
-      if hours > 0 { rest(log, hours) }
+      if hours > 0 { rest(log, hours, isStrong: false) }
     }
   }
-  private func rest(_ log: Log, _ hours: Int) -> some View {
-    MuscleLine("Resting", "About \(hours) h left", isStrong: true) {
+  private func rest(_ log: Log, _ hours: Int, isStrong: Bool) -> some View {
+    MuscleLine("Resting", "About \(hours) h left", isStrong: isStrong) {
       Ring(
         part: min(1, muscle.rested(log) / Log.isRested), symbol: "bed.double.fill",
         color: .recovery)
@@ -606,11 +612,15 @@ private struct NewMuscleSheet: View {
     return VStack(alignment: .leading, spacing: 12) {
       VStack(alignment: .leading, spacing: 2) {
         Text(lift.name).fontWeight(.medium)
-        Ends {
+        let line =
+          size.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+          : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        line {
           Text("\(Int(near.best.rounded())) \(unit(best))".whole)
             .font(.sans(28, .title, bold: true)).monospacedDigit()
             .contentTransition(.numericText())
-        } end: {
+          if !size.isAccessibilitySize { Spacer(minLength: 8) }
           // The day takes the place of the progress while a finger is on the line.
           Group {
             if at != nil {
@@ -700,7 +710,8 @@ private struct Ring: View {
   @ScaledMetric(relativeTo: .body) private var scale = 1.0
   var body: some View {
     let side = 44 * min(scale, 1.6)
-    Gauge(value: part) {
+    // The round ends would close a ring that is almost full, and it would look done.
+    Gauge(value: part < 1 ? min(part, 0.92) : 1) {
       EmptyView()
     } currentValueLabel: {
       Image(systemName: symbol).foregroundStyle(color)
