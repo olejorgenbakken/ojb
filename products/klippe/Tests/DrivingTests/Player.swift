@@ -118,24 +118,21 @@ struct Player {
 
   /// What makes a jump go another way than on a plain road.
   static func situation(_ game: Game) -> String? {
-    game.track.biome == .desert ? "desert" : game.lift > 0 ? "warm" : game.isOnSlope ? "slope" : nil
+    game.track.biome == .desert ? "desert" : game.lift > 0 ? "warm" : game.track.steepness(at: game.car.z) > 0.12 ? "slope" : nil
   }
 
   /// How long a jump lasts, to a platform that is so much higher.
-  static func airTime(_ game: Game, rise: Double, lift: Double) -> Double {
-    let up = (2 * game.jumpHeight / (Feel.gravity * Feel.risingGravity)).squareRoot()
-    return up + (2 * max(0, game.jumpHeight - rise) / (Feel.gravity * Feel.fallingGravity * (1 - lift))).squareRoot()
+  static func airTime(_ game: Game, rise: Double, lift: Double, isKicked: Bool = false) -> Double {
+    let high = isKicked ? Feel.kick * Feel.kick / (2 * Feel.gravity) : game.jumpHeight
+    let up = (2 * high / (Feel.gravity * Feel.risingGravity)).squareRoot()
+    return up + (2 * max(0, high - rise) / (Feel.gravity * Feel.fallingGravity * (1 - lift))).squareRoot()
   }
 
-  private mutating func pick(_ choice: Choice, number: Int, in game: Game) -> Side {
+  private mutating func pick(_ choice: Choice) -> Side {
     let side: Side = random.happens(0.5) ? .left : .right
-    guard let middle = choice.middlePlatform, random.happens(daring) else { return side }
-    let (from, to) = (game.track.platforms[choice.approach], game.track.platforms[middle])
-    let rise = to.top - from.top
-    let canReach = game.airJumps > 0
-      || (game.jumpHeight > rise && game.topSpeed * Self.airTime(game, rise: rise, lift: game.lift) > to.start - from.end)
-    // A new player does not see that it is too high, and nobody new finds the secret one.
-    return level.learns >= 3 ? (choice.isEscape ? side : .middle) : canReach ? .middle : side
+    guard choice.middlePlatform != nil, random.happens(daring) else { return side }
+    // Nobody new finds the secret one.
+    return level.learns >= 3 ? side : .middle
   }
 
   /// Whether it has seen where the car is now.
@@ -150,7 +147,7 @@ struct Player {
       ways = game.track.ways.count
       path = Array(game.track.platforms.indices)
       for (number, choice) in game.track.choices.enumerated() {
-        if number >= ways, picks[number] == nil { picks[number] = pick(choice, number: number, in: game) }
+        if number >= ways, picks[number] == nil { picks[number] = pick(choice) }
         let taken = number < ways ? game.track.ways[number] : picks[number]!
         path.removeAll { $0 != choice.platform(taken) && choice.sides.map(choice.platform).contains($0) }
       }
@@ -180,7 +177,9 @@ struct Player {
 
     let knows = isKnown(situation)
     let fastest = knows ? max(game.topSpeed, game.speed) : max(Feel.topSpeed, game.speed)
-    let time = Self.airTime(game, rise: next.top - here.top, lift: knows ? game.lift : 0)
+    let kicker = game.isBelow ? nil : game.track.kickers[path[index]]
+    let isKicked = kicker.map { $0 >= here.size.x || next.centre.x == here.centre.x } ?? false
+    let time = Self.airTime(game, rise: next.top - here.top, lift: knows ? game.lift : 0, isKicked: isKicked)
     let gap = next.start - here.end
     let tooFar = fastest * time - gap - (next.end - next.start)
     let latest = min(3, (game.speed * time - gap - Feel.lateTouch * game.speed) / 2)
@@ -205,7 +204,7 @@ struct Player {
     if isUp {
       lane = next.centre.x + (without.contains(.aside) ? 0 : aside * much / (isLoose ? game.turning : 1))
     } else if here.end - car.z < (isChoosing ? 30 : 14) {
-      let edge = here.size.x / 2 - 0.5
+      let edge = (isKicked ? kicker! : here.size.x) / 2 - 0.5
       let share = human == 0 || forced != nil ? 1 : level.expects
       lane += max(-edge, min(edge, next.centre.x - share * game.wind * time - here.centre.x))
     } else {
@@ -227,13 +226,13 @@ struct Player {
     waiting -= seconds
     if waiting <= 0 {
       waiting = delay
-      let ahead = isUp ? level.expects * game.wind * delay * 1.5 : 0
+      let ahead = level.expects * (isUp ? game.wind : game.tilting) * delay * 1.5
       pending = lane - mine - blown[0] - ahead
       if forced == nil, !without.contains(.aside) { pending *= 1 + spread() * level.wrong * human }
     }
 
     var isFlick = false
-    if index + 1 < path.count, here != game.track.below.last, !isUp || sinceEdge(here, car.z, game) {
+    if index + 1 < path.count, !isKicked, here != game.track.below.last, !isUp || sinceEdge(here, car.z, game) {
       // What is felt before the edge is taken to halve how much it misses in time.
       let felt = game.warnsAtEdge && isFelt ? 0.5 : 1.0
       let error = without.contains(.mistimed) ? 0 : (early * much - level.late * human) * felt * game.speed

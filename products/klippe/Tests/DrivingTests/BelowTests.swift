@@ -49,7 +49,7 @@ private func fall(_ track: Track, _ levels: [Upgrade: Int] = [:], towards: Doubl
 @Test func aRoadBelowIsOnSomeTracksAndNeverTheFirst() {
   let seeds = 1...400 as ClosedRange<UInt64>
   let all = tracks(seeds)
-  #expect((60...110).contains(all.count))
+  #expect((35...80).contains(all.count), "\(all.count)")
   #expect((0.35...0.65).contains(Double(all.filter(\.hasMarks).count) / Double(all.count)))
   for seed in seeds {
     var first = Track(seed: seed)
@@ -88,9 +88,12 @@ func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
   for car in cars {
     let whole = Game(track: Track(seed: 1, biome: biome), upgrades: car)
     for track in tracks(1...50, biome, reach: whole.reach, room: whole.extraReach) {
+      // From a short one, where it is put down, it is not up to speed at the edge.
+      guard track.platforms.last(where: { $0.end < track.below[0].start })!.size.z > 20 else { continue }
       let game = fall(track, car)
       if game.isOnPlatform, game.car.z < track.below.last!.end {
-        #expect(car[.turbo] != nil)
+        // Downwards any car can be.
+        #expect(car[.turbo] != nil || track.steepness(at: game.car.z) > 0, "seed \(track.seed) \(car)")
         continue
       }
       #expect(game.tally.falls == 0 && !game.isBelow, "seed \(track.seed) \(car) \(game.speed)")

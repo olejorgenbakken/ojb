@@ -215,7 +215,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
           seed: seed, weather: seed % 5 == 3 ? [.rain, .windy] : nil, daytime: Daytime.allCases[Int(seed / 5) % 4], trait: trait, biome: biome,
           tunnel: seed.isMultiple(of: 4) ? Biome.allCases[Int(seed + 1) % 6] : nil)
         var game = Game(track: track, upgrades: upgrades, nuts: seed % 11 == 0 ? 0 : 20, model: model)
-        var pilot = Pilot(takingLeft: seed % 2 == 0)
+        var pilot = Pilot(taking: seed % 2 == 0 ? .left : .right, skill: seed % 3 == 1 ? .good : nil, seed: seed)
         var had: Set<Achievement> = []
         var found: [(Achievement, Game)] = []
         while game.status == .driving {

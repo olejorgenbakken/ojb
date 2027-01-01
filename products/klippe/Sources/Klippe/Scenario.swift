@@ -53,7 +53,8 @@ struct Scenario {
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon,
       tunnel: options["tunnel"].flatMap(Biome.init),
-      difficulty: number("difficulty", 0))
+      difficulty: number("difficulty", 0),
+      kinds: options["kinds"].map { Set($0.split(separator: ",").compactMap { Kind(rawValue: String($0)) }) })
     track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
     var game = Game(track: track, upgrades: upgrades, model: model)
     let isLeft = options["tunnel"] != nil ? track.choices.first?.left.roadType == .tunnel : number("left", 1) == 1

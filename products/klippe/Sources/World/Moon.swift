@@ -78,7 +78,7 @@ struct Moon: Setting {
         for (step, (near, wide)) in [(17.0, 13.0), (42, 30), (80, 44)].enumerated() {
           let x = side * (near + .random(in: 0...12, using: &random)), size = wide * .random(in: 0.7...1.25, using: &random)
           let along = z + .random(in: -8...8, using: &random)
-          guard step < 2 || Int(z / 24).isMultiple(of: 3), site.isEmpty(x, along, size * 0.52) else { continue }
+          guard step < 2 || Int(z / 24).isMultiple(of: 3), !site.isPastChoice(along, from: z), site.isEmpty(x, along, size * 0.52) else { continue }
           let high = size * 0.15 + 0.8
           site.put(
             Scenery.crater.mesh, [x, site.floor(x, along) + high * 0.36, along], [size, high, size],
@@ -95,7 +95,7 @@ struct Moon: Setting {
           let (x, along, wide) = (
             side * Double.random(in: 9...40, using: &random), z + .random(in: 0...24, using: &random), Double.random(in: 0.8...3.2, using: &random)
           )
-          guard site.isEmpty(x, along, wide) else { continue }
+          guard !site.isPastChoice(along, from: z), site.isEmpty(x, along, wide) else { continue }
           site.put(
             Scenery.bush.mesh, [x, site.floor(x, along) + wide * 0.2, along], [wide, wide * 0.8, wide], site.palette.strata[0] * 0.9,
             turn: .random(in: 0...6, using: &random))

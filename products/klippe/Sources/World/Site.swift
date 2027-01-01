@@ -73,9 +73,10 @@ struct Site {
     func order(_ one: Stretch) -> [Int] { one.track.ways.map { [Side.left, .middle, .right].firstIndex(of: $0)! } }
     // The way that this one goes out from ends where it begins.
     isFirst = !others.contains { order($0).lexicographicallyPrecedes(order(stretch)) && !order(stretch).starts(with: order($0)) }
-    // As high as the ground that is drawn, for what stands on it.
+    // As high as the ground that is drawn, for what stands on it, and under all of a platform that goes on past what is built.
+    let end = track.platforms.filter { $0.start < stretch.last }.map(\.end).max() ?? 0
     let wide = min(16, biome.setting.fine / 2)
-    for z in stride(from: max(-96, (from / wide).rounded(.down) * wide), to: last, by: wide) {
+    for z in stride(from: max(-96, (from / wide).rounded(.down) * wide), to: max(last, end), by: wide) {
       for x in stride(from: -80.0, to: 80, by: wide) {
         let top = [floor(x, z), floor(x + wide, z), floor(x, z + wide), floor(x + wide, z + wide)].max()!
         solids.append(Rock.Solid(low: [x, top - 40, z], high: [x + wide, top, z + wide], isGround: true))
@@ -87,7 +88,7 @@ struct Site {
     loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
-      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, look.isSecret)
+      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, look.isSecret, nil)
     }
   }
 
@@ -136,6 +137,9 @@ struct Site {
     stride(from: first, to: end, by: step).filter { $0 >= from }
   }
 
+  /// Whether what belongs at one place stands past a choice after it. Then it would not be there before a way is chosen.
+  func isPastChoice(_ along: Double, from z: Double) -> Bool { track.choices.contains { z < $0.end && along >= $0.end } }
+
   // MARK: What is put there
 
   private static let plants: Set = Set([Scenery.trunk, .crown, .spruce, .bush, .fir, .pine, .birch, .marks, .beech, .aspen].map(\.mesh))
@@ -148,15 +152,26 @@ struct Site {
     looks.append((mesh, casts, colour, turn, isSecret))
   }
 
-  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. What grows bends in the wind,
-  /// and `life` is what else moves by itself.
+  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. What grows bends in the wind, as if none were
+  /// over 20 metres high, and `life` is what else moves by itself.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
     glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false, isSecret: Bool = false, life: Life? = nil
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
-    let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(at.y - floor(at.x, at.z))) : nil)
-    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret))
+    let life = life ?? (Self.plants.contains(mesh) && biome == .forest ? .bends(Float(min(20, at.y - floor(at.x, at.z)))) : nil)
+    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret, nil))
+  }
+
+  /// A piece of a platform that leans or slides. `low` and `high` are as if it lay flat, and `up` is how much higher it is where it is
+  /// further ahead, for each metre.
+  mutating func lay(_ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, on index: Int, up: Double = 0, casts: Bool) {
+    let (platform, tilt, middle) = (track.platforms[index], track.tilts[index] ?? 0, (low + high) / 2)
+    let off = middle - [platform.centre.x, platform.top, middle.z]
+    let at = SIMD3(platform.centre.x + off.x * cos(tilt) + off.y * sin(tilt), platform.top - off.x * sin(tilt) + off.y * cos(tilt), middle.z)
+    let place = path.transform(at: at, pitch: Float(-atan(up)), roll: Float(-tilt), scale: SIMD3<Float>(high - low))
+    let slide = track.sways[index].map { Rock.Slide(sway: $0, side: SIMD4(path.transform(at: at).x.xyz, 0)) }
+    loose.append((at.z, 0, Instance(place, grey: 1, colour: colour, castsShadow: casts), nil, false, slide))
   }
 
   /// One thin thing from one place to another.
@@ -174,7 +189,7 @@ struct Site {
 
   /// One thin thing from the ground and up.
   mutating func pole(_ x: ClosedRange<Double>, _ z: ClosedRange<Double>, top: Double, _ colour: SIMD3<Float>, mesh: Int = 0) {
-    let bottom = floor((x.lowerBound + x.upperBound) / 2, (z.lowerBound + z.upperBound) / 2) - 1
+    let bottom = floor((x.lowerBound + x.upperBound) / 2, (z.lowerBound + z.upperBound) / 2) - 3
     add([x.lowerBound, bottom, z.lowerBound], [x.upperBound, top, z.upperBound], colour, mesh: mesh)
   }
 
@@ -207,7 +222,7 @@ struct Site {
     ends: Bool = true, _ random: inout SeededRandom
   ) {
     let middle = (x.lowerBound + x.upperBound) / 2
-    let bottom = min(floor(middle, z.lowerBound), floor(middle, z.upperBound)) - 1
+    let bottom = min(floor(middle, z.lowerBound), floor(middle, z.upperBound)) - 3
     var high = top
     for (index, band) in bands.enumerated() where high > bottom {
       // What is left goes into the last one.

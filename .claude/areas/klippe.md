@@ -90,6 +90,22 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+## The road
+
+Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the first part of package 3.
+
+- **The land has a slope from the seed**, from 10 % up to 25 % down, and it is no hazard. It changes only on long platforms, and is level at the
+  start, at the finish and by a tunnel. The rules count height from the land, so only the speed knows it: 4 metres a second more at the steepest.
+- **Six kinds of road have no sign**: bends, bumps, narrow, kicker, moving and tilted (`Kind`). All go with all, one at a time on track 1 and 2, up to
+  two on 3 to 5, and three from 6. The first platform of each way shows its kinds. A way without one is easy. `Hard`, `limp` and `climb` are gone.
+- **3 of 10 kickers lead to a secret way.** The middle of the road before the next choice throws the car there.
+- **A way turns off by 18 to 34 degrees**, and 32 to 40 when it has bends, over 40 to 62 metres. It was always 46 over 60 (provisional).
+- **Every kind of way can be driven by a new car**, in `RoadTests`. `ROAD=8` prints how often three drivers fall on each of the 42, on track 8.
+- **The numbers are provisional** until packages 1 to 3 are together: all in `Feel` from `slopeSpeed` to `kindsHelp`. So is what a place has more of
+  in place of `limp` and `climb`: `taper` in the canyon, `weave` on the peaks and `drops` on the roofs.
+- **`Track.platforms` moves.** `Track.slide(to:)` puts those that slide where they are at `Game.clock`, so what reads them has the place of this moment.
+  Nothing lies on a platform that slides, leans or throws, and nuts hang over the gaps.
+
 ## The forest
 
 - **The seed picks one type for a track** (`Woods.swift`), from a draw of its own, so that nothing else on the track changes. A
@@ -167,7 +183,7 @@ in `VOCABULARY.md`.
 - The Macs at GitHub have no Metal 4, so the pictures from there show the menus, and never the road.
 - **The view ends in haze, and nothing changes while it is seen** (#513). Each place has its thickness and its `sight`, the metres to
   where the haze is full and only the sky is left, in `Setting`. The forest has 0.85 and 340, chosen by the repo owner on 2026-12-30.
-  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 440 metres ahead.
+  The others have 0.12 as before and 340, and the sea 345 (provisional). What is built when a way is chosen comes behind it, 500 metres ahead.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **The next ways are built in the background** from 150 metres before a choice (`Coming` in `Frame.swift`). The one that is the same track as
   the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.

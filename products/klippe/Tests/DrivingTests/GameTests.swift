@@ -178,7 +178,7 @@ private func finishing(
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    if game.tally.falls > 0 || (game.car.z > game.track.start + 40 && game.speed < 24) { return nil }
+    if game.tally.falls > 0 || (game.car.z > game.track.start + 40 && game.speed < 22) { return nil }
   }
   return game.status == .finished ? game.track : nil
 }
@@ -222,23 +222,21 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 }
 
 @Test func aFallAfterAChoiceLeadsBackToTheWayThatWasTaken() {
-  var game = Game(track: Track(seed: 3), nuts: 1)
+  var game = Game(track: (1...80 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice!.right.kinds.isEmpty }!, nuts: 1)
   let choice = game.track.nextChoice!
   game.place(on: choice.rightPlatform)
   while game.track.ways.isEmpty { game.advance(by: tick, input: Input()) }
   // Off the end, without a jump.
   while game.car.y >= game.track.platforms[choice.rightPlatform].top { game.advance(by: tick, input: Input()) }
   while !game.isOnPlatform { game.advance(by: tick, input: Input()) }
-  #expect(game.track.ways == [.right] && game.car.x == 6.5)
+  #expect(game.track.ways == [.right] && abs(game.car.x - game.track.platforms[choice.rightPlatform].centre.x) < 0.1)
 }
 
 @Test func someWaysAreOnlyAnotherKindOfTrack() {
   let choices = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0).nextChoice! }
   #expect(choices.allSatisfy { $0.left != $0.right })
-  #expect(choices.flatMap { [$0.left, $0.right] }.allSatisfy { $0.roadType != .road || $0.weather != nil || $0.daytime != nil })
-  let roadTypes = choices.flatMap { [$0.left, $0.right] }.filter { $0.roadType != .road }.map(\.roadType)
-  #expect((280...380).contains(roadTypes.count), "\(roadTypes.count)")
-  #expect(Set(roadTypes) == [.easy, .bends, .bumps, .slope, .narrow])
+  let ways = choices.flatMap { [$0.left, $0.right] }
+  #expect(Set(ways.map(\.kinds)) == Set([[]] + Kind.allCases.map { [$0] }))
 }
 
 @Test(arguments: [
@@ -589,35 +587,23 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
   }
 }
 
-@Test func aHazardPaysAndASlopeIsFaster() {
-  var seen: Set<RoadType> = []
-  for seed in 1...400 as ClosedRange<UInt64> where seen.count < 2 {
-    let track = Track(seed: seed)
-    guard let choice = track.nextChoice else { continue }
-    for side in [Side.left, .right] where choice[side].roadType.isHazard && !seen.contains(choice[side].roadType) {
-      let roadType = choice[side].roadType
-      seen.insert(roadType)
-      var game = Game(track: track)
-      var pilot = Pilot(taking: side)
-      var fastest = 0.0
-      while game.status == .driving, game.tally.hazards == 0 {
-        game.advance(by: tick, input: pilot.input(for: game))
-        if game.isOnSlope { fastest = max(fastest, game.topSpeed) }
-      }
-      #expect(game.tally.hazards == (roadType == .slope ? 2 : 4) && game.tally.falls == 0, "\(roadType) \(seed)")
-      #expect(roadType == .slope ? fastest >= 28 : fastest == 0)
-      if roadType == .narrow { #expect(game.track.platforms.contains { $0.size.x == 2.5 }) }
-    }
+@Test func aNarrowWayPaysAndDownwardsIsFaster() throws {
+  let track = try #require((1...400 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.nextChoice?.left.kinds == [.narrow] })
+  var game = Game(track: track)
+  var pilot = Pilot(taking: .left)
+  while game.status == .driving, game.tally.hazards == 0 {
+    game.advance(by: tick, input: pilot.input(for: game))
+    #expect(abs(game.topSpeed - Feel.revved(Feel.topSpeed, at: game.tally.times) - 16 * game.track.steepness(at: game.car.z)) < 0.001)
   }
-  #expect(seen.count == 2)
+  #expect(game.tally.hazards == 4 && game.tally.falls == 0 && game.track.platforms.contains { $0.size.x == 2.5 })
 }
 
 /// Only on a way whose sign says so, and not on a track that begins with it.
 @Test func aWindyWayPays() {
-  #expect(Track(seed: 3, weather: .windy).hazards.allSatisfy { $0.nuts != 3 })
+  #expect(Track(seed: 3, weather: .windy).hazards.allSatisfy { $0.isNarrow })
   for seed in 1...400 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
-    guard let choice = track.nextChoice, let side = [Side.left, .right].first(where: { choice[$0].weather == .windy }) else { continue }
+    guard let choice = track.nextChoice, let side = [Side.left, .right].first(where: { choice[$0].weather == .windy && !choice[$0].kinds.contains(.narrow) }) else { continue }
     let calm = Game(track: track)
     var game = calm
     var pilot = Pilot(taking: side)

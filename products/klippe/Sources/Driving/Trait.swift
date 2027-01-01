@@ -20,9 +20,9 @@ public enum Trait: String, Named, CaseIterable, Codable, Sendable {
   /// How many choices there can be. Nothing tells the player how many, so the finish is a surprise.
   static func choices(_ trait: Trait?) -> [Int] {
     switch trait {
-    case .long: [4, 5, 5, 6]
+    case .long: [4, 4, 5, 5]
     case .short: [1, 1, 2]
-    case nil, .easy, .bends, .bumps: [1, 2, 2, 3, 3, 3, 4, 4, 5]
+    case nil, .easy, .bends, .bumps: [1, 2, 2, 2, 3, 3, 3, 4, 5]
     }
   }
 

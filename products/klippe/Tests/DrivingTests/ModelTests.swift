@@ -116,16 +116,16 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 
 /// Downhill gives a cart and a paper plane more than the others.
 @Test func theLandMovesSomeCarsMore() throws {
-  let track = try #require((1...400 as ClosedRange<UInt64>).lazy.compactMap { seed -> Track? in
+  let (track, slope) = try #require((1...400 as ClosedRange<UInt64>).lazy.compactMap { seed -> (Track, Slope)? in
     let track = Track(seed: seed)
-    let side = [Side.left, .right].first { track.nextChoice![$0].roadType == .slope }
-    return side.map(track.taking)
+    return track.slopes.first { $0.steepness > 0 }.map { (track, $0) }
   }.first)
   func gain(_ model: Model) -> Double {
     var game = Game(track: track, model: model)
     let level = game.topSpeed
-    game.put(at: [0, 0, (track.slopes[0].lowerBound + track.slopes[0].upperBound) / 2])
+    game.put(at: [0, 0, slope.range.upperBound])
     return game.topSpeed - level
   }
-  #expect(gain(.commuter) == 4 && gain(.cart) == 7 && gain(.paper) == 6)
+  let plain = gain(.commuter)
+  #expect(plain > 0 && abs(gain(.cart) - plain * 1.75) < 1e-9 && abs(gain(.paper) - plain * 1.5) < 1e-9)
 }

@@ -16,7 +16,7 @@ public struct Signs: Sendable {
       } else if way.daytime != nil {
         self = .guide
       } else {
-        self = [.escape, .tunnel].contains(way.roadType) ? .service : [.road, .easy].contains(way.roadType) ? .guide : .warning
+        self = [.escape, .tunnel].contains(way.roadType) ? .service : [.bends, .bumps].contains(way.roadType) ? .warning : .guide
       }
     }
 
@@ -129,12 +129,8 @@ public struct Signs: Sendable {
   /// ways begin.
   static let rock = (half: 3.8, down: 0.6, from: 1.0, to: 6.0)
 
-  /// What three signs hang from: half its width, how far above the road, and how far before its end.
-  static let crossbar = (half: 8.2, up: 9.4, back: 6.0)
-
-  /// From where the car is under a sign that hangs, and until it has swung up over it. The eye is as high as the plates are, and
-  /// would go through one.
-  private static let swings = (metres: 4.0, angle: Float(1.35))
+  /// From how far before it a sign swings away from a car that is thrown, over how many metres, and how far.
+  private static let swings = (from: 26.0, metres: 12.0, angle: Float(1.35))
 
   /// What to draw: cylinders of one metre, and one of each mesh here.
   struct Drawn {
@@ -148,7 +144,7 @@ public struct Signs: Sendable {
   func drawn(_ game: Game, path: Path, dark: Float = 0, isAfar: Bool = false, secret: (Double) -> Float = { _ in 0 }) -> Drawn {
     var drawn = Drawn()
     func addEscape(_ choice: Choice) {
-      guard choice.isEscape, let index = choice.middlePlatform else { return }
+      guard let index = choice.middlePlatform else { return }
       let hidden = game.track.platforms[index]
       add(
         choice[.middle], in: game, path: path, at: [hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5],
@@ -158,32 +154,26 @@ public struct Signs: Sendable {
     if !isAfar, let last = game.track.choices.prefix(game.track.ways.count).last, game.car.z < last.end { addEscape(last) }
     guard let choice = game.track.nextChoice else { return drawn }
     let platform = game.track.platforms[choice.leftPlatform]
-    let hasCrossbar = choice.isHard
-    let z = hasCrossbar ? game.track.platforms[choice.approach].end - Self.crossbar.back - 0.12 : platform.start + 3
+    let z = platform.start + 3
     let base = platform.top - Self.rock.down
-    let places: [(way: Way, x: Double)] =
-      hasCrossbar
-      ? [(choice.left, -5.2), (choice[.middle], 0), (choice.right, 5.2)] : [(choice.left, -2.6), (choice.right, 2.6)]
-    // High enough to drive under, since the plates reach out over the ways.
-    // On the crossbar they hang, and have no posts to the ground.
-    let up = Float(max(0, min(1, (game.car.z - z) / Self.swings.metres)))
-    let swing = hasCrossbar ? up * up * (3 - 2 * up) * Self.swings.angle : 0
-    for (way, x) in places {
-      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasCrossbar ? nil : base, swing: swing, dark: dark, to: &drawn)
+    // High enough to drive under, since the plates reach out over the ways. Where a kicker throws the car over them they swing up first.
+    let up = choice.middlePlatform == nil ? 0 : Float(max(0, min(1, (game.car.z - z + Self.swings.from) / Self.swings.metres)))
+    let swing = up * up * (3 - 2 * up) * Self.swings.angle
+    for (way, x) in [(choice.left, -2.6), (choice.right, 2.6)] where way.hasSign {
+      add(way, in: game, path: path, at: [x, base + 7.4, z], ground: base, swing: swing, dark: dark, to: &drawn)
     }
     // A small one, down where the escape begins. Whoever sees it can go there.
     addEscape(choice)
     return drawn
   }
 
-  /// How far the posts are from the middle, and how far they reach above it when a sign hangs.
+  /// How far the posts are from the middle, and how far above it a sign turns about.
   static let posts = (out: 0.9, up: 2.4)
 
   /// One sign with its plate. `middle` is that of the board, on the track. The posts are 0.2 behind it, and go
-  /// down to `ground`, or up to a crossbar that is `posts.up` above the middle when there is none. `swing` is how far it has
-  /// turned about that, away from the eye.
+  /// down to `ground`. `swing` is how far it has turned about a line `posts.up` above the middle, away from the eye.
   func add(
-    _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, swing: Float = 0, dark: Float,
+    _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double, size: Double = 1, swing: Float = 0, dark: Float,
     glint: Float = 0, to drawn: inout Drawn
   ) {
     let look = Look(way, in: game.track.place(at: game.track.nextChoice?.z ?? game.car.z))
@@ -209,9 +199,9 @@ public struct Signs: Sendable {
     add(plate, up: name, layer: 0, scale: room, Self.white)
     add(indices.name, up: name, layer: 1, scale: Self.letters * room, Self.black)
 
-    let low = ground.map { ($0 - middle.y) / size } ?? name - Double(Self.plateHeight) / 2
+    let low = (ground - middle.y) / size
     // Behind the triangle they end where it is still wide.
-    let top = ground == nil ? Self.posts.up / size : look == .warning ? 0 : Double(Self.size) / 2 - 0.2
+    let top = look == .warning ? 0 : Double(Self.size) / 2 - 0.2
     for side in [-Self.posts.out, Self.posts.out] {
       func post(_ from: Double, _ to: Double, wide: Float, grey: Float) {
         let place = path.transform(
@@ -219,7 +209,7 @@ public struct Signs: Sendable {
         drawn.cylinders.append(Instance(place, grey: grey))
       }
       post(low, top, wide: 0.18, grey: 0.6)
-      if ground != nil { post(low, low + 0.35, wide: 0.6, grey: 0.75) }
+      post(low, low + 0.35, wide: 0.6, grey: 0.75)
     }
   }
 

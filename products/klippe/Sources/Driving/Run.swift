@@ -4,8 +4,6 @@ public struct Run: Codable, Equatable, Sendable {
   public static let tracks = 8
   /// What new offers cost the first time in a workshop.
   public static let newOffersPrice = 3
-  /// For a hard way.
-  public static let hardPay = 8
   /// How often the car from a place is for sale after a track there.
   static let modelShare = 0.5
   /// How many upgrades every car has room for, of any kind.
@@ -340,7 +338,6 @@ public struct Run: Codable, Equatable, Sendable {
   private func onTheWay(_ game: Game) -> [Pay] {
     [
       Pay(reason: .nuts, nuts: game.tally.nuts),
-      Pay(reason: .hard, nuts: game.tally.hard),
       Pay(reason: .hazards, nuts: game.tally.hazards),
     ]
   }

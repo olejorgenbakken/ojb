@@ -61,7 +61,7 @@ public struct Path: Sendable {
     var whole = Transform(at: place(onTrack), turn: heading + turn, pitch: pitch, roll: roll, scale: scale)
     // In a slope what is further ahead is lower, and what is upright still is.
     let down = Float(track.steepness(at: onTrack.z))
-    if down > 0 {
+    if down != 0 {
       func lowered(_ side: SIMD4<Float>) -> SIMD4<Float> {
         side - [0, down * (side.x * sin(heading) + side.z * cos(heading)), 0, 0]
       }
