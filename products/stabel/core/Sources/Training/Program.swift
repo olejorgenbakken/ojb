@@ -45,8 +45,6 @@ nonisolated enum Program {
   static func before(for aim: Aim) -> [Plan] {
     var plans = week(for: aim)
     let days = plans.count
-    // Two sessions had no leg curl.
-    if days == 2 { plans[0].parts.removeAll { $0.id == "seated-leg-curl" } }
     for at in plans.indices {
       for part in plans[at].parts.indices {
         let old: String? =
