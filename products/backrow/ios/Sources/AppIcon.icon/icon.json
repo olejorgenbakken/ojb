@@ -16,6 +16,8 @@
     {
       "layers": [
         {
+          "image-name": "plate.svg",
+          "name": "plate",
           "fill-specializations": [
             {
               "value": {
@@ -34,9 +36,54 @@
                 "solid": "srgb:0.94902,0.94902,0.94902,1.00000"
               }
             }
-          ],
-          "image-name": "icon.svg",
-          "name": "icon"
+          ]
+        },
+        {
+          "image-name": "square.svg",
+          "name": "square",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.07059,0.07059,0.07059,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.47451,0.33333,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.94902,0.94902,0.94902,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "disc.svg",
+          "name": "disc",
+          "opacity": 0.82,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.07059,0.07059,0.07059,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.47451,0.33333,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.94902,0.94902,0.94902,1.00000"
+              }
+            }
+          ]
         }
       ],
       "shadow": {

@@ -9,7 +9,9 @@ Everything here is stated by the repo owner unless it says otherwise. The drawin
 
 - **Three plates: training on top, food in the middle, recovery below.** Together they are a stack and an S, with one
   slope and upright ends. Approved.
+- **The corners are rounded**, chosen 2027-01-01 as the layered icon. The stack, the slope and the gaps stay.
 - **Near black on yellow.**
+- **The app icon is three layers**, one plate each. The middle plate lets a little of the fill through.
 - **It is never turned, outlined, shaded or filled with a gradient**, and its gaps stay open.
 - **Room around it is at least one gap.**
 - Offset shapes are for comparing or for order, and never decoration on every card.

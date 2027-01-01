@@ -16,6 +16,8 @@
     {
       "layers": [
         {
+          "image-name": "recovery.svg",
+          "name": "recovery",
           "fill-specializations": [
             {
               "value": {
@@ -34,9 +36,54 @@
                 "solid": "srgb:0.94902,0.94902,0.94902,1.00000"
               }
             }
-          ],
-          "image-name": "icon.svg",
-          "name": "icon"
+          ]
+        },
+        {
+          "image-name": "food.svg",
+          "name": "food",
+          "opacity": 0.84,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.06275,0.06275,0.03922,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.98039,0.93333,0.09804,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.94902,0.94902,0.94902,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "training.svg",
+          "name": "training",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.06275,0.06275,0.03922,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.98039,0.93333,0.09804,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.94902,0.94902,0.94902,1.00000"
+              }
+            }
+          ]
         }
       ],
       "shadow": {
