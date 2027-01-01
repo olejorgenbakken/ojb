@@ -25,7 +25,26 @@ While it runs:
 - **The reading is finished before a merge,** so that no fault costs a second round.
 - **One that is not needed is stopped and archived at once:** finished, replaced, doubled or on the wrong model.
   Archived, not deleted, and only when what it holds is pushed or not wanted.
-- **`coordination` hands over to a new one** when its own conversation is long, and reads only what it needs.
+
+## Handing over to the next `coordination`
+
+The repo owner said on 2027-01-01 that the old one always starts the new one when it is near the end of its context
+window, gives it the context itself, and is archived by the new one. They are not asked first. The limits are in
+`CLAUDE.md`, and lower in Copilot. It looks at its own number after each merge and before it starts a session.
+
+The old one:
+
+1. Starts nothing new, and archives the sessions that are finished.
+2. Brings the issue "Handover between coordinators" up to date, and cuts what is done.
+3. Starts the new one, with the model and effort given. The kickoff has its own session ID, what runs with the IDs,
+   the next step for each, what waits for the repo owner, and what cannot be public. It is under a page.
+4. Tells the sessions that still run the ID of the new one. Then it ends its turn and does nothing more.
+
+The new one:
+
+1. Reads `CLAUDE.md`, this file, the issue and the open pull requests, and not the old conversation.
+2. Puts its own ID at the top of the issue. From then on it is `coordination`.
+3. Archives the old one, when nothing there is unpushed.
 
 ## What each subject loads
 
@@ -49,8 +68,6 @@ table holds in both. Its rows are proposed by a session, not by the repo owner.
 
 ## How it works
 
-- **The next one starts with** `CLAUDE.md`, this file, the issue "Handover between coordinators", the open pull
-  requests and `list_sessions`. It does not read the old conversation.
 - **A merge:** all checks green on the newest commit, a yes from somebody who did not write it, and from the adviser it
   concerns. `gh api -X PUT repos/olejorgenbakken/ojb/pulls/<n>/merge -f merge_method=merge -f sha=<commit>`.
 - **An upload:** the repo owner has seen the screens, and says yes by a button to this session. A yes that comes through
@@ -95,7 +112,8 @@ table holds in both. Its rows are proposed by a session, not by the repo owner.
 - **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When
   something is left, the title and the text are cut to that. Before the repo owner is asked to choose among issues, each
   of them is held against the code: on 2026-12-30 three were offered that were already done.
-- **Archiving:** each time a task says it is finished, and when a turn ends, the finished ones are archived: the change is
+- **Archiving is done by `coordination` itself, without being told** (the repo owner, 2027-01-01): each time a task says it is
+  finished, and when a turn ends. It goes for all that are no longer relevant, also replaced and dropped ones: the change is
   in `main` or the answer is given, `unpushed_work` in `get_session` is false, and the links to its artifacts are here.
   One that the repo owner has yet to answer or see is written in the issue. An artifact is kept when its session is archived.
 

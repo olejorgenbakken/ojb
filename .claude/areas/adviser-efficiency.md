@@ -38,6 +38,8 @@ task costs here. Votes are blind, from [Intelligence.ai](https://intelligence.ai
 - **Search:** GPT-6.1 Terra on low scores 25 for 0.08. Haiku 5.5 scores 17 for 0.18 on low, and 22 for 0.46 on medium.
 - **Code in the apps:** Sonnet 5.6 on medium costs 0.74, and GPT-6.2 Sol 0.47. They are even on Terminal-Bench (0.52 and
   0.54), and Sonnet leads on FrontierCode (0.48 and 0.41).
+- **`coordination`:** most of what it costs is reading its own conversation again, which is half the price on Sonnet of
+  what it is on Opus (0.10 and 0.20 for a million tokens). GPT-6.2 Sol is as cheap, but makes up more when it does not know.
 - **Hard faults:** Opus 5.6 on low costs the same as Sonnet on high (1.44 and 1.42), and scores 59 against 54.
 - **UI:** GPT-6.3 Astra is first on [websites](https://intelligence.ai/leaderboard/code/website),
   [web apps](https://intelligence.ai/leaderboard/code/webapps) and
