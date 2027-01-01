@@ -246,6 +246,40 @@ extension Woods {
     }
   }
 
+  /// Some trees of one kind further out than `out`, where they are seen from above and through the haze.
+  struct Grove: Equatable {
+    var kind: Kind
+    /// Its middle in the world, and how far along the road that is.
+    var at: SIMD2<Double>
+    var z: Double
+    var high: Double
+    var shade: Float
+    var turn: Float
+    /// Metres across for each metre of height.
+    static let wide = 4.0 / 3
+    /// How many trees are in it.
+    static func count(_ kind: Kind) -> Double { kind == .spruce ? 9 : 4 }
+  }
+
+  /// As many trees as this type has beside the road. They are laid from all the ways that are known, or they would come and go where one
+  /// is chosen.
+  func groves(on ground: Ground, of track: Track) -> [Grove] {
+    let step = apart / (1 - 0.55 * uneven)
+    let size = trees.reduce(0) { $0 + $1.share * ($1.high.lowerBound + $1.high.upperBound) / 2 } * Grove.wide
+    let last = track.nextChoice == nil && !track.horizon.isEmpty ? track.length + Horizon.opens : .infinity
+    return ground.squares(of: size).compactMap { cell in
+      var random = Self.random(cell, 3, track.seed)
+      let off = SIMD2(Double.random(in: -2...2, using: &random), Double.random(in: -2...2, using: &random))
+      let at = (SIMD2(Double(cell.x), Double(cell.y)) + 0.5) * size + off
+      guard let way = ground.nearest(at), way.away > Self.out + size / 4, way.z < last else { return nil }
+      let tree = tree(.random(in: 0..<1, using: &random))
+      let (high, shade) = (Double.random(in: tree.high, using: &random), Float.random(in: 0.8...1.12, using: &random))
+      let (turn, open) = (Float.random(in: 0...6, using: &random), Double.random(in: full, using: &random))
+      guard Double.random(in: 0..<1, using: &random) * Grove.count(tree.kind) < size * size / (step * step) * open else { return nil }
+      return Grove(kind: tree.kind, at: at, z: way.z, high: high, shade: shade, turn: turn)
+    }
+  }
+
   func tree(_ share: Double) -> Tree {
     var left = share
     return trees.first { left -= $0.share; return left < 0 } ?? trees[0]

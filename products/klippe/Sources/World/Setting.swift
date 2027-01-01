@@ -27,6 +27,10 @@ protocol Setting {
   func carry(_ platform: Platform, on site: inout Site)
   /// Metres between two corners of the ground, and less where it goes up and down.
   var fine: Double { get }
+  /// How far out from the road that is. Further out there is one square for sixteen.
+  var steep: Double { get }
+  /// What stands further out than what is built along each way.
+  func fill(_ ground: Ground, on track: Track) -> [(z: Double, mesh: Int, block: Instance)]
   /// How much higher the ground is than under the road, so many metres to the right of it, at a place seen from above.
   func rise(_ right: Double, at place: SIMD2<Double>, on track: Track) -> Double
   /// The colour of the ground, where it is not the same on all tracks.
@@ -42,6 +46,8 @@ extension Setting {
   var haze: Float { 0.12 }
   var sight: Float { 340 }
   var fine: Double { 40 }
+  var steep: Double { .infinity }
+  func fill(_ ground: Ground, on track: Track) -> [(z: Double, mesh: Int, block: Instance)] { [] }
   func rise(_ right: Double, at place: SIMD2<Double>, on track: Track) -> Double { 0 }
   func ground(on track: Track) -> SIMD3<Float>? { nil }
   var hour: (altitude: Double, azimuth: Double)? { nil }

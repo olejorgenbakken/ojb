@@ -8,6 +8,8 @@ enum Scenery: Int, CaseIterable {
   case gore, kite, crystal, panes, hoop, crater, ball, puff
   /// Trees, each with the shape of its kind, and the marks on a birch.
   case fir, pine, birch, beech, aspen, bole, marks
+  /// Some simple trees in one, for where nobody sees one of them by itself, and the trunks of all but the first.
+  case firs, pines, birches, beeches, aspens, boles
 
   /// Where it is among the meshes of `Blocks`.
   var mesh: Int { Blocks.scenery + rawValue }
@@ -45,6 +47,12 @@ enum Scenery: Int, CaseIterable {
     case .aspen: .leaves([([0, 0.27, 0], [0.3, 0.23, 0.3]), ([0.1, -0.02, -0.08], [0.36, 0.23, 0.36]), ([-0.08, -0.28, 0.08], [0.34, 0.2, 0.34])], 21)
     case .bole: .turned([[0.62, -0.5], [0.44, -0.4], [0.3, 0.5]], sides: 6)
     case .marks: .marks
+    case .firs: .grove(of: .spruce)
+    case .pines: .grove(of: .pine)
+    case .birches: .grove(of: .birch)
+    case .beeches: .grove(of: .beech)
+    case .aspens: .grove(of: .aspen)
+    case .boles: .boles
     }
   }
 }
@@ -132,6 +140,12 @@ extension Mesh {
 
   /// Lumps of leaves, each an uneven ball with twenty flat sides.
   fileprivate static func leaves(_ lumps: [(at: SIMD3<Float>, size: SIMD3<Float>)], _ seed: UInt64) -> Mesh {
+    var mesh = Mesh()
+    mesh.addLeaves(lumps, seed)
+    return mesh
+  }
+
+  fileprivate mutating func addLeaves(_ lumps: [(at: SIMD3<Float>, size: SIMD3<Float>)], _ seed: UInt64) {
     let t: Float = 1.618
     let corners: [SIMD3<Float>] = [
       [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
@@ -140,16 +154,69 @@ extension Mesh {
       [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2],
       [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
     ]
-    var (mesh, random) = (Mesh(), SeededRandom(state: seed))
+    var random = SeededRandom(state: seed)
     for lump in lumps {
       let points = corners.map { corner -> SIMD3<Float> in
         let point = lump.at + corner.normalized * lump.size * Float.random(in: 0.8...1.12, using: &random)
         return [max(-0.5, min(0.5, point.x)), max(-0.5, min(0.5, point.y)), max(-0.5, min(0.5, point.z))]
       }
-      for face in faces { mesh.add(face.map { points[$0] }, out: points[face[0]] + points[face[1]] + points[face[2]] - lump.at * 3) }
+      for face in faces { add(face.map { points[$0] }, out: points[face[0]] + points[face[1]] + points[face[2]] - lump.at * 3) }
+    }
+  }
+
+  /// Where the trees of a grove stand, and how high each is.
+  fileprivate static func places(_ across: Int, _ along: Int, _ seed: UInt64) -> [(at: SIMD2<Float>, high: Float)] {
+    var random = SeededRandom(state: seed)
+    return (0..<across * along).map { index in
+      let middle = SIMD2((Float(index % across) + 0.5) / Float(across), (Float(index / across) + 0.5) / Float(along)) - 0.5
+      let off = SIMD2(Float.random(in: -0.09...0.09, using: &random), Float.random(in: -0.09...0.09, using: &random))
+      return (middle + off, .random(in: 0.76...1, using: &random))
+    }
+  }
+
+  /// As high as its highest tree, with the ground at the bottom.
+  fileprivate static func grove(of kind: Woods.Kind) -> Mesh {
+    var mesh = Mesh()
+    let (from, wide) = (Float(kind.crown.from), Float(kind.crown.wide / Woods.Grove.wide))
+    guard kind == .spruce else {
+      for (index, tree) in places(2, 2, 6).enumerated() {
+        let (low, high) = (from * tree.high - 0.5, tree.high * (1 - from))
+        let turn = Float(index) * 1.9
+        let lumps: [(at: SIMD3<Float>, size: SIMD3<Float>)] = [
+          ([0.1 * cos(turn), 0.68, 0.1 * sin(turn)], [0.36, 0.34, 0.36]), ([-0.08 * cos(turn), 0.3, -0.08 * sin(turn)], [0.44, 0.32, 0.44]),
+        ]
+        mesh.addLeaves(
+          lumps.map { ([tree.at.x + $0.at.x * wide, low + $0.at.y * high, tree.at.y + $0.at.z * wide], $0.size * [wide, high, wide]) }, 31 + UInt64(index))
+      }
+      return mesh
+    }
+    for (index, tree) in places(3, 3, 4).enumerated() {
+      for (low, top, out) in [(from, Float(0.66), wide / 2), (0.44, 1, wide * 0.32)] {
+        let edge = (0..<5).map { side -> SIMD3<Float> in
+          let angle = (Float(side) + Float(index) * 0.37 + low) / 5 * 2 * .pi
+          return [tree.at.x + cos(angle) * out, low * tree.high - 0.5, tree.at.y + sin(angle) * out]
+        }
+        for side in 0..<5 {
+          let (a, b) = (edge[side], edge[(side + 1) % 5])
+          mesh.add([a, b, [tree.at.x, top * tree.high - 0.5, tree.at.y]], out: (a + b) / 2 - [tree.at.x, low - 1, tree.at.y])
+        }
+      }
     }
     return mesh
   }
+
+  /// Under every grove with four trees. They go some way down, since the ground can slope.
+  fileprivate static let boles: Mesh = {
+    var mesh = Mesh()
+    for tree in places(2, 2, 6) {
+      let edge = (0..<3).map { side -> SIMD3<Float> in [tree.at.x + cos(Float(side) * 2.1) * 0.014, 0, tree.at.y + sin(Float(side) * 2.1) * 0.014] }
+      for side in 0..<3 {
+        let (a, b) = (edge[side], edge[(side + 1) % 3])
+        mesh.add([a - [0, 0.7, 0], b - [0, 0.7, 0], b + [0, tree.high * 0.66 - 0.5, 0], a + [0, tree.high * 0.66 - 0.5, 0]], out: a + b - [tree.at.x, 0, tree.at.y] * 2)
+      }
+    }
+    return mesh
+  }()
 
   /// The dark marks on the bark of a birch, right outside `bole`.
   fileprivate static let marks: Mesh = {

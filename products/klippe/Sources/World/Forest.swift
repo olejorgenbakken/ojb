@@ -1,12 +1,15 @@
 import Driving
 import Foundation
+import Shapes
 
 /// A road on trestles of round logs, through one of six kinds of forest. The ground goes from a ravine to a hillside and back on the way.
 struct Forest: Setting {
   /// A fall counts at `Feel.fallDepth`, and all of it is seen.
   let depth = 11.0
-  let reach = 72.0
+  /// Nearly all the way to where the haze is full, since a wide screen shows that much on both sides.
+  let reach = 312.0
   let fine = 12.0
+  let steep = 72.0
   // Chosen by the repo owner on 2026-12-30.
   let haze: Float = 0.85
   let isWater = false
@@ -70,6 +73,26 @@ struct Forest: Setting {
       let (x, wide) = (Double.random(in: -9...9, using: &random), Double.random(in: 7...13, using: &random))
       site.put(Scenery.post.mesh, [x, site.floor(x, z) + 0.25, z], [wide, 0.3, wide * 0.8], SIMD3(hex: 0x24404A), turn: x, casts: false)
       site.ring(x, z, wide * 0.24)
+    }
+  }
+
+  func fill(_ ground: Ground, on track: Track) -> [(z: Double, mesh: Int, block: Instance)] {
+    Woods.of(track).groves(on: ground, of: track).flatMap { grove -> [(z: Double, mesh: Int, block: Instance)] in
+      let (look, low) = (grove.kind.colours, ground.height(at: [Float(grove.at.x), 0, Float(grove.at.y)]))
+      let place = Transform(
+        at: [Float(grove.at.x), Float(low + grove.high / 2), Float(grove.at.y)], turn: grove.turn,
+        scale: SIMD3<Float>([Woods.Grove.wide, 1, Woods.Grove.wide] * grove.high))
+      func part(_ mesh: Scenery, _ colour: UInt32) -> (z: Double, mesh: Int, block: Instance) {
+        (grove.z, mesh.mesh, Instance(place, grey: 1, colour: SIMD3(hex: colour) * grove.shade, castsShadow: false))
+      }
+      let crowns: Scenery = switch grove.kind {
+      case .spruce: .firs
+      case .pine: .pines
+      case .birch, .alder: .birches
+      case .beech: .beeches
+      case .aspen, .rowan: .aspens
+      }
+      return grove.kind == .spruce ? [part(crowns, look.leaves)] : [part(crowns, look.leaves), part(.boles, look.bark)]
     }
   }
 

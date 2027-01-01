@@ -69,6 +69,7 @@ struct Blocks: Part {
   struct Built {
     let rocks: [Rock]
     let ground: Ground
+    let far: [(z: Double, mesh: Int, block: Instance)]
 
     /// Only the ground goes under what is `coming`.
     fileprivate init(_ all: [Stretch], coming: [Stretch], in biome: Biome) {
@@ -78,6 +79,7 @@ struct Blocks: Part {
         Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
       }
       self.ground = ground
+      far = biome.setting.fill(ground, on: stretches[0].track)
     }
   }
   let sides: [Biome: Built]
@@ -203,7 +205,8 @@ struct Blocks: Part {
     }
     for far in game.place.setting.afar(moment.camera) { still[far.mesh, default: []].append(far.block) }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
-    let floor = here.ground.still.filter { moment.isNear($0.z, behind: 90, ahead: .infinity) }.map { beside($0.block) }
+    for one in here.far where moment.isNear(one.z, behind: 200, ahead: .infinity) { still[one.mesh, default: []].append(beside(one.block)) }
+    let floor = here.ground.still.filter { moment.isNear($0.z, behind: 200, ahead: .infinity) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += spray(moment)
     // A drop close to the eye would lie across all of a picture that stands still.
