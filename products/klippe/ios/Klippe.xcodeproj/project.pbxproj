@@ -14,7 +14,18 @@
 		0C0000000000000000000021 /* Klippe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Klippe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		0C0000000000000000000015 /* store in Klippe */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				privacy.md,
+			);
+			target = 0C0000000000000000000061 /* Klippe */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		0C0000000000000000000034 /* store */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0C0000000000000000000015 /* store in Klippe */, ); path = store; sourceTree = "<group>"; };
 		0C0000000000000000000031 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 		0C0000000000000000000032 /* Klippe */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Klippe; path = ../Sources/Klippe; sourceTree = "<group>"; };
 		0C0000000000000000000033 /* licences */ = {isa = PBXFileSystemSynchronizedRootGroup; name = licences; path = ../licences; sourceTree = "<group>"; };
@@ -38,6 +49,7 @@
 				0C0000000000000000000031 /* App */,
 				0C0000000000000000000032 /* Klippe */,
 				0C0000000000000000000033 /* licences */,
+				0C0000000000000000000034 /* store */,
 				0C0000000000000000000052 /* Products */,
 			);
 			sourceTree = "<group>";

@@ -365,7 +365,6 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     let climbs = log([12, 8, 4]).climbs(of: [["chest"], ["chest"]], until: now)
     #expect(climbs.map(\.lift.id) == [bench.id])
     #expect(climbs.first?.times.count == 3)
-    #expect((climbs.first?.times.gain ?? 0) > 0)
   }
   @Test func nobodyIsBehindForTheTimeBeforeTheyBegan() throws {
     #expect(Log().kept(until: now) == nil)

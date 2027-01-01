@@ -341,6 +341,8 @@ A day has food as planned when the energy is within a tenth of the target and th
 a night is enough from 7 hours, and steps are measured against the goal there is now. Energy that protein,
 carbohydrate and fat do not explain, such as alcohol, is grey in the ring when it is over a twentieth of all.
 The strength on Plan is the estimated best, as on Training, and the share is the middle one of the exercises followed.
+How much it changed is a straight line through all the sessions in eight weeks, without the first ones where every set
+had 4 or more left. It takes 5 sessions over 4 weeks, and under twice its error it says "About the same".
 
 - **Search**: every exercise, and food while it is on
 
