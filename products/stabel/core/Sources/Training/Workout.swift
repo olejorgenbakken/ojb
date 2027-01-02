@@ -430,7 +430,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         if other.start.kg > most + 0.000_001 {
           let light = min(other.start.kg, other.lift.lighter(most))
           (entries[index].start.kg, entries[index].start.gain) = (light, 0)
-          entries[index].start.reps = other.lift.reps.lowerBound
+          entries[index].start.reps = min(entries[index].start.reps, other.lift.reps.lowerBound)
         }
       }
       entries[index].sets = min(entry.sets, other.sets)
