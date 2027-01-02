@@ -24,7 +24,7 @@ final class SketchTests: XCTestCase {
   @MainActor func testCard() {
     let app = XCUIApplication()
     // The script sets light or dark, and puts it in front of each name.
-    for size, extra in [("normal", [String]()), ("largest", largest)] {
+    for (size, extra) in [("normal", [String]()), ("largest", largest)] {
       open(app, extra)
       capture("\(size)-1card")
       if size == "largest" {
