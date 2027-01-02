@@ -245,6 +245,33 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       log.active = before
     }
   }
+  @Test func whatAnotherPainLeftOutStaysOutAlsoWhenTheOneBeforeIsUndone() throws {
+    var phone = started()
+    let before = try #require(phone.active)
+    let lift = before.entries[0].lift
+    let other = try #require(
+      before.entries.flatMap(\.lift.main).first {
+        !Pain(part: $0, level: .mild, at: now).uses(lift)
+      })
+    let first = Pain(part: other, level: .mild, at: now + 2)
+    phone.hurts(first)
+    var watch = phone
+    watch.hurts(Pain(part: lift.main[0], level: .strong, at: now + 3))
+    phone.undo(first, to: nil, before, at: now + 4)
+    for (mine, theirs) in [(phone, watch), (watch, phone)] {
+      var log = mine
+      log.merge(theirs)
+      #expect(log.active?.entries.contains { $0.lift.id == lift.id && !$0.isDone } == false)
+    }
+  }
+  @Test func aSetKeptByASwappedExerciseStaysWhenNothingIsLeftOut() throws {
+    var log = started()
+    log.active?.entries[0].sets = 0
+    let done = log.active?.entries.flatMap(\.done)
+    let other = log
+    log.merge(other)
+    #expect(log.active?.entries.flatMap(\.done) == done)
+  }
   @Test func itReachesTheOtherDeviceAndLeavesNothingBehind() throws {
     var phone = started()
     let before = try #require(phone.active)
