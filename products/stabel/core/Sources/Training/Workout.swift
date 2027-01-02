@@ -466,8 +466,13 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries[index].start.most = most
       entries[index].painChanged = [mine.painChanged, other.painChanged].compactMap { $0 }.max()
       let isNews = mine.start.most != other.start.most
-      // It hurts, so it is no more repetitions than either had.
-      if isNews { entries[index].start.reps = min(mine.start.reps, other.start.reps) }
+      // It hurts, so it is no more repetitions than either had, but not those of weights that were
+      // set wrong before anybody knew of the pain.
+      let isOld = mine.machineChanged != other.machineChanged && rest.start.most == nil
+      if isNews {
+        entries[index].start.reps =
+          isOld ? base.start.reps : min(mine.start.reps, other.start.reps)
+      }
       // Also when it is the lightest there is, so that there are not more repetitions with it.
       if base.start.kg > most + 0.000_001 {
         let light = min(base.start.kg, base.lift.lighter(most))
