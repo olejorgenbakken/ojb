@@ -8,8 +8,9 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **Squats and hip thrusts do not count for the hamstrings, and rows count for the shoulders.** Decided on 2027-01-01 (#606,
   #607). The plans of two days have two sets of leg curls for it. `adviser-training.md` has the sources.
 - **The card of the next session is on Training, and has few things**: the name, how many exercises and the first of
-  them, its picture, Start over the whole width, and under it the minutes, the place and Switch, which are quiet and
-  alike. Decided on 2026-12-30 from a drawing, after the one before it was "litt rotete". It has no big body.
+  them, its picture, and Start with a quiet More beside it. More holds the minutes, the place and Switch (decided on
+  2027-01-02, #739). Decided on 2026-12-30 from a drawing, after the one before it was "litt rotete". It has no big body.
+  Provisional: with the largest text More is only its sign, so the two stay side by side.
   Provisional: a tap on the picture opens all the exercises with their weights, and so does a tap on a session in "Your
   sessions".
 - **The card says what the place changed**: "3 of 6 changed for Hotel". Decided on 2026-12-29.
