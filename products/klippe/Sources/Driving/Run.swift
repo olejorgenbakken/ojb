@@ -423,8 +423,8 @@ private struct SavedUpgrade: Decodable, Hashable {
   var paidBack: Int {
     switch name {
     case "steering", "splash", "nomad", "rumble", "piston", "hoarder": 8
-    case "airjump", "sail", "rocket", "radar", "toll", "monsoon", "garage", "scrap", "camper": 14
-    case "streak", "echo", "priority", "brink", "dynamo": 22
+    case "airjump", "sail", "rocket", "radar", "toll", "monsoon", "garage", "scrap", "camper", "hydraulics": 14
+    case "streak", "echo", "priority", "brink", "dynamo", "gearbox": 22
     case "hopper", "homing": 32
     default: 0
     }

@@ -20,7 +20,7 @@ private struct Result {
 
 /// What helps nearly any car, the best first.
 let useful: [Upgrade] = [
-  .spareWheel, .wings, .hydraulics, .jets, .spoiler, .taximeter, .magnet, .tuneUp, .chains, .gps, .headlights,
+  .spareWheel, .wings, .jets, .spoiler, .taximeter, .magnet, .tuneUp, .chains, .gps, .headlights,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.

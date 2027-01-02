@@ -22,24 +22,6 @@ extension Car {
         let long = 0.16 + 0.12 * doing.speed + 0.6 * doing.boost + 0.03 * sin(clock * 40 + Float(pipe) * 2)
         put(.flame, at + [0, 0, -0.17 - long / 2], [0.13, long, 0.13], Self.fire, pitch: -.pi / 2, own: true, trim: true, glow: 1.5)
       }
-    case .hydraulics:
-      // The rams of a car that hops: one more beside each wheel behind, from the axle to the body, which hangs low on them.
-      isSprung = false
-      for wheel in m.wheels where wheel.z < 0 {
-        let side: Float = wheel.x < 0 ? -1 : 1
-        let z = wheel.z - wheel.size * 0.3, top = min(m.deck, wheel.size * 0.8 + 0.4) + up + 0.06 + stance.hang
-        for ram in 0..<level {
-          let x = side * (abs(wheel.x) + wheel.wide / 2 + 0.09 + 0.135 * Float(ram))
-          put(.drum, [x, wheel.size * 0.52, z], [0.12, wheel.size * 0.62, 0.12], metal)
-          put(.drum, [x, wheel.size * 0.8, z], [0.135, 0.05, 0.135], dark, own: true, trim: true)
-          bar([x, wheel.size * 0.8, z], [x, top, z], 0.075, stone)
-          put(.hex, [x, top, z], [0.12, 0.06, 0.12], metal, trim: true)
-        }
-        let out = side * (abs(wheel.x) + wheel.wide / 2 + 0.11 + 0.135 * (count - 1))
-        bar([side * (abs(wheel.x) - 0.1), top - 0.06, z], [out, top - 0.06, z], 0.07, metal)
-        bar([side * (abs(wheel.x) - 0.1), wheel.size / 2, z], [out, wheel.size / 2, z], 0.07, metal)
-      }
-      isSprung = true
     case .jets:
       // Wide square bells under the car, that point down and back, and a little out behind so that they are seen from there. They
       // are dark, and burn for a moment at a jump: paler and much longer than what comes out of the pipes.
@@ -125,14 +107,6 @@ extension Car {
           car.put(.box, [0.04, 0.35, 0], [0.16, 0.05, 0.06], metal, trim: true)
         }
       }
-    case .gearbox:
-      // A lever in its plate, and a longer one for each level.
-      let at = m.slot(0)
-      put(.cut, at + [0, 0.07, 0], [0.28, 0.14, 0.4], stone)
-      for x in [Float(-0.08), 0, 0.08] { put(.box, at + [x, 0.142, 0], [0.03, 0.01, 0.3], dark, own: true, trim: true) }
-      let high = 0.3 + 0.12 * count
-      bar(at + [0, 0.12, 0], at + [-0.06, high, -0.06], 0.05, metal)
-      put(.drum, at + [-0.06, high + 0.05, -0.06], [0.15, 0.14, 0.15], dark, own: true, trim: true)
     case .tuneUp:
       // Spark plugs in a row, as on an open engine.
       let at = m.side + [0.02, 0, 0]

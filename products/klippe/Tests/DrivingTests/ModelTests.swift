@@ -19,7 +19,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 @Test func eachCarHasItsSlots() {
   let of = Dictionary(grouping: Upgrade.allCases, by: \.kind)
   let (speed, air, safety, nuts) = (of[.speed]!, of[.air]!, of[.safety]!, of[.nuts]!)
-  #expect(speed.count == 6 && air.count == 3 && safety.count == 5 && nuts.count == 3)
+  #expect(speed.count == 4 && air.count == 3 && safety.count == 5 && nuts.count == 3)
   for model in Model.allCases {
     for one in Upgrade.allCases { #expect(model.holds([one]) == (one.kind != model.barred), "\(model) \(one)") }
     // One more than there is room for, of the kinds without places of their own.
@@ -31,9 +31,9 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(Model.buggy.holds(full + [.jets]) && !Model.buggy.holds(full + [.jets, .wings]))
   // Mine cart: one for air. Monster: one for nuts. Paper plane: one for speed. Bus: two for safety.
   #expect(Model.cart.holds(safety + [.magnet, .jets]) && !Model.cart.holds(safety + [.magnet, .jets, .wings]))
-  #expect(Model.monster.holds(speed + [.magnet]) && !Model.monster.holds(speed + [.magnet, .satnav]))
-  #expect(Model.paper.holds(speed + [.magnet]) && !Model.paper.holds(speed + [.magnet, .satnav]))
-  #expect(Model.bus.holds(speed + safety.prefix(2)) && !Model.bus.holds(speed + safety.prefix(3)))
+  #expect(Model.monster.holds(speed + [.jets, .wings, .magnet]) && !Model.monster.holds(speed + [.jets, .wings, .magnet, .satnav]))
+  #expect(Model.paper.holds(speed + safety.prefix(3)) && !Model.paper.holds(speed + safety.prefix(4)))
+  #expect(Model.bus.holds(speed + [.jets, .wings] + safety.prefix(2)) && !Model.bus.holds(speed + [.jets, .wings] + safety.prefix(3)))
 }
 
 @Test func upgradesStayWhenTheCarIsRebuilt() {
@@ -55,7 +55,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 
 /// The lowest level comes off when there are too many of a kind.
 @Test func theLowestLevelComesOff() {
-  let run = workshop(.monster, on: .buggy, [.turbo: 2, .nitro: 2, .tuneUp: 1, .jets: 2, .wings: 2, .airBrake: 2, .hydraulics: 2])
+  let run = workshop(.monster, on: .buggy, [.turbo: 2, .nitro: 2, .tuneUp: 1, .jets: 2, .wings: 2, .airBrake: 2, .noLimit: 2])
   #expect(run.owned.count == 7 && run.lost(in: .commuter) == [.tuneUp] && run.lost(in: .buggy).isEmpty)
 }
 

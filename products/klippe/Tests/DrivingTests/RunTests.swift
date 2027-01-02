@@ -406,6 +406,20 @@ private let six: [Upgrade: Int] = [.turbo: 1, .chains: 1, .jets: 1, .wings: 1, .
   #expect(run.stage == .tracks && run.game().tally.times == 1)
 }
 
+/// Both did nothing more when a hill and a bad landing stopped costing speed. They come off, and what they cost is paid back.
+@Test func aRunWithGearboxAndHydraulicsOpens() throws {
+  let saved = """
+    {"isEndless":false,"isEscaped":false,"model":"commuter","number":4,"nuts":10,"pay":[],"plan":{"biome":"canyon","seed":309689372594955804,"weather":0},
+    "plans":[],"shelf":["gearbox","turbo","hydraulics"],"stage":"workshop","timesRenewed":0,
+    "upgrades":["gearbox",2,"hydraulics",3,"wings",1]}
+    """
+  var run = try JSONDecoder().decode(Run.self, from: Data(saved.utf8))
+  #expect(run.upgrades == [.wings: 1] && run.shelf == [nil, .turbo, nil] && run.nuts == 10 + 2 * 22 + 3 * 14)
+  #expect(try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run)) == run)
+  run.choose(.tracks)
+  #expect(run.stage == .tracks)
+}
+
 /// The nuts from the tracks before go with those from this one, and the run remembers that the spare wheel is used.
 @Test func aFallAtTheLowestRevsTakesAllTheNutsOfTheRun() throws {
   var run = try workshop(3)

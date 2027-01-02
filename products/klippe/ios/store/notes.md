@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- There are 17 new upgrades, for speed, air, safety and nuts, and the car has room for six
+- There are 15 new upgrades, for speed, air, safety and nuts, and the car has room for six
 - You start in the Commuter, and the Monster may be for sale after a Canyon track. Each car has its own strengths and weaknesses
 - Warn before an edge is a setting now, and no longer an upgrade
 - Each Forest track is now one of six kinds: spruce, pine, beech, mountain birch, mixed or wet forest
@@ -15,8 +15,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- The outside of a bend, a hill, the front of a platform, a landing at the edge and a fall no longer slow the car
-- A fall takes all the nuts, and the revs stay as they are
+- The outside of a bend, the front of a platform and a landing at the edge no longer slow the car
+- A fall takes all your nuts, and no longer halves the revs
 - Wind only blows when the weather is windy
 - The windsock is gone from the tracks to choose from
 - Saved signs, tools and harder tracks with drawbacks are gone

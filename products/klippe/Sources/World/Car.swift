@@ -109,10 +109,10 @@ struct Car {
   /// From where a part comes in the workshop: the side it belongs to.
   private static func side(_ upgrade: Upgrade) -> SIMD3<Float> {
     switch upgrade {
-    case .wings, .airBrake, .satnav, .gps, .magnet, .taximeter, .gearbox: [0, 1, 0]
+    case .wings, .airBrake, .satnav, .gps, .magnet, .taximeter: [0, 1, 0]
     case .headlights: [0, 0.25, 1]
     case .tuneUp, .noLimit: [1, 0.1, 0]
-    case .nitro, .hydraulics, .chains: [-1, 0.1, 0]
+    case .nitro, .chains: [-1, 0.1, 0]
     case .turbo, .spoiler, .spareWheel, .jets: [0, 0.25, -1]
     }
   }
@@ -153,7 +153,7 @@ struct Car {
       for index in own {
         let at = pieces[index].at
         // What is on both sides goes to both.
-        let x = upgrade == .wings || upgrade == .chains || upgrade == .hydraulics ? at.w.x : middle.x
+        let x = upgrade == .wings || upgrade == .chains ? at.w.x : middle.x
         let side: Float = x < -0.3 ? -1 : x > 0.3 ? 1 : 0
         let around = SIMD3(side == 0 ? 0 : x, lowest, middle.z)
         let out: SIMD3<Float> = side == 0 ? [0, 0, -part.out] : [side * part.out, 0, 0]
@@ -474,11 +474,10 @@ struct Mounts {
   /// Where a part is screwed on, which is also what it swings around. Nothing for what is a part of the wheels.
   func root(of upgrade: Upgrade) -> (at: SIMD3<Float>, isOnWall: Bool, apart: Float)? {
     switch upgrade {
-    case .hydraulics, .chains: nil
+    case .chains: nil
     case .jets: ([0, bumper.y - 0.16, bumper.z + 0.2], false, 0)
     case .turbo: (bumper + [-0.36, 0.065, 0], false, 0.1)
     case .nitro: (rear * [-1, 1, 1], false, 0.14)
-    case .gearbox: (slot(0), false, 0.17)
     case .tuneUp: (side, false, 0.1)
     case .noLimit: (front, false, 0)
     case .wings: (wing * [0, 1, 1], false, wing.x)

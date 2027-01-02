@@ -6,10 +6,7 @@ extension Upgrade {
     switch self {
     case .turbo: return "Each rev gives \(each("6", "7", "8")) % more speed"
     case .nitro: return each("Speeds up 30 % faster", "Speeds up 60 % faster", "Speeds up twice as fast")
-    case .gearbox:
-      return each("Uphill takes no speed", "Uphill takes no speed", "Uphill takes no speed")
     case .tuneUp: return "Each spark plug gives \(each("0.3", "0.4", "0.5")) revs"
-    case .hydraulics: return each("A bad landing costs no revs", "A bad landing costs no revs", "A bad landing costs no revs")
     case .noLimit: return "revs can go up to \(each("5", "6", "7"))"
     case .jets: return "Jumps \(each("18", "31", "44")) % higher"
     case .wings: return each("Hold to glide and fall 40 % slower", "Hold to glide and fall half as fast", "Hold to glide and fall 58 % slower")
@@ -33,7 +30,7 @@ extension Model {
   public var effect: String {
     switch self {
     case .commuter: "Turns faster. Room for 6 upgrades"
-    case .cart: "Fast downhill, slow uphill. Holds on tilted road. +1 air upgrade, no speed"
+    case .cart: "Fast downhill. Holds on tilted road. +1 air upgrade, no speed"
     case .monster: "Can land just off the side. Jumps 10 % shorter. +1 nut upgrade, no safety"
     case .paper: "Glides, not in rain. Wind and hills move it more. +1 speed upgrade, no air"
     case .bus: "Long, rolls over steps. Turns worse. +2 safety upgrades, no nuts"

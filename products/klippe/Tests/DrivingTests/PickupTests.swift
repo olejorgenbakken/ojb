@@ -171,7 +171,7 @@ private let escapes = (1...200 as ClosedRange<UInt64>).compactMap { atSecretWay(
 
 /// Straight ahead over the middle, with a jump so far before the edge or none, is all it takes.
 @Test func aKickerThrowsAnyCarToTheSecretWay() {
-  let cars: [[Upgrade: Int]] = [[:], [.hydraulics: 3], [.jets: 3, .turbo: 3], [.wings: 3]]
+  let cars: [[Upgrade: Int]] = [[:], [.jets: 3, .turbo: 3], [.wings: 3]]
   for track in escapes.prefix(20) {
     for levels in cars {
       for before in [nil, 3.0, 8] {
