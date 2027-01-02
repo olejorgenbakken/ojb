@@ -514,7 +514,7 @@ struct UpNext: View {
         startButton(name) {
           Label(name, systemImage: "play.fill").labelStyle(.titleAndIcon)
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+            .padding(.vertical, 6).lineLimit(1).minimumScaleFactor(0.7)
         }.mainButton(.borderedProminent)
       }
       more

@@ -47,22 +47,39 @@ final class SketchTests: XCTestCase {
     }
   }
 
-  /// While a session is on, More has only the place.
+  /// What a screen reader is told the buttons are called, with More open and closed.
+  @MainActor private func names(_ app: XCUIApplication, _ name: String) {
+    let all = app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+    let text = XCTAttachment(string: all)
+    text.name = "sketch_" + name
+    text.lifetime = .keepAlways
+    add(text)
+  }
+
+  /// Continue beside More, while a session is on.
   @MainActor func testDuringSession() {
-    XCUIDevice.shared.appearance = .light
-    let app = XCUIApplication()
-    open(app, [])
-    app.buttons["Start"].firstMatch.tap()
-    let anyway = app.buttons["Start without swapping"]
-    if anyway.waitForExistence(timeout: 3) { anyway.tap() }
-    let hide = app.buttons["Hide"].firstMatch
-    XCTAssert(hide.waitForExistence(timeout: 30), "The session did not open")
-    hide.tap()
-    capture("light-normal-4session")
-    let more = app.buttons["More"].firstMatch
-    if more.exists {
-      more.tap()
-      capture("light-normal-5session-more")
+    for (size, extra) in [("normal", [String]()), ("largest", largest)] {
+      let app = XCUIApplication()
+      open(app, extra)
+      names(app, "\(size)-names")
+      app.buttons["More"].firstMatch.tap()
+      sleep(2)
+      names(app, "\(size)-names-open")
+      app.terminate()
+      open(app, extra)
+      app.buttons["Start"].firstMatch.tap()
+      let anyway = app.buttons["Start without swapping"]
+      if anyway.waitForExistence(timeout: 3) { anyway.tap() }
+      let hide = app.buttons["Hide"].firstMatch
+      XCTAssert(hide.waitForExistence(timeout: 30), "The session did not open")
+      hide.tap()
+      sleep(2)
+      capture("\(size)-1continue")
+      if size == "largest" {
+        app.swipeUp()
+        capture("\(size)-2continue")
+      }
+      app.terminate()
     }
   }
 }

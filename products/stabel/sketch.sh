@@ -26,7 +26,7 @@ take() {
   xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
     -destination "platform=iOS Simulator,id=$phone" -derivedDataPath build/xcode \
     -parallel-testing-enabled NO -resultBundlePath "build/$1.xcresult" \
-    -only-testing:SketchTests/SketchTests/testCard \
+    -only-testing:SketchTests/SketchTests/testDuringSession \
     -quiet ARCHS=arm64 SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG test || status=$?
   xcrun xcresulttool export attachments --path "build/$1.xcresult" --output-path "build/$1-images"
   python3 - "$1" <<'PY'
@@ -45,7 +45,4 @@ both() {
   done
 }
 both after
-git fetch -q --depth 1 origin "$BEFORE"
-git checkout -q "$BEFORE" -- phone/Pages.swift
-both before
 exit "$status"
