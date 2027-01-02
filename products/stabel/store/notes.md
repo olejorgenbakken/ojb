@@ -7,6 +7,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- A muscle's page lists its parts, and what you do most for each
+- Cable fly names say which way your hands go, and the pictures show where the cables come from
 - A new food plan also counts cardio and strength sessions recorded in other apps
 - On Training, time, place and Switch are in More, beside Start
 
@@ -14,6 +16,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - A weight limit from pain could be lost or passed after new weights for a machine, or after a set on the other device
 - An easy session could ask for far more repetitions on a machine with large steps, or with "Heaviest here" set
+- Many exercises showed the wrong muscles
+- With pain in two places, Undo for one could take away the weight limit from both
+- "Heaviest here" set on one device could be lost when a set was logged on the other
+- After a logged set, "Heaviest here" did not lower the weight of the next one
+- An exercise left out for a pain could come back when Undo was used on the other device for another pain
+- With two pains, answering "Did it hurt?" again after Undo could leave the exercise out
 
 ## 202701020712
 

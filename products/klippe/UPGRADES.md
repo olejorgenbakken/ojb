@@ -6,8 +6,8 @@ How a run holds together, and what was measured. The names and what each upgrade
 ## The run
 
 - A run is 8 tracks with a workshop between them, and begins with 0 nuts and the revs at 1.
-- **Revs** start at 1 on each track, and have 4 as the top. A spark plug gives 0.25. Each rev above 1 gives 5 % more speed, and all that the track
-  pays is multiplied by the revs. Upgrades can change the numbers.
+- **Revs** start a run at 1 and go on from each track to the next, and have 4 as the top. A spark plug gives 0.25. Each rev above 1 gives 5 % more speed. The revs
+  do not change what a track pays. Upgrades can change the numbers.
 - **A bad landing**, right at an edge, takes no revs.
 - **A fall** leaves the revs. It takes all the nuts, also those from the tracks before. With no nuts it ends the run.
 - **Nuts buy upgrades**, so whoever spends all of them starts the next track with nothing to pay for a fall with.

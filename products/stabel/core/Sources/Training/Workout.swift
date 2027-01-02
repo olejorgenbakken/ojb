@@ -15,6 +15,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     /// When pain, or taking pain back, last changed how it starts.
     var painChanged: Date?
 
+    func isSame(as other: Self) -> Bool {
+      lift.id == other.lift.id && lift.way == other.lift.way && replaced == other.replaced
+    }
     var working: [Done] { done.filter { !$0.isWarmup } }
     var currentWorking: [Done] {
       working.filter { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
@@ -65,7 +68,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var target: Target {
     let entry = current
     let lift = entry.lift
-    let first = Target(
+    var first = Target(
       kg: entry.start.kg, reps: entry.start.reps,
       reason: lift.way == .stretch
         ? .hold
@@ -76,17 +79,28 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
             : entry.start.isNewWay == true
               ? .newWay : entry.start.gain > 0 ? .up(entry.start.gain) : .same)
     guard let last = entry.currentWorking.last else {
-      let warmups = Coach.warmup(lift, to: entry.start.kg)
+      // The heaviest here can have been said after this was worked out.
+      if lift.top != nil, first.kg > lift.heaviest {
+        first = Coach.fitted(first, to: lift, isEasy: entry.start.most != nil || isEasy)
+        // It is no longer more than last time.
+        if case .up = first.reason { first.reason = .same }
+      }
+      let warmups = Coach.warmup(lift, to: first.kg)
       let count = entry.done.count { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
       let done = count + warmups.count - entry.start.warmups
       return entry.start.warmups > count && warmups.indices.contains(done)
         ? warmups[done] : first
     }
     let next = target(after: last, in: entry)
-    guard let old = last.machine, let machine = lift.machine,
-      (old.unit, old.weights) != (machine.unit, machine.weights)
-    else { return next }
-    // The machine got other weights after the last set, so that one may not be there any more.
+    let isOther =
+      if let old = last.machine, let machine = lift.machine {
+        (old.unit, old.weights) != (machine.unit, machine.weights)
+      } else {
+        false
+      }
+    // The machine got other weights after the last set, or a heaviest here that is under it.
+    guard isOther || lift.top != nil && next.kg > lift.heaviest else { return next }
+    // The last set may not be there any more.
     var there = Coach.fitted(next, to: lift)
     guard there.kg != next.kg else { return next }
     let isLower = there.kg < next.kg
@@ -215,14 +229,18 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
     return same.first { !entries[$0].isDone } ?? same.first
   }
-  /// Ends what is left of the exercises that are not to be done. The sets that are done stay.
-  mutating func leaveOut(at now: Date, _ isOut: (Lift) -> Bool) {
+  /// Ends what is left of the exercises that are not to be done. The sets that are done stay, and
+  /// with `keeping` so does every other exercise, as after a merge.
+  mutating func leaveOut(at now: Date, keeping: Bool = false, _ isOut: (Lift) -> Bool) {
     let doing = current.lift
     for index in entries.indices where isOut(entries[index].lift) && !entries[index].isDone {
       entries[index].sets = entries[index].working.count
     }
-    let removed = entries.filter { $0.sets == 0 }.flatMap { $0.removed ?? [] }
-    entries.removeAll { $0.sets == 0 }
+    func isGone(_ entry: Entry) -> Bool {
+      entry.sets == 0 && (!keeping || entry.done.isEmpty && isOut(entry.lift))
+    }
+    let removed = entries.filter(isGone).flatMap { $0.removed ?? [] }
+    entries.removeAll(where: isGone)
     if !removed.isEmpty, !entries.isEmpty {
       entries[0].removed = (entries[0].removed ?? []) + removed
     }

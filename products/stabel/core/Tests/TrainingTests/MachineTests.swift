@@ -209,6 +209,112 @@ private let cable = "machine-seated-cable-row"
     watch.merge(try #require(phone.active))
     #expect(watch.current.start.reps <= reps)
   }
+  @Test(arguments: [false, true]) func takingOnePainBackKeepsTheOtherOnesLimit(isTrained: Bool)
+    throws
+  {
+    var log = onCable(kg: 30)
+    if isTrained { log.active?.log(kg: 30, reps: 8, left: 2, at: now) }
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    let hurt = try #require(log.active).entries[0]
+    log.undo(back, to: nil, before, at: now + 30)
+    let entry = try #require(log.active).entries[0]
+    #expect(entry.start == hurt.start && entry.sets == hurt.sets)
+    #expect(entry.start.kg < 30 || entry.start.most.map { $0 < 30 } == true)
+  }
+  @Test func whatAnotherPainTookOutStaysOutWhenOneIsTakenBack() throws {
+    var log = onCable(kg: 30)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .strong, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .strong, at: now + 20))
+    log.undo(back, to: nil, before, at: now + 30)
+    #expect(log.active?.entries.contains { $0.lift.id == cable } != true)
+  }
+  @Test func aLimitStaysWhenThePhoneHadNotHeardOfTheSecondPain() throws {
+    var phone = onCable(kg: 30)
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    watch.active?.log(kg: 25, reps: 8, left: 2, at: now + 40)
+    phone.undo(back, to: nil, before, at: now + 30)
+    var one = phone
+    var other = watch
+    one.merge(watch)
+    other.merge(phone)
+    for log in [one, other] {
+      #expect(try #require(log.active).entries[0].start.most != nil)
+    }
+  }
+  @Test func whatTheOtherPainStoppedStaysStoppedWhenOneIsTakenBack() throws {
+    var log = onCable(kg: 30)
+    log.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .strong, at: now + 20))
+    log.undo(back, to: nil, before, at: now + 30)
+    #expect(log.active?.entries.contains { $0.lift.id == cable && !$0.isDone } != true)
+  }
+  @Test func whatOnlyTheUndonePainStoppedIsOpenAgainAndLighter() throws {
+    var log = onCable(kg: 30)
+    log.hurts(Pain(part: "biceps", level: .mild, at: now - 60))
+    log.active?.log(kg: 25, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .strong, at: now + 10)
+    log.hurts(back)
+    log.undo(back, to: nil, before, at: now + 30)
+    let entry = try #require(log.active?.entries.first { $0.lift.id == cable })
+    #expect(!entry.isDone && entry.sets == 3 && entry.start.most == before.entries[0].start.most)
+  }
+  @Test(arguments: [30.0, 5]) func theFirstSetStaysLighterWhenThePhoneHadNotHeardOfTheSecondPain(
+    kg: Double
+  ) throws {
+    var log = onCable(kg: kg)
+    train(&log, cable, kg: kg, days: 3, reps: 11)
+    var phone = going(log, kg: kg, reps: 11)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    let light = try #require(watch.active).entries[0].start
+    let sets = try #require(watch.active).entries[0].sets
+    phone.undo(back, to: nil, before, at: now + 30)
+    var one = phone
+    var other = watch
+    one.merge(watch)
+    other.merge(phone)
+    #expect((light.kg, light.reps) < (kg, 11))
+    for log in [one, other] {
+      let start = try #require(log.active).entries[0].start
+      #expect(start.kg <= light.kg && start.reps <= light.reps)
+      #expect(try #require(log.active).entries[0].sets <= sets)
+    }
+  }
+  @Test(arguments: [true, false]) func aLimitKeptInTheMergeFollowsTheMergeRules(isPhoneFirst: Bool)
+    throws
+  {
+    var phone = onCable(kg: 30)
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    phone.undo(back, to: nil, before, at: now + 30)
+    select(&phone, Weights(from: 40, to: 100, step: 5))
+    var log = isPhoneFirst ? phone : watch
+    log.merge(isPhoneFirst ? watch : phone)
+    let workout = try #require(log.active)
+    let entry = try #require(workout.entries.first { $0.lift.id == cable })
+    #expect(entry.isDone && workout.current.lift.id != cable)
+  }
   private func select(_ log: inout Log, _ weights: Weights) {
     log.select(
       Apparatus(
@@ -441,6 +547,96 @@ private let cable = "machine-seated-cable-row"
     log.active?.log(kg: 20, reps: 8, left: 2, at: now)
     log.cap(try #require(log.active?.current.lift), at: 15, byID, now: now + 30)
     #expect(log.active?.target.kg == 15)
+  }
+  @Test(arguments: [nil, 20.0]) func aHeaviestStandsWhenTheOtherDeviceLogsASet(
+    most: Double?
+  ) throws {
+    var phone = onCable(kg: 20, most: most)
+    var watch = phone
+    let lift = try #require(phone.active?.current.lift)
+    phone.cap(lift, at: 15, byID, now: now + 30)
+    watch.active?.log(kg: 20, reps: 8, left: 2, at: now + 90)
+    var one = phone
+    one.merge(watch)
+    var other = watch
+    other.merge(phone)
+    #expect(one.active == other.active)
+    let entry = try #require(one.active?.entries[0])
+    #expect(entry.lift.heaviest == 15 && entry.done.count == 1)
+    #expect(one.active?.target.kg == 15)
+    // Taking the cap away is newer than the cap.
+    var lifted = phone
+    lifted.cap(lift, at: nil, byID, now: now + 120)
+    lifted.merge(one)
+    #expect(lifted.active?.entries[0].lift.heaviest == 100)
+  }
+  @Test func aHeaviestStandsAfterAWarmUpAndWhenASetIsUndone() throws {
+    var log = onCable(kg: 40)
+    log.active?.entries[0].start.warmups = 1
+    let lift = try #require(log.active?.current.lift)
+    log.active?.entries[0].done = [Done(kg: 20, reps: 8, left: nil, at: now, isWarmup: true)]
+    log.cap(lift, at: 30, byID, now: now + 30)
+    #expect(log.active?.target.kg == 30)
+    let before = try #require(log.active)
+    log.active?.log(kg: 30, reps: 12, left: 2, at: now + 60)
+    var undone = before
+    undone.entries[0].lift.top = nil
+    log.putBack(undone, at: now + 90)
+    #expect(log.active?.entries[0].lift.heaviest == 30 && (log.active?.target.kg ?? 99) <= 30)
+  }
+  @Test(arguments: [true, false]) func aHeaviestStandsWhenUndoOpensAFinishedExercise(
+    isRemoved: Bool
+  ) throws {
+    var phone = onCable(kg: 30)
+    phone.active?.entries[0].sets = 2
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    var watch = phone
+    phone.cap(try #require(phone.active?.current.lift), at: 10, byID, now: now + 30)
+    watch.active?.log(kg: 30, reps: 8, left: 2, at: now + 60)
+    phone.merge(watch)
+    let active = try #require(phone.active)
+    #expect(active.entries[0].isDone)
+    if isRemoved {
+      let last = try #require(active.entries[0].done.last?.key)
+      phone.remove([last], from: active.id, at: now + 90)
+      let first = try #require(phone.active?.entries.first)
+      phone.active?.go(to: first, at: now + 90)
+    } else {
+      phone.undoSet(at: now + 90)
+    }
+    #expect((phone.active?.target.kg ?? 99) <= 10)
+  }
+  @Test func aHeaviestStandsOnWhatTheOtherDeviceSwappedIn() throws {
+    let barbell = try #require(byID["barbell-bench-press"])
+    let dumbbell = try #require(byID["dumbbell-bench-press"])
+    var phone = Log()
+    var entry = Workout.Entry(
+      lift: phone.spot.lift(barbell), sets: 3, start: phone.start(phone.spot.lift(barbell), now: now))
+    entry.start.kg = 40
+    phone.active = Workout(
+      name: "Chest", plan: 0, began: now, changed: now, entries: [entry])
+    var watch = phone
+    var start = entry.start
+    start.kg = 20
+    let swapped = watch.spot.lift(dumbbell)
+    watch.active?.swap(to: swapped, start: start, at: now + 60)
+    phone.cap(
+      phone.spot.lift(try #require(byID["dumbbell-curl"])), at: 10, byID, now: now + 30)
+    var one = watch
+    one.merge(phone)
+    var two = phone
+    two.merge(watch)
+    #expect(one.active == two.active)
+    let active = try #require(one.active)
+    #expect(active.current.lift.id == dumbbell.id && active.target.kg == 10)
+  }
+  @Test(arguments: [(Way.fast, "barbell-bench-press", 3), (nil, "pull-ups", 13)])
+  func missingWeightIsNotMadeUpForWithTooMuch(way: Way?, id: String, reps: Int) throws {
+    var lift = Lift(try #require(byID[id]), way)
+    lift.top = way == .fast ? 40 : 10
+    let kg = way == .fast ? 50.0 : 20
+    let target = Target(kg: kg, reps: way == .fast ? 3 : 8, reason: .same)
+    #expect(Coach.fitted(target, to: lift).reps == reps)
   }
   @Test func mergingAgainGivesTheSameEitherWay() throws {
     var log = onCable(kg: 20)

@@ -23,7 +23,7 @@ private func car(_ upgrades: [Upgrade: Int] = [:]) -> Game { Game(track: Track(s
 
 @Test func theSameDriveIsTheSameWithMovement() {
   for isStill in [false, true] {
-    let start = car([.wings: 2, .airBrake: 1, .jets: 1])
+    let start = car([.wings: 2, .spoiler: 1, .jets: 1])
     var (alone, seen, one, other) = (start, start, Pilot(takingLeft: true), Pilot(takingLeft: true))
     var world = World(track: start.track)
     world.isStill = isStill
@@ -80,7 +80,7 @@ private func car(_ upgrades: [Upgrade: Int] = [:]) -> Game { Game(track: Track(s
 }
 
 @Test func nothingSwingsWithReduceMotion() {
-  for (_, stance) in drive(car([.airBrake: 1, .wings: 1]), seconds: 20, isStill: true) {
+  for (_, stance) in drive(car([.spoiler: 1, .wings: 1]), seconds: 20, isStill: true) {
     #expect(stance.heave == 0 && stance.nose == 0 && stance.lean == 0 && stance.hang == 0)
     #expect(stance.parts.values.allSatisfy { [0.4, 0.24].contains($0.give) })
   }
@@ -133,15 +133,15 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
 }
 
 @Test func aPartIsScrewedOnAndTheOldOneFalls() {
-  let (old, new) = (car([.wings: 2, .turbo: 1]), car([.airBrake: 1, .turbo: 1]))
+  let (old, new) = (car([.wings: 2, .turbo: 1]), car([.spoiler: 1, .turbo: 1]))
   let frames = stand(80) { ($0 < 5 ? old : new, Bench()) }
   #expect(frames[..<5].allSatisfy { $0 == Stance() })
-  let away = frames[5...].map { $0.parts[.airBrake]?.away ?? 0 }
+  let away = frames[5...].map { $0.parts[.spoiler]?.away ?? 0 }
   #expect(away[0] > 2 && zip(away, away.dropFirst()).allSatisfy { $0 >= $1 })
   let fast = 5 + Int((Motion.fast / step).rounded(.up))
-  #expect(frames[fast - 3].parts[.airBrake] != nil && frames[fast].parts[.airBrake] == nil)
+  #expect(frames[fast - 3].parts[.spoiler] != nil && frames[fast].parts[.spoiler] == nil)
   // The nuts turn only when it is over its place.
-  #expect(frames[10].parts[.airBrake]!.screws == 4 * .pi)
+  #expect(frames[10].parts[.spoiler]!.screws == 4 * .pi)
   // Then the car gives way, and is still soon after.
   #expect(frames[fast...].map(\.heave).min()! < -0.04)
   #expect(frames.last == Stance())
@@ -152,14 +152,14 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
 }
 
 @Test func whatIsRemovedIsLiftedOff() {
-  let frames = stand(60) { (car($0 < 5 ? [.airBrake: 1] : [:]), Bench()) }
+  let frames = stand(60) { (car($0 < 5 ? [.spoiler: 1] : [:]), Bench()) }
   let away = frames.compactMap { $0.leaving.first?.part.away }
   #expect(away.first! < 0.1 && away.last! > 2 && frames.last!.leaving.isEmpty)
 }
 
 @Test func aNewTouchDoesNotWait() {
-  let frames = stand(20) { (car($0 < 5 ? [:] : [.airBrake: 1]), Bench(selected: $0 < 10 ? nil : .airBrake)) }
-  #expect(frames[9].parts[.airBrake]!.away > 0 && (frames[10].parts[.airBrake]?.away ?? 0) == 0)
+  let frames = stand(20) { (car($0 < 5 ? [:] : [.spoiler: 1]), Bench(selected: $0 < 10 ? nil : .spoiler)) }
+  #expect(frames[9].parts[.spoiler]!.away > 0 && (frames[10].parts[.spoiler]?.away ?? 0) == 0)
 }
 
 @Test func aPartAnswersOnceWhenItIsTouched() {
@@ -176,19 +176,10 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   #expect(stand(30) { (car(), Bench(isCarSelected: $0 >= 5)) }.contains { $0.lean != 0 })
 }
 
-/// The car has no face, so they are not eyes that blink.
-@Test func theLampsLightAndFadeOnce() {
-  let game = car([.headlights: 1])
-  let shine = stand(60) { (game, Bench(selected: $0 < 5 ? nil : .headlights)) }.map { $0.parts[.headlights]?.shine ?? 0 }
-  let top = shine.firstIndex(of: shine.max()!)!
-  #expect(shine[top] > 0.9 && shine.last == 0)
-  #expect(zip(shine[top...], shine[(top + 1)...]).allSatisfy { $0 >= $1 })
-}
-
 @Test func whatWillComeOffIsLoose() {
-  let (game, wanted) = (car([.wings: 1, .turbo: 1]), car([.airBrake: 1, .turbo: 1]))
-  let frames = stand(60) { $0 < 5 ? (game, Bench()) : (game, Bench(selected: .airBrake, wanted: wanted)) }
-  #expect(frames.contains { ($0.parts[.wings]?.give ?? 0) > 0.03 } && !frames.contains { $0.parts[.turbo] != nil || $0.parts[.airBrake] != nil })
+  let (game, wanted) = (car([.wings: 1, .turbo: 1]), car([.spoiler: 1, .turbo: 1]))
+  let frames = stand(60) { $0 < 5 ? (game, Bench()) : (game, Bench(selected: .spoiler, wanted: wanted)) }
+  #expect(frames.contains { ($0.parts[.wings]?.give ?? 0) > 0.03 } && !frames.contains { $0.parts[.turbo] != nil || $0.parts[.spoiler] != nil })
 }
 
 /// All that is drawn of the car goes where the numbers say, and no part leaves it when it stands still.
@@ -217,15 +208,7 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   #expect(turning.suffix(48).map(\.degrees).max()! > 8 && turning.suffix(48).map(\.degrees).max()! < 10)
   #expect(turning.contains { $0.light != nil })
   #expect(!Moves.offer(Moves.offerSeen - 0.01).isNew && Moves.offer(Moves.offerSeen).isNew)
-  #expect(Moves.count(.infinity, of: 0) == 1 && Moves.count(0, of: 0.3) == 0)
   #expect(Moves.stuck(.infinity) == 0 && abs(Moves.stuck(Moves.stuckLasts)) < 1)
-}
-
-@Test func theNutTurnsAsFarAsTheSum() {
-  #expect(Moves.nuts(from: 10, to: 11) == (180, 0.26))
-  #expect(Moves.nuts(from: 20, to: 10).degrees == -240)
-  #expect(Moves.nuts(from: 0, to: 90) == (360, 0.4))
-  #expect(Moves.nuts(from: 4, to: 4) == (0, 0))
 }
 
 /// The car is seen all the way from one page to the next, so nothing on it may jump when the page changes.
@@ -274,20 +257,18 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   }
 }
 
-/// Wings lift while they carry the car, and the brake opens while it pulls it down.
+/// Wings lift while they carry the car.
 @Test func whatTheHoldDoesIsSeen() {
-  var (game, motion, seen) = (car([.wings: 1, .airBrake: 1]), Motion(), [Upgrade: Float]())
+  var (game, motion, seen) = (car([.wings: 1]), Motion(), Float(0))
   var time = 0.0
   while time < 1.6 {
     let sinceJump = time - 1
     game.advance(by: step, input: Input(jump: (0..<0.03).contains(sinceJump), glide: (0..<0.5).contains(sinceJump) || sinceJump > 0.55))
     motion.drive(game, thumbs: nil, step: step, isStill: false)
-    for (upgrade, isOn) in [(Upgrade.wings, game.isGliding), (.airBrake, game.isBraking)] where isOn {
-      seen[upgrade] = max(seen[upgrade] ?? 0, motion.stance.parts[upgrade]?.give ?? 0)
-    }
+    if game.isGliding { seen = max(seen, motion.stance.parts[.wings]?.give ?? 0) }
     time += step
   }
-  #expect(seen[.wings] ?? 0 > 0.05 && seen[.airBrake] ?? 0 > 0.05, "\(seen)")
+  #expect(seen > 0.05, "\(seen)")
 }
 
 /// Off the road until it falls, and then as long as asked.

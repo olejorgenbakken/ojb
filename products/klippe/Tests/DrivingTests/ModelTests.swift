@@ -19,26 +19,29 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 @Test func eachCarHasItsSlots() {
   let of = Dictionary(grouping: Upgrade.allCases, by: \.kind)
   let (speed, air, safety, nuts) = (of[.speed]!, of[.air]!, of[.safety]!, of[.nuts]!)
-  #expect(speed.count == 4 && air.count == 3 && safety.count == 5 && nuts.count == 3)
+  #expect(speed.count == 3 && air.count == 2 && safety.count == 2 && nuts.count == 3)
   for model in Model.allCases {
     for one in Upgrade.allCases { #expect(model.holds([one]) == (one.kind != model.barred), "\(model) \(one)") }
     // One more than there is room for, of the kinds without places of their own.
     let plain = Upgrade.allCases.filter { $0.kind != model.barred && model.extra($0.kind) == 0 }
-    #expect(model.holds(plain.prefix(model.slots)) && !model.holds(plain.prefix(model.slots + 1)), "\(model)")
+    // A car that bars a kind or has places of its own can have room for all there is of the others.
+    if plain.count > model.slots {
+      #expect(model.holds(plain.prefix(model.slots)) && !model.holds(plain.prefix(model.slots + 1)), "\(model)")
+    }
   }
-  let full = Array(speed.prefix(4)) + safety.prefix(2)
-  #expect(Model.commuter.holds(full) && !Model.commuter.holds(full + [.jets]) && !Model.commuter.holds(full + [.magnet]))
-  #expect(Model.buggy.holds(full + [.jets]) && !Model.buggy.holds(full + [.jets, .wings]))
+  let full = speed + safety + [.jets]
+  #expect(Model.commuter.holds(full) && !Model.commuter.holds(full + [.wings]) && !Model.commuter.holds(full + [.magnet]))
+  #expect(Model.buggy.holds(full + [.wings]) && !Model.buggy.holds(full + [.wings, .magnet]))
   // Mine cart: one for air. Monster: one for nuts. Paper plane: one for speed. Bus: two for safety.
-  #expect(Model.cart.holds(safety + [.magnet, .jets]) && !Model.cart.holds(safety + [.magnet, .jets, .wings]))
-  #expect(Model.monster.holds(speed + [.jets, .wings, .magnet]) && !Model.monster.holds(speed + [.jets, .wings, .magnet, .satnav]))
-  #expect(Model.paper.holds(speed + safety.prefix(3)) && !Model.paper.holds(speed + safety.prefix(4)))
-  #expect(Model.bus.holds(speed + [.jets, .wings] + safety.prefix(2)) && !Model.bus.holds(speed + [.jets, .wings] + safety.prefix(3)))
+  #expect(Model.cart.holds(safety + air + nuts))
+  #expect(Model.monster.holds(speed + air + [.magnet, .satnav]) && !Model.monster.holds(speed + air + nuts))
+  #expect(Model.paper.holds(speed + safety + [.magnet, .taximeter]) && !Model.paper.holds(speed + safety + nuts))
+  #expect(Model.bus.holds(speed + air + safety))
 }
 
 @Test func upgradesStayWhenTheCarIsRebuilt() {
-  let had: [Upgrade: Int] = [.chains: 2, .wings: 1, .turbo: 3]
-  for (other, lost) in [(Model.monster, Upgrade.chains), (.cart, .turbo), (.paper, .wings), (.buggy, nil), (.bus, nil)] {
+  let had: [Upgrade: Int] = [.spoiler: 2, .wings: 1, .turbo: 3]
+  for (other, lost) in [(Model.monster, Upgrade.spoiler), (.cart, .turbo), (.paper, .wings), (.buggy, nil), (.bus, nil)] {
     // Only Monster can be bought yet, so the others are what the rule says.
     #expect(workshop(.monster, had).lost(in: other) == [lost].compactMap(\.self), "\(other)")
   }
@@ -50,12 +53,12 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
     #expect(run.offers.allSatisfy { $0.kind != .safety })
     run.choose(.newOffers)
   }
-  #expect(!run.hasRoom(for: .chains))
+  #expect(!run.hasRoom(for: .spoiler))
 }
 
 /// The lowest level comes off when there are too many of a kind.
 @Test func theLowestLevelComesOff() {
-  let run = workshop(.monster, on: .buggy, [.turbo: 2, .nitro: 2, .tuneUp: 1, .jets: 2, .wings: 2, .airBrake: 2, .noLimit: 2])
+  let run = workshop(.monster, on: .buggy, [.turbo: 2, .satnav: 2, .tuneUp: 1, .jets: 2, .wings: 2, .magnet: 2, .noLimit: 2])
   #expect(run.owned.count == 7 && run.lost(in: .commuter) == [.tuneUp] && run.lost(in: .buggy).isEmpty)
 }
 
@@ -89,7 +92,9 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(Game(track: Track(seed: 3, weather: .rain), upgrades: [.wings: 1]).canGlide)
   let windy = Track(seed: 3, weather: .windy)
   #expect(abs(Game(track: windy, model: .paper).strongestWind) > abs(Game(track: windy).strongestWind))
-  #expect(Game(track: Track(seed: 3, weather: .clear), model: .paper).strongestWind == 0)
+  var still = windy
+  still.hold(.clear)
+  #expect(Game(track: still, model: .paper).strongestWind == 0)
   /// Comes down so far past the side of the next platform.
   func lands(_ model: Model, past: Double) -> Bool {
     let boxes = [Box(centre: [0, -0.5, 30], size: [8, 1, 60]), Box(centre: [4 + past, -0.5, 130], size: [8, 1, 126])]
