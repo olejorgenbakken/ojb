@@ -18,6 +18,14 @@ enum Wrist {
       if counter.felt != before { tell(counter.felt) }
     }
     #if DEBUG
+      // Only on the sketch branch: a simulator has no motion, so a count is told as the counter would.
+      let most = UserDefaults.standard.integer(forKey: "counted")
+      if most > 0 {
+        try? await Task.sleep(for: .seconds(4))
+        tell(Felt(reps: most))
+        try? await Task.sleep(for: .seconds(600))
+        return
+      }
       if UserDefaults.standard.bool(forKey: "move") { return await replay(add) }
     #endif
     let manager = CMMotionManager()

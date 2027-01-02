@@ -636,6 +636,19 @@ import UserNotifications
     log.active = next
     traded = .now
     (pained, made) = (nil, nil)
+    #if DEBUG
+      // Only on the sketch branch: the exercise of the picture comes first, with 15 planned.
+      if isPretending, let id = UserDefaults.standard.string(forKey: "first"),
+        let exercise = Library.shared.byID[id], var mine = log.active, !mine.entries.isEmpty
+      {
+        mine.entries[0].lift = Lift(exercise)
+        mine.entries[0].sets = 3
+        (mine.entries[0].start.kg, mine.entries[0].start.reps, mine.entries[0].start.warmups) =
+          (id == "barbell-curl" ? 20 : 18, 15, 0)
+        mine.entries[0].start.tooHeavy = nil
+        log.active = mine
+      }
+    #endif
     prepare()
     save()
     Haptic.go.play()
