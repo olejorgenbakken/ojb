@@ -172,8 +172,7 @@ control is the one SwiftUI gives, a brand's colour is its tint, and one of our o
 only when the system has none. Backrow has San Francisco, for the same reason: its own
 branding is made whole, and in the app Apple's things are used as far as they go. So its pages, groups and text have
 Apple's own colours too, as in Stabel, and only the coral is from the voice. Second text is
-darker than Apple's, since text needs AAA (`accessibility.md`). The drawing of an app on the
-web says that it cannot show this.
+darker than Apple's, since text needs AAA (`accessibility.md`).
 
 Glass is the system's own, and only for controls and navigation. Cards, rows and text
 never stand on it. That is
