@@ -94,7 +94,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
       ("06.520", "13.2", 78), ("06.769", "13.2", 52), ("06.556", "6.6", 80),
       ("04.057", "4.3", 38), ("04.302", "4.3", 60), ("03.331", "3.1", 69),
       ("06.044", "6.2", 56), ("06.525", "13.2", 90), ("04.100", "4.1", 45),
-      ("06.001", "13.2", nil),
+      ("06.001", "13.2", nil), ("06.772", "13.2", 65),
     ]
     let json = foods.map { food in
       """
@@ -109,7 +109,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let read = try FoodTable.read(data, norwegian: data, FoodKinds())
     #expect(
       read.map(\.outer?.part) == [
-        .peel, .shell, .stones, .shell, nil, .bone, .cob, nil, nil, nil,
+        .peel, .shell, .stones, .shell, nil, .bone, .cob, nil, nil, nil, .seeds,
       ])
     #expect(read[0].outer?.eaten(of: 250) == 195)
   }
