@@ -27,8 +27,6 @@ private let shader = """
     float4 water;     // What is seen below the edge of the sky, and how much lower that is
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
     float4 earth;     // The ground nearby, as metal reflects it
-    float4 beam;      // Where the light of the car is. w: how many metres it reaches
-    float4 beamWay;   // Which way it goes. w: how strong it is
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow. The third is also how wet it is, from
@@ -221,20 +219,6 @@ private let shader = """
     return fogged(mix(own, behind, thick + (1 - thick) * gone), ray, mix(distance, 900.0f, share), scene);
   }
 
-  // The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
-  // slower than a real one would.
-  static float headlight(float3 place, float3 normal, constant Scene &scene) {
-    if (scene.beam.w <= 0) return 0;
-    float3 to = place - scene.beam.xyz;
-    float ahead = dot(to, scene.beamWay.xyz);
-    float aside = length(to - scene.beamWay.xyz * ahead);
-    float wide = 2.7f + 0.13f * max(0.0f, ahead);
-    float reach = 1 - smoothstep(0.55f * scene.beam.w, scene.beam.w, ahead);
-    float across = 1 - smoothstep(0.7f * wide, 1.25f * wide, aside);
-    float facing = max(normal.y, max(0.0f, -dot(normal, to / max(length(to), 0.01f))));
-    return scene.beamWay.w * smoothstep(-1.0f, 5.0f, ahead) * reach * across * (0.3f + 0.7f * facing);
-  }
-
   struct Corner {
     float4 position [[position]];
     float3 place;
@@ -330,7 +314,6 @@ private let shader = """
       lit += scene.light.rgb * sqrt(facing) * open;
       if (ground > 0) lit += scene.light.rgb * glitter(on, ray, footprint) * ground * open;
     }
-    lit += float3(1, 0.86f, 0.62f) * (headlight(in.place, normal, scene) * 0.4f);
     // The sky on what turns away from the eye, so that dark things look round.
     float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
     // At night there is little colour in what has no light of its own. That is weaker below, or a thing that
@@ -435,8 +418,6 @@ private struct Scene {
   var water: SIMD4<Float>
   var weather: SIMD4<Float>
   var earth: SIMD4<Float>
-  var beam: SIMD4<Float>
-  var beamWay: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -457,7 +438,6 @@ private struct Scene {
     water = frame.water
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
     earth = SIMD4(frame.earth, 0)
-    (beam, beamWay) = (frame.beam, frame.beamWay)
   }
 }
 

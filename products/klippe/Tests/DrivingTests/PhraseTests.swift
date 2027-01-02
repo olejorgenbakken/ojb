@@ -4,7 +4,7 @@ import Testing
 
 /// No platform of a phrase is too short, too far or too much to one side for the car it is made for.
 @Test(arguments: [
-  [:], [.wings: 3], [.turbo: 3, .nitro: 3], [.jets: 3], [.noLimit: 3, .turbo: 3], [.wings: 3, .airBrake: 3], [.chains: 3, .spoiler: 3],
+  [:], [.wings: 3], [.turbo: 3], [.jets: 3], [.noLimit: 3, .turbo: 3], [.spoiler: 3],
 ] as [[Upgrade: Int]])
 func aDriverWithoutMistakesDoesNotFall(car: [Upgrade: Int]) async {
   let whole = Game(track: Track(seed: 1), upgrades: car)

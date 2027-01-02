@@ -1022,15 +1022,15 @@ private let pages = [
 }
 
 /// No sign covers the car or another sign, and no line crosses another, on any page, whatever is on the car and however it is
-/// turned. The smallest screen has
-/// least room, and there one can lie over a bit of the car now and then. On an iPad that is upright it happens for one of 64 with some sets.
+/// turned. The smallest screen has least room, and there one can lie over a bit of the car now and then, as on an iPad that is
+/// upright. With the ten upgrades that are left it happens for one of 40 at the most.
 @Test func theSignsStandAroundTheCar() {
   var random = SeededRandom(state: 7)
   let track = Track(seed: 3)
   let world = World(track: track)
   for page in pages {
     var (wrong, all) = (0, 0)
-    for _ in 0..<8 {
+    for _ in 0..<40 {
       let owned = Upgrade.allCases.shuffled(using: &random).prefix(6)
       let levels = Dictionary(uniqueKeysWithValues: owned.map { ($0, Int.random(in: 1...3, using: &random)) })
       let game = Game(track: track, upgrades: levels)
@@ -1043,7 +1043,7 @@ private let pages = [
         (wrong, all) = (wrong + (around.problems.count > 0 ? 1 : 0), all + 1)
       }
     }
-    #expect(Double(wrong) <= (page.size.x > page.size.y ? 0 : page.room.sign < 48 ? 0.05 : 0.02) * Double(all), "\(page.size): \(wrong) of \(all)")
+    #expect(Double(wrong) <= (page.size.x > page.size.y ? 0 : page.room.sign < 48 ? 0.05 : 0.03) * Double(all), "\(page.size): \(wrong) of \(all)")
   }
 }
 
@@ -1139,59 +1139,14 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   return world.frame(game, step: 0, sun: sun, shape: 0.5)
 }
 
-/// The light of the car is only there at night, reaches as far as the game says, and points where the car goes.
-@Test func lampsLightTheRoadAtNight() {
-  func game(_ daytime: Daytime, _ level: Int) -> Game {
-    Game(track: Track(seed: 3, weather: .clear, daytime: daytime), upgrades: level == 0 ? [:] : [.headlights: level])
-  }
-  #expect(seen(game(.midday, 3)).beam.w == 0)
-  #expect(seen(game(.night, 0), altitude: -20).beam.w == 0)
-  for level in 1...3 {
-    let frame = seen(game(.night, level), altitude: -20)
-    #expect(frame.beam.w == Float(game(.night, level).lampReach) && frame.beamWay.w == frame.dark && frame.beamWay.z > 0.9)
-  }
-}
-
-/// The small sign of a secret way sends light back to lamps from the second level, and nothing tells of it before that.
-@Test func lampsShowTheSecretWay() throws {
-  let track = try #require((1...300 as ClosedRange<UInt64>).lazy.compactMap { atSecretWay(Track(seed: $0, weather: .clear)) }.first)
-  let choice = try #require(track.nextChoice)
-  let hidden = track.platforms[try #require(choice.middlePlatform)]
-  let place = Path(track).place([hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5])
-  func light(_ level: Int) -> Float {
-    var game = Game(track: track, upgrades: level == 0 ? [:] : [.headlights: level])
-    game.place(on: choice.approach)
-    return seen(game).batches.flatMap(\.instances).filter { ($0.transform.w.xyz - place).length < 0.5 }.map(\.look.y).max() ?? -1
-  }
-  #expect(light(0) >= 0 && light(1) == light(0) && light(2) > light(1) + 0.2, "\((0...2).map(light))")
-}
-
 /// Two next to each other never cover each other's name.
 @Test func signsDoNotCoverEachOther() {
   let signs = Signs()
   for seed in UInt64(1)...40 {
-    let game = Game(track: Track(seed: seed), upgrades: [.headlights: 3])
+    let game = Game(track: Track(seed: seed))
     let plates = signs.drawn(game, path: Path(game.track)).signs.filter { (Signs.plates..<Signs.plates + Signs.plateWidths.count).contains($0.mesh) }
     for plate in plates { #expect(plate.instances[0].transform.x.xyz.length * Signs.plateWidths[plate.mesh - Signs.plates] < Signs.apart) }
   }
-}
-
-/// The way in to an escape is lit for one that is better, and nothing tells it in words. Its sign is below the road, so the end
-/// of the line that leads to it shines too.
-@Test func aSecretWayIsLitForBetterLamps() throws {
-  let tracks = (1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, weather: .clear) }
-  let escape = try #require(tracks.lazy.compactMap { atSecretWay($0) }.first)
-  let usual = try #require(tracks.first { $0.nextChoice?.middlePlatform == nil })
-  func light(_ track: Track, _ level: Int) -> (line: Int, sign: Float) {
-    var game = Game(track: track, upgrades: [.headlights: level])
-    let choice = track.nextChoice!
-    game.place(on: choice.approach)
-    let line = seen(game).batches.flatMap(\.instances).count { $0.look.y > 0.6 && $0.look.w == 0 && $0.transform.w.z < Float(track.platforms[choice.approach].end) }
-    let signs = Signs().drawn(game, path: Path(track), secret: { Float(game.glint(at: $0, from: 2)) }).signs.flatMap(\.instances)
-    return (line, signs.filter { $0.transform.x.xyz.length < 0.5 * 3.2 }.map(\.look.y).max() ?? 0)
-  }
-  #expect(light(escape, 2).line > light(escape, 1).line + 3 && light(escape, 2).sign > light(escape, 1).sign + 0.5)
-  #expect(light(usual, 2).line == light(usual, 1).line)
 }
 
 /// What the car does is told by the car and the road, so a frame is only the world: the eye, the light, the weather and what stands there.
@@ -1202,8 +1157,8 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
-    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "sight", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
-    "beamWay", "batches", "rush",
+    "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "sight", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place",
+    "batches", "rush",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)
   #expect(frame.rush == 0)

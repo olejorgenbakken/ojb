@@ -188,9 +188,6 @@ struct Blocks: Part {
       }
       return block
     }
-    // The way in to an escape is in the gap where the line along the road ends, and lower than the road. So its last metres are lit.
-    let line = Palette(game.place).strata[0]
-    let escape = game.track.nextChoice.flatMap { $0.middlePlatform == nil ? nil : game.track.platforms[$0.approach].end }
     var still: [Int: [Instance]] = [:]
     let here = sides[game.place]!
     for (index, rock) in here.rocks.enumerated() {
@@ -207,12 +204,6 @@ struct Blocks: Part {
         block.colour.w = dust
         // The sky is seen in the wet road, and its dark edge stays as dark.
         if one.block.colour.xyz == road { block.look.z = -rain }
-        let leadsOut = escape.map { one.z < $0 && one.z > $0 - 45 && one.block.look.w == 0 && one.block.colour.xyz == line } ?? false
-        if leadsOut || one.isSecret {
-          let glint = moment.glint(at: one.z, from: 2)
-          block.look.y += 0.9 * glint
-          block.colour = SIMD4(block.colour.xyz + (Palette.light - block.colour.xyz) * glint, block.colour.w)
-        }
         if one.mesh == Self.ring { shine(&block, 0.75 + 0.25 * sin(moment.idle * 0.7 + one.z), moment) }
         still[one.mesh, default: []].append(block)
       }
@@ -282,7 +273,7 @@ struct Blocks: Part {
     let life = alive(moment, seat: Self.top(of: pieces))
     boxes += life.boxes
     rings += life.rings
-    let signs = Self.signs.drawn(game, path: path, dark: moment.dark, secret: { moment.glint(at: $0, from: 2) })
+    let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     var more = [Signs.drawn(markers.filter { moment.isNear($0.z, ahead: .infinity) }, dark: moment.dark)]
     for way in others {
       guard let next = way.track.nextChoice, next.end > game.car.z, next.z < way.from + Self.beyond else { continue }

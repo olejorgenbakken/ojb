@@ -73,8 +73,6 @@ struct Air: Sendable {
   var (snow, dirt, lean) = (0.0, 0.0, 0.0)
   /// How much the sky or the sea shines by itself, from 0 to 1.
   var glow = 0.0
-  /// How much of the dust is left with the lamps of the car.
-  var throughLamps = 1.0
   /// How far it leans with the road, in radians, how far its nose is up, and how high its stone is there over the top of the platform.
   var (tilt, nose, lift) = (0.0, 0.0, 0.0)
   /// How high the road is. What falls does not jump with the car from one platform to the next.
@@ -88,7 +86,6 @@ struct Air: Sendable {
     ease(&dust, to: game.strength(of: .dust), over: change)
     ease(&windy, to: game.strength(of: .windy), over: change)
     ease(&wind, to: game.wind, over: 0.4)
-    ease(&throughLamps, to: game.dustThroughLamps, over: 1)
     if !isStill { blown += wind * step }
     ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
@@ -185,16 +182,10 @@ public struct Moment: Sendable {
   public var isEdged = false
 
   /// How much the dust hides of another way, from 0 to 1.
-  func dust(over way: Track) -> Float { Float(game.strength(of: .dust, on: way) * air.throughLamps) }
+  func dust(over way: Track) -> Float { Float(game.strength(of: .dust, on: way)) }
 
   /// The clock for such movement.
   var idle: Double { isStill ? 0 : clock }
-
-  /// How much light of its own a thing there gets from the lamps of the car, from 0 to 1. A secret needs level 2. It moves
-  /// slowly, as what sends light back to one who goes by, and never goes out.
-  func glint(at z: Double, from needed: Int = 1) -> Float {
-    Float(game.glint(at: z, from: needed) * (0.8 + 0.2 * sin(idle * 2.5 + z)))
-  }
 
   /// Whether something at this place along the track can be seen.
   public func isNear(_ z: Double, behind: Double = 30, ahead: Double = 260) -> Bool {
@@ -240,10 +231,6 @@ public struct Frame: Sendable {
   /// The front of the ledge the car is on or was on last, at the top and with the way ahead along z, and of which place it is.
   public var ledge: Transform
   public var place: Biome
-  /// The light of the car on the road: where it comes from and how many metres it reaches, and then which way and how strong it
-  /// is, from 0 in daylight to 1 at night.
-  public var beam: SIMD4<Float>
-  public var beamWay: SIMD4<Float>
   public var batches: [Batch]
   /// How much of the speed streaks to lay on the screen, from 0 to 1.
   public var rush: Float = 0
@@ -438,7 +425,7 @@ public struct World: Sendable {
       let blocks = ahead ?? Blocks(track: game.track, path: Path(game.track))
       (path, parts, coming) = (blocks.path, [blocks], nil)
       // The way had this haze already when it was seen from the other.
-      let seen = Blocks.haze(dust: Float(game.strength(of: .dust) * (weather?.throughLamps ?? 1)))
+      let seen = Blocks.haze(dust: Float(game.strength(of: .dust)))
       if let before = air { air?.x = max(before.x, seen, Blocks.air(game).x) }
     }
     if shot == .driving, coming == nil, let choice = game.track.nextChoice, game.car.z > choice.z - Coming.before { coming = Coming(game) }
@@ -536,7 +523,7 @@ public struct World: Sendable {
     // As light as it was, so that the dust does not shine at night.
     let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
     // Fog has the colour of the sky.
-    let dust = game.isInFog ? 0 : Float(weather.dust * weather.throughLamps)
+    let dust = game.isInFog ? 0 : Float(weather.dust)
     sky += (sand - sky) * 0.8 * dust
     let blue = 0.35 * air.y * (1 - dust)
     light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
@@ -553,17 +540,13 @@ public struct World: Sendable {
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
     let earth = Palette.atNight(palette.cap, dark: moment.dark) * onGround
     let down = (path.height(at: game.car.z) - path.height(at: game.car.z + 160)) / 160
-    // As the road bends ahead, and level with it.
-    let (lamp, ahead) = (path.place(game.car + [0, 1.1, 0.5]), path.place(game.car + [0, 1.1, 14]))
-    let reach = shot == .driving && moment.dark > 0 ? Float(game.lampReach) : 0
     return Frame(
       camera: shownCamera ?? camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: SIMD4(water, max(0, down)), dark: moment.dark,
       haze: air.x, sight: air.z, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
-      ledge: path.transform(at: ledge.edge), place: game.place, beam: SIMD4(lamp, reach),
-      beamWay: SIMD4((ahead - lamp).normalized, moment.dark), batches: batches,
+      ledge: path.transform(at: ledge.edge), place: game.place, batches: batches,
       rush: Self.rush(of: game, shot: shot, isStill: isStill))
   }
 

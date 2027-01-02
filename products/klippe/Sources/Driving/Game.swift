@@ -30,23 +30,14 @@ enum Feel {
   // What each level of an upgrade is, from the first to the third.
   /// How much faster it goes for each rev above the first, as a share. The first is without `turbo`.
   static let revSpeed = [0.05, 0.06, 0.07, 0.08]
-  static let nitro = [1.3, 1.6, 2]
   /// What a spark plug gives. The first is without anything.
   static let plugRevs = [0.25, 0.3, 0.4, 0.5]
   static let mostRevs = [4.0, 5, 6, 7]
   static let jetsJump = [1.2, 2, 2.8]
   /// What is left of `gravity` on the way down with `wings`.
   static let glideGravity = [0.6, 0.5, 0.42]
-  /// How many times `gravity` pulls while the car brakes in the air (provisional).
-  static let brakeGravity = [2.2, 3, 4]
-  static let chainsTurning = [1.3, 1.45, 1.6]
   /// What is left of the wind.
   static let spoilerWind = [0.7, 0.5, 0.3]
-  /// What is left of the dust.
-  static let lampsDust = [0.8, 0.6, 0.35]
-  /// Metres that the light on the road reaches in the dark, and from how far away a thing glints.
-  static let lampsReach = [48.0, 62, 80]
-  static let lampsGlint = [120.0, 170, 220]
   /// Metres for each nut.
   static let taximeter = [300.0, 220, 150]
 
@@ -280,14 +271,9 @@ public struct Game: Equatable, Sendable {
   /// What is left of the stillness after a fall.
   private var pause = 0.0
   public private(set) var airJumpsLeft = 0
-  /// What a hold does now. The first in a jump glides, for a car that can. The next brakes, and the first for a car that only does that.
-  private enum Hold { case none, glide, brake }
-  private var hold = Hold.none
+  /// The wings carry it now. A car that can glides once in each jump.
+  public private(set) var isGliding = false
   private var hasGlided = false
-  /// The wings carry it now, or the air brake pulls it down.
-  public var isGliding: Bool { hold == .glide }
-  public var isBraking: Bool { hold == .brake }
-  private var wasHeld = false
   private var jumpWasHeld = false
   /// The one the car is on, or left last.
   public private(set) var lastPlatform = 0
@@ -483,17 +469,6 @@ public struct Game: Equatable, Sendable {
     return level == 0 ? without : values[level - 1]
   }
 
-  /// How far the light of the car reaches in the dark, in metres.
-  public var lampReach: Double { value(.headlights, Feel.lampsReach, without: 0) }
-
-  /// How much the lamps make a thing at this place along the track glint, from 0 to 1. What is found beside the road does it
-  /// with all lamps, and the way in to a secret from the second level.
-  public func glint(at z: Double, from needed: Int = 1) -> Double {
-    let ahead = z - car.z
-    guard level(.headlights) >= needed else { return 0 }
-    return max(0, min(1, (value(.headlights, Feel.lampsGlint, without: 0) - ahead) / 40, (ahead + 10) / 10))
-  }
-
   /// Where on a platform the strips are, the first one first. None where there is nothing to jump over. They are as far from
   /// the edge as the car goes at its own speed, so that a boost or a slope does not move them.
   public func strips(on platform: Box) -> [Double] {
@@ -527,7 +502,6 @@ public struct Game: Equatable, Sendable {
   /// How much of the biggest boost the car has now, from 0 to 1.
   public var boosted: Double { max(0, min(1, (speed - topSpeed) / Feel.mostBoost)) }
 
-  private var acceleration: Double { Feel.acceleration * value(.nitro, Feel.nitro, without: 1) }
   private var jumpSpeed: Double { (Feel.jump + value(.jets, Feel.jetsJump, without: 0)) * (model == .monster ? Feel.monsterJump : 1) }
 
   /// How strong the weather is, from 0 to 1.
@@ -537,9 +511,7 @@ public struct Game: Equatable, Sendable {
     return there.contains(weather) ? 1 : 0
   }
   /// How much of the road is hidden, from 0 to 1.
-  public var dust: Double { max(strength(of: .dust), isInFog ? Feel.fogHides : 0) * dustThroughLamps }
-  /// How much of what hides the road is left with the lamps of the car, from 0 to 1.
-  public var dustThroughLamps: Double { value(.headlights, Feel.lampsDust, without: 1) }
+  public var dust: Double { max(strength(of: .dust), isInFog ? Feel.fogHides : 0) }
   public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
   /// How fast the platform it is on pushes it to the right.
   var tilting: Double {
@@ -555,7 +527,7 @@ public struct Game: Equatable, Sendable {
   var grip: Double {
     if isOnIce { return Feel.iceGrip }
     guard place != .roofs, weather.contains(.rain) else { return Feel.grip }
-    return min(Feel.grip, Feel.rainGrip * value(.chains, Feel.chainsTurning, without: 1))
+    return Feel.rainGrip
   }
   var lift: Double { place == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 
@@ -585,8 +557,7 @@ public struct Game: Equatable, Sendable {
   /// How well the car turns.
   public var turning: Double {
     let car = model == .commuter ? Feel.commuterTurning : model == .bus ? Feel.busTurning : 1
-    let isRough = weather.contains(.rain) || weather.contains(.dust)
-    return max(Feel.leastTurning, car * (isRough ? value(.chains, Feel.chainsTurning, without: 1) : 1))
+    return max(Feel.leastTurning, car)
   }
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
@@ -691,16 +662,11 @@ public struct Game: Equatable, Sendable {
     return true
   }
 
-  /// What the hold does in the air. A touch that was a jump glides when it is not let go, and never brakes.
+  /// What a hold does in the air. A touch that was a jump glides when it is not let go.
   private mutating func follow(isHeld: Bool) {
-    defer { wasHeld = isHeld }
-    guard !isOnPlatform, skippingTo == nil else { return (hold, hasGlided) = (.none, false) }
-    guard isHeld else { return hold = .none }
-    if hold == .none, canGlide, !hasGlided {
-      if climb < 0 { (hold, hasGlided) = (.glide, true) }
-    } else if hold == .none, !wasHeld, level(.airBrake) > 0 {
-      hold = .brake
-    }
+    guard !isOnPlatform, skippingTo == nil else { return (isGliding, hasGlided) = (false, false) }
+    guard isHeld else { return isGliding = false }
+    if !isGliding, canGlide, !hasGlided, climb < 0 { (isGliding, hasGlided) = (true, true) }
   }
 
   private var steerToAim: Double {
@@ -744,12 +710,11 @@ public struct Game: Equatable, Sendable {
       speed =
         speed > topSpeed
         ? max(topSpeed, speed - Feel.bendLoss * time)
-        : min(topSpeed, speed + acceleration * time)
+        : min(topSpeed, speed + Feel.acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
     follow(isHeld: input.jump || input.glide)
     if isGliding { gravity = Feel.gravity * glide }
-    if isBraking { gravity = Feel.gravity * value(.airBrake, Feel.brakeGravity, without: 1) }
     if climb < 0 { gravity *= 1 - lift }
     climb -= gravity * time
     let before = car.y
@@ -889,8 +854,6 @@ public struct Game: Equatable, Sendable {
     isOnPlatform = false
     sincePlatform = .infinity
     sinceTouch = .infinity
-    // The touch was for this, and not to brake.
-    wasHeld = true
   }
 
   /// Where a pickup is seen. One that will be taken from further away comes to the car.
@@ -1176,7 +1139,7 @@ public struct Game: Equatable, Sendable {
     sincePlatform = 0
     isHelped = false
     airJumpsLeft = airJumps
-    (hold, hasGlided) = (.none, false)
+    (isGliding, hasGlided) = (false, false)
   }
 
   private mutating func putBack() {
