@@ -266,9 +266,10 @@ Everything here is their own words or choices, gathered on 2026-12-30.
 
 - **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
   is not, and what they must do, with exact steps and links.
-- **What looks different is drawn before the task is settled** (the repo owner, 2027-01-01), in all the apps: a sketch with two
-  or three variants, they choose, the issue is written from the choice, and then it is built. What an issue only suggests
-  is not decided. A fault with no visible change of design goes straight to the fix.
+- **Every feature request is drawn when its issue is made** (the repo owner, 2027-01-02), not when it is to be worked on.
+  What else looks different is drawn before the task is settled (the repo owner, 2027-01-01), in all the apps. A drawing is
+  a sketch with two or three variants: they choose, the choice is written in the issue, and then it is built. What an issue
+  only suggests is not decided. A fault with no visible change of design goes straight to the fix.
 - **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
   private artifact. What moves is shown moving. This holds for all the apps.
 - **They want few buttons and few words**, and often choose the calmest option.
@@ -395,6 +396,8 @@ Ask `coordination` before starting `stabel.yml`.
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
   `Shared Watch`.
 - **Open the app with `-example YES`**, so that nothing is saved.
+- **No app is run in a simulator when the Mac has less than 40 % battery** (the repo owner, 2027-01-02). `pmset -g batt`
+  shows the level.
 - **A sketch of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), with the system's own
   parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page. Of one they said "det ser
   ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.

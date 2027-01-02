@@ -117,7 +117,7 @@ This table holds in all three. Its rows are proposed by a session, not by the re
   holds for the limit of the week and for that of five hours. When a session only sees `allowed_warning` in
   `rate_limit_info`, and not a number, it counts as above.
 - **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
-  repo owner chooses something else.
+  repo owner chooses something else. A feature request is drawn at once, as `CLAUDE.md` says.
 - **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When
   something is left, the title and the text are cut to that. Before the repo owner is asked to choose among issues, each
   of them is held against the code: on 2026-12-30 three were offered that were already done.
