@@ -429,7 +429,10 @@ private func storm(on track: Track) -> [Bool] {
 @Test(arguments: [false, true]) func thePillarsOfDustComeAndGo(isStill: Bool) throws {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let track = try #require((1...600 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, biome: .canyon) }.first {
-    let there = storm(on: $0)
+    // The way the pilot takes, to its end.
+    var whole = $0
+    while whole.nextChoice != nil { whole = whole.taking(.right) }
+    let there = storm(on: whole)
     return there.prefix(10).allSatisfy { !$0 } && there.suffix(15).allSatisfy { !$0 } && there.count { $0 } >= 12
   })
   var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: false), World(track: track))
