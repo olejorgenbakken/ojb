@@ -36,7 +36,7 @@ nonisolated enum Swap {
     "adductor-slide-slider-adduction-test", "neck-extension-2", "neck-curl",
     "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
     "band-terminal-knee-extension", "glute-bridge-single-arm-press", "glute-bridge",
-    "heel-elevated-dumbbell-front-squat", "dumbbell-side-squat",
+    "heel-elevated-dumbbell-front-squat", "dumbbell-side-squat", "reverse-nordic-curl",
     "dumbbell-decline-crunch-behind-head", "freehand-jump-squat",
     // They need a machine, a bar or a plate that the library does not say.
     "pendulum-squat-2", "mixed-grip-chin", "braced-squat",
