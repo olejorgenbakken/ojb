@@ -32,6 +32,6 @@ private func told(_ track: Track) -> String {
     }
   }
   for biome in Biome.allCases { all += told(Track(seed: 7, biome: biome).taking(.right)) }
-  // From when the land no longer climbs.
-  #expect(mark(of: all) == 11_143_401_769_932_475_894)
+  // From when the weather comes and goes along a track.
+  #expect(mark(of: all) == 15_213_703_818_758_546_981)
 }
