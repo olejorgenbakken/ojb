@@ -1350,6 +1350,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         limited.filter { $0.isSame(as: entry) && $0.lift.machine?.id == entry.lift.machine?.id }
         .min { ($0.start.most ?? 0) < ($1.start.most ?? 0) }
       guard let theirs else { continue }
+      // The merge leaves these be when the limits are the same.
+      current.entries[index].sets = max(entry.working.count, 1, min(entry.sets, theirs.sets))
+      current.entries[index].start.reps = min(current.entries[index].start.reps, theirs.start.reps)
       var other = current.entries[index]
       (other.start.most, other.start.reps) = (theirs.start.most, theirs.start.reps)
       other.sets = theirs.sets
