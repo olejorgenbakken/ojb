@@ -365,6 +365,8 @@ struct SessionPage: View {
   @State private var pain = false
   @State private var ending = false
   @State private var count = Count.planned
+  /// What was counted far below the plan, while the planned number stands.
+  @State private var aside: Int?
   @Environment(\.isLuminanceReduced) private var asleep
   /// The set to count, and nothing while there is a rest or when the wrist is still.
   private var counting: String? {
@@ -416,7 +418,7 @@ struct SessionPage: View {
               end()
             }
           } else {
-            SetPage(workout: workout, isBehindMusic: page == 3, count: $count)
+            SetPage(workout: workout, isBehindMusic: page == 3, count: $count, aside: aside)
           }
         }
       }.tag(0)
@@ -471,19 +473,17 @@ struct SessionPage: View {
           + "All sets are kept. Repetitions are counted only while the screen is on.")
     }
     .task(id: counting) {
-      (count, store.felt) = (.planned, nil)
+      (count, aside, store.felt) = (.planned, nil, nil)
       guard let set = counting, let lift = store.active?.current.lift else { return }
       let learned = store.log.learned(lift.id)
       await Wrist.count { felt in
         guard set == counting else { return }
-        store.felt = felt
         // It is still felt after the crown was turned, since the difference is what is learned from.
-        if let felt = store.felt, count != .turned {
-          (store.reps, count) = (max(1, felt.reps + learned), .counted)
-        } else if store.felt == nil {
-          let result = count.withoutFelt(reps: store.reps, target: store.active?.target.reps)
-          (count, store.reps) = (result.count, result.reps)
-        }
+        store.felt = felt
+        let counted = felt.map { max(1, $0.reps + learned) }
+        let result = count.hearing(counted, reps: store.reps, target: store.active?.target.reps)
+        (count, store.reps) = (result.count, result.reps)
+        aside = count == .planned ? counted : nil
       }
     }
   }
@@ -732,6 +732,7 @@ struct SetPage: View {
   /// A double tap would log a set nobody sees, and the crown is for the volume.
   var isBehindMusic: Bool
   @Binding var count: Count
+  var aside: Int?
   private let store = Store.shared
   @FocusState private var field: String?
   @State private var changing = false
@@ -759,7 +760,6 @@ struct SetPage: View {
           HStack(spacing: 8) {
             ExercisePicture(entry.lift, 40)
             VStack(alignment: .leading, spacing: 0) {
-              if isNew { name(entry.lift) }
               Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
               if let plates = entry.lift.plates(store.kg) { small(plates) }
             }
@@ -794,7 +794,8 @@ struct SetPage: View {
         let isAsked = !isWarmup && entry.lift.way != .fast && Shown.repsLeft.isOn
         // One line more than else, so Done needs the room on the smallest watch.
         VStack(spacing: workout.isUnwarmed ? 2 : 6) {
-          if isNew { name(entry.lift) }
+          // The title has the name, so the kind of set is said here.
+          if isWarmup { small("Warm-up") } else if entry.lift.way == .fast { small("Fast") }
           if entry.start.tooHeavy == true {
             Text("Lightest exceeds estimate. Choose other equipment.")
               .font(.footnote).foregroundStyle(.red)
@@ -821,27 +822,28 @@ struct SetPage: View {
             Text("Reps left: how many more were possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
           }
         }
-        // What does not fit goes below, never up under the title.
-        .frame(maxHeight: .infinity, alignment: .top)
+        // What does not fit goes below, never up under the title. Without `minHeight` the frame
+        // grows with the content and is centred.
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         // What is left to say is how hard it was.
-        .onChange(of: count) { if count == .counted, isAsked, !isBehindMusic { field = "left" } }
+        .onChange(of: count) {
+          if count == .counted || count == .taken, isAsked, !isBehindMusic { field = "left" }
+        }
       }
     }
-    .navigationTitle(
-      isWarmup
-        ? "Warm-up"
-        : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
-    )
+    .navigationTitle {
+      // The name is cut before the number of the set is.
+      HStack(spacing: 4) {
+        Text(entry.lift.name).minimumScaleFactor(0.8)
+        if !isWarmup { Text("\(entry.working.count + 1)/\(entry.sets)").fixedSize() }
+      }.lineLimit(1).accessibilityElement(children: .combine)
+    }
     .onAppear(perform: focus)
     .onChange(of: isBehindMusic, focus)
   }
   private func focus() {
     let lift = workout.current.lift
     field = isBehindMusic ? nil : lift.isPlain ? "reps" : lift.unit.rawValue
-  }
-  /// The name of an exercise that has not begun.
-  private func name(_ lift: Lift) -> some View {
-    Text(lift.name).font(.sans(15, .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
   }
   private func small(_ text: String) -> some View {
     Text(text).font(.sans(13, .caption)).foregroundStyle(.secondary).monospacedDigit()
@@ -888,7 +890,9 @@ struct SetPage: View {
   }
   private var reps: some View {
     Dial(
-      unit: "reps", text: "\(store.reps)", isCounted: count == .counted,
+      unit: "reps", text: "\(store.reps)", isCounted: count == .counted || count == .taken,
+      aside: count == .planned ? aside : nil,
+      takeAside: { if let aside { (store.reps, count) = (aside, .taken) } },
       value: Binding {
         Double(store.reps)
       } set: {
@@ -913,6 +917,9 @@ struct SetPage: View {
 /// A number the crown changes, once it has been tapped.
 private struct Dial: View {
   var unit: String, text: String, isCounted = false
+  /// A count that was set aside. A tap uses it.
+  var aside: Int?
+  var takeAside: () -> Void = {}
   @Binding var value: Double
   var range: ClosedRange<Double>, step: Double
   @FocusState.Binding var field: String?
@@ -921,10 +928,21 @@ private struct Dial: View {
       Text(text).font(.sans(36, .title, bold: true)).monospacedDigit().minimumScaleFactor(0.7)
         .lineLimit(1)
       HStack(spacing: 3) {
-        if isCounted { Image(systemName: "applewatch.radiowaves.left.and.right") }
-        Text(unit)
-        // What the crown changes. Two symbols do not fit.
-        if field == unit, !isCounted { Image(systemName: "digitalcrown.arrow.clockwise.fill") }
+        if let aside {
+          // The word gives way where both do not fit.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 3) {
+              Text(unit)
+              counted(aside)
+            }.padding(.horizontal, 4)
+            counted(aside)
+          }
+        } else {
+          if isCounted { Image(systemName: "applewatch.radiowaves.left.and.right") }
+          Text(unit)
+          // What the crown changes. Two symbols do not fit.
+          if field == unit, !isCounted { Image(systemName: "digitalcrown.arrow.clockwise.fill") }
+        }
       }.font(.sans(13, .caption)).foregroundStyle(.secondary)
     }
     .padding(.vertical, 4).frame(maxWidth: .infinity, maxHeight: 76).background(
@@ -939,16 +957,30 @@ private struct Dial: View {
     .digitalCrownRotation(
       $value, from: range.lowerBound, through: range.upperBound, by: step, sensitivity: .low
     )
-    .onTapGesture { field = unit }
+    .onTapGesture(perform: tap)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(unit == "left" ? "Reps left" : unit)
     .accessibilityValue(
       unit == "left" && text == "?"
-        ? "Not recorded" : isCounted ? "\(text), counted by the watch" : text
+        ? "Not recorded"
+        : aside.map { "\(text), \($0) counted by the watch" }
+          ?? (isCounted ? "\(text), counted by the watch" : text)
     )
+    .accessibilityHint(aside == nil ? "" : "Uses the counted number")
+    .accessibilityAction { tap() }
     .accessibilityAdjustableAction { way in
       let next = way == .increment ? value + step : value - step
       value = min(max(next, range.lowerBound), range.upperBound)
+    }
+  }
+  private func tap() {
+    field = unit
+    takeAside()
+  }
+  private func counted(_ number: Int) -> some View {
+    HStack(spacing: 3) {
+      Image(systemName: "applewatch.radiowaves.left.and.right")
+      Text("\(number)").monospacedDigit()
     }
   }
 }

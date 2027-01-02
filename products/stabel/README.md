@@ -437,6 +437,10 @@ kept or sent, and nothing is said about form.
 - A small network says when repetitions are being done, since walking and picking up a weight
   look like repetitions too. Within that time the tops of the movement are counted
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- A count under half of the plan, and at least 4 below it, more likely missed than the set did. The
+  planned number then stands, with the count small beside the watch symbol, and a tap on it uses the
+  count. The checkmark logs the planned number. Both limits are judgement and are not measured
+  (`Felt.swift`). So each set begins with the plan, and the count takes over at about half of it
 - When the movement is too uneven to count, the planned number stays, and the set is kept without a
   count
 - If motion sensing fails, the partial count is discarded and the planned number returns without the
@@ -472,7 +476,8 @@ Health was not allowed. After a crash it goes on with the workout that was runni
 
 When the number is changed, the difference from the count is kept with the set. When the last three
 counted sets of an exercise were wrong in the same direction, the smallest of those differences is
-added to the next count. More than 3 is not used, since that set was not felt well.
+added to the next count. More than 3 is not used, since that set was not felt well. A set where the
+count is far below what was logged, by the limit above, is left out, since the count was set aside.
 
 The network itself does not change. Training its last layer on a person's own sets was tried on the
 recordings, and made it worse: from 83 % within one to between 72 and 78 %. The rule above has

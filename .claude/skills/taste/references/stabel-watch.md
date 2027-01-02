@@ -25,7 +25,10 @@ fat. What is off under Settings is not there. How is provisional:
 
 **The watch counts the repetitions**, which he asked for. He has approved these:
 
-- The count replaces the planned number while the set is done, and the crown corrects it.
+- The count replaces the planned number while the set is done, and the crown corrects it. A count
+  far below the plan does not: the planned number stays, with the count beside it, and a tap uses it.
+  He chose this from drawings (#640, 2027-01-02). The limit is under half and at least 4 below,
+  which is provisional.
 - The count is adjusted after three misses in the same direction for an exercise.
 - Reps are for each side in one-sided exercises.
 - It only counts, and says nothing about form. "Last reps got shorter" was built, and he chose
