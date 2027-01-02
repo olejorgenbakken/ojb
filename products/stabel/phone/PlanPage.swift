@@ -1,5 +1,7 @@
 import SwiftUI
 
+let drawing = UserDefaults.standard.bool(forKey: "example") ? (UserDefaults.standard.string(forKey: "drawing") ?? "").components(separatedBy: "-")[0].replacingOccurrences(of: "654today", with: "") : ""
+
 /// The goal and how it goes, one suggestion, and the week. The session is on Training, and what is
 /// left to eat is on Food.
 struct PlanPage: View {
@@ -10,6 +12,7 @@ struct PlanPage: View {
   @AppStorage("logSeen") private var seen = 0.0
   @State private var log = false
   @State private var choosing = false
+  @State private var editingPlan = false
   @State private var path = NavigationPath()
   var body: some View {
     NavigationStack(path: $path) {
@@ -20,8 +23,34 @@ struct PlanPage: View {
         if let problem = kitchen.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
-        GoalCard(signs: kitchen.signs(at: .now))
+        GoalCard(signs: kitchen.signs(at: .now), merged: drawing.hasPrefix("654"))
+        if drawing.hasPrefix("654") {
+          Section {
+            if let next = store.workout {
+              LabeledContent("Next session", value: next.name)
+            }
+          }
+        }
         suggested
+        if drawing.hasPrefix("654") {
+          Section {
+            if drawing == "654B" {
+              Menu("Change plan and log") {
+                Button("Change plan") { editingPlan = true }
+                Button("Log") { log = true }
+              }.frame(maxWidth: .infinity)
+            } else {
+              HStack {
+                Button { log = true } label: {
+                  Label("Log", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity)
+                }
+                Button { editingPlan = true } label: {
+                  Text("Change plan").frame(maxWidth: .infinity)
+                }
+              }.buttonStyle(.bordered).controlSize(.large)
+            }
+          }.listRowBackground(Color.clear).listRowInsets(.horizontal,0)
+        } else {
         WeekSection { path.append($0) }
         Section {
           Button {
@@ -37,9 +66,11 @@ struct PlanPage: View {
             }.contentShape(.rect)
           }.buttonStyle(.plain).accessibilityHint("Opens what was done and changed")
         }
+        }
       }
       .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Plan")
+      .sheet(isPresented: $editingPlan) { YourPlan() }
       .opensPlaces()
       .toolbar {
         Button("Settings", systemImage: "gearshape") { choosing = true }.tint(.primary)
@@ -103,6 +134,7 @@ extension Diary.Sign {
 /// What the plan is for, where it stands, and what has to be looked at. It opens the whole plan.
 private struct GoalCard: View {
   var signs: [Diary.Sign]
+  var merged = false
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   @State private var isOpen = false
@@ -128,7 +160,7 @@ private struct GoalCard: View {
             Spacer(minLength: 8)
             Sign("chevron.right")
           }
-          progress(aim)
+          if !merged || (drawing == "654B" && signs.isEmpty) { progress(aim) }
         }.padding(.vertical, 4).contentShape(.rect)
       }.buttonStyle(.plain).accessibilityHint("Opens Your plan")
         .sheet(isPresented: $isOpen) { YourPlan() }
@@ -153,6 +185,13 @@ private struct GoalCard: View {
           Text(first.doctor).font(.sans(15, .subheadline))
         }.accessibilityElement(children: .combine).listRowSeparator(.hidden, edges: .top)
           .sheet(item: $sign) { SignPage(sign: $0) }
+      }
+      if merged {
+        if drawing == "654B" && signs.isEmpty {
+          NavigationLink(value: Place.weight) { Label("Weight", systemImage:"scalemass") }
+        }
+        WeekDays(chosen: Calendar.current.startOfDay(for: .now)) { _ in }
+        NavigationLink("The whole week", value: Place.week)
       }
     }
     .task(id: aim) { longest = await store.proposal(for: aim).now.minutes }

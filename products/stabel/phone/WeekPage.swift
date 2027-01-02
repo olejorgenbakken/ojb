@@ -187,7 +187,7 @@ extension Vital {
 }
 /// Seven days, to choose one of, with an icon for each thing that was done. It is filled when the goal
 /// for the day was reached, pale when it was not, and a dot when nothing is known.
-private struct WeekDays: View {
+struct WeekDays: View {
   /// The last of them.
   var end = Calendar.current.startOfDay(for: .now)
   var chosen: Date?
@@ -245,6 +245,20 @@ private struct WeekDays: View {
     let side = min(side, 40)
     let image = Image(systemName: line.symbol).font(.system(size: side * 0.46, weight: .semibold))
       .frame(width: side, height: side)
+    if drawing.hasPrefix("654") || drawing.hasPrefix("524") {
+      if let mark {
+        image.overlay {
+          if mark != .noted {
+            Circle().strokeBorder(.primary.opacity(0.12), lineWidth: 3)
+            Circle().trim(from: 0, to: mark == .met ? 1 : mark == .planned ? 0 : 0.65)
+              .stroke(line.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+              .rotationEffect(.degrees(-90)).padding(1.5)
+          }
+        }
+      } else {
+        Text("–").foregroundStyle(.secondary).frame(width:side,height:side)
+      }
+    } else {
     switch mark {
     case .met, .noted: image.foregroundStyle(line.color.ink).background(line.color, in: .circle)
     case .less:
@@ -255,6 +269,7 @@ private struct WeekDays: View {
     case nil:
       Circle().fill(.primary.opacity(0.4)).frame(width: 5, height: 5)
         .frame(width: side, height: side)
+    }
     }
   }
 }
