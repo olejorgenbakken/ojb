@@ -15,6 +15,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     /// When pain, or taking pain back, last changed how it starts.
     var painChanged: Date?
 
+    func isSame(as other: Self) -> Bool {
+      lift.id == other.lift.id && lift.way == other.lift.way && replaced == other.replaced
+    }
     var working: [Done] { done.filter { !$0.isWarmup } }
     var currentWorking: [Done] {
       working.filter { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }

@@ -845,12 +845,45 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let index = pains.firstIndex(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }) {
       pains[index] = pains[index].undone(to: old, after: pain, at: now)
     }
-    if let before { putBack(before, at: now) }
+    let was = active
+    if let before {
+      putBack(before, at: now)
+      keepOthers(than: pain, from: was, at: now)
+    }
     // What it took out, or an answer brought back, goes out again.
     if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
       back.counts(at: now)
     {
       apply(back, at: now)
+    }
+  }
+  /// What another pain did to the session stays when one is taken back. `was` is the session before
+  /// it was.
+  private mutating func keepOthers(than pain: Pain, from was: Workout?, at now: Date) {
+    let others = pains.filter {
+      $0.counts(at: now) && ($0.part != pain.part || $0.isLeft != pain.isLeft)
+    }
+    func effect(on lift: Lift) -> Pain.Effect { others.map { $0.effect(on: lift) }.max() ?? .none }
+    guard !others.isEmpty, let lifts = active?.entries.map(\.lift) else { return }
+    let lighter = Set(lifts.filter { effect(on: $0) == .lighter })
+      .map { ($0, start($0, now: now)) }
+    carry { workout in
+      for (lift, start) in lighter {
+        var isBack = false
+        for index in workout.entries.indices where workout.entries[index].lift == lift {
+          let entry = workout.entries[index]
+          if let mine = was?.entries.first(where: { $0.isSame(as: entry) }) {
+            if entry.start.most != mine.start.most { workout.entries[index].painChanged = now }
+            (workout.entries[index].start, workout.entries[index].sets) = (mine.start, mine.sets)
+          } else {
+            isBack = true
+          }
+        }
+        if isBack { workout.lighten(lift, to: start, at: now) }
+      }
+      workout.leaveOut(at: now) { lift in
+        effect(on: lift) == .out && was?.entries.contains { $0.lift == lift } != true
+      }
     }
   }
   /// The session as it was before pain changed it.
@@ -1198,6 +1231,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       options = theirs
     }
     forgetPositions()
+    let limited = [active, other.active].compactMap { $0?.entries }.joined()
+      .filter { $0.start.most != nil }
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }
       if let mine {
@@ -1270,6 +1305,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let options, let mine = active, options.since > mine.options?.since ?? .distantPast {
       active?.follow(options, at: mine.changed)
     }
+    keepLimits(limited)
     remember(other.undone ?? [])
     for index in workouts.indices.reversed() {
       let keys = Set(workouts[index].entries.flatMap(\.done).map(\.key))
@@ -1284,6 +1320,19 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       closedWorkouts = Array(Set((closedWorkouts ?? []) + [workouts[index].id]))
         .sorted { $0.uuidString < $1.uuidString }
       workouts.remove(at: index)
+    }
+  }
+  /// A limit taken back on one device stays while a pain it had not heard of still asks for it.
+  private mutating func keepLimits(_ limited: [Workout.Entry]) {
+    for index in active?.entries.indices ?? 0..<0 {
+      guard let entry = active?.entries[index], entry.start.most == nil,
+        let taken = entry.painChanged,
+        effect(on: entry.lift, at: taken) == .lighter,
+        let most = limited
+          .filter({ $0.isSame(as: entry) && $0.lift.machine?.id == entry.lift.machine?.id })
+          .compactMap(\.start.most).min()
+      else { continue }
+      active?.entries[index].start.most = most
     }
   }
   /// The session was ended on a device that had none of its sets, so it was not kept there.
