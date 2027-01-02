@@ -131,6 +131,9 @@ struct FoodData: View {
       Link(destination: URL(string: "https://opendatacommons.org/licenses/odbl/1-0/")!) {
         source("Open Database License", "For Open Food Facts.")
       }
+      Link(destination: URL(string: "https://creativecommons.org/licenses/by-sa/3.0/")!) {
+        source("CC BY-SA 3.0", "For pictures from Open Food Facts.")
+      }
       Link(destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!) {
         source("CC BY 4.0", "For Matvaretabellen.")
       }

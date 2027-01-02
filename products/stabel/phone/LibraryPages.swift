@@ -345,7 +345,7 @@ struct Credits: View {
         }
         if let food {
           Section {
-            if Shown.nutrients.isOn {
+            if Shown.nutrients.isOn, Kitchen.shared.diary.needsCare != true {
               LabeledContent("Protein", value: "\(food.protein) g a day")
             }
             NavigationLink("Food and health") { FoodStudies() }
