@@ -388,6 +388,18 @@ private let cable = "machine-seated-cable-row"
     workout.select(workout.current.lift, start: start, for: 0, at: now + 2)
     #expect(workout.target.kg == 25 && workout.target.reps == 8)
   }
+  @Test func takingPainBackDoesNotBringBackWhatWasLeftOutSince() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    hurt(&log, at: now + 30)
+    var watch = try #require(log.active)
+    log.active?.restore(before, at: now + 60)
+    watch.leaveOut(at: now + 90) { _ in true }
+    var merged = try #require(log.active)
+    merged.merge(watch)
+    #expect(merged.entries[0].start.most == nil && merged.entries[0].sets == 1)
+  }
   @Test func wrongWeightsDoNotLeaveTheirRepetitionsWhenPainIsMerged() throws {
     var workout = try #require(onCable(kg: 25).active)
     var start = workout.current.start
