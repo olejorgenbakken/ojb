@@ -284,6 +284,7 @@ private let cable = "machine-seated-cable-row"
     var watch = phone
     watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
     let light = try #require(watch.active).entries[0].start
+    let sets = try #require(watch.active).entries[0].sets
     phone.undo(back, to: nil, before, at: now + 30)
     var one = phone
     var other = watch
@@ -293,6 +294,7 @@ private let cable = "machine-seated-cable-row"
     for log in [one, other] {
       let start = try #require(log.active).entries[0].start
       #expect(start.kg <= light.kg && start.reps <= light.reps)
+      #expect(try #require(log.active).entries[0].sets <= sets)
     }
   }
   @Test(arguments: [true, false]) func aLimitKeptInTheMergeFollowsTheMergeRules(isPhoneFirst: Bool)
