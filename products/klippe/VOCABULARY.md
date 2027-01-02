@@ -60,12 +60,12 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | trait      | What sets a track apart.                                                                                                                                                                                                                       | `Trait`                |
 | difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                                     | `difficulty`           |
 
-| Reason       | What it is                                                                              |
-| ------------ | --------------------------------------------------------------------------------------- |
-| Finish       | More for a harder track.                                                                |
-| Picked up    | Nuts that were taken on the way, and those from `Taximeter`.                            |
-| The hard way | It was driven to its end. Only in runs that were saved before 31 December 2026.         |
-| Hazards      | 4 for each narrow way and 3 for each `Windy` way that was driven to its end.            |
+| Reason       | What it is                                                                      |
+| ------------ | ------------------------------------------------------------------------------- |
+| Finish       | More for a harder track.                                                        |
+| Picked up    | Nuts that were taken on the way, and those from `Taximeter`.                    |
+| The hard way | It was driven to its end. Only in runs that were saved before 31 December 2026. |
+| Hazards      | 4 for each narrow way and 3 for each `Windy` way that was driven to its end.    |
 
 | Trait   | Effect line                          | Swift name |
 | ------- | ------------------------------------ | ---------- |
@@ -78,21 +78,21 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 
 ## The road
 
-| Name       | What it is                                                    | Swift name                              |
-| ---------- | ------------------------------------------------------------- | --------------------------------------- |
-| road       | All the car can drive on.                                     | none                                    |
-| platform   | One piece of the road, with a gap before the next.            | `platform`, `platforms`, `lastPlatform` |
-| gap        | The open space between two platforms.                         | `gap`                                   |
-| edge       | Where a platform ends.                                        | `edge`                                  |
-| slack      | Metres before the edge where a jump can first begin.          | `slack`                                 |
-| rest       | A long platform, where nobody has to jump for a bit.          | none                                    |
-| zigzag     | Platforms from side to side.                                  | `isZigzag`                              |
-| bend       | A part of the road that turns left or right.                  | `Bend`                                  |
-| inside     | The third of a bend that gives speed.                         | `Third.inside`                          |
-| middle     | The third of a bend that changes nothing.                     | `Third.middle`                          |
-| outside    | The third of a bend that changes nothing.                     | `Third.outside`                         |
-| rock       | The walls around the road, and what carries it.               | `Rock`                                  |
-| checkpoint | The platform where the car is put back after a fall.          | `checkpoint`                            |
+| Name       | What it is                                           | Swift name                              |
+| ---------- | ---------------------------------------------------- | --------------------------------------- |
+| road       | All the car can drive on.                            | none                                    |
+| platform   | One piece of the road, with a gap before the next.   | `platform`, `platforms`, `lastPlatform` |
+| gap        | The open space between two platforms.                | `gap`                                   |
+| edge       | Where a platform ends.                               | `edge`                                  |
+| slack      | Metres before the edge where a jump can first begin. | `slack`                                 |
+| rest       | A long platform, where nobody has to jump for a bit. | none                                    |
+| zigzag     | Platforms from side to side.                         | `isZigzag`                              |
+| bend       | A part of the road that turns left or right.         | `Bend`                                  |
+| inside     | The third of a bend that gives speed.                | `Third.inside`                          |
+| middle     | The third of a bend that changes nothing.            | `Third.middle`                          |
+| outside    | The third of a bend that changes nothing.            | `Third.outside`                         |
+| rock       | The walls around the road, and what carries it.      | `Rock`                                  |
+| checkpoint | The platform where the car is put back after a fall. | `checkpoint`                            |
 
 ## Driving
 
@@ -130,7 +130,7 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | spark plug  | What gives revs. It lies at the very end of a platform or at its side, and each one adds 0.25, or more with `Tune-up`. In the sentences of the menus its picture stands for the word revs, and VoiceOver says "revs". | `Pickup.Kind.times`, `Plug`, `PlugShape` |
 | bad landing | One within 0.3 metres of an edge, or up by the front of a platform. It takes no revs.                                                                                                                                 | `badLanding`                             |
-| misfire     | What is heard after a fall that cost something: the engine coughs. It is no rule.                                                                                     | `Cue.misfires`                           |
+| misfire     | What is heard after a fall that cost something: the engine coughs. It is no rule.                                                                                                                                     | `Cue.misfires`                           |
 
 ## Choices
 
@@ -147,7 +147,7 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | tunnel        | One of the two ways at the first choice, on one track in about one run of three. It turns inside, and comes out in another place while no mouth is in sight.                                                                                                                                                          | `Tunnel`, `Game.place`            |
 | glint         | Light that a thing sends back to a car with `Headlights`, from 0 to 1. A secret needs level 2, and is never told in words.                                                                                                                                                                                            | `glint(at:from:)`                 |
 | beam          | The light of the car on the road at night: where it comes from, which way it goes and how far it reaches.                                                                                                                                                                                                             | `Frame.beam`, `lampReach`         |
-| revs          | What makes the car faster. They start a run at 1 and go on from each track to the next, are never under 1 and never over 4, or more with `No limit`. Each one above 1 gives 5 % more speed, or more with `Turbo`. A fall and a bad landing leave them as they are.                                | `times`                           |
+| revs          | What makes the car faster. They start a run at 1 and go on from each track to the next, are never under 1 and never over 4, or more with `No limit`. Each one above 1 gives 5 % more speed, or more with `Turbo`. A fall and a bad landing leave them as they are.                                                    | `times`                           |
 | weather ahead | The weather of a next way, seen over that way before its sign can be read.                                                                                                                                                                                                                                            | `weather(over:)`                  |
 | take          | Driving onto a way, and getting what its sign says.                                                                                                                                                                                                                                                                   | `take`                            |
 | sign          | The road sign that says the weather or the hour of a way. A kind of road and a tunnel have none.                                                                                                                                                                                                                      | `Signs`                           |
@@ -344,55 +344,55 @@ The frame of an upgrade's sign and of a car's board shows the rarity by what it 
 
 ## On the screen
 
-| Name           | What it is                                                                                                                                                                 | Swift name                          |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| menu           | All that is shown when the player is not driving.                                                                                                                          | `Menu`                              |
-| front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose.                                             | `FrontView`                         |
-| end page       | The car in the air when all tracks are done, and the same car falling after a fall that cannot be paid.                                                                    | `EndView`                           |
-| shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.                                                    | `Shot`, `Pose`                      |
-| ledge          | What the car stands on after the finish and where a track is chosen. It is made of what the place is made of.                                                              | `Ledge`                             |
-| cloud          | What the car falls through to another track, when a run begins or a code shows its own.                                                                                    | `Cloud`                             |
-| away           | What is on a page and has not come to its place, or has left it. It moves over the edge, and fades only with Reduce Motion.                                                | `isAway`, `Away`                    |
-| record         | The best of a run: the longest jump, the highest revs and all nuts that were earned.                                                                                       | `Run.Record`                        |
-| shared picture | The car, how far it came, the record, the signs, the logo and the code. Made on the device.                                                                                | `SharedPicture`                     |
-| veil           | What makes the sky lighter or darker under the words on the front page and the end page.                                                                                   | `Veil`                              |
-| pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                                                                  | `Menu.isPaused`                     |
-| settings       | Two thumbs or one, the volume, haptics, dark edges and `Warn before an edge`. They are the same in all runs.                                                               | `PlayerSettings`                    |
-| warning        | `Warn before an edge`: strips on the road and a knock right before an edge. It is off from the start.                                                                      | `warnsAtEdge`, `strips(on:)`        |
-| dark edges     | Around nuts, which only their colour sets apart from the road and the sky. A spark plug is both pale and dark for everybody.                                               | `isEdged`                           |
-| haptic         | One thing that is felt in the hand. It is one knock or a pattern of two or three, and only for what means something.                                                       | `Haptic`                            |
-| palm           | All that is felt, one thing at a time. It reads the game, and chooses the strongest when two come together.                                                                | `Palm`                              |
-| silence        | The game is silent when the phone is, until the volume is changed while it is open. It lasts until the game is left.                                                       | `Silence`                           |
-| fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.                                                       | `Fit`                               |
-| plate          | Deep water behind words over the road, since the world is both dark and light.                                                                                             | `Plate`                             |
-| top            | What is said while driving, the thumbs that are missing on the first three starts, and the signs of what paid at the finish.                                               | `Top`                               |
-| hanging        | Removed on 2027-01-02. It was what hung from the upper edge of the screen.                                                                                                 |                                     |
-| counter        | The one nut at the upper right, on the road and in the workshop, with all the nuts on its front.                                                                           | `NutCounter`, `NutPlace`            |
-| thread         | What a nut hangs on in a picture where a track is chosen.                                                                                                                  | `Nut.thread`                        |
-| the most       | The most nuts the car can get on the way, whichever ways it takes. It is worked out when the track begins and is the same all the way.                                     | `mostNuts`                          |
-| cut            | Of a number: carved into metal, with walls and a floor.                                                                                                                    | `Digits`                            |
-| paid           | At the finish: the signs of what paid, beside the counter. A touch does not wait for them.                                                                                 | `Top`, `PaidView`                   |
-| windsock       | Shows the wind in the next jump. It stands at some of the jumps where the wind is felt.                                                                                    | `Sock.hung`, `Sock.platforms`       |
-| tells          | What hangs from a picture where a track is chosen, and says what it pays: a nut on a thread.                                                                               | `Tells`                             |
-| told           | What VoiceOver says while driving: the wind before a jump when it is new, and after a fall "Revs 2", "No nuts left" or "The run is over".                                  | `Told`                              |
-| resting        | No thumb is on the screen for half a second. Then the pause button is there, and always with VoiceOver, Switch Control or a keyboard.                                      | `areResting`                        |
-| missing        | The thumbs the car waits for, which are drawn where they go.                                                                                                               | `Missing`, `missing(in:)`           |
-| stance         | How the car stands on its springs, and where each of its parts is on the way on or off. It does not know its shape.                                                        | `Stance`                            |
-| painted stones | Pale and dark by turns along the inside of a bend. Those ahead shine while the car is where they give speed.                                                               | `Trail.light`                       |
-| loose stones   | What comes off an edge when the wheels were near it. In the forest it is bark, on snow snow, and on the roofs tiles.                                                       | `Trail.Hit`                         |
-| land           | What moves by itself beside the road: gusts, birds, a fish, windows, buoys and the hands of a clock.                                                                       | `Land`, `Life`                      |
-| gust           | Wind that goes along the road from the car and ahead, bends what grows, and carries leaves, sand or snow with it.                                                          | `Land.Gust`                         |
-| share          | What an upgrade paid of a track, in nuts or in revs. Its sign is shown with it beside the counter.                                                                        | `Game.Share`                        |
-| fast           | What a part is when it is screwed on, 0.46 seconds after it is bought.                                                                                                     | `Motion.fast`                       |
-| face           | What goes in when a button is touched. The car has none.                                                                                                                   | `Face`                              |
-| ink            | Light or dark words on the sky of a picture, whichever changes the sky the least.                                                                                          | `Ink`                               |
-| brand          | The colours of the menus, the icon and the store. `brand/BRAND.md` leads to the rules.                                                                                     | `Brand`                             |
-| ring           | A line in lichen around the card that is selected.                                                                                                                         | `Ring`                              |
-| alloy          | What an uncommon, a rare or a legendary upgrade is made of. It reflects the place and the hour.                                                                            | `Alloy`, `Shine`                    |
-| small sign     | The sign of an upgrade, or the board of a car, in the workshop, the pause and at the finish.                                                                               | `SignView`, `Badge`                 |
-| stand          | Where the car stands on the page of the workshop, and how much room there is for the signs.                                                                                | `Stand`                             |
-| around         | Where the signs by the car stand, and where the line from each ends.                                                                                                       | `Around`                            |
-| On the car     | Every upgrade with its level: with its name in the pause, and as a sign on the end page.                                                                                   | `owned`                             |
+| Name           | What it is                                                                                                                                | Swift name                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| menu           | All that is shown when the player is not driving.                                                                                         | `Menu`                        |
+| front page     | The car on an edge, in the place and at the hour of the run. "Go to track 4/8", and "New run" when there is something to lose.            | `FrontView`                   |
+| end page       | The car in the air when all tracks are done, and the same car falling after a fall that cannot be paid.                                   | `EndView`                     |
+| shot           | From where the world is seen: driving, the workshop, a track to choose, and the three pages, `edge`, `leap` and `fall`.                   | `Shot`, `Pose`                |
+| ledge          | What the car stands on after the finish and where a track is chosen. It is made of what the place is made of.                             | `Ledge`                       |
+| cloud          | What the car falls through to another track, when a run begins or a code shows its own.                                                   | `Cloud`                       |
+| away           | What is on a page and has not come to its place, or has left it. It moves over the edge, and fades only with Reduce Motion.               | `isAway`, `Away`              |
+| record         | The best of a run: the longest jump, the highest revs and all nuts that were earned.                                                      | `Run.Record`                  |
+| shared picture | The car, how far it came, the record, the signs, the logo and the code. Made on the device.                                               | `SharedPicture`               |
+| veil           | What makes the sky lighter or darker under the words on the front page and the end page.                                                  | `Veil`                        |
+| pause          | A box over a track that stands still. On a wide screen it is at the left, beside the car.                                                 | `Menu.isPaused`               |
+| settings       | Two thumbs or one, the volume, haptics, dark edges and `Warn before an edge`. They are the same in all runs.                              | `PlayerSettings`              |
+| warning        | `Warn before an edge`: strips on the road and a knock right before an edge. It is off from the start.                                     | `warnsAtEdge`, `strips(on:)`  |
+| dark edges     | Around nuts, which only their colour sets apart from the road and the sky. A spark plug is both pale and dark for everybody.              | `isEdged`                     |
+| haptic         | One thing that is felt in the hand. It is one knock or a pattern of two or three, and only for what means something.                      | `Haptic`                      |
+| palm           | All that is felt, one thing at a time. It reads the game, and chooses the strongest when two come together.                               | `Palm`                        |
+| silence        | The game is silent when the phone is, until the volume is changed while it is open. It lasts until the game is left.                      | `Silence`                     |
+| fit            | Whether the screen is wide, and how much larger all is on it. It asks how large the screen is, and never what it is.                      | `Fit`                         |
+| plate          | Deep water behind words over the road, since the world is both dark and light.                                                            | `Plate`                       |
+| top            | What is said while driving, the thumbs that are missing on the first three starts, and the signs of what paid at the finish.              | `Top`                         |
+| hanging        | Removed on 2027-01-02. It was what hung from the upper edge of the screen.                                                                |                               |
+| counter        | The one nut at the upper right, on the road and in the workshop, with all the nuts on its front.                                          | `NutCounter`, `NutPlace`      |
+| thread         | What a nut hangs on in a picture where a track is chosen.                                                                                 | `Nut.thread`                  |
+| the most       | The most nuts the car can get on the way, whichever ways it takes. It is worked out when the track begins and is the same all the way.    | `mostNuts`                    |
+| cut            | Of a number: carved into metal, with walls and a floor.                                                                                   | `Digits`                      |
+| paid           | At the finish: the signs of what paid, beside the counter. A touch does not wait for them.                                                | `Top`, `PaidView`             |
+| windsock       | Shows the wind in the next jump. It stands at some of the jumps where the wind is felt.                                                   | `Sock.hung`, `Sock.platforms` |
+| tells          | What hangs from a picture where a track is chosen, and says what it pays: a nut on a thread.                                              | `Tells`                       |
+| told           | What VoiceOver says while driving: the wind before a jump when it is new, and after a fall "Revs 2", "No nuts left" or "The run is over". | `Told`                        |
+| resting        | No thumb is on the screen for half a second. Then the pause button is there, and always with VoiceOver, Switch Control or a keyboard.     | `areResting`                  |
+| missing        | The thumbs the car waits for, which are drawn where they go.                                                                              | `Missing`, `missing(in:)`     |
+| stance         | How the car stands on its springs, and where each of its parts is on the way on or off. It does not know its shape.                       | `Stance`                      |
+| painted stones | Pale and dark by turns along the inside of a bend. Those ahead shine while the car is where they give speed.                              | `Trail.light`                 |
+| loose stones   | What comes off an edge when the wheels were near it. In the forest it is bark, on snow snow, and on the roofs tiles.                      | `Trail.Hit`                   |
+| land           | What moves by itself beside the road: gusts, birds, a fish, windows, buoys and the hands of a clock.                                      | `Land`, `Life`                |
+| gust           | Wind that goes along the road from the car and ahead, bends what grows, and carries leaves, sand or snow with it.                         | `Land.Gust`                   |
+| share          | What an upgrade paid of a track, in nuts or in revs. Its sign is shown with it beside the counter.                                        | `Game.Share`                  |
+| fast           | What a part is when it is screwed on, 0.46 seconds after it is bought.                                                                    | `Motion.fast`                 |
+| face           | What goes in when a button is touched. The car has none.                                                                                  | `Face`                        |
+| ink            | Light or dark words on the sky of a picture, whichever changes the sky the least.                                                         | `Ink`                         |
+| brand          | The colours of the menus, the icon and the store. `brand/BRAND.md` leads to the rules.                                                    | `Brand`                       |
+| ring           | A line in lichen around the card that is selected.                                                                                        | `Ring`                        |
+| alloy          | What an uncommon, a rare or a legendary upgrade is made of. It reflects the place and the hour.                                           | `Alloy`, `Shine`              |
+| small sign     | The sign of an upgrade, or the board of a car, in the workshop, the pause and at the finish.                                              | `SignView`, `Badge`           |
+| stand          | Where the car stands on the page of the workshop, and how much room there is for the signs.                                               | `Stand`                       |
+| around         | Where the signs by the car stand, and where the line from each ends.                                                                      | `Around`                      |
+| On the car     | Every upgrade with its level: with its name in the pause, and as a sign on the end page.                                                  | `owned`                       |
 
 Road signs have the shapes and colours of real road signs, and belong to no country. A white plate under one has the name.
 

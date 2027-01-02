@@ -231,6 +231,8 @@ public struct Frame: Sendable {
   public var batches: [Batch]
   /// How much of the speed streaks to lay on the screen, from 0 to 1.
   public var rush: Float = 0
+  /// How far the dashes of the streaks have come, from 0 to 1 and round again.
+  public var flow: Float = 0
 }
 
 /// The world after each of the next ways, built in the background before one is chosen, since that takes longer than a frame.
@@ -276,6 +278,7 @@ public struct World: Sendable {
   /// On the way to the road, what is seen is not yet what the camera behind the car sees.
   private var shownCamera: Camera?
   private var clock = 0.0
+  private var flow = 0.0
   private var motion = Motion()
   private var trail = Trail()
   private var land = Land()
@@ -397,6 +400,7 @@ public struct World: Sendable {
     }
     if shot == .driving, coming == nil, let choice = game.track.nextChoice, game.car.z > choice.z - Coming.before { coming = Coming(game) }
     clock += step
+    flow = (flow + step * game.speed * Streaks.perMetre).truncatingRemainder(dividingBy: 1)
     let sun = moved(sun, in: game.track, at: game.place, step: step)
     let fog = sea(game, step: step)
     camera.isLively = !isStill
@@ -503,7 +507,7 @@ public struct World: Sendable {
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
       ledge: path.transform(at: ledge.edge), place: game.place, batches: batches,
-      rush: Self.rush(of: game, shot: shot, isStill: isStill))
+      rush: Self.rush(of: game, shot: shot, isStill: isStill), flow: Float(flow))
   }
 
   /// Where the signs of what is on the car stand around it, on the page that `bench` has.
