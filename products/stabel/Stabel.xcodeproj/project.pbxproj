@@ -5,6 +5,14 @@
 	};
 	objectVersion = 77;
 	objects = {
+		AA0000000000000000000001 = {isa = PBXNativeTarget; buildConfigurationList = AA0000000000000000000002; buildPhases = (AA0000000000000000000003,); dependencies = (AA0000000000000000000004,); name = SketchTests; productName = SketchTests; productReference = AA0000000000000000000005; productType = "com.apple.product-type.bundle.ui-testing"; };
+		AA0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000006,); defaultConfigurationName = Debug; };
+		AA0000000000000000000003 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000007,); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000004 = {isa = PBXTargetDependency; target = 0C000000000000000000000D; };
+		AA0000000000000000000005 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = SketchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = app.stabel.SketchTests; PRODUCT_NAME = SketchTests; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 27.0; SWIFT_VERSION = 5.0; TEST_TARGET_NAME = Stabel; }; name = Debug; };
+		AA0000000000000000000007 = {isa = PBXBuildFile; fileRef = AA0000000000000000000008; };
+		AA0000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchTests.swift; sourceTree = "<group>"; };
 
 /* Begin PBXBuildFile section */
 		0C0000000000000000000001 /* StabelWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0C0000000000000000000002 /* StabelWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -382,6 +390,7 @@
 		0C0000000000000000000025 = {
 			isa = PBXGroup;
 			children = (
+				AA0000000000000000000008,
 				0C0000000000000000000017 /* core */,
 				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000018 /* shared */,
@@ -405,6 +414,7 @@
 		0C0000000000000000000026 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				AA0000000000000000000005,
 				0C0000000000000000000007 /* Stabel.app */,
 				0C0000000000000000000002 /* StabelWatch.app */,
 				0C00000000000000000000A2 /* Face.appex */,
@@ -565,6 +575,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				AA0000000000000000000001,
 				0C000000000000000000000D /* Stabel */,
 				0C0000000000000000000005 /* StabelWatch */,
 				0C00000000000000000000A4 /* Face */,
