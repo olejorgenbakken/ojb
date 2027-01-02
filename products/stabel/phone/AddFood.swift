@@ -459,8 +459,8 @@ struct AmountPage: View {
   @FocusState private var isTyping: Bool
   /// The typed grams are of the whole food, with what is thrown away.
   @State private var isWhole = false
-  /// A portion is already of what is eaten.
-  private var outer: Edible.Outer? { unit == nil ? food.outer : nil }
+  /// A portion is already of what is eaten. A food that was logged before is looked up in the table.
+  private var outer: Edible.Outer? { unit == nil ? food.outer ?? kitchen.outer(food.id) : nil }
   private var eaten: Double { isWhole ? outer?.eaten(of: grams) ?? grams : grams }
   init(
     food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
