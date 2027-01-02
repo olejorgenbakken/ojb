@@ -248,12 +248,12 @@ private let cable = "machine-seated-cable-row"
     #expect(next.kg == 25 && next.reason == .easy && log.active?.entries[0].start.most == 20)
   }
   /// The cable with weights from 5 kg, in a session where it comes first.
-  private func onCable(kg: Double, most: Double? = nil) -> Log {
+  private func onCable(kg: Double, reps: Int = 8, most: Double? = nil) -> Log {
     var log = Log()
     log.save(.gym, at: now - day)
     log.choose(Spot.gym.id, at: now - day)
     select(&log, Weights(from: 5, to: 100, step: 5))
-    return going(log, kg: kg, most: most)
+    return going(log, kg: kg, reps: reps, most: most)
   }
   @Test func lessWeightBeforeTheFirstSetOfAnEasySessionIsNotMoreRepetitions() throws {
     var workout = try #require(onCable(kg: 20).active)
@@ -326,6 +326,185 @@ private let cable = "machine-seated-cable-row"
     select(&log, Weights(from: 25, to: 100, step: 5))
     #expect(log.active?.entries[0].lift.machine?.weights.from == 5)
     #expect(log.active?.entries[1].lift.machine?.weights.from == 25)
+  }
+  @Test func aLimitFromPainStandsWhenTheOtherDeviceLogsWithoutKnowing() throws {
+    var phone = onCable(kg: 20)
+    phone.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    var watch = try #require(phone.active)
+    hurt(&phone, at: now + 30)
+    watch.log(kg: 20, reps: 12, left: 2, at: now + 90)
+    var one = try #require(phone.active)
+    var other = watch
+    one.merge(watch)
+    other.merge(try #require(phone.active))
+    #expect(one == other)
+    let start = one.entries[0].start
+    #expect(start.most == 15 && start.kg == 15 && start.reps <= 8)
+    // A set was done without knowing of it, and the machine has lighter ones, so the rest stays.
+    #expect(one.entries[0].done.count == 2 && !one.entries[0].isDone)
+  }
+  @Test func painTakenBackIsNotBroughtBackByTheOtherDevice() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    hurt(&log, at: now + 30)
+    var watch = try #require(log.active)
+    log.active?.restore(before, at: now + 60)
+    watch.log(kg: 15, reps: 8, left: 2, at: now + 90)
+    var one = try #require(log.active)
+    var other = watch
+    one.merge(watch)
+    other.merge(try #require(log.active))
+    #expect(one == other && one.entries[0].start.most == nil && one.entries[0].start.kg == 20)
+  }
+  @Test func painAfterTheMachineChangedLeavesOutWhatNothingIsLightEnoughFor() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    select(&log, Weights(from: 25, to: 100, step: 5))
+    hurt(&log, at: now + 60)
+    #expect(log.active?.entries[0].isDone == true && log.active?.at == 1)
+  }
+  @Test func painAndASetOverItLeaveOutWhatTheNewMachineCannotGoDownTo() throws {
+    var phone = onCable(kg: 30)
+    var watch = try #require(phone.active)
+    phone.active?.entries[0].start.most = 25
+    phone.active?.entries[0].painChanged = now
+    watch.log(kg: 30, reps: 8, left: 2, at: now + 60)
+    phone.active?.merge(watch)
+    var other = watch
+    select(&phone, Weights(from: 40, to: 100, step: 5))
+    other.merge(try #require(phone.active))
+    #expect(phone.active?.entries[0].isDone == true && other.entries[0].isDone)
+  }
+  @Test func wrongWeightsCorrectedInAnEasySessionDoNotLeaveTheFewRepetitions() throws {
+    var workout = try #require(onCable(kg: 25).active)
+    workout.isEasy = true
+    var start = workout.current.start
+    (start.kg, start.reps) = (25, 11)
+    workout.select(workout.current.lift, start: start, for: 0, at: now)
+    (start.kg, start.reps) = (40, 1)
+    workout.select(workout.current.lift, start: start, for: 0, at: now + 1)
+    (start.kg, start.reps) = (25, 11)
+    workout.select(workout.current.lift, start: start, for: 0, at: now + 2)
+    #expect(workout.target.kg == 25 && workout.target.reps == 8)
+  }
+  @Test func takingPainBackDoesNotBringBackWhatWasLeftOutSince() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    hurt(&log, at: now + 30)
+    var watch = try #require(log.active)
+    log.active?.restore(before, at: now + 60)
+    watch.leaveOut(at: now + 90) { _ in true }
+    var merged = try #require(log.active)
+    merged.merge(watch)
+    #expect(merged.entries[0].start.most == nil && merged.entries[0].sets == 1)
+  }
+  @Test func takingPainBackKeepsSetsLeftOutAtTheLightestWeight() throws {
+    var log = onCable(kg: 10)
+    let lightest = try #require(log.active).current.lift.lightest
+    log.active?.log(kg: 10, reps: 8, left: 2, at: now)
+    log.active?.entries[0].start.most = lightest
+    log.active?.entries[0].painChanged = now + 30
+    log.active?.entries[0].sets = 2
+    var stale = try #require(log.active)
+    log.active?.entries[0].start.most = nil
+    log.active?.entries[0].painChanged = now + 60
+    log.active?.entries[0].sets = 3
+    stale.leaveOut(at: now + 90) { _ in true }
+    var merged = try #require(log.active)
+    merged.merge(stale)
+    #expect(merged.entries[0].sets == 1)
+  }
+  @Test func wrongWeightsDoNotLeaveTheirRepetitionsWhenPainIsMerged() throws {
+    var workout = try #require(onCable(kg: 25).active)
+    var start = workout.current.start
+    (start.kg, start.reps) = (40, 1)
+    workout.select(workout.current.lift, start: start, for: 0, at: now)
+    let wrong = workout
+    (start.kg, start.reps) = (25, 8)
+    workout.select(workout.current.lift, start: start, for: 0, at: now + 1)
+    let entry = workout.entries[0]
+    (workout.entries[0].start.kg, workout.entries[0].start.most) = (15, 15)
+    workout.entries[0].painChanged = now + 2
+    workout.merge(wrong)
+    #expect(workout.entries[0].start.reps == entry.start.reps)
+  }
+  @Test func aHeaviestInAnEasySessionIsNotMoreRepetitions() throws {
+    var log = onCable(kg: 25, reps: 11)
+    log.active?.isEasy = true
+    let lift = try #require(log.active?.current.lift)
+    log.cap(lift, at: 20, byID, now: now)
+    let target = try #require(log.active?.target)
+    #expect(target.kg == 20 && target.reps <= 11)
+    // One set under the heaviest that is lifted already goes on under it.
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    log.cap(try #require(log.active?.current.lift), at: 15, byID, now: now + 30)
+    #expect(log.active?.target.kg == 15)
+  }
+  @Test func mergingAgainGivesTheSameEitherWay() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    hurt(&log, at: now + 30)
+    let hurting = try #require(log.active)
+    var merged = hurting
+    merged.merge(before)
+    var other = hurting
+    other.merge(merged)
+    merged.merge(hurting)
+    #expect(merged == other && merged.entries[0].start.kg == 15)
+    // A mark that it was taken back is kept when neither has a limit.
+    log.active?.restore(before, at: now + 60)
+    var watch = before
+    watch.log(kg: 20, reps: 8, left: 2, at: now + 90)
+    var back = try #require(log.active)
+    back.merge(watch)
+    back.merge(hurting)
+    #expect(back.entries[0].start.most == nil)
+  }
+  @Test func painDoesNotTakeSetsThatWereBroughtBack() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    var old = try #require(log.active)
+    old.entries[0].sets = 1
+    hurt(&log, at: now + 30)
+    var workout = try #require(log.active)
+    workout.merge(old)
+    #expect(workout.entries[0].sets == 3)
+  }
+  #if OWN
+    @Test func painAnsweredAfterItWasTakenBackElsewhereIsKept() throws {
+      var log = onCable(kg: 20)
+      log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+      let before = try #require(log.active)
+      hurt(&log, at: now + 30)
+      var watch = try #require(log.active)
+      log.active?.restore(before, at: now + 60)
+      watch.log(kg: 15, reps: 8, left: 2, at: now + 80)
+      watch.lightenMore(watch.current.lift, at: now + 90)
+      var merged = try #require(log.active)
+      merged.merge(watch)
+      #expect(merged.entries[0].start.most == 10)
+    }
+  #endif
+  @Test func aLighterWeightWithPainIsNotVeryManyRepetitions() {
+    var log = Log()
+    log.save(.gym, at: now - 60 * day)
+    log.choose(Spot.gym.id, at: now - 60 * day)
+    select(&log, Weights(from: 5, to: 100, step: 40))
+    log.hurts(Pain(part: "deltoids", level: .mild, at: now - day))
+    let lift = log.spot.lift(byID[cable]!)
+    let start = log.start(lift, now: now)
+    #expect(start.kg == 5 && start.reps <= lift.reps.upperBound)
+  }
+  /// As when pain is told during the session.
+  private func hurt(_ log: inout Log, at: Date) {
+    guard var workout = log.active else { return }
+    let lift = workout.entries[0].lift
+    workout.changed = at
+    workout.lighten(lift, to: log.start(lift, now: at), at: at)
+    log.active = workout
   }
   @Test func lessWeightInAnEasySessionIsNotMoreRepetitions() throws {
     var log = Log()
