@@ -13,6 +13,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - A weight limit from pain could be lost or passed after new weights for a machine, or after a set on the other device
 - An easy session could ask for far more repetitions on a machine with large steps, or with "Heaviest here" set
+- Many exercises showed the wrong muscles
 - With pain in two places, Undo for one could take away the weight limit from both
 - "Heaviest here" set on one device could be lost when a set was logged on the other
 - After a logged set, "Heaviest here" did not lower the weight of the next one

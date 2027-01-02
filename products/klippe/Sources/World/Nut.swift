@@ -1,7 +1,7 @@
 import Foundation
 import Shapes
 
-/// The one nut there is. At the top while driving its number is cut into its sides, on the road it hangs with its hole towards
+/// The one nut there is. On the pictures of the tracks the pay is cut into its front, on the road it hangs with its hole towards
 /// the eye, and in the menus it is drawn as flat faces.
 public enum Nut {
   /// A block with a thread through it, one across its flat sides, around y.
@@ -15,8 +15,6 @@ public enum Nut {
     let digits: Float
 
     static let brass = Body(sides: 6, high: 0.53, bore: 0.33, lean: 0.55, room: [0.236, 0.212], digits: 0.35)
-    /// The body of the spark plug, which has the revs. It is square, so that the two are told apart without their colour.
-    static let times = Body(sides: 4, high: 0.45, bore: 0.35, lean: 0.3, room: [0.4, 0.165], digits: 0.275)
     /// Between two sides, in radians.
     var turn: Float { 2 * .pi / Float(sides) }
   }
@@ -107,17 +105,14 @@ public enum Nut {
 
   // MARK: With a number
 
-  /// What the ones with a number are made of. Digits come after these.
-  enum Piece: Int, CaseIterable { case brass, times, plain, screw, tip, washer, plate, ceramic, hex }
+  /// What the ones with a number, their threads and the spark plugs are made of. Digits come after these.
+  enum Piece: Int, CaseIterable { case brass, plain, screw, tip, ceramic, hex }
   static let pieces: [Mesh] = Piece.allCases.map { piece in
     switch piece {
     case .brass: mesh(sides(.brass, isOpen: true))
-    case .times: mesh(sides(.times, isOpen: true))
     case .plain: Digits.plain
     case .screw: screw
     case .tip: .turned([[0, -0.07], [0.36, -0.07], [0.36, -0.07], [0.415, 0], [0.415, 0], [0.415, 0.25]], sides: 16)
-    case .washer: .turned([[0.3, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, -0.1], [0.5, -0.1], [0.42, -0.5], [0.42, -0.5], [0.3, -0.5]], sides: 16)
-    case .plate: .roundedBox(radius: 0.06, steps: 1)
     case .ceramic: Plug.ceramic
     case .hex: .spun([[0.5, -0.5], [0.5, 0.5]], sides: 6)
     }
@@ -147,42 +142,15 @@ public enum Nut {
     return mesh
   }()
 
-  /// A nut with its axis along y and `faces[0]` towards -z, `size` across its flat sides. Everything that shows a number of nuts
-  /// calls this. While it turns, `turn` is how many sides it has gone, and `goal` the one it is on its way to.
-  static func drawn(_ faces: [Int: String], at place: Transform, size: Float, turn: Float = 0, goal: Int = 0, dark: Float) -> [Batch] {
-    let glow = 0.4 + 0.3 * dark
-    return cut(
-      faces, .brass, at: place, size: size, turn: turn, goal: goal, body: { metal($0, brass, rough: 0.34, glow: glow) },
-      wall: { place, _ in metal(place, brass * 0.62, rough: 0.34, glow: 0.4 * 0.62 + 0.3 * dark) },
-      floor: { place, deep in
-        Instance(place, grey: 1, glow: 0.05, colour: SIMD3<Float>(0.002, 0.014, 0.013) * deep + brass * 0.5 * (1 - deep), castsShadow: false)
-      })
-  }
-
-  /// The spark plug with the revs: black, with pale paint in what is cut, and its other end below. The metal has little light of its
-  /// own, or the number would be hard to read at night. It is sooty for a moment after a fall.
-  static func times(_ faces: [Int: String], at place: Transform, size: Float, turn: Float = 0, goal: Int = 0, isSooty: Bool = false, dark: Float) -> [Batch] {
-    cut(
-      faces, .times, at: place, size: size, turn: turn, goal: goal, body: { metal($0, black * (3.2 - 1.4 * dark), rough: 0.62, glow: 0.05) },
-      wall: { Instance($0, grey: 1, glow: 0.3, colour: Palette.stone * (0.35 + 0.35 * $1), castsShadow: false) },
-      floor: { Instance($0, grey: 1, glow: 0.62 + 0.1 * dark, colour: Palette.stone * $1 + black * (1 - $1), castsShadow: false) })
-      + Plug.end(at: place * Transform(at: [0, -Body.times.high / 2 * size, 0], scale: SIMD3(repeating: size)), isSooty: isSooty, dark: dark)
-  }
-
-  /// How the revs are written.
-  static func times(_ times: Double) -> String { times.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en"))) }
-
-  private static func cut(
-    _ faces: [Int: String], _ piece: Piece, at place: Transform, size: Float, turn: Float, goal: Int, body look: (Transform) -> Instance,
-    wall: (Transform, Float) -> Instance, floor: (Transform, Float) -> Instance
-  ) -> [Batch] {
-    let body: Body = piece == .brass ? .brass : .times
+  /// A nut with its axis along y and `pay` cut towards -z, `size` across its flat sides.
+  static func drawn(_ pay: String, at place: Transform, size: Float, dark: Float) -> [Batch] {
+    let (body, glow) = (Body.brass, 0.4 + 0.3 * dark)
     let (all, room) = (place * Transform(scale: SIMD3(repeating: size)), body.room)
-    var batches = [block(piece, look(all * Transform(turn: turn * body.turn)))]
-    let front = Int(turn.rounded())
+    func look(_ place: Transform) -> Instance { metal(place, brass, rough: 0.34, glow: glow) }
+    var batches = [block(.brass, look(all))]
     // One more than half of them, since the eye can be a little to the side.
-    for side in (front - body.sides / 2)...(front + (body.sides - 1) / 2) {
-      let face = all * Transform(turn: (turn - Float(side)) * body.turn) * Transform(at: [0, 0, -0.504])
+    for side in -body.sides / 2...(body.sides - 1) / 2 {
+      let face = all * Transform(turn: -Float(side) * body.turn) * Transform(at: [0, 0, -0.504])
       func plain(_ low: SIMD2<Float>, _ high: SIMD2<Float>) {
         // The nut itself covers a strip as low as this.
         guard high.x - low.x > 0.0001, high.y - low.y > 0.01 else { return }
@@ -190,11 +158,8 @@ public enum Nut {
         // A little further in than the digits, so that there is no seam.
         batches.append(block(.plain, look(face * Transform(at: [middle.x, middle.y, 0.002], scale: [wide.x, wide.y, 1]))))
       }
-      let text = faces[side] ?? ""
-      // Only one is read at a time: the next one is cut as it comes round, and the last one is gone before.
-      let off = abs(Float(side) - turn)
-      let deep = max(0, min(1, side == goal ? 1.2 - 2 * off : 1.2 - 3 * off))
-      guard !text.isEmpty, deep > 0.02 else {
+      let text = side == 0 ? pay : ""
+      guard !text.isEmpty else {
         plain(-room, room)
         continue
       }
@@ -210,14 +175,34 @@ public enum Nut {
       var left = -half.x
       for sign in text {
         guard let index = Digits.signs.firstIndex(of: sign) else { continue }
-        let place = face * Transform(at: [left + Digits.gap / 2 * high * thin, -high / 2, 0], scale: [high * thin, high, high * deep])
-        for (part, one) in [look(place), wall(place, deep), floor(place, deep)].enumerated() {
+        let place = face * Transform(at: [left + Digits.gap / 2 * high * thin, -high / 2, 0], scale: [high * thin, high, high])
+        let cut = [
+          look(place), metal(place, brass * 0.62, rough: 0.34, glow: 0.4 * 0.62 + 0.3 * dark),
+          Instance(place, grey: 1, glow: 0.05, colour: SIMD3<Float>(0.002, 0.014, 0.013), castsShadow: false),
+        ]
+        for (part, one) in cut.enumerated() {
           batches.append(Batch(mesh: Blocks.engraved + Piece.allCases.count + index * 3 + part, instances: [one]))
         }
         left += (Digits.width(sign) + Digits.gap) * high * thin
       }
     }
     return batches
+  }
+
+  /// A thread that hangs down from `place`, without what is inside the nuts it is through.
+  static func thread(_ place: Transform, long: Float, wide: Float, under covered: [ClosedRange<Float>], size k: Float, dark: Float) -> [Batch] {
+    let pitch = wide * 0.2
+    let turns = Int((long / pitch).rounded())
+    return (0..<turns).compactMap { index in
+      let y = Float(index) * pitch
+      // What is inside a nut is not seen.
+      guard !covered.contains(where: { $0.contains(y) && $0.contains(y + pitch) && $0.contains(y - pitch) }) else { return nil }
+      let near = covered.map { y - $0.upperBound }.filter { $0 > -0.02 * k }.min() ?? 9
+      let shade = 0.35 + 0.65 * min(1, max(0, near) / (0.13 * k))
+      return block(.screw, metal(place * Transform(at: [0, -y, 0], scale: [wide, pitch, wide]), steel * shade, rough: 0.42, glow: 0.16 * shade, dark: dark))
+    } + [
+      block(.tip, metal(place * Transform(at: [0, -Float(turns) * pitch, 0], scale: SIMD3(repeating: wide)), steel, rough: 0.42, glow: 0.16, dark: dark))
+    ]
   }
 
   // MARK: In the menus

@@ -273,6 +273,8 @@ extension Patterns {
     m.kit = kit(tool)
     m.weight = kilos(m.kit, m.kit == .dumbbells ? 1.6 : 1)
     if close, grip != "hex" { (m.main, m.helps) = (["triceps", "chest"], ["deltoids"]) }
+    // From 45 degrees the shoulder works as much as the chest.
+    if b.bench ?? 0 > 45 { (m.main, m.helps) = (["chest", "deltoids"], ["triceps"]) }
     let isUp = b.bench == nil && b.pose.rests == nil
     if isUp { (m.from, m.to, m.lower, m.lift) = (m.to, m.from, 1.2, 2.2) }
     switch tool {

@@ -26,8 +26,6 @@ public struct Cue: Equatable, Sendable {
     case win
     /// Birds fly up from the road.
     case wings
-    /// The nut hits the stone in the workshop, so hard, from 0 to 1.
-    case nut(Double)
   }
 
   package var stage = Stage.waiting
@@ -46,8 +44,10 @@ public struct Cue: Equatable, Sendable {
   /// Landings since the last fall that the car did not help with.
   package var row = 0
   package var weather = Weather.clear
-  /// How strong the weather is, from 0 to 1.
-  package var strength: Float = 0
+  /// How much rain, dust and wind there is, from 0 to 1. `weather` has those that are half or more.
+  package var rain: Float = 0
+  package var dust: Float = 0
+  package var windy: Float = 0
   package var biome = Biome.canyon
   package var isInTunnel = false
   /// From 0 at the start of a run to 1 at the finish of its last track. It rises on each track too.
@@ -78,7 +78,7 @@ public struct Cue: Equatable, Sendable {
   /// How many quarters the revs are above the first.
   package var multiplier = 0
   /// Choices that came close.
-  package var signs: UInt8 = 0
+  package var forks: UInt8 = 0
   package var gifts: UInt8 = 0
   package var actions: UInt8 = 0
   package var action = Action.move
@@ -100,10 +100,16 @@ public struct Cue: Equatable, Sendable {
   private var hadUsedSpare = false
   private var boostedAt = -1000.0
   private var ways = 0
-  private var signsSeen = 0
+  private var forksSeen = 0
   private var hasJumped = false
   /// The platform it is on, or was on last.
   private var road = Box(centre: .zero, size: .one)
+
+  /// All of this weather, as strong as it gets.
+  package mutating func hold(_ weather: Weather) {
+    self.weather = weather
+    (rain, dust, windy) = (weather.contains(.rain) ? 1 : 0, weather.contains(.dust) ? 1 : 0, weather.contains(.windy) ? 1 : 0)
+  }
 
   public init() {}
 
@@ -145,7 +151,7 @@ public struct Cue: Equatable, Sendable {
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
     multiplier = Int(game.tally.times * 4) - 4
     weather = game.weather
-    strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
+    (rain, dust, windy) = (Float(game.strength(of: .rain)), Float(game.strength(of: .dust)), Float(game.strength(of: .windy)))
     biome = game.place
     isInTunnel = game.isInTunnel
     intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)
@@ -165,7 +171,7 @@ public struct Cue: Equatable, Sendable {
     chain = 0
     isHelped = false
     (climb, impact, fullSpeed) = (0, 0, game.speed)
-    (fallsSoFar, boostsSoFar, ways, signsSeen) = (0, 0, 0, 0)
+    (fallsSoFar, boostsSoFar, ways, forksSeen) = (0, 0, 0, 0)
     (boostedAt, hadUsedSpare) = (-1000, game.hasUsedSpare)
     isInAir = false
     road = game.track.platforms.first ?? road
@@ -237,11 +243,11 @@ public struct Cue: Equatable, Sendable {
 
   private mutating func followChoices(_ game: Game) {
     let track = game.track
-    if let choice = track.nextChoice, track.choices.count > signsSeen,
+    if let choice = track.nextChoice, track.choices.count > forksSeen,
       game.car.z > track.platforms[choice.approach].start
     {
-      signsSeen = track.choices.count
-      signs &+= 1
+      forksSeen = track.choices.count
+      forks &+= 1
     }
     guard track.ways.count > ways else { return }
     gifts &+= 1

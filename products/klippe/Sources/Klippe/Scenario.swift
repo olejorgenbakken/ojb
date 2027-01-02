@@ -55,6 +55,8 @@ struct Scenario {
       tunnel: options["tunnel"].flatMap(Biome.init),
       difficulty: number("difficulty", 0),
       kinds: options["kinds"].map { Set($0.split(separator: ",").compactMap { Kind(rawValue: String($0)) }) })
+    // One that is asked for is there all the way.
+    if let weather { track.hold(weather) }
     track.horizon = (options["horizon"] ?? "").split(separator: ",").compactMap { Biome(rawValue: String($0)) }
     var game = Game(track: track, upgrades: upgrades, model: model)
     let isLeft = options["tunnel"] != nil ? track.choices.first?.left.roadType == .tunnel : number("left", 1) == 1
@@ -69,7 +71,6 @@ struct Scenario {
       there.choices.indices.contains(choice)
       ? there.platforms[there.choices[choice].approach].start - number("before", 10) : number("z", 200)
     let stand = Stand(size: [Float(number("width", 430)), Float(number("height", 900))])
-    (world.purse, world.isLow) = (stand.purse(), Stand.isLow(stand.size))
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
     func drive(_ input: Input) {
       game.advance(by: step, input: input)
