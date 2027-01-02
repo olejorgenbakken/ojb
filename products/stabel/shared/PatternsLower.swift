@@ -1226,6 +1226,8 @@ extension Patterns {
     m.parts = l.parts
     m.more = [Side(turn: 1.55), Side(turn: 2.5)]
     if single {
+      // A weight on one side only, so the side of the trunk holds the body up.
+      (m.main, m.helps) = (["obliques", "abs"], ["forearm", "trapezius", "gluteal"])
       m.kit = m.kit == .kettlebells || m.kit == .kettlebell ? .kettlebell : .dumbbell
       for i in [0, 1] {
         var p = i == 0 ? m.from : m.to

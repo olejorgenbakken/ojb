@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Fixed
+
+- Many exercises showed the wrong muscles
+
 ## 202701020712
 
 ### Better
