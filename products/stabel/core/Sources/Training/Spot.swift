@@ -452,8 +452,9 @@ nonisolated extension Log {
         } else {
           let target = Coach.fitted(
             Target(kg: old.start.kg, reps: old.start.reps, reason: .same), to: new)
+          // An easy session does not ask for more repetitions with less weight.
           (workout.entries[index].start.kg, workout.entries[index].start.reps) = (
-            target.kg, target.reps
+            target.kg, workout.isEasy ? old.start.reps : target.reps
           )
           if target.kg < old.start.kg { workout.entries[index].start.gain = 0 }
         }

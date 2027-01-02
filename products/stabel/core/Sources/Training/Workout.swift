@@ -12,6 +12,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var removed: [Done]?
     /// When it last followed a machine that was chosen or got other weights.
     var machineChanged: Date?
+    /// When pain, or taking pain back, last changed how it starts.
+    var painChanged: Date?
 
     var working: [Done] { done.filter { !$0.isWarmup } }
     var currentWorking: [Done] {
@@ -108,7 +110,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
           kg: last.kg > limit ? min(lift.lighter(limit), last.kg) : most, reps: lift.reps.lowerBound,
           reason: .easy)
     }
-    if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
+    if isEasy, lift.isHard {
+      let kg = last.kg > lift.heaviest ? lift.lighter(lift.heaviest) : last.kg
+      return Target(kg: kg, reps: lift.reps.lowerBound, reason: .easy)
+    }
     return Coach.next(
       lift, after: last, isFirst: entry.start.isFirst,
       isHalf: entry.start.isNewCable == true && entry.currentWorking.count == 1)
@@ -235,9 +240,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     // A limit from pain stands. Weights on another machine cannot be compared with it.
     if let was = old.lift.machine?.id, was != lift.machine?.id { return }
     guard let most = old.start.most else {
-      // Before the first set, less weight in an easy session is not more repetitions either.
+      // Before the first set, less weight in an easy session is not more repetitions either. The few
+      // repetitions of a weight that was too heavy do not count.
       if isEasy, lift.isHard, old.currentWorking.isEmpty, start.kg < old.start.kg {
-        entries[index].start.reps = min(start.reps, old.start.reps)
+        entries[index].start.reps = min(start.reps, max(old.start.reps, lift.reps.lowerBound))
       }
       return
     }
@@ -263,7 +269,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
-  mutating func lighten(_ lift: Lift, to start: Start) {
+  mutating func lighten(_ lift: Lift, to start: Start, at now: Date) {
     // What is fast is not steered between sets, so only one that has not begun is changed.
     guard lift.isHard else {
       for index in entries.indices where entries[index].lift == lift && entries[index].done.isEmpty
@@ -287,11 +293,21 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
           (entries[index].start.kg, entries[index].start.most) = (old.kg, old.kg)
         }
       }
-      if entries[index].cannotBeLighter {
+      if entries[index].start.most != nil { entries[index].painChanged = now }
+      if isOverLimit(entries[index]) {
+        entries[index].sets = entries[index].working.count
+      } else if entries[index].cannotBeLighter {
         entries[index].sets = max(1, entries[index].working.count, entries[index].sets - 1)
       }
     }
     if entries.indices.contains(at), current.isDone { moveOn() }
+    if isOver { skipRest(at: now) }
+  }
+  /// A set is done, and nothing there is now is as light as the limit from pain.
+  private func isOverLimit(_ entry: Entry) -> Bool {
+    guard !entry.currentWorking.isEmpty, let most = entry.start.most else { return false }
+    // Only what is lost in changing between units is let through.
+    return entry.lift.lighter(most) > most + 0.000_001
   }
   /// The exercises, sets and weights as they were. What was done since stays, and so does another
   /// exercise that was chosen since.
@@ -303,10 +319,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       }
       if let mine {
         entries[mine].sets = max(entries[mine].sets, entry.sets)
+        if entries[mine].start.most != entry.start.most { entries[mine].painChanged = now }
         entries[mine].start = entry.start
       } else if !entries.contains(where: { $0.replaced == entry.lift.id }) {
         var entry = entry
-        entry.removed = nil
+        (entry.removed, entry.painChanged) = (nil, now)
         entries.insert(entry, at: min(place, entries.count))
         if place <= at, entries.count > 1 { at += 1 }
       }
@@ -407,35 +424,79 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
     let rested = age(old) > age(new) ? old : new
     self = new
-    // A changed machine stands, also when the other device logged a set after without knowing.
-    var unaware: Set<Int> = []
+    // A changed machine and a limit from pain stand, also when the other device logged a set after
+    // without knowing.
+    var unaware: Set<Int> = [], limited: Set<Int> = []
     for index in entries.indices {
-      let entry = entries[index]
+      let mine = entries[index]
       guard
         let other = old.entries.first(where: {
-          $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
-            && $0.replaced == entry.replaced
-        }),
-        let date = other.machineChanged, date > entry.machineChanged ?? .distantPast
+          $0.lift.id == mine.lift.id && $0.lift.way == mine.lift.way
+            && $0.replaced == mine.replaced
+        })
       else { continue }
-      (entries[index].lift, entries[index].start) = (other.lift, other.start)
-      // Pain told without knowing of the machine is a limit there too, unless it was for another.
-      if other.start.most == nil || entry.lift.machine?.id == other.lift.machine?.id,
-        let most = [entry.start.most, other.start.most].compactMap({ $0 }).min()
-      {
-        entries[index].start.most = most
-        // It hurts, so it is no more repetitions than either had.
-        entries[index].start.reps = min(entry.start.reps, other.start.reps)
-        // Also when it is the lightest there is, so that there are not more repetitions with it.
-        if other.start.kg > most + 0.000_001 {
-          let light = min(other.start.kg, other.lift.lighter(most))
-          (entries[index].start.kg, entries[index].start.gain) = (light, 0)
-          entries[index].start.reps = min(entries[index].start.reps, other.lift.reps.lowerBound)
-        }
+      let isNewMachine =
+        (other.machineChanged ?? .distantPast) > (mine.machineChanged ?? .distantPast)
+      if isNewMachine {
+        (entries[index].lift, entries[index].start) = (other.lift, other.start)
+        entries[index].machineChanged = other.machineChanged
+        entries[index].sets = min(mine.sets, other.sets)
+        if !mine.working.isEmpty { unaware.insert(index) }
       }
-      entries[index].sets = min(entry.sets, other.sets)
-      entries[index].machineChanged = date
-      if !entry.working.isEmpty { unaware.insert(index) }
+      // The other device may not have heard that the pain was taken back.
+      func tookBack(_ a: Entry, from b: Entry) -> Bool {
+        a.start.most == nil && b.start.most != nil
+          && (a.painChanged ?? .distantPast) > (b.painChanged ?? .distantPast)
+      }
+      if let taker = tookBack(mine, from: other) ? mine : tookBack(other, from: mine) ? other : nil {
+        (entries[index].start.most, entries[index].painChanged) = (nil, taker.painChanged)
+        if taker.lift == entries[index].lift {
+          // Sets that were left out on the other device stay out, unless the pain took them.
+          let stale = mine.start.most == nil ? other : mine
+          // Pain takes one set from what cannot be lighter.
+          let isByPain =
+            isOverLimit(stale) || stale.cannotBeLighter && stale.sets >= taker.sets - 1
+          entries[index].start = taker.start
+          entries[index].sets = isByPain ? taker.sets : min(taker.sets, stale.sets)
+        }
+        continue
+      }
+      let (base, rest) = isNewMachine ? (other, mine) : (mine, other)
+      if mine.start.most == nil, other.start.most == nil {
+        entries[index].painChanged = [mine.painChanged, other.painChanged].compactMap { $0 }.max()
+      }
+      // Pain told without knowing of the machine is a limit there too, unless it was for another.
+      guard base.start.most == nil || base.lift.machine?.id == rest.lift.machine?.id,
+        let most = [mine.start.most, other.start.most].compactMap({ $0 }).min()
+      else { continue }
+      entries[index].start.most = most
+      entries[index].painChanged = [mine.painChanged, other.painChanged].compactMap { $0 }.max()
+      let isNews = mine.start.most != other.start.most
+      // It hurts, so it is no more repetitions than either had, but not those of weights that were
+      // set wrong before anybody knew of the pain.
+      let isOld = mine.machineChanged != other.machineChanged && rest.start.most == nil
+      if isNews {
+        entries[index].start.reps =
+          isOld ? base.start.reps : min(mine.start.reps, other.start.reps)
+      }
+      // Also when it is the lightest there is, so that there are not more repetitions with it.
+      if base.start.kg > most + 0.000_001 {
+        let light = min(base.start.kg, base.lift.lighter(most))
+        (entries[index].start.kg, entries[index].start.gain) = (light, 0)
+        entries[index].start.reps = min(entries[index].start.reps, base.lift.reps.lowerBound)
+      }
+      guard isNews else { continue }
+      let (knew, not) =
+        (mine.start.most ?? .infinity) < (other.start.most ?? .infinity)
+        ? (mine, other) : (other, mine)
+      // Only what pain took is gone, so sets that were brought back since stay.
+      entries[index].sets = min(entries[index].sets, knew.sets)
+      limited.insert(index)
+      // Sets done without knowing of the pain.
+      let known = Set(knew.working.map(\.key))
+      if not.start.most == nil, not.working.contains(where: { !known.contains($0.key) }) {
+        unaware.insert(index)
+      }
     }
     // An older app leaves out the place.
     for index in entries.indices where entries[index].lift.place == nil {
@@ -492,12 +553,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       entries[index].removed = removed.isEmpty ? nil : removed
     }
     // A set is done and nothing is as light as the limit, so the rest is left out. A set over the
-    // limit that was logged knowing of the machine was the lightest there is, and it goes on.
-    for index in entries.indices where entries[index].machineChanged != nil {
+    // limit that was logged knowing of both the limit and the machine was the lightest there is, and
+    // it goes on.
+    for index in entries.indices
+    where entries[index].machineChanged != nil || limited.contains(index) {
       let entry = entries[index]
-      guard !entry.isDone, let most = entry.start.most, let last = entry.currentWorking.last,
-        unaware.contains(index) || last.kg <= most + 0.000_001,
-        entry.lift.lighter(most) > most + 0.000_001
+      guard !entry.isDone, isOverLimit(entry), let most = entry.start.most,
+        let last = entry.currentWorking.last,
+        unaware.contains(index) || last.kg <= most + 0.000_001
+          || last.machine?.weights != entry.lift.machine?.weights
       else { continue }
       entries[index].sets = entry.working.count
     }

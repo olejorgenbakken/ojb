@@ -355,7 +355,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(start(on: 0, after: [(0, 100, 30), (1, 80, 15), (1, 80, 5)]) == 100)
     #expect(start(on: 0, after: [(0, 100, 800), (1, 40, 5)]) == 70)
   }
-  @Test func coarseImperialStepsAdjustEasyWeekRepetitions() {
+  @Test func coarseImperialStepsDoNotAddEasyWeekRepetitions() {
     let machine = Apparatus(
       name: "Bench", exercise: bench.id, unit: .lb,
       weights: .init(from: 10, to: 100, step: 10), changed: now)
@@ -373,7 +373,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let log = Log(workouts: [previous], changes: [easy], places: [spot])
     let start = log.start(lift, now: now)
     #expect(abs(WeightUnit.lb.value(start.kg) - 20) < 0.000_001)
-    #expect(start.reps > lift.reps.lowerBound)
+    #expect(start.reps == lift.reps.lowerBound)
     let warmups = Coach.warmup(lift, to: start.kg)
     #expect(Set(warmups.map(\.kg)).count == warmups.count)
     #expect(warmups.allSatisfy { $0.kg < start.kg && $0.kg >= lift.lightest })
