@@ -576,7 +576,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard var workout = active else { return }
     // The weights that are left today go down. They go up again by Undo, and not when it is gone.
     for lift in Set(workout.entries.map(\.lift)) where pain.counts(at: now) {
-      if pain.effect(on: lift) == .lighter { workout.lighten(lift, to: start(lift, now: now)) }
+      if pain.effect(on: lift) == .lighter {
+        workout.lighten(lift, to: start(lift, now: now), at: now)
+      }
     }
     active = workout
   }
@@ -694,7 +696,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   func start(_ lift: Lift, replacing old: Lift? = nil, now: Date) -> Workout.Start {
     var guess: Double?
     let care = care(for: lift, history(for: lift), at: now)
-    let isLight = isEasy(at: now) || care.isLight
+    let isEasy = isEasy(at: now)
+    let isLight = isEasy || care.isLight
     var isNewCable = false
     // Only from what was lifted lately, and never when it is to be light or fast.
     if var old, old.id != lift.id, !isLight, lift.way != .fast,
@@ -759,13 +762,15 @@ nonisolated struct Log: Codable, Hashable, Sendable {
           to: previous, lift, last: rested(since: lastMachine.date), now: now, isEasy: isLight)
         target.kg = lift.lighter(raw)
         if !care.isLight, target.kg > 0 {
-          target.reps = min(
+          let reps = min(
             30,
             max(
               1,
               Coach.whole(
                 30 * (raw * (1 + Double(lift.reps.lowerBound + Coach.aim) / 30) / target.kg - 1))
                 - Coach.aim))
+          // An easy session does not make up for a lighter weight with more repetitions.
+          target.reps = isEasy ? min(lift.reps.lowerBound, reps) : reps
         }
       } else if now.timeIntervalSince(lastMachine.date) > 21 * Self.day,
         now.timeIntervalSince(rested(since: lastMachine.date)) <= 21 * Self.day
@@ -786,7 +791,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let strength = raw * (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
       if target.kg > 0, abs(target.kg - raw) > 0.000_001 {
         let able = Coach.whole(30 * (strength / target.kg - 1)) - Coach.aim
-        target.reps = min(30, max(1, able))
+        target.reps = min(isEasy ? lift.reps.upperBound : 30, max(1, able))
         tooHeavy = able < 1
       }
     }
