@@ -404,7 +404,10 @@ private let areas: [Set<String>] = [
     Set(MusclePart.allCases.filter { $0.has(byID[id]!) })
   }
   @Test func theUpperChestIsAnInclineOrFromLowToHigh() {
-    for id in ["barbell-incline-bench-press", "decline-push-up", "cable-low-to-high-fly"] {
+    for id in [
+      "barbell-incline-bench-press", "decline-push-up", "cable-low-to-high-fly",
+      "high-incline-smith-machine-press",
+    ] {
       #expect(of(id).contains(.upperChest) && !of(id).contains(.middleChest), "\(id)")
     }
     // Raised hands are the other way round from a raised bench.

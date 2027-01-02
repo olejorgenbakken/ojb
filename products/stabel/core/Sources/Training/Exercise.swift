@@ -111,7 +111,9 @@ nonisolated enum MusclePart: CaseIterable, Sendable {
   }
   private var movements: Set<String> {
     switch self {
-    case .upperChest, .middleChest: ["press", "chest-fly"]
+    // A high-incline press counts as an overhead press.
+    case .upperChest: ["press", "chest-fly", "overhead-press"]
+    case .middleChest: ["press", "chest-fly"]
     case .lats: ["pulldown", "row"]
     case .shoulderBlades: ["row", "rear-raise"]
     case .frontShoulder: ["press", "overhead-press", "front-raise", "chest-fly"]
