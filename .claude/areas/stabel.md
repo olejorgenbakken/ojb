@@ -16,8 +16,8 @@ Actions and nothing is seen on a screen here.
   Xcode Cloud with `scripts/ready.sh`, and `coordination` merges it. After a red build it is a draft again before the fix is pushed.
 - **Questions about pain** are only in the repo owner's own TestFlight build, inside `#if OWN`. What is left before
   others get them is in https://github.com/olejorgenbakken/ojb/issues/395.
-- **A drawing first** (the repo owner, 2026-12-30): as `CLAUDE.md` says for all the apps. Here it is a private
-  artifact in light and dark, with the app's own pictures and the largest text. How it looks is otherwise decided from
+- **A drawing first** (the repo owner, 2026-12-30): as `CLAUDE.md` says for all the apps. Here it is drawn in light
+  and dark, with the app's own pictures and the largest text. How it looks is otherwise decided from
   the `taste` skill, marked provisional, and listed for them.
 - **What they keep saying about looks**: fewer words, one job for each card, the same indent, no progress bars (a
   ring around an icon is fine), an icon with its colour before a sentence, and no button where a tap on the row is enough.
