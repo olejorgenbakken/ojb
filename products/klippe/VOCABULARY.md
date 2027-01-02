@@ -92,7 +92,6 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | middle     | The third of a bend that changes nothing.                     | `Third.middle`                          |
 | outside    | The third of a bend that changes nothing.                     | `Third.outside`                         |
 | rock       | The walls around the road, and what carries it.               | `Rock`                                  |
-| marker     | A black sign with a white arrow, along the outside of a bend. | `addMarkers`                            |
 | checkpoint | The platform where the car is put back after a fall.          | `checkpoint`                            |
 
 ## Driving

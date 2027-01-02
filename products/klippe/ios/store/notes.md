@@ -10,6 +10,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The revs go on from one track to the next, and start at 1 only in a new run
 - Revs no longer multiply your nuts. One nut picked up is one nut
 - One nut at the top shows all your nuts, on the road and in the workshop, and changes at once
+- No black signs with arrows stand in the bends
 
 ## 202701020421
 

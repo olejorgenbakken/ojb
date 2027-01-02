@@ -98,7 +98,6 @@ struct Blocks: Part {
   private let drops: [SIMD3<Double>]
   /// The ways that are not driven, or not yet. The signs at their next choice stand there already.
   private let others: [(track: Track, path: Path, from: Double)]
-  private let markers: [Signs.Marker]
   /// Metres of them that are built. What comes when one is chosen is behind it, in the haze.
   static let beyond = 500.0
 
@@ -159,7 +158,6 @@ struct Blocks: Part {
     }
     self.others = others
     self.weathered = weathered
-    markers = stretches.flatMap(Signs.markers)
     sides = Set([track.biome, track.tunnel?.to ?? track.biome]).reduce(into: [:]) { $0[$1] = Built(stretches, coming: coming, in: $1) }
     kerbs = (stretches.prefix(own).flatMap(Self.kerbs), stretches.dropFirst(own).flatMap(Self.kerbs))
     var random = SeededRandom(state: 1)
@@ -274,7 +272,7 @@ struct Blocks: Part {
     boxes += life.boxes
     rings += life.rings
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
-    var more = [Signs.drawn(markers.filter { moment.isNear($0.z, ahead: .infinity) }, dark: moment.dark)]
+    var more: [Signs.Drawn] = []
     for way in others {
       guard let next = way.track.nextChoice, next.end > game.car.z, next.z < way.from + Self.beyond else { continue }
       more.append(Self.signs.drawn(game.on(way.track), path: way.path, dark: moment.dark, isAfar: true))
