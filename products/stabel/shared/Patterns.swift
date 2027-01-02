@@ -276,17 +276,18 @@ extension Room {
     }
   }
   /// Two towers with a pulley at this height, one on each side, or only the left one.
-  static func flanks(x: Float, z: Float, y: Float, one: Bool = false) -> [Part] {
+  /// With `far` off the picture is made small enough to show them.
+  static func flanks(x: Float, z: Float, y: Float, one: Bool = false, far: Bool = true) -> [Part] {
     let top = max(y + 1, 0)
     return [-0.95, 0.95].flatMap { d in
       [
-        beam(V3(x, low, z + d), V3(x, top, z + d), pair: !one, far: true),
-        beam(V3(x - 1.5, low, z + d), V3(x + 1.5, low, z + d), pair: !one, far: true),
+        beam(V3(x, low, z + d), V3(x, top, z + d), pair: !one, far: far),
+        beam(V3(x - 1.5, low, z + d), V3(x + 1.5, low, z + d), pair: !one, far: far),
       ]
     } + [
-      beam(V3(x, top, z - 0.95), V3(x, top, z + 0.95), pair: !one, far: true),
-      beam(V3(x, low, z - 0.95), V3(x, low, z + 0.95), pair: !one, far: true),
-      beam(V3(x, y, z - 0.95), V3(x, y, z + 0.95), pair: !one, far: true),
+      beam(V3(x, top, z - 0.95), V3(x, top, z + 0.95), pair: !one, far: far),
+      beam(V3(x, low, z - 0.95), V3(x, low, z + 0.95), pair: !one, far: far),
+      beam(V3(x, y, z - 0.95), V3(x, y, z + 0.95), pair: !one, far: far),
     ]
   }
   /// The bar of a rig with its posts.
