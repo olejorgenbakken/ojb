@@ -1409,6 +1409,21 @@ nonisolated extension [Month] {
 }
 
 /// Figures for the charts.
+/// What the main button is for. A tap just after it changed was for the one that was there.
+nonisolated struct MainButton: Equatable, Sendable {
+  let session: UUID?
+  let isOver, isResting, isStretch: Bool
+}
+
+nonisolated extension Log {
+  func mainButton(at now: Date) -> MainButton {
+    MainButton(
+      session: active?.id, isOver: active?.isOver == true,
+      isResting: active?.restFrom != nil && active?.restUntil.map { $0 > now } == true,
+      isStretch: active?.current.lift.way == .stretch)
+  }
+}
+
 nonisolated extension Log {
   /// The energy the sessions took in a day of the last four weeks, over that at rest. Lifting is
   /// 3.5 times rest (10.1016/j.jshs.2023.10.010).
