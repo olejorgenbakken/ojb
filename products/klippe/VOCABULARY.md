@@ -65,7 +65,7 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | Finish       | More for a harder track.                                                        |
 | Picked up    | Nuts that were taken on the way, and those from `Taximeter`.                    |
 | The hard way | It was driven to its end. Only in runs that were saved before 31 December 2026. |
-| Hazards      | 4 for each narrow way and 3 for each `Windy` way that was driven to its end.    |
+| Hazards      | 4 for each narrow way that was driven to its end.                               |
 
 | Trait   | Effect line                          | Swift name |
 | ------- | ------------------------------------ | ---------- |
@@ -120,7 +120,7 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 | put ahead    | On the platform it missed, at top speed.                                                                                                 | `putAhead`                                   |
 | slide        | Moving sideways, also a little after the thumb is lifted.                                                                                | `slide`                                      |
 | lean         | How far the car tips to the side.                                                                                                        | `lean`                                       |
-| wind         | The push to one side while the car is in the air. It is there only when the weather is windy.                                            | `wind`, `winds`                              |
+| wind         | The push to one side while the car is in the air. It rises and dies down as the wind of the weather does.                                | `wind`, `winds`                              |
 
 | wait | The car stands still until the thumbs it is driven with are on the screen: at the first start of a run, after a pause, a call, another app or a turn of the phone. | `Hands.wait`, `isWaiting` |
 
@@ -134,27 +134,23 @@ large button says "Go to track 4/8". The arrow before it goes back to the pictur
 
 ## Choices
 
-| Name          | What it is                                                                                                                                                                                                                                                                                                            | Swift name                        |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| choice        | A place where the player takes one of two ways, or now and then a secret third. Each of the two turns off as much and as sharply as the seed says. A track has one to five.                                                                                                                                           | `Choice`, `choices`, `nextChoice` |
-| way           | One of the roads from a choice. They never meet again.                                                                                                                                                                                                                                                                | `Way`                             |
-| kind          | What makes a way hard. A way has none, one, two or three of them, and the two at a choice never have the same.                                                                                                                                                                                                        | `Kind`, `kinds`                   |
-| easy way      | A way without a kind.                                                                                                                                                                                                                                                                                                 | `kinds` is empty                  |
-| slope         | How much the land goes down, from level to 25 metres down in 100, in steps of 5. The seed gives each stretch one. The first stretch is level, and the first one after the first choice falls at most 10 in 100. The land does not climb. The car is a little faster downwards. It has no sign and pays nothing.       | `Slope`, `steepness`              |
-| escape        | A secret third way between the two, further ahead and lower. A kicker in the middle of the road before the choice throws the car there. 3 of 10 ways with `kicker` lead to one. It goes past one stretch and its choice, so there are fewer nuts, and in the next workshop half of the common offers are better ones. | `RoadType.escape`, `isEscape`     |
-| nut           | Hangs over a gap, on the line to the next platform. What is picked up is paid at the finish.                                                                                                                                                                                                                          | `Pickup.Kind.nut`                 |
-| phrase        | A few platforms that belong together, such as `hops` or `islands`. A stretch is written of them, and never the same twice in a row.                                                                                                                                                                                   | `Phrase`                          |
-| tunnel        | One of the two ways at the first choice, on one track in about one run of three. It turns inside, and comes out in another place while no mouth is in sight.                                                                                                                                                          | `Tunnel`, `Game.place`            |
-| glint         | Light that a thing sends back to a car with `Headlights`, from 0 to 1. A secret needs level 2, and is never told in words.                                                                                                                                                                                            | `glint(at:from:)`                 |
-| beam          | The light of the car on the road at night: where it comes from, which way it goes and how far it reaches.                                                                                                                                                                                                             | `Frame.beam`, `lampReach`         |
-| revs          | What makes the car faster. They start a run at 1 and go on from each track to the next, are never under 1 and never over 4, or more with `No limit`. Each one above 1 gives 5 % more speed, or more with `Turbo`. A fall and a bad landing leave them as they are.                                                    | `times`                           |
-| weather ahead | The weather of a next way, seen over that way before its sign can be read.                                                                                                                                                                                                                                            | `weather(over:)`                  |
-| take          | Driving onto a way, and getting what its sign says.                                                                                                                                                                                                                                                                   | `take`                            |
-| sign          | The road sign that says the weather or the hour of a way. A kind of road and a tunnel have none.                                                                                                                                                                                                                      | `Signs`                           |
-| upgrade       | What makes the car another one for the rest of the run. It is only sold in the workshop, never on the road.                                                                                                                                                                                                           | `Upgrade`                         |
-| level         | How strong an upgrade is, from 1 to 3. Taking it again raises it by 1. `Spare wheel` has one level.                                                                                                                                                                                                                   | `level`, `highestLevel`           |
-| rarity        | How seldom an upgrade or a car is.                                                                                                                                                                                                                                                                                    | `Rarity`                          |
-| road type     | Where a way leads, and what a whole track can be like. It has no level and no rarity.                                                                                                                                                                                                                                 | `RoadType`, `roadType`            |
+| Name      | What it is                                                                                                                                                                                                                                                                                                            | Swift name                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| choice    | A place where the player takes one of two ways, or now and then a secret third. Each of the two turns off as much and as sharply as the seed says. A track has one to five.                                                                                                                                           | `Choice`, `choices`, `nextChoice` |
+| way       | One of the roads from a choice. They never meet again.                                                                                                                                                                                                                                                                | `Way`                             |
+| kind      | What makes a way hard. A way has none, one, two or three of them, and the two at a choice never have the same.                                                                                                                                                                                                        | `Kind`, `kinds`                   |
+| easy way  | A way without a kind.                                                                                                                                                                                                                                                                                                 | `kinds` is empty                  |
+| slope     | How much the land goes down, from level to 25 metres down in 100, in steps of 5. The seed gives each stretch one. The first stretch is level, and the first one after the first choice falls at most 10 in 100. The land does not climb. The car is a little faster downwards. It has no sign and pays nothing.       | `Slope`, `steepness`              |
+| escape    | A secret third way between the two, further ahead and lower. A kicker in the middle of the road before the choice throws the car there. 3 of 10 ways with `kicker` lead to one. It goes past one stretch and its choice, so there are fewer nuts, and in the next workshop half of the common offers are better ones. | `RoadType.escape`, `isEscape`     |
+| nut       | Hangs over a gap, on the line to the next platform. What is picked up is paid at the finish.                                                                                                                                                                                                                          | `Pickup.Kind.nut`                 |
+| phrase    | A few platforms that belong together, such as `hops` or `islands`. A stretch is written of them, and never the same twice in a row.                                                                                                                                                                                   | `Phrase`                          |
+| tunnel    | One of the two ways at the first choice, on one track in about one run of three. It turns inside, and comes out in another place while no mouth is in sight.                                                                                                                                                          | `Tunnel`, `Game.place`            |
+| revs      | What makes the car faster. They start a run at 1 and go on from each track to the next, are never under 1 and never over 4, or more with `No limit`. Each one above 1 gives 5 % more speed, or more with `Turbo`. A fall and a bad landing leave them as they are.                                                    | `times`                           |
+| take      | Driving onto a way. It changes the road, and not the weather or the hour.                                                                                                                                                                                                                                             | `take`                            |
+| upgrade   | What makes the car another one for the rest of the run. It is only sold in the workshop, never on the road.                                                                                                                                                                                                           | `Upgrade`                         |
+| level     | How strong an upgrade is, from 1 to 3. Taking it again raises it by 1. `Spare wheel` has one level.                                                                                                                                                                                                                   | `level`, `highestLevel`           |
+| rarity    | How seldom an upgrade or a car is.                                                                                                                                                                                                                                                                                    | `Rarity`                          |
+| road type | Where a way leads, and what a whole track can be like. It has no level and no rarity.                                                                                                                                                                                                                                 | `RoadType`, `roadType`            |
 
 ## Biomes
 
@@ -171,17 +167,18 @@ Where a track goes. It lasts all the way, and has a rule that no change can take
 
 ## Weather
 
-A sign has one kind, and it comes on top of what is there. Two kinds are the most, and `Clear` takes all away. A track
-begins with one kind or none.
+A track begins with one kind or none, as its card says, and keeps it for the first 150 metres. After that it comes, goes
+and rises again every 220 to 380 metres, little by little, with no say from the way that is taken. Two kinds are the most
+for long, and no kind stays through three of those stretches. The weather is drawn from the seed, so the same track has the
+same weather. What it does to the driving and to what is seen and heard grows and dies down with it, from 0 to 1. A kind
+counts by name when there is half of it.
 
-| Sign                                      | Effect line                                                 | Swift name      |
-| ----------------------------------------- | ----------------------------------------------------------- | --------------- |
-| `Clear`                                   | none                                                        | `Weather.clear` |
-| `Rain`, or `Snow` in the peaks            | The road is slippery, but not in `Roofs`                    | `Weather.rain`  |
-| `Dust`, only in the canyon and the desert | Only the nearest road is seen                               | `Weather.dust`  |
-| `Windy`                                   | The wind pushes the car in the air. As a way it is a hazard | `Weather.windy` |
-
-What it looks like comes and goes over a second or two. The rules change at once.
+| Name                                      | Effect line                              | Swift name      |
+| ----------------------------------------- | ---------------------------------------- | --------------- |
+| `Clear`                                   | none                                     | `Weather.clear` |
+| `Rain`, or `Snow` in the peaks            | The road is slippery, but not in `Roofs` | `Weather.rain`  |
+| `Dust`, only in the canyon and the desert | Only the nearest road is seen            | `Weather.dust`  |
+| `Windy`                                   | The wind pushes the car in the air       | `Weather.windy` |
 
 | Kind  | What is seen                                                                                                                   | On the car                            |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
@@ -192,11 +189,13 @@ What it looks like comes and goes over a second or two. The rules change at once
 
 ### Time of day
 
-The real time where the player is, until a way leads into another: `Night`, `Morning`, `Midday` or `Evening`, `Daytime`.
+The real time where the player is when a track begins: `Night`, `Morning`, `Midday` or `Evening`, `Daytime`. It then moves on
+as one drives, a minute for each second, and the next track begins where the last one ended.
 
 ### Phenomena
 
-They arise by themselves when the weather, the biome and the time of day come together, and no sign leads to one. Those
+They arise by themselves when the weather, the biome and the time of day come together, and go again when they no longer do.
+`Ice`, `Fogsea`, `Streetfog` and `Dustdevil` are part of the road, and are decided by what the track begins with. Those
 marked with luck are there on some of such tracks, each by its own chance, `Phenomenon.luck`. The first time the car has driven in one for
 five seconds, it is written among the weather that has been seen.
 
@@ -220,9 +219,8 @@ Those that can meet in nature can meet here, and then both count: `Fogsea` and `
 
 ### How often
 
-How many tickets each kind has when a track begins in a place. The first track of a run is always clear.
-A way brings what the place has by the same tickets, `Biome.weathers`. A track with wind
-pays 2 nuts more at the finish, and one with rain, snow or dust 1.
+How many tickets each kind has when a track begins in a place, and for each of the stretches after. The first track of a run
+is always clear. A track that begins with wind pays 2 nuts more at the finish, and one with rain, snow or dust 1.
 
 | Place    | Clear | Rain or snow | Dust | Windy |
 | -------- | ----- | ------------ | ---- | ----- |
@@ -394,13 +392,13 @@ The frame of an upgrade's sign and of a car's board shows the rarity by what it 
 | around         | Where the signs by the car stand, and where the line from each ends.                                                                      | `Around`                      |
 | On the car     | Every upgrade with its level: with its name in the pause, and as a sign on the end page.                                                  | `owned`                       |
 
-Road signs have the shapes and colours of real road signs, and belong to no country. A white plate under one has the name.
+The small signs of the screens have shapes and colours known from real road signs, and belong to no country. No sign stands
+along the road.
 
-| Sign                       | What it is for                                                                  | Swift name |
-| -------------------------- | ------------------------------------------------------------------------------- | ---------- |
-| blue square                | Where a way leads somewhere else.                                               | `service`  |
-| triangle with a red border | What asks for care: weather, and `Bends` and `Bumps` on the picture of a track. | `warning`  |
-| wide green sign            | A plain way: `Road`, `Easy`, `Clear` and the times of day.                      | `guide`    |
+| Sign                       | What it is for                                        | Swift name |
+| -------------------------- | ----------------------------------------------------- | ---------- |
+| triangle with a red border | What asks for care: weather, and `Bends` and `Bumps`. | `warning`  |
+| wide green sign            | `Road`, `Easy` and `Clear`.                           | `guide`    |
 
 The sign of an upgrade is not a road sign. Its shape and colour tell its kind, its frame how rare it is, its picture which one it
 is, and the bolts in the frame its level (`Badge`).

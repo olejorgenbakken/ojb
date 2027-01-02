@@ -30,20 +30,6 @@ struct Pen {
     return mesh
   }
 
-  /// A sheet of metal with this outline. The back is never seen, so it is not there.
-  static func sheet(_ outline: [SIMD2<Float>], thick: Float) -> Mesh {
-    var pen = Pen(width: 0)
-    pen.fill(outline)
-    var mesh = pen.mesh
-    for (from, to) in zip(outline, outline.dropFirst() + outline.prefix(1)) where from != to {
-      let normal = SIMD3(to.y - from.y, 0, from.x - to.x).normalized
-      let (a, b, down) = (flat(from), flat(to), SIMD3<Float>(0, thick, 0))
-      mesh.add(triangle: a, b, b - down, normal: normal)
-      mesh.add(triangle: a, b - down, a - down, normal: normal)
-    }
-    return mesh
-  }
-
   mutating func disc(_ middle: SIMD2<Float>, _ radius: Float) {
     fill(Self.arc(middle, [radius, radius], 0, 360))
   }

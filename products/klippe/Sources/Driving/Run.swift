@@ -99,6 +99,12 @@ public struct Run: Codable, Equatable, Sendable {
   private var speed: Double?
   /// The revs at the finish of the last track, which the next one starts with. Nothing for a run that was saved before they were kept.
   private var revs: Double?
+  /// How many seconds have been driven on the tracks before this one, which the time of the day has moved on by.
+  private var driven: Double?
+  /// So many seconds pass on the track's clock for each second that is driven: a minute.
+  public static let pace = 60.0
+  /// How far the time of the day has moved on from the real one, in seconds.
+  public func later(_ game: Game? = nil) -> Double { ((driven ?? 0) + (game?.clock ?? 0)) * Self.pace }
   private(set) var story = Story()
 
   /// With some changes from the start, to try them.
@@ -306,6 +312,7 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     story.follow(game)
+    driven = (driven ?? 0) + game.clock
     // It has been there too.
     if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
     pay = pay(for: game)
@@ -484,6 +491,7 @@ extension Run {
     searching = try saved.decodeIfPresent(Int.self, forKey: .searching)
     speed = try saved.decodeIfPresent(Double.self, forKey: .speed)
     revs = try saved.decodeIfPresent(Double.self, forKey: .revs)
+    driven = try saved.decodeIfPresent(Double.self, forKey: .driven)
     story = (try? saved.decodeIfPresent(Story.self, forKey: .story)) ?? .unknown
     // This car can have less room for them. They were paid for in a car that did, so they are paid back too.
     for upgrade in lost(in: model) {

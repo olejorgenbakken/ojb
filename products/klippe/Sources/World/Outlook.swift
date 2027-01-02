@@ -50,7 +50,6 @@ public struct Outlook: Sendable {
     public init(_ game: Game, in world: World, pay: Int = 0) {
       (self.game, self.world, self.pay) = (game, world, pay)
     }
-    fileprivate var hasNight: Bool { game.track.hasOwnDaytime }
   }
 
   public static let lasts = 0.85
@@ -209,8 +208,6 @@ public struct Outlook: Sendable {
   public func start() -> Place {
     guard let open else { return home }
     var place = places[open]
-    // The track has its own hour.
-    place.world.lowered = nil
     if !home.world.isStill { place.world.leaving = (tells(open, on: page), 0) }
     return place
   }
@@ -245,10 +242,8 @@ public struct Outlook: Sendable {
 }
 
 extension Outlook.Place {
-  fileprivate mutating func frame(step: Double, sun real: Sun, shape: Float) -> Frame {
-    // A track at night is seen at night, also before it is taken.
-    world.lowered = hasNight && real.altitude > -16 ? (-16, 330) : nil
-    return world.frame(game, step: step, sun: real, shape: shape, shot: .ledge)
+  fileprivate mutating func frame(step: Double, sun: Sun, shape: Float) -> Frame {
+    world.frame(game, step: step, sun: sun, shape: shape, shot: .ledge)
   }
 }
 

@@ -12,6 +12,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - One nut at the top shows all your nuts, on the road and in the workshop, and changes at once
 - No black signs with arrows stand in the bends
 - The streaks at the sides rush past as fast as you drive, over the land too
+- Wind, rain and the other weather come and go along the track, and no longer stay all the way
+- The light moves on while you drive, and each track begins later than the last
+- No signs stand at the forks. Which way you take no longer changes the weather or the hour
 
 ## 202701020421
 

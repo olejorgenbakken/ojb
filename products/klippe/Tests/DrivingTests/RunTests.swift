@@ -366,9 +366,20 @@ private let six: [Upgrade: Int] = [.turbo: 1, .taximeter: 1, .jets: 1, .wings: 1
 @Test func theFirstTrackHasNothingThatNeedsLuck() {
   for seed in UInt64(1)...60 {
     for daytime in [Daytime.night, .morning, .midday, .evening] {
-      #expect(Run(seed: seed).game(at: daytime).track.phenomena.isEmpty)
+      #expect(Run(seed: seed).game(at: daytime).track.phenomena(at: 0, at: daytime).isEmpty)
     }
   }
+}
+
+/// The time of the day moves on with what is driven, also after the run is saved.
+@Test func theDayGoesOnFromTrackToTrack() throws {
+  var run = Run(seed: 1)
+  #expect(run.later() == 0)
+  drive(&run)
+  let later = run.later()
+  #expect(later > 20 * Run.pace)
+  run = try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run))
+  #expect(run.later() == later)
 }
 
 /// What the first version in TestFlight saved, before there was a sea or a town.

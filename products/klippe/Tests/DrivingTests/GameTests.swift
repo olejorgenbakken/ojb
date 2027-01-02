@@ -441,26 +441,25 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
   }
 }
 
-@Test func theWeatherChangesOnlyWhereASignSaysSo() {
-  var changed = 0
+/// It comes, goes and rises again over the track, little by little, and the ways that are taken have no say.
+@Test(arguments: Biome.allCases) func theWeatherIsTheSameWhicheverWayIsTaken(biome: Biome) {
+  var (windy, letUp) = (0, 0)
   for seed in 1...200 as ClosedRange<UInt64> {
-    let track = Track(seed: seed)
-    for side in [Side.left, .right] {
-      let way = track.nextChoice![side]
-      #expect(way.weather != track.weather)
-      let after = track.taking(side)
-      // A sign has one kind, never what arises when two come together, and it comes on top of what is there.
-      if let weather = way.weather {
-        #expect(([.clear] + Biome.canyon.kinds).contains(weather))
-        #expect(after.weather == (weather.isEmpty ? .clear : track.weather.union(weather)))
-        changed += 1
-      } else {
-        #expect(after.weather == track.weather)
-      }
-      #expect(after.daytime == way.daytime ?? track.daytime && after.hasOwnDaytime == (way.daytime != nil))
+    let track = Track(seed: seed, biome: biome)
+    let (left, right) = (track.taking(.left), track.taking(.right))
+    let places = Array(stride(from: 0, to: track.length, by: 10))
+    for kind in Weather.kinds {
+      let amounts = places.map { left.amount(kind, at: $0) }
+      #expect(amounts == places.map { right.amount(kind, at: $0) })
+      #expect(amounts.allSatisfy { (0...1).contains($0) })
+      #expect(zip(amounts, amounts.dropFirst()).allSatisfy { abs($0 - $1) < 0.1 })
     }
+    guard track.weather.contains(.windy) else { continue }
+    windy += 1
+    if places.contains(where: { track.amount(.windy, at: $0) == 0 }) || places.contains(where: { track.amount(.windy, at: $0) < 0.1 }) { letUp += 1 }
   }
-  #expect(changed > 20)
+  // A track that begins in wind is not windy all the way.
+  #expect(windy > 10 && letUp * 10 > windy * 6, "\(letUp) of \(windy)")
 }
 
 @Test func theWeatherChangesTheDrivingAndUpgradesAnswerIt() {
@@ -506,21 +505,15 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
       && abs(game(.canyon, weather: .windy).wind) < abs(game(.peaks, weather: .windy).wind))
 }
 
-/// None is on a sign or there from the start with two kinds, and each can be met.
+/// None is there from the start with two kinds, and each can be met on the way.
 @Test func phenomenaAriseFromWhatComesTogether() {
   #expect(Biome.allCases.allSatisfy { $0.weathers.allSatisfy { !$0.isPair } })
   var met: Set<Phenomenon> = []
   for biome in Biome.allCases {
     for daytime in Daytime.allCases {
-      for seed in 1...60 as ClosedRange<UInt64> {
-        var track = Track(seed: seed, daytime: daytime, biome: biome)
-        while let choice = track.nextChoice {
-          met.formUnion(track.phenomena)
-          // Only thunder needs luck too.
-          #expect(!track.weather.isPair || track.weather == [.rain, .windy] && biome != .peaks || !track.phenomena.isEmpty)
-          track = track.taking(choice.left.weather != nil ? .left : .right)
-        }
-        met.formUnion(track.phenomena)
+      for seed in 1...200 as ClosedRange<UInt64> {
+        let track = Track(seed: seed, daytime: daytime, biome: biome)
+        for z in stride(from: 0, to: track.length, by: 20) { met.formUnion(track.phenomena(at: z, at: daytime)) }
       }
     }
   }
@@ -537,7 +530,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
         #expect(fitting.count < 3)
         guard fitting.count == 2 else { continue }
         pairs.insert(Set(fitting))
-        let seen = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: daytime, biome: biome).phenomena }
+        let seen = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: weather, daytime: daytime, biome: biome).atStart }
         // Both, one, the other and none.
         #expect(Set(seen).count == 4, "\(fitting)")
       }
@@ -548,7 +541,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
 
 @Test func bothThatAreThereCount() {
   let track = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .night, biome: .peaks) }
-    .first { $0.phenomena.count == 2 }!
+    .first { $0.atStart.count == 2 }!
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: true)
   while game.car.z < 200 { game.advance(by: tick, input: pilot.input(for: game)) }
@@ -564,10 +557,15 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
   #expect(game.phenomena.first == .blizzard)
 }
 
+extension Track {
+  /// What is there where it starts.
+  fileprivate var atStart: Set<Phenomenon> { phenomena(at: 0, at: daytime) }
+}
+
 /// The first tracks where a phenomenon is there from the start.
 private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Daytime, difficulty: Double = 0.5) -> [Track] {
   (1...80 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: daytime, biome: biome, difficulty: difficulty) }
-    .filter { $0.phenomena.contains(phenomenon) }
+    .filter { $0.atStart.contains(phenomenon) }
 }
 
 @Test func warmAirMakesSomeJumpsLonger() {
@@ -594,7 +592,7 @@ private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Dayt
 @Test func oneOfTheWaysGoesDownIntoTheFog() {
   var checked = 0
   for track in tracks(with: .fogsea, .peaks, .morning) {
-    let ways = [Side.left, .right].map(track.taking).filter { $0.phenomena.contains(.fogsea) }
+    let ways = [Side.left, .right].map(track.taking).filter { $0.atStart.contains(.fogsea) }
     guard ways.count == 2 else { continue }
     checked += 1
     #expect(ways.count { !$0.fog.isEmpty } == 1)
@@ -630,23 +628,6 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
     #expect(abs(game.topSpeed - Feel.revved(Feel.topSpeed, at: game.tally.times) - max(0, 16 * game.track.steepness(at: game.car.z))) < 0.001)
   }
   #expect(game.tally.hazards == 4 && game.tally.falls == 0 && game.track.platforms.contains { $0.size.x == 2.5 })
-}
-
-/// Only on a way whose sign says so, and not on a track that begins with it.
-@Test func aWindyWayPays() {
-  #expect(Track(seed: 3, weather: .windy).hazards.allSatisfy { $0.isNarrow })
-  for seed in 1...400 as ClosedRange<UInt64> {
-    let track = Track(seed: seed)
-    guard let choice = track.nextChoice, let side = [Side.left, .right].first(where: { choice[$0].weather == .windy && !choice[$0].kinds.contains(.narrow) }) else { continue }
-    let calm = Game(track: track)
-    var game = calm
-    var pilot = Pilot(taking: side)
-    while game.status == .driving, game.tally.hazards == 0 { game.advance(by: tick, input: pilot.input(for: game)) }
-    #expect(game.tally.hazards == 3 && game.weather.contains(.windy) && abs(game.strongestWind) > 0)
-    #expect(calm.weather.contains(.windy) || calm.strongestWind == 0)
-    return
-  }
-  Issue.record("No windy way")
 }
 
 private func skipping(_ seed: UInt64, _ upgrades: [Upgrade: Int]) -> Game {

@@ -96,7 +96,7 @@ struct Air: Sendable {
     ease(&nose, to: atan2(stone(1.2) - stone(-1.2), 2.4), over: 0.05)
     ease(&lift, to: stone(0), over: 0.03)
     ease(&ground, to: game.road.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
-    ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
+    ease(&glow, to: !game.arising.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
   }
@@ -115,8 +115,9 @@ struct Storm: Sendable {
 
   init(_ path: Path, ways: Int) { (self.path, self.ways) = (path, ways) }
 
-  mutating func follow(_ track: Track, on path: Path, step: Double) {
-    let isDusty = track.phenomena.contains(.duststorm)
+  mutating func follow(_ game: Game, on path: Path, step: Double) {
+    let track = game.track
+    let isDusty = game.arising.contains(.duststorm)
     if share == 0 {
       (self.path, ways, from) = (path, track.ways.count, nil)
     } else if isDusty, ways != track.ways.count {
@@ -177,9 +178,6 @@ public struct Moment: Sendable {
   public var isStill = false
   /// Nuts have a dark edge.
   public var isEdged = false
-
-  /// How much the dust hides of another way, from 0 to 1.
-  func dust(over way: Track) -> Float { Float(game.strength(of: .dust, on: way)) }
 
   /// The clock for such movement.
   var idle: Double { isStill ? 0 : clock }
@@ -311,10 +309,8 @@ public struct World: Sendable {
   /// It came through the cloud, and goes on from the last picture also when the shot is the same.
   private var isPutElsewhere = false
   private var last: (car: SIMD3<Double>, falls: Int, bounces: Int)?
-  /// Where the sun is drawn. It moves when a way leads into another time of the day.
+  /// Where the sun is drawn. It moves with the time driven.
   private var sun: (altitude: Double, azimuth: Double)?
-  /// Another hour than what the track and the real sun say, while a sign makes it night.
-  public var lowered: (altitude: Double, azimuth: Double)?
   /// What was seen in the last frame, and the way from the shot before it.
   private var seen: (shot: Shot, aim: Aim, twist: Twist, page: Float, at: SIMD3<Double>)?
   private var move: Move?
@@ -401,7 +397,7 @@ public struct World: Sendable {
     if shot == .driving, coming == nil, let choice = game.track.nextChoice, game.car.z > choice.z - Coming.before { coming = Coming(game) }
     clock += step
     flow = (flow + step * game.speed * Streaks.perMetre).truncatingRemainder(dividingBy: 1)
-    let sun = moved(sun, in: game.track, at: game.place, step: step)
+    let sun = moved(sun, at: game.place, step: step)
     let fog = sea(game, step: step)
     camera.isLively = !isStill
     let hold = see(&game, as: shot, on: bench, step: step, shape: shape)
@@ -421,7 +417,7 @@ public struct World: Sendable {
     (moment.twist, moment.page, moment.ledges) = hold
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized
-    moment.hour = game.track.hasOwnDaytime ? sun.azimuth / 15 : hour
+    moment.hour = hour
     land.follow(
       game, step: step, shot: shot, isDay: sun.altitude > 3 && game.place.setting.hour == nil, areLampsLit: moment.lamps > 0, untouched: untouched, isHeld: isHeld,
       isStill: isStill)
@@ -440,7 +436,7 @@ public struct World: Sendable {
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
     if self.weather == nil { weather.blown = 0 }
     var storm = storm ?? Storm(path, ways: ways)
-    storm.follow(game.track, on: path, step: self.weather == nil ? 60 : step)
+    storm.follow(game, on: path, step: self.weather == nil ? 60 : step)
     (self.weather, self.storm) = (weather, storm)
     (moment.air, moment.storm) = (weather, storm)
     // On a page that stands still, all of it is as it is in the workshop.
@@ -472,7 +468,7 @@ public struct World: Sendable {
     let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air
     // The sun is out where there is a rainbow.
-    let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
+    let overcast = Float(weather.rain) * (game.arising.contains(.rainbow) ? 0.4 : 1)
     var light = game.place.setting.light ?? Light(altitude: sun.altitude)
     light.sun *= air.y
     let palette = Palette(game.place)
@@ -638,21 +634,11 @@ public struct World: Sendable {
     return Float(over) + path.height(at: z)
   }
 
-  /// The real sun, or where it is at the time that a way led into.
-  private mutating func moved(_ real: Sun, in track: Track, at place: Biome, step: Double) -> Sun {
+  /// The real sun, as it goes with the time driven, or the one the place has.
+  private mutating func moved(_ real: Sun, at place: Biome, step: Double) -> Sun {
     var goal = (altitude: real.altitude, azimuth: real.azimuth)
-    if track.hasOwnDaytime {
-      goal =
-        switch track.daytime {
-        case .night: (-16, 330)
-        case .morning: (12, 100)
-        case .midday: (42, 180)
-        case .evening: (7, 258)
-        }
-    }
     if let hour = place.setting.hour { goal = hour }
-    if let lowered { goal = lowered }
-    let share = sun == nil || lowered != nil ? 1 : min(1, step * 1.2)
+    let share = sun == nil ? 1 : min(1, step * 1.2)
     let from = sun ?? goal
     let now = (
       altitude: from.altitude + (goal.altitude - from.altitude) * share,
@@ -671,7 +657,7 @@ public struct World: Sendable {
       platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
-    let isThere = !track.phenomena.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
+    let isThere = !game.arising.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
     let below: Float = game.place == .roofs ? 4.5 : 3
     let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]

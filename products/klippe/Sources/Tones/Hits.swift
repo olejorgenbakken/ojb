@@ -56,7 +56,7 @@ extension Mixer {
       duck = max(duck, 0.6)
       for step in 0..<3 { ring(2 * step + min(new.multiplier, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
     }
-    if new.signs != old.signs {
+    if new.forks != old.forks {
       hit(kit.knock, 520, 0.4, side: -0.8)
       hit(kit.knock, 520, 0.4, side: 0.8, wait: 0.35)
     }
