@@ -584,6 +584,28 @@ private let cable = "machine-seated-cable-row"
     log.putBack(undone, at: now + 90)
     #expect(log.active?.entries[0].lift.heaviest == 30 && (log.active?.target.kg ?? 99) <= 30)
   }
+  @Test(arguments: [true, false]) func aHeaviestStandsWhenUndoOpensAFinishedExercise(
+    isRemoved: Bool
+  ) throws {
+    var phone = onCable(kg: 30)
+    phone.active?.entries[0].sets = 2
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    var watch = phone
+    phone.cap(try #require(phone.active?.current.lift), at: 10, byID, now: now + 30)
+    watch.active?.log(kg: 30, reps: 8, left: 2, at: now + 60)
+    phone.merge(watch)
+    let active = try #require(phone.active)
+    #expect(active.entries[0].isDone)
+    if isRemoved {
+      let last = try #require(active.entries[0].done.last?.key)
+      phone.remove([last], from: active.id, at: now + 90)
+      let first = try #require(phone.active?.entries.first)
+      phone.active?.go(to: first, at: now + 90)
+    } else {
+      phone.undoSet(at: now + 90)
+    }
+    #expect((phone.active?.target.kg ?? 99) <= 10)
+  }
   @Test func aHeaviestStandsOnWhatTheOtherDeviceSwappedIn() throws {
     let barbell = try #require(byID["barbell-bench-press"])
     let dumbbell = try #require(byID["dumbbell-bench-press"])
