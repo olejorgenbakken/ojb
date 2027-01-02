@@ -424,7 +424,7 @@ final class Drive: NSObject, MTKViewDelegate {
       if game.isDone, game.status == .finished, world.paid == nil {
         let pay = run.pay(for: game)
         func sum(_ lines: [Run.Pay]) -> Int { lines.reduce(0) { $0 + $1.nuts } }
-        world.paid = (sum(pay.filter { $0.reason != .times }), sum(pay))
+        world.paid = (sum(pay), sum(pay))
         // The track is done now, also for who closes the game while they are counted.
         var ended = run
         ended.end(game)

@@ -106,7 +106,7 @@ enum Feel {
   static let landedAside = 1.0
   /// How far below the choice an escape is.
   static let escapeDrop = 4.0
-  /// The revs multiply what a track pays, and make the car faster. What they are at first and never go under, what each spark
+  /// The revs make the car faster. What they are at first and never go under, what each spark
   /// plug adds, and the top.
   static let firstTimes = 1.0
   static let mostTimes = 4.0
@@ -191,7 +191,7 @@ public struct Tally: Equatable, Sendable {
   public var falls = 0
   /// Nuts that were picked up.
   public var nuts = 0
-  /// The revs, which all that the track pays is multiplied by. A fall leaves them.
+  /// The revs. A fall leaves them.
   public var times = Feel.firstTimes
   /// The most that was.
   public var mostTimes = Feel.firstTimes
@@ -209,7 +209,7 @@ public struct Tally: Equatable, Sendable {
   /// How many times it bounced on the sea.
   public var bounces = 0
 
-  /// All that came on the way, before it is multiplied. It is the player's when the track is finished.
+  /// All that came on the way. It is the player's when the track is finished.
   public var earned: Int { nuts + hazards }
 
   /// What an upgrade gave on the way, where it can be told apart: nuts from Taximeter, and revs from Tune-up. What is lost is

@@ -79,7 +79,7 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 - **Revs** took the place of ×. A run starts at 1, and each track starts with the revs there were at the finish of the last (the repo owner,
   2027-01-02). They are never under 1 and have 4 as the top. A spark plug on the road gives 0.25. A bad landing takes none. Each rev above 1
-  gives 5 % more speed, and the revs multiply all that a track pays.
+  gives 5 % more speed. **The revs do not multiply nuts**: one nut picked up is one nut (the repo owner, 2027-01-02).
 - **Nuts are the lives.** A fall leaves the revs. It takes all the nuts, also those from the tracks before. With no nuts it ends
   the run. A run begins with none.
 - **Driving speed is not cut** by the outside of a bend, uphill, the front of a platform, a bad landing or a fall (the repo owner, 2027-01-01). Less

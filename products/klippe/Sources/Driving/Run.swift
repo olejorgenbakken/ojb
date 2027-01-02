@@ -40,6 +40,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
+      /// `times` is only in a run that was saved when the revs multiplied the pay, and is left out.
       case finish, nuts, hard, hazards, times
     }
     public let reason: Reason
@@ -332,9 +333,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// One line for each reason there is.
   public func pay(for game: Game) -> [Pay] {
-    let all = [Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)
-    let sum = all.reduce(0) { $0 + $1.nuts }
-    return (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }
+    ([Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)).filter { $0.nuts != 0 }
   }
 
   /// What is paid besides the finish.
@@ -345,11 +344,8 @@ public struct Run: Codable, Equatable, Sendable {
     ]
   }
 
-  /// Nuts collected so far on the track, before all of its pay is multiplied. They are the player's when it is finished.
+  /// Nuts collected so far on the track. They are the player's when it is finished.
   public func collected(in game: Game) -> Int { game.tally.earned }
-
-  /// Rounded once, to the nearest whole nut, and half a nut is a whole one.
-  static func multiplied(_ nuts: Int, by times: Double) -> Int { Int((Double(nuts) * times + 1e-9).rounded()) }
 
   /// The places of the next tracks, before they are drawn. The last track has nothing behind it.
   var horizon: [Biome] {
@@ -471,7 +467,7 @@ extension Run {
     if let car, Model(saved: car) == nil { nuts += 22 }
     otherModel = try saved.decodeIfPresent(String.self, forKey: .otherModel).flatMap(Model.init(saved:)).flatMap { $0.home == nil ? nil : $0 }
     // It is only read, so what cannot be is left out.
-    pay = (try? saved.decode([Pay].self, forKey: .pay)) ?? []
+    pay = ((try? saved.decode([Pay].self, forKey: .pay)) ?? []).filter { $0.reason != .times }
     timesRenewed = try saved.decode(Int.self, forKey: .timesRenewed)
     isEscaped = try saved.decode(Bool.self, forKey: .isEscaped)
     seed = try saved.decodeIfPresent(UInt64.self, forKey: .seed)
