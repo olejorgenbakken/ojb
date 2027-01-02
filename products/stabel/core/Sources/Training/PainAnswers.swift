@@ -249,6 +249,7 @@
         guard let last = entries[index].currentWorking.last else { continue }
         let isLightest = last.kg <= lift.lightest
         entries[index].start.most = min(last.kg, lift.lighter(last.kg * 0.9))
+        entries[index].painChanged = now
         if isLightest {
           entries[index].sets = max(entries[index].working.count, 1, entries[index].sets - 1)
         }
