@@ -35,8 +35,8 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - The road is at least 1.8 times as bright as what is beside it, so sand and snow are darker than they are outside.
 - **Light** follows the hour where the player is: low and cool in the morning, high and clear at midday, warm with
   long shadows in the evening, and moonlight on the road at night. The lamps of the car are on at night.
-- **Weather** is told by what is in the air and how far one sees. It never changes the colour of the rock so much
-  that the place is another.
+- **Weather** comes and goes along the track, and is told by what is in the air and how far one sees. It never changes
+  the colour of the rock so much that the place is another.
 - **Each place moves in a natural way that belongs there** (the repo owner, 2027-01-01). Few large shapes, and lots
   of air. The walls stay still. The pale road stays still. The next landing stays clear. At most two living things
   move. The car has no face. This look is not built yet.
@@ -79,9 +79,9 @@ One model, the same on the road, at the top, in prices and in the workshop.
 - A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
 - It turns when the number changes, and is quite still when nothing happens.
 
-## Signs and windsock
+## Windsock
 
-- Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
+- No signs stand by the road (the repo owner, 2027-01-02).
 - The windsock has bands of rock and pale stone. It stands on a pole beside some of the jumps where
   the wind is felt, on the side it blows to (the repo owner, 2026-12-31). It is not on the tracks to choose from.
 - It is a thing in the world with the light of the hour. It hangs quite still when there is no wind.

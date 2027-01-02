@@ -67,10 +67,15 @@ final class Drive: NSObject, MTKViewDelegate {
     let upgrades: [Upgrade: Int], model: Model, view: Orbit.View, stand: Stand
   }
 
-  /// The real time of the day where the player is.
-  private static func daytime(in place: Place, hoursAhead: Int = 0) -> Daytime {
-    let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
+  /// The time of the day at a moment where the player is.
+  private static func daytime(in place: Place, at date: Date) -> Daytime {
+    let sun = Sun(at: date, from: place)
     return Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
+  }
+
+  /// The real time, moved on by what has been driven in the run.
+  private var date: Date {
+    .now.addingTimeInterval(Double(hoursAhead) * 3600 + run.later(run.stage == .driving ? game : nil))
   }
 
   private let place: Place = {
@@ -100,7 +105,7 @@ final class Drive: NSObject, MTKViewDelegate {
     view.colorPixelFormat = Renderer.pixelFormat
     if let layer = view.layer as? CAMetalLayer { renderer.queue.addResidencySet(layer.residencySet) }
     (self.menu, run) = (menu, menu.run)
-    game = run.game(at: Self.daytime(in: place))
+    game = run.game(at: Self.daytime(in: place, at: .now.addingTimeInterval(run.later())))
     world = World(track: game.track)
     super.init()
     view.delegate = self
@@ -269,7 +274,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private func prepare(_ run: Run) {
     isHurried = false
     count = nil
-    game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
+    // The one that was driven is over, so its time is already the run's.
+    game = run.game(at: Self.daytime(in: place, at: .now.addingTimeInterval(Double(hoursAhead) * 3600 + run.later())))
     begin()
   }
 
@@ -304,7 +310,7 @@ final class Drive: NSObject, MTKViewDelegate {
       size: [Float(points.width), Float(points.height)], top: Float(edges.top), leading: Float(edges.left), trailing: Float(edges.right),
       scale: Float(Fit(width: points.width, height: points.height).scale))
     func place(_ index: Int) -> Outlook.Place {
-      let game = run.preview(of: index, at: Self.daytime(in: self.place, hoursAhead: hoursAhead))
+      let game = run.preview(of: index, at: Self.daytime(in: self.place, at: date))
       return Outlook.Place(game, in: World(track: game.track), pay: run.pay(for: run.plans[index]))
     }
     // All are made when the page comes, so that nobody waits for the one that is chosen.
@@ -349,7 +355,7 @@ final class Drive: NSObject, MTKViewDelegate {
     guard isToBeShared, world.isSettled else { return }
     isToBeShared = false
     guard [.over, .won].contains(run.stage) else { return }
-    let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
+    let sun = Sun(at: date, from: place)
     var still = world
     still.isStill = true
     let frame = still.frame(shown(), step: 0, sun: sun, shape: 1, shot: menu.shot)
@@ -461,8 +467,9 @@ final class Drive: NSObject, MTKViewDelegate {
     // It fades out while the car stands still on a track, except where it is made louder.
     if isMoving || game.isOnItsOwn || run.stage != .driving || menu.isSettingUp { sound.update(game: game, isBetween: isBetween, step: time) }
 
-    let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
+    let date = self.date
     let sun = Sun(at: date, from: place)
+    game.daytime = Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
     let size = view.drawableSize
     #if os(macOS)
       world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

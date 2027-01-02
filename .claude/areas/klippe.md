@@ -77,7 +77,10 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   revs still means a slower car.
 - **The misfire is only heard**: a cough. The car looks the same after a fall.
 - **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen, in the workshop, or on the tracks to choose from.
-- **Wind is only weather**, the same kind of thing as rain and dust. It pushes only when the weather is windy, and a chosen track shows `Windy` as a sign.
+- **Wind is only weather**, the same kind of thing as rain and dust. It rises and dies down with them, and a chosen track shows `Windy` as a sign.
+- **Weather and time of day change with the driving and not with the way** (the repo owner, 2027-01-02). The weather a track
+  begins with is as its card says, and then comes and goes (`Course`). The hour moves a minute for each second driven, and goes
+  on to the next track (`Run.pace`, provisional). No sign stands by the road.
 - **The parts of the car, the lost parts on the road and the old car are gone**, and so are the upgrades that did nothing without them or without a
   start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A saved run gets back what they cost. Soapbox is no longer for sale,
   and Fragile is on no new track. `Spare wheel` takes one fall in a run.
@@ -116,7 +119,7 @@ Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the firs
 - **The seed picks one type for a track** (`Woods.swift`), from a draw of its own, so that nothing else on the track changes. A
   type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
 - **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
-- No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
+- No tree hides the next 60 metres of road. Tests hold it for all types.
 - No tree rises through the ledge, also where only a wide page draws it (#690).
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
   six types. The trees are to have the height and the width they have in nature.
@@ -138,9 +141,8 @@ Sky, Mine, Night city and the Moon are drawn (#572), and the repo owner said yes
 - **`Biome.allCases` is where a track can go, and `Biome.coming` is what is only drawn.** A place that is moved from one to the other gives other
   tracks for every code, which `ComingTests` says.
 - **A place can have its own hour, light and far things** (`hour`, `light` and `afar` in `Setting`). The Moon has a low sun and a black sky (provisional).
-- **Left for when they come in:** no weather or hour on a sign in the Mine and on the Moon, their shapes behind the finish (`Horizon`), and light words on the
-  black sky of the Moon, where `isNight` is false. `Track.offers` can give a windy way in any place, and `Signs.indices` stops
-  the app on it in the Mine and on the Moon, so it must ask `biome.kinds` first.
+- **Left for when they come in:** their shapes behind the finish (`Horizon`), and light words on the
+  black sky of the Moon, where `isNight` is false.
 
 ## The six cars and the 15 upgrades
 
@@ -196,16 +198,14 @@ in `VOCABULARY.md`.
   On the last 420 metres of a track the sight grows to 900, so that the next places are seen behind the finish.
 - **The next ways are built in the background** from 150 metres before a choice (`Coming` in `Frame.swift`). The one that is the same track as
   the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.
-- **The weather over a way grows from nothing at 235 metres and stays when the way is chosen** (#570), since no choice is nearer than 240 to the
-  one before it. Each drop becomes smaller the closer it is, down to what falls around the car, where the weather comes over a second. The
-  pillars of a duststorm rise and sink over two (#659), or fade in and out where they stand with Reduce Motion, and go over to the next way when it has the storm too, and the sky takes the colour of the dust with it. The sizes and times are provisional.
+- **The weather around the car follows where it is on the track**, and the pillars of a duststorm rise and sink with it (#659), or
+  fade in and out where they stand with Reduce Motion. No weather is seen over one way and not the other.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
   Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,
   by its finish, and the others under 70,000. Nobody has measured a frame on a phone.
 - **The depth is 1 at the eye and 0 far away**, in `Camera.setMatrix` and in `Renderer.swift`. The shadow maps are the other way.
 - **A frame moves the game by when it is shown** (`Beat.swift`), which a display link tells. The view does not draw by itself.
-- **A sign that hangs swings up over the car**, since the eye would go through its plate. This is provisional.
 - **A stored property of a class is never passed as `inout` to what can read it again.** A release build can read it even where the source
   would not, and Swift stops the app, while a debug build goes on. It stopped the choice of track in 202612301942, and was seen on Linux
   with `Renderer.swift` in release and a stand-in for Metal that draws nothing. Nothing else runs `Renderer.hang` before a phone.

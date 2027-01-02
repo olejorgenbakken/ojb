@@ -150,17 +150,6 @@ struct Rock {
       }
     }
 
-    // Between two ways, for the signs to stand on.
-    for choice in track.choices where choice.end > stretch.from && choice.end <= min(last, stretch.roadEnds) {
-      guard choice.left.hasSign || choice.right.hasSign else { continue }
-      let platform = track.platforms[choice.leftPlatform]
-      var random = site.random(platform.start, 5)
-      let under = site.bands(&random, 1.2...2.4, out: -0.1...0.3)
-      site.stack(
-        -Signs.rock.half...Signs.rock.half, (platform.start + Signs.rock.from)...(platform.start + Signs.rock.to),
-        top: platform.top - Signs.rock.down, under, uneven: 0.1, &random)
-    }
-
     if let tunnel = track.tunnel, stretch.from < tunnel.range.upperBound { Mountain.build(tunnel, on: &site) }
     setting.surround(&site)
     if track.nextChoice == nil, stretch.to == .infinity, stretch.roadEnds == .infinity { Horizon.build(on: &site) }

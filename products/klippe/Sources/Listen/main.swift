@@ -80,7 +80,7 @@ struct Script {
     for (happened, text) in [
       (new.jumps != old.jumps, "jump"), (new.landings != old.landings, "land"),
       (new.boosts != old.boosts, "boost"), (new.falls != old.falls, "back on the road"),
-      (new.misfires != old.misfires, "a misfire"), (new.signs != old.signs, "signs"),
+      (new.misfires != old.misfires, "a misfire"), (new.forks != old.forks, "a choice"),
       (new.gifts != old.gifts, "a way is taken"), (new.bend > 0 && old.bend <= 0, "the inside of a bend"),
     ] where happened { recording.note("  " + text) }
     recording.play()
@@ -205,7 +205,8 @@ func singles(_ style: Style) -> Recording {
   for biome in Biome.allCases {
     for weather in biome.kinds + [[.rain, .windy]] {
       hold("\(weather.title(in: biome).lowercased()) in the \(biome.rawValue)", seconds: 3) { cue, _ in
-        (cue.biome, cue.weather, cue.strength, cue.wind) = (biome, weather, 1, weather.contains(.windy) ? 6 : 1.5)
+        cue.hold(weather)
+        (cue.biome, cue.wind) = (biome, weather.contains(.windy) ? 6 : 1.5)
       }
     }
   }
@@ -215,7 +216,7 @@ func singles(_ style: Style) -> Recording {
   play("back on the road after a fall") { cue in cue.falls &+= 1; cue.row = 0 }
   play("a nut", seconds: 0.6) { cue in cue.nuts &+= 1 }
   play("a spark plug") { cue in cue.multiplier += 1 }
-  play("signs") { cue in cue.signs &+= 1 }
+  play("a choice") { cue in cue.forks &+= 1 }
   play("a way is taken") { cue in cue.gifts &+= 1 }
   play("the finish", seconds: 2.4) { $0.stage = .finished }
   let actions: [(String, Cue.Action)] = [

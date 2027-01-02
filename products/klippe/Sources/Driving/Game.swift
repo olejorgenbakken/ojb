@@ -327,6 +327,8 @@ public struct Game: Equatable, Sendable {
   public var warnsAtEdge = false
   /// How far along the track it has been, for `taximeter`.
   private var farthest = 0.0
+  /// The time of the day. It begins as the track does, and who drives moves it on.
+  public var daytime: Daytime
   /// What the car has driven through on this track.
   public private(set) var phenomena: Set<Phenomenon> = []
   /// How long it has been in each of them.
@@ -353,6 +355,7 @@ public struct Game: Equatable, Sendable {
     self.model = model
     (self.nuts, self.hasUsedSpare) = (nuts, hasUsedSpare)
     self.track = track
+    daytime = track.daytime
     self.upgrades = upgrades
     airJumpsLeft = airJumps
     car = [0, 0, track.start]
@@ -460,7 +463,7 @@ public struct Game: Equatable, Sendable {
   /// How many times it can jump in the air.
   public var airJumps: Int { model == .buggy ? 1 : 0 }
   /// Paper does not in rain.
-  public var canGlide: Bool { level(.wings) > 0 || (model == .paper && !weather.contains(.rain)) }
+  public var canGlide: Bool { level(.wings) > 0 || (model == .paper && strength(of: .rain) < 0.5) }
   /// What is left of `gravity` while it glides.
   private var glide: Double { value(.wings, Feel.glideGravity, without: Feel.glideGravity[0]) }
 
@@ -507,12 +510,10 @@ public struct Game: Equatable, Sendable {
 
   private var jumpSpeed: Double { (Feel.jump + value(.jets, Feel.jetsJump, without: 0)) * (model == .monster ? Feel.monsterJump : 1) }
 
-  /// How strong the weather is, from 0 to 1.
-  public func strength(of weather: Weather, on way: Track? = nil) -> Double {
-    // Of another way it is what is there right after the choice.
-    let there = way.map { $0.weather(at: $0.choices[$0.ways.count - 1].end) } ?? self.weather
-    return there.contains(weather) ? 1 : 0
-  }
+  /// How strong one kind of weather is here, from 0 to 1. None in a tunnel.
+  public func strength(of kind: Weather) -> Double { isInTunnel ? 0 : track.amount(kind, at: car.z) }
+  /// What the weather, the place and the hour make here and now.
+  public var arising: Set<Phenomenon> { isInTunnel ? [] : track.phenomena(at: car.z, at: daytime) }
   /// How much of the road is hidden, from 0 to 1.
   public var dust: Double { max(strength(of: .dust), isInFog ? Feel.fogHides : 0) }
   public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
@@ -529,12 +530,12 @@ public struct Game: Equatable, Sendable {
   /// How well the wheels hold sideways.
   var grip: Double {
     if isOnIce { return Feel.iceGrip }
-    guard place != .roofs, weather.contains(.rain) else { return Feel.grip }
-    return Feel.rainGrip
+    guard place != .roofs else { return Feel.grip }
+    return Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
   }
   var lift: Double { place == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 
-  /// How the wind pushes in the next jump, or in this one: metres a second to the right. Only windy weather blows.
+  /// How the wind pushes in the next jump, or in this one: metres a second to the right. It blows as hard as the wind is where the jump begins.
   public var wind: Double { wind(from: lastPlatform) }
   /// The hardest it blows on the part of the track that is known.
   public var strongestWind: Double {
@@ -546,9 +547,10 @@ public struct Game: Equatable, Sendable {
     guard track.winds.indices.contains(platform) else { return 0 }
     // It is still down in the fog.
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
-    guard track.weather(at: track.platforms[platform].end).contains(.windy) else { return 0 }
+    let there = track.amount(.windy, at: track.platforms[platform].end)
+    guard there > 0 else { return 0 }
     let wind = track.winds[platform] * track.place(at: track.platforms[platform].end).wind * (model == .paper ? Feel.paperWind : 1)
-      * Feel.windyWind
+      * Feel.windyWind * there
     // The car can always steer against it, and still cross to the next platform.
     let most = min(Feel.strongestWindy, Feel.sideSpeed * turning - Feel.leastAcross)
     return max(-most, min(most, wind))
@@ -771,7 +773,7 @@ public struct Game: Equatable, Sendable {
       fall()
     }
 
-    for phenomenon in track.phenomena {
+    for phenomenon in arising {
       seconds[phenomenon, default: 0] += time
       if seconds[phenomenon]! > Feel.timeToSee { phenomena.insert(phenomenon) }
     }

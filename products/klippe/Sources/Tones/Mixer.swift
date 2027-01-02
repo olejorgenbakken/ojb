@@ -112,7 +112,7 @@ struct Mixer {
     duck *= 1 - seconds / 0.16
     flare *= 1 - seconds / 0.35
     // Dust takes what is high, and snow some of it.
-    let open: Float = cue.weather.contains(.dust) ? 0.4 : cue.weather.contains(.rain) && cue.biome == .peaks ? 0.6 : 1
+    let open: Float = 1 - max(0.6 * cue.dust, cue.biome == .peaks ? 0.4 * cue.rain : 0)
     openness += (open - openness) * 0.02
 
     level(cue)
@@ -128,10 +128,10 @@ struct Mixer {
 
   /// What comes one at a time: drops on the car, joints in the road and thunder far away.
   private mutating func fall(_ cue: Cue, _ seconds: Float) {
-    let isWet = cue.weather.contains(.rain) && cue.biome != .peaks
+    let isWet = cue.rain > 0.05 && cue.biome != .peaks
     untilDrop -= seconds
     if isWet, untilDrop < 0 {
-      untilDrop = 0.1 + 0.08 * chance()
+      untilDrop = (0.1 + 0.08 * chance()) / max(0.25, cue.rain)
       hit(.drop, 1050 + 400 * chance(), 0.05 + 0.025 * chance(), side: 0.6 * chance())
     }
     // Loose planks at sea and loose tiles on the roofs. Never at an even pace, which would be a hum too.
@@ -147,7 +147,7 @@ struct Mixer {
     untilThunder -= seconds
     if untilThunder < 0 {
       untilThunder += 14
-      guard isWet, cue.weather.contains(.windy) else { return }
+      guard isWet, cue.weather.isSuperset(of: [.rain, .windy]) else { return }
       let side = 0.7 * chance()
       hit(.thunder, 0, 1.3, side: side)
       hit(.thunder, 0, 0.8, side: -side, wait: 0.7)
@@ -187,7 +187,7 @@ struct Mixer {
     let isMoving = cue.stage == .driving || cue.stage == .finished
     let speed = isMoving ? cue.speed : 0
     let onRoad: Float = cue.isInAir ? 0 : 1
-    let wet = cue.weather.contains(.rain) ? cue.strength : 0
+    let wet = cue.rain
     let load = 0.75 + 0.25 * min(1, abs(cue.lean)) + 0.5 * flare
     // The engine steps back for what helps the player drive.
     let room = 1 - 0.45 * max(0.3 * cue.edge, duck)
@@ -204,16 +204,14 @@ struct Mixer {
     wanted[Level.rush] = 0.02 * speed
     let push = min(1.4, abs(cue.wind) / 5)
     // Gusts, but not so much that they are mistaken for a stronger wind.
-    let isWindy = cue.weather.contains(.windy)
-    let gust: Float = isWindy ? sin(clock * 1.1) * sin(clock * 0.47 + 1) : 0
+    let gust: Float = cue.windy * sin(clock * 1.1) * sin(clock * 0.47 + 1)
     wanted[Level.wind] = (isMoving ? 0.15 : 0.057) * push * (1 + 0.2 * gust)
 
     // Snow falls almost without a sound.
     wanted[Level.rain] = wet * (cue.biome == .peaks ? 0.3 : 1) * (isMoving ? 0.05 + 0.03 * onRoad * speed : 0.035)
     // The sea laps against the piles by itself.
     wanted[Level.air] = cue.biome == .sea && !cue.isInTunnel ? 0.022 + 0.016 * sin(clock * 0.8) : 0
-    if isWindy { wanted[Level.air] += 0.03 * (1 + 0.8 * gust) }
-    if cue.weather.contains(.dust) { wanted[Level.air] += 0.02 + 0.03 * speed }
+    wanted[Level.air] += 0.03 * (cue.windy + 0.8 * gust) + (0.02 + 0.03 * speed) * cue.dust
     wanted[Level.skid] = max(0, -cue.bend) * 0.2 * speed
     // Only a hint. The inside of a bend is seen, and not heard.
     wanted[Level.edge] = 0.055 * cue.edge
@@ -227,7 +225,7 @@ struct Mixer {
   private mutating func tune(_ cue: Cue) {
     let speed = cue.speed
     let place = Self.place(cue)
-    let wet = cue.weather.contains(.rain) ? cue.strength : 0
+    let wet = cue.rain
     let note = Self.hertz(root + 12)
     let edge = kit.scale[3]
 

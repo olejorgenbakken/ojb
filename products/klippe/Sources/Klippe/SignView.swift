@@ -2,7 +2,7 @@ import Driving
 import SwiftUI
 import World
 
-/// The board of an upgrade or a car, or a small sign with the shape, the colours and the picture it has on the road.
+/// The board of an upgrade or a car, or a small sign for a kind of road or weather.
 struct SignView: View {
   private struct Layer {
     let shapes: [[SIMD2<Float>]]

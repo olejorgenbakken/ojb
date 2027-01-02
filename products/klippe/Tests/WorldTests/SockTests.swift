@@ -58,5 +58,6 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
   var calm = Track(seed: 3, weather: .windy)
   calm.winds = calm.winds.map { _ in 0 }
   #expect(Sock.platforms(of: Game(track: calm)).isEmpty)
-  #expect(Sock.platforms(of: Game(track: Track(seed: 3, weather: .clear))).isEmpty)
+  calm.hold(.clear)
+  #expect(Sock.platforms(of: Game(track: calm)).isEmpty)
 }
