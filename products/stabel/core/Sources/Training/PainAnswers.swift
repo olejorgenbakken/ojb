@@ -18,6 +18,8 @@
       var how: How, at: Date
       /// When it was first said, when Undo has said it again.
       var from: Date?
+      /// What was said before an answer after a set, for Undo of it.
+      var was: How?, wasFirst: Date?
       var first: Date { from ?? at }
     }
     /// How it is since last time.
@@ -204,8 +206,10 @@
       for pain in asked {
         guard let at = pains.firstIndex(of: pain) else { continue }
         // One that hurt in a set today is not yet fine.
+        let was = pains[at].answers?.lifts[lift.id]
         pains[at].answers?.lifts[lift.id] = .init(
-          how: didHurt ? isAgain ? .hurts : .once : isAgain ? .kept : .fine, at: now)
+          how: didHurt ? isAgain ? .hurts : .once : isAgain ? .kept : .fine, at: now,
+          was: was?.how, wasFirst: was?.first)
         pains[at].at = now
       }
       guard didHurt else { return }
