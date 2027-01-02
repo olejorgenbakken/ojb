@@ -451,7 +451,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       if let taker = tookBack(mine, from: other) ? mine : tookBack(other, from: mine) ? other : nil {
         (entries[index].start.most, entries[index].painChanged) = (nil, taker.painChanged)
         if taker.lift == entries[index].lift {
-          (entries[index].start, entries[index].sets) = (taker.start, taker.sets)
+          // Sets that were left out on the other device stay out, unless the pain took them.
+          let stale = mine.start.most == nil ? other : mine
+          let isByPain = isOverLimit(stale) || stale.cannotBeLighter
+          entries[index].start = taker.start
+          entries[index].sets = isByPain ? taker.sets : min(taker.sets, stale.sets)
         }
         continue
       }
