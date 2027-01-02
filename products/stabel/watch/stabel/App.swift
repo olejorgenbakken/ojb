@@ -963,7 +963,7 @@ private struct Dial: View {
     .accessibilityValue(
       unit == "left" && text == "?"
         ? "Not recorded"
-        : aside.map { "\(text), \($0) counted by the watch" }
+        : aside.map { "\(text) planned, \($0) counted by the watch" }
           ?? (isCounted ? "\(text), counted by the watch" : text)
     )
     .accessibilityHint(aside == nil ? "" : "Uses the counted number")
