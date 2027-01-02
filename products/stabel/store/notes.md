@@ -8,12 +8,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - A new food plan also counts cardio and strength sessions recorded in other apps
-- On Apple Watch the title during a session is the exercise and the set, such as "Barbell curl 1/3"
+- On Apple Watch the top of the screen shows the exercise and set during a session, such as "Barbell curl 1/3"
 
 ### Fixed
 
-- On Apple Watch a count far below the plan no longer replaces the planned repetitions. A tap uses the count
-- On Apple Watch the title no longer overlaps the name of the exercise
+- On Apple Watch a count far below the planned repetitions no longer replaces them. Tap the count to use it
+- On Apple Watch the title and the exercise name no longer overlap
 - A weight limit from pain could be lost or passed after new weights for a machine, or after a set on the other device
 - An easy session could ask for far more repetitions on a machine with large steps, or with "Heaviest here" set
 
