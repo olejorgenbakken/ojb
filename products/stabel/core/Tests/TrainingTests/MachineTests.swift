@@ -251,6 +251,47 @@ private let cable = "machine-seated-cable-row"
       #expect(try #require(log.active).entries[0].start.most != nil)
     }
   }
+  @Test func whatTheOtherPainStoppedStaysStoppedWhenOneIsTakenBack() throws {
+    var log = onCable(kg: 30)
+    log.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .strong, at: now + 20))
+    log.undo(back, to: nil, before, at: now + 30)
+    #expect(log.active?.entries.contains { $0.lift.id == cable && !$0.isDone } != true)
+  }
+  @Test func whatOnlyTheUndonePainStoppedIsOpenAgainAndLighter() throws {
+    var log = onCable(kg: 30)
+    log.hurts(Pain(part: "biceps", level: .mild, at: now - 60))
+    log.active?.log(kg: 25, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .strong, at: now + 10)
+    log.hurts(back)
+    log.undo(back, to: nil, before, at: now + 30)
+    let entry = try #require(log.active?.entries.first { $0.lift.id == cable })
+    #expect(!entry.isDone && entry.sets == 3 && entry.start.most == before.entries[0].start.most)
+  }
+  @Test func theFirstSetStaysLighterWhenThePhoneHadNotHeardOfTheSecondPain() throws {
+    var log = onCable(kg: 30)
+    train(&log, cable, kg: 30, days: 3)
+    var phone = going(log, kg: 30)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    let light = try #require(watch.active).entries[0].start.kg
+    phone.undo(back, to: nil, before, at: now + 30)
+    var one = phone
+    var other = watch
+    one.merge(watch)
+    other.merge(phone)
+    #expect(light < 30)
+    for log in [one, other] {
+      #expect(try #require(log.active).entries[0].start.kg <= light)
+    }
+  }
   private func select(_ log: inout Log, _ weights: Weights) {
     log.select(
       Apparatus(
