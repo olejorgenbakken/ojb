@@ -905,6 +905,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       (again.id, again.changed) = (UUID(), now)
       active = again
     }
+    // It can have been said after that.
+    keepHeaviest()
   }
   private mutating func close(_ id: UUID) {
     active = nil
@@ -1314,6 +1316,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let options, let mine = active, options.since > mine.options?.since ?? .distantPast {
       active?.follow(options, at: mine.changed)
     }
+    keepHeaviest()
     keepLimits(limited)
     remember(other.undone ?? [])
     for index in workouts.indices.reversed() {
@@ -1330,6 +1333,16 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         .sorted { $0.uuidString < $1.uuidString }
       workouts.remove(at: index)
     }
+  }
+  /// What was said to be the heaviest where it is done, also of what was chosen without knowing.
+  private mutating func keepHeaviest() {
+    guard var workout = active else { return }
+    for index in workout.entries.indices where !workout.entries[index].isDone {
+      let lift = workout.entries[index].lift
+      let there = lift.place.flatMap { id in spots.first { $0.id == id } } ?? spot
+      workout.entries[index].lift.top = there.tops?[lift.stock]
+    }
+    active = workout
   }
   /// A limit taken back on one device stays while a pain it had not heard of still asks for it.
   private mutating func keepLimits(_ limited: [Workout.Entry]) {
