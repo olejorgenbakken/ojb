@@ -419,7 +419,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     }
   }
   for daytime in Daytime.allCases { check(way(.road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
-  // All but the boards, the plates and the marker.
+  // All but the boards and the plates.
   #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 

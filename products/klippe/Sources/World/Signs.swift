@@ -68,14 +68,13 @@ public struct Signs: Sendable {
     }
   }
 
-  /// For each look a board and its panel, the plates, a marker for a bend and its arrow, the pictures, and then the
-  /// names. There is one of both for each kind of road, the weather in each biome, and the times of the day.
+  /// For each look a board and its panel, the plates, the pictures, and then the names. There is one of both for each
+  /// kind of road, the weather in each biome, and the times of the day.
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
   private let plateOf: [Int]
   static let plates = Look.allCases.count * 2
-  private static let marker = plates + plateWidths.count
-  static let pictures = marker + 2
+  static let pictures = plates + plateWidths.count
   private static let weathers = (Biome.allCases + Biome.coming).flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
   private static let names = pictures + RoadType.allCases.count + weathers.count + Daytime.allCases.count
 
@@ -94,20 +93,15 @@ public struct Signs: Sendable {
       pen.fill(outline)
       return pen.mesh
     }
-    var arrow = Pen(width: 0)
-    for side in [Float(-1), 1] { arrow.fill([[-0.3, side * 0.42], [0.02, side * 0.42], [0.3, 0], [-0.02, 0]]) }
     let boards: [Mesh] = Look.allCases.flatMap { [Pen.sheet($0.outline, thick: 0.03), filled($0.panel)] }
     let plates: [Mesh] = Self.plateWidths.map { Pen.sheet(Pen.rounded([$0, Self.plateHeight], radius: 0.12), thick: 0.08) }
-    let others: [Mesh] = [
-      Pen.sheet(Pen.rounded([0.9, 1.1], radius: 0.06), thick: 0.05), arrow.mesh,
-    ]
     let pictures: [Mesh] =
       RoadType.allCases.map { Pictures.mesh(of: $0) }
       + Self.weathers.map { Pictures.mesh(of: $0.1, in: $0.0) }
       + Daytime.allCases.map { Pictures.mesh(of: $0) }
     let titles = RoadType.allCases.map(\.title) + Self.weathers.map { $0.1.title(in: $0.0) } + Daytime.allCases.map(\.title)
     let names: [Mesh] = titles.map { Letters.mesh($0) }
-    meshes = boards + plates + others + pictures + names
+    meshes = boards + plates + pictures + names
     plateOf = names.map { name in
       let half = name.vertices.map(\.position.x).max() ?? 0
       return Self.plateWidths.firstIndex { half * 2 * Self.letters < $0 - 0.4 } ?? Self.plateWidths.count - 1
@@ -216,43 +210,5 @@ public struct Signs: Sendable {
   /// real sign sends back the light from the car.
   private static func face(_ place: Transform, _ colour: SIMD3<Float>, dark: Float) -> Instance {
     Instance(place, grey: 0.6, glow: 0.5 + 0.3 * dark, colour: colour)
-  }
-
-  /// What stands along the outside of each bend, as on a real road: a board, an arrow the way it turns and a post.
-  struct Marker {
-    let z: Double
-    let board, arrow, post: Instance
-  }
-
-  /// On all of the ways that are built, or they would come from nowhere when one is chosen.
-  static func markers(on stretch: Stretch) -> [Marker] {
-    let (track, path) = (stretch.track, stretch.path)
-    return track.bends.filter { $0.start >= stretch.from && $0.end <= stretch.to }.flatMap { bend in
-      let way = bend.sharpest > 0 ? 1.0 : -1
-      return stride(from: bend.start + 6, to: bend.end - 4, by: 9).compactMap { z -> Marker? in
-        guard let platform = track.platforms.first(where: { $0.start < z - 1 && $0.end > z + 1 }) else { return nil }
-        let x = platform.centre.x - way * (platform.size.x / 2 - 0.1)
-        func sheet(_ back: Double, _ mirror: Float, _ colour: SIMD3<Float>) -> Instance {
-          // Turned a little towards the car.
-          let place = path.transform(at: [x, platform.top + 1.45, z - back], turn: Float(-way) * 0.3, pitch: -.pi / 2, scale: [mirror, 1, 1])
-          return face(place, colour, dark: 0)
-        }
-        return Marker(
-          z: z, board: sheet(0, 1, black), arrow: sheet(0.05, Float(way), white),
-          post: Instance(path.transform(at: [x, platform.top + 0.4, z + 0.12], scale: [0.09, 1.2, 0.09]), grey: 0.6))
-      }
-    }
-  }
-
-  static func drawn(_ markers: [Marker], dark: Float) -> Drawn {
-    guard !markers.isEmpty else { return Drawn() }
-    func lit(_ one: Instance) -> Instance {
-      var one = one
-      one.look.y += 0.3 * dark
-      return one
-    }
-    return Drawn(
-      cylinders: markers.map(\.post),
-      signs: [Batch(mesh: marker, instances: markers.map { lit($0.board) }), Batch(mesh: marker + 1, instances: markers.map { lit($0.arrow) })])
   }
 }
