@@ -389,69 +389,48 @@ struct UpNext: View {
     let day = ready.formatted(.dateTime.weekday(.wide))
     return workout.leastRested(store.log).map { "\($0.name): rested on \(day)" }
   }
-  /// Less time is chosen by a tap on it, for this session only.
+  /// Less time is chosen in a menu of its own, for this session only.
   @ViewBuilder private var minutes: some View {
     if let time = store.time, !time.less.isEmpty {
       let shown = time.chosen ?? time.whole.minutes
       let chosen = Binding(
         get: { time.chosen },
         set: { minutes in withAnimation { store.shorten(time.whole, to: minutes) } })
-      Menu {
+      Menu("\(shown) min", systemImage: "timer") {
         Picker("Time today", selection: chosen) {
           Text("\(time.whole.minutes) min").tag(Int?.none)
           ForEach(time.less.reversed(), id: \.self) { Text("\($0) min").tag(Int?.some($0)) }
         }
-      } label: {
-        choice("timer", "\(shown) min".whole)
-      }.accessibilityLabel("\(shown) min").accessibilityHint("Chooses the time today")
+      }.accessibilityHint("Chooses the time today")
     } else {
-      choice("timer", "\(workout.minutes) min".whole).accessibilityElement(children: .combine)
+      // There is nothing shorter to choose, and it is only told.
+      Button("\(workout.minutes) min", systemImage: "timer") {}.disabled(true)
     }
   }
-  /// One of the things that can be another way this time. They are quiet, and Start is not.
-  private func choice(_ symbol: String, _ name: String) -> some View {
-    let isLarge = size.isAccessibilitySize
-    let layout =
-      isLarge ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 4))
-    return layout {
-      Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(height: 24)
-        .accessibilityHidden(true)
-      // A long name of a place is cut.
-      Text(name).font(.sans(15, .subheadline)).fontWeight(.medium).lineLimit(isLarge ? nil : 1)
-    }
-    .foregroundStyle(.primary)
-    .frame(maxWidth: .infinity, minHeight: 52, alignment: isLarge ? .leading : .center)
-    .contentShape(.rect)
-  }
-  /// The line between them follows the stack it is in.
-  @ViewBuilder private var choices: some View {
-    Group {
-      if size.isAccessibilitySize {
-        VStack(spacing: 0) { each }
-      } else {
-        HStack(spacing: 8) { each }
-      }
-    }.buttonStyle(.plain).listRowSeparator(.hidden)
-  }
-  @ViewBuilder private var each: some View {
+  /// What can be another way this time. It is quiet, and Start is not.
+  private var more: some View {
     let spot = store.log.spot
-    if store.active == nil {
-      minutes
-      Divider()
-    }
-    Button {
-      placing = true
+    return Menu {
+      if store.active == nil { minutes }
+      Button(spot.name, systemImage: spot.kind.symbol) { placing = true }
+        .accessibilityLabel("Place, \(spot.name)").accessibilityHint("Changes the place")
+      if store.active == nil, !store.sessions.isEmpty {
+        Button("Switch", systemImage: "arrow.left.arrow.right") { isPicking = true }
+          .accessibilityLabel("Switch session")
+      }
     } label: {
-      choice(spot.kind.symbol, spot.name)
-    }.accessibilityLabel("Place, \(spot.name)").accessibilityHint("Changes the place")
-    if store.active == nil, !store.sessions.isEmpty {
-      Divider()
-      Button {
-        isPicking = true
-      } label: {
-        choice("arrow.left.arrow.right", "Switch")
-      }.accessibilityLabel("Switch session")
+      // With the largest text there is only room for the sign beside Start.
+      Group {
+        if size.isAccessibilitySize, !workout.entries.isEmpty {
+          Label("More", systemImage: "ellipsis").labelStyle(.iconOnly)
+        } else {
+          Text("More")
+        }
+      }
+      .font(.sans(19, .headline, bold: true)).padding(.vertical, 6)
+      .frame(maxWidth: workout.entries.isEmpty ? .infinity : nil, maxHeight: .infinity)
     }
+    .menuOrder(.fixed).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
   }
   private static func text(_ time: Store.Time) -> String {
     let out = time.out.isEmpty ? nil : "without \(time.out.formatted(.list(type: .and)))"
@@ -527,15 +506,21 @@ struct UpNext: View {
         .accessibilityLabel("All exercises").accessibilityHint("Opens the list of exercises")
     }
   }
-  @ViewBuilder private var start: some View {
+  /// Start, and beside it what can be changed first.
+  private var actions: some View {
     let name = store.active == nil ? "Start" : "Continue"
-    if !workout.entries.isEmpty {
-      startButton(name) {
-        Label(name, systemImage: "play.fill").labelStyle(.titleAndIcon)
-          .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
-          .padding(.vertical, 6)
-      }.mainButton(.borderedProminent).listRowSeparator(.hidden)
+    return HStack(spacing: 8) {
+      if !workout.entries.isEmpty {
+        startButton(name) {
+          Label(name, systemImage: "play.fill").labelStyle(.titleAndIcon)
+            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }.mainButton(.borderedProminent)
+      }
+      more
     }
+    // Both are as high as the highest.
+    .fixedSize(horizontal: false, vertical: true).listRowSeparator(.hidden)
   }
   @ViewBuilder private var large: some View {
     let away = store.log.daysAway(at: .now)
@@ -562,7 +547,7 @@ struct UpNext: View {
           .listRowSeparator(.hidden)
       }
       // With large text the picture would push Start below the edge.
-      if size.isAccessibilitySize { start }
+      if size.isAccessibilitySize { actions }
       if workout.entries.isEmpty {
         Text(
           store.log.hurting.isEmpty
@@ -572,8 +557,7 @@ struct UpNext: View {
       } else if store.active == nil {
         picture
       }
-      if !size.isAccessibilitySize { start }
-      choices
+      if !size.isAccessibilitySize { actions }
     } header: {
       if away != nil { Head("arrow.right", "Next") }
     }

@@ -8,6 +8,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - A new food plan also counts cardio and strength sessions recorded in other apps
+- On Training, time, place and Switch are in More, beside Start
 
 ### Fixed
 
