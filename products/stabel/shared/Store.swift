@@ -307,13 +307,7 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
-    func button() -> [Bool] {
-      [
-        log.active == nil, log.active?.isOver == true, rest != nil,
-        log.active?.current.lift.way == .stretch,
-      ]
-    }
-    let oldButton = button()
+    let oldButton = log.mainButton(at: .now)
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
@@ -329,7 +323,7 @@ import UserNotifications
     }
     if !isSameSet() { prepare() }
     if log.active == nil { hold = nil }
-    if previous?.id != log.active?.id || oldButton != button() { traded = .now }
+    if oldButton != log.mainButton(at: .now) { traded = .now }
     let known = Set(previous?.entries.flatMap(\.done).map(\.key) ?? [])
     let session = log.active ?? log.workouts.first { $0.id == previous?.id }
     let isNews = session?.entries.flatMap(\.done).contains { !known.contains($0.key) } == true
