@@ -331,8 +331,9 @@ struct Credits: View {
       List {
         if let aim {
           Section {
-            LabeledContent("Goal", value: aim.name)
+            LabeledContent("Goal", value: aim.name).labeledContentStyle(GreyValue())
             LabeledContent("Sessions a week", value: "\(log.plans.count)")
+              .labeledContentStyle(GreyValue())
             ForEach(aim.studies) { study in
               NavigationLink(study.what) {
                 List { StudyRow(study: study) }
@@ -347,6 +348,7 @@ struct Credits: View {
           Section {
             if Shown.nutrients.isOn, Kitchen.shared.diary.needsCare != true {
               LabeledContent("Protein", value: "\(food.protein) g a day")
+                .labeledContentStyle(GreyValue())
             }
             NavigationLink("Food and health") { FoodStudies() }
           } header: {

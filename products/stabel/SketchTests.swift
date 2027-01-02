@@ -43,7 +43,7 @@ final class SketchTests: XCTestCase {
   }
 
   /// The Sources page: the plan first, one study, all of them, and with the largest text.
-  @MainActor func skipSources() {
+  @MainActor func testSources() {
     let app = XCUIApplication()
     let large = [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
