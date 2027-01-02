@@ -856,6 +856,17 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       #endif
       if !isAnswer { keepOthers(than: pain, from: was, at: now) }
     }
+    #if OWN
+      // One answer after a set is for every pain it was asked about, so all of them take it back.
+      if let asked = old?.answers, let said = pain.answers, old?.lastTold == pain.lastTold {
+        for index in pains.indices
+        where pains[index].part != pain.part || pains[index].isLeft != pain.isLeft {
+          guard let answers = pains[index].answers else { continue }
+          let undone = answers.undone(to: asked, after: said, at: now)
+          if undone != answers { (pains[index].answers, pains[index].at) = (undone, now) }
+        }
+      }
+    #endif
     // What it took out, or an answer brought back, goes out again.
     if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
       back.counts(at: now)
@@ -1249,6 +1260,18 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       options = theirs
     }
     forgetPositions()
+    // What pain had left out on one of them, also when the other took back another pain.
+    var left: Set<String> = []
+    if let mine = active, let theirs = other.active, mine.id == theirs.id {
+      let lifts = (mine.entries + theirs.entries).map(\.lift)
+      for (log, session) in [(self, mine), (other, theirs)] {
+        left.formUnion(
+          lifts.filter { lift in
+            log.effect(on: lift, at: session.changed) == .out
+              && !session.entries.contains { $0.lift.id == lift.id && !$0.isDone }
+          }.map(\.id))
+      }
+    }
     let limited = [active, other.active].compactMap { $0?.entries }.joined()
       .filter { $0.start.most != nil }
     for pain in other.pains {
@@ -1325,6 +1348,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     keepHeaviest()
     keepLimits(limited)
+    if let now = active?.changed, var workout = active {
+      workout.leaveOut(at: now) { left.contains($0.id) && effect(on: $0, at: now) == .out }
+      carry { $0 = workout }
+    }
     remember(other.undone ?? [])
     for index in workouts.indices.reversed() {
       let keys = Set(workouts[index].entries.flatMap(\.done).map(\.key))

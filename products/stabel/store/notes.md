@@ -17,6 +17,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - With pain in two places, Undo for one could take away the weight limit from both
 - "Heaviest here" set on one device could be lost when a set was logged on the other
 - After a logged set, "Heaviest here" did not lower the weight of the next one
+- An exercise left out for a pain could come back when Undo was used on the other device for another pain
+- With two pains, answering again after Undo could leave the exercise out
 
 ## 202701020712
 

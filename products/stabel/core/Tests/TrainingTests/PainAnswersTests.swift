@@ -52,6 +52,19 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       old.since = old.at
       #expect(effect(Log(pains: [old]), 9) == .none)
     }
+    @Test func undoOfAnAnswerAfterASetTakesItBackForBothPains() throws {
+      var log = log()
+      log.hurts(pain(.mild, 1))
+      log.hurts(Pain(part: "triceps", level: .mild, at: now + 1.1 * day))
+      log.active = session(70, done: 1, at: now + 2 * day)
+      let (old, before) = (log.pains, log.active)
+      log.answer(bench, didHurt: true, at: now + 2 * day + 10)
+      let asked = try #require(log.pains.first { $0.part == "chest" })
+      log.undo(asked, to: old.first { $0.part == "chest" }, before, at: now + 2 * day + 20)
+      #expect(log.liftToAsk == bench)
+      log.answer(bench, didHurt: true, at: now + 2 * day + 30)
+      #expect(effect(log, 2.1) == .lighter && log.active?.entries[0].isDone == false)
+    }
     @Test func whatHurtsIsLeftOutAndWhatDoesNotIsLighter() {
       var log = log()
       log.hurts(pain(.mild, 1))
