@@ -50,22 +50,13 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 **The game**
 
-- While driving there is only a thread at the upper right, fastened to the edge of the screen and never to the car. The spark plug at its end has
-  the revs in its black body, and the brass nut the nuts of the track. The nut starts at the bottom of its thread, and how far up it is, is that
-  number of the most this car can get on the chosen track (`mostNuts` in `Game.swift`). The pause button is in the upper left corner when no
-  thumb is down.
-- At the finish the same nut counts, and what paid stands beside it. The plug pushes it up, and then it goes down and off the thread.
-- **The plug that a fall takes** is a loose thing on the track (`Hanging.Loose`): it has the speed of the car, bounces on the road, and is left behind
-  (the repo owner, 2026-12-30). On a wide screen the thread hangs out past the road, so there it goes in as it falls and lands right inside the
-  edge (#549, `coordination`, provisional). It falls past a road that has no room for it beside the car (#675).
-- **It is one nut from the drive to the workshop**, and never one that is hidden and another that is shown. The thread is right above its
-  place there on every screen (`Stand.nut`), so it falls straight. The world draws it there too, and the page only leaves room.
+- **One nut is at the upper right, on the road and in the workshop**, with all the nuts on its front (`NutCounter.swift`, #730, the repo
+  owner, 2027-01-02). It changes at once and never counts up, and the number goes on from track to track. It is drawn 80 by 50, its top 8
+  points under what the phone has over the top. Settings are at the upper left, as is the pause button on the road.
+- At the finish the signs of what paid stand beside it. A touch does not wait for them.
 - **The workshop has one page for all screens**: the car above, and what is for sale on the side of the stone below. On a wide one the two buttons
   stand one over the other at the right, and in a low one (`Stand.isLow`) the words are beside the signs.
 - **A drag in the workshop turns only the car**, round and round, and never the eye (the repo owner, #576). A pinch still goes closer.
-- **The page lets the nut go** (`isPageOpen`), and no time of its own does. It stands on the edge of the stone. How it hits is worked out as
-  for a stiff body (`Tumble.swift`), with the sound and the knock at the touch. On an iPhone on its side the thread is drawn up through it
-  first, so that it falls from high up, as fast as upright (#549, `coordination`, provisional).
 - Two drawn thumbs for the first three starts, and then the tail lamps say it.
 - The choice of track: the picture comes to you, and then the world is built towards the car, in 0.85 seconds. Then there are two buttons at the
   bottom, back and go to the track. Back is an arrow without a word, and VoiceOver reads "Back to all tracks". A touch on the scene opens and closes nothing, since another picture was opened by the touch that closed one.
@@ -84,14 +75,14 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   the run. A run begins with none.
 - **Driving speed is not cut** by the outside of a bend, uphill, the front of a platform, a bad landing or a fall (the repo owner, 2027-01-01). Less
   revs still means a slower car.
-- **The misfire is only seen and heard**: a cough, and a sooty plug for two seconds. The car looks the same after a fall.
+- **The misfire is only heard**: a cough. The car looks the same after a fall.
 - **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen, in the workshop, or on the tracks to choose from.
 - **Wind is only weather**, the same kind of thing as rain and dust. It pushes only when the weather is windy, and a chosen track shows `Windy` as a sign.
 - **The parts of the car, the lost parts on the road and the old car are gone**, and so are the upgrades that did nothing without them or without a
   start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A saved run gets back what they cost. Soapbox is no longer for sale,
   and Fragile is on no new track. `Spare wheel` takes one fall in a run.
-- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, the plug is
-  sooty for two seconds, and one in three of the jumps with 1.5 metres a second or more has a windsock.
+- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, and one in three of the jumps with 1.5 metres a
+  second or more has a windsock.
 - **Packages 1 to 3 are all in** (#482 has the order). `PlayTest.swift` measures the numbers, and `UPGRADES.md` has what it said before package 2.
 
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and

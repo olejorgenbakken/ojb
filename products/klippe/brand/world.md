@@ -74,17 +74,10 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 
 One model, the same on the road, at the top, in prices and in the workshop.
 
-- While driving it is on a thread at the upper edge of the screen, right above its place in the workshop, with the nuts of this track
-  cut into its side. It starts at the bottom, and is as far up as its number is of the most there is to get (the repo owner,
-  2026-12-30). At the lower end is a spark plug with a black and square body that has the revs cut in,
-  pale, and a white end below (the repo owner, 2026-12-31, for the plug). In a fall that takes revs it comes off, and a new one comes on, sooty for
-  a moment. The thread is a part of the plug, and ends in it.
+- **At the top** one nut with a number on its front: a brass hex seen a little from above, fixed in place, with all the nuts (the repo
+  owner, 2027-01-02, #730). It changes at once. Nothing hangs, and there is no spark plug gauge.
 - A number is cut with walls and a floor, so that the light in it changes. It is dark in brass and pale in black.
 - It turns when the number changes, and is quite still when nothing happens.
-- It hangs from a plate of steel that the edge cuts through, and nothing is fastened to the car.
-- At the finish the nut itself shows what the track paid. The plug pushes it up, and then it goes down and off the thread when
-  what is in the workshop comes into view. It hits the stone as a real one does: an edge first, a bounce that is lower than the last,
-  and rest on one of its sides. It is the same nut all the way (the repo owner, 2026-12-30). There is no board.
 
 ## Signs and windsock
 

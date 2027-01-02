@@ -26,8 +26,6 @@ public struct Cue: Equatable, Sendable {
     case win
     /// Birds fly up from the road.
     case wings
-    /// The nut hits the stone in the workshop, so hard, from 0 to 1.
-    case nut(Double)
   }
 
   package var stage = Stage.waiting

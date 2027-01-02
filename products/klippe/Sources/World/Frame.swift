@@ -164,9 +164,6 @@ public struct Moment: Sendable {
   var bench = Bench()
   var doing = Car.Doing()
   var splash: Splash?
-  /// While driving, and the nut of it in the workshop.
-  var hanging: Hanging?
-  var roll = 0.0
   var air = Air()
   var storm: Storm?
   /// How the car is turned, when it is not only by its driving.
@@ -304,38 +301,8 @@ public struct World: Sendable {
   private var storm: Storm?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
-  private var hanging = Hanging()
-  /// The nuts the track paid, before and after they were multiplied. It is set when the car has come down at the finish, and
-  /// then they are counted.
-  public var paid: (before: Int, after: Int)?
-  /// The place the nut goes to then, which is right below the thread. `Stand` says how it is measured.
-  public var purse = Stand.phone.purse()
-  /// The screen is that of an iPhone on its side, as `Stand.isLow` says.
-  public var isLow = false
-  /// The page of the workshop is there, or about to be, and has room for the nut, and how far that is turned there, in degrees.
-  public var hasPurse = true
-  /// What is on that page comes into view, or has. The nut is let go by this, and never by a time of its own.
-  public var isPageOpen = true
-  /// Seconds from the road until it does, when nobody touches the screen.
+  /// Seconds from the road until what is on the page of the workshop comes into view, when nobody touches the screen.
   public static let pageComes = 1.2
-  /// How hard the nut hit the ground in this frame, from 0 to 1, or nothing.
-  public var nutHit: Double? { hanging.hit }
-  /// The spark plug that a fall took, until it is left behind.
-  var loose: Hanging.Loose? { hanging.left }
-  /// Where it is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
-  public private(set) var nutFall: SIMD2<Float>?
-  public var roll = 0.0
-  /// Seconds since they began to be counted, or nothing when they are not.
-  public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
-  /// Where there is room beside the nuts while they are counted, from the upper right corner of a screen of so many points: left of
-  /// them, and below the island of a phone that is upright. `trailing` is what the phone has over that edge.
-  public static func besideNuts(width: Double, height: Double, trailing: Double) -> (x: Double, y: Double) {
-    let page = SIMD2(Float(width), Float(height))
-    let size = Hanging.Layout.size(page / 2)
-    return (Double(Stand.nut(in: page, trailing: Float(trailing)) + 0.375 * size), Double(size) * (width < height ? 0.38 : 0.18))
-  }
-  /// Whether they have been counted, and the car can go on to the workshop.
-  public var isPaid: Bool { hanging.isPaid }
   private var doing = Car.Doing()
   private var cloud: Cloud?
   /// It came through the cloud, and goes on from the last picture also when the shot is the same.
@@ -464,13 +431,6 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
-    let hasPlace = shot == .workshop && hasPurse && cloud == nil
-    hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
-    hanging.aim(at: purse, half: moment.camera.half, isLow: isLow)
-    nutFall = hanging.fall(on: moment.camera.half)
-    hanging.lose(from: moment.camera, beside: game, on: path, step: step)
-    // The same nut all the way, for as long as the workshop is there.
-    if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
@@ -484,10 +444,6 @@ public struct World: Sendable {
     moment.doing = doing
     let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
     var batches: [Batch] = []
-    if let one = hanging.left {
-      let place = path.transform(at: one.place, turn: 0.3, pitch: Float(one.tip))
-      batches += Nut.times([0: one.words], at: place, size: Float(one.size), dark: moment.dark)
-    }
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
         batch.mesh += Self.firstMesh[index]

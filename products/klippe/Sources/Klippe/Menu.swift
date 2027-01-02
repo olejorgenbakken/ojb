@@ -96,13 +96,6 @@ final class Menu {
   @ObservationIgnored var wrote: () -> Void = {}
   /// The words are there. After the road the picture turns to the page first, and nothing lies over the car.
   private(set) var isOpen = true { didSet { if isOpen, !oldValue { feelPlates() } } }
-  /// The place the page of the workshop leaves for the nut, which is drawn with the world: it is the one from the road. Nothing until this
-  /// screen has shown it.
-  var purse: CGRect?
-  /// How wide the nut is while it falls there, and how far down, in points.
-  var fall: CGPoint?
-  /// The last time the sum in the workshop became another, while the nut turned as far.
-  private(set) var turn: Turn?
 
   struct Plate: Equatable {
     let achievement: Achievement
@@ -113,10 +106,6 @@ final class Menu {
     var isLeaving = false
   }
 
-  struct Turn {
-    let from: Int, to: Int
-    let began = Date.now
-  }
   /// A touch does not wait for the camera.
   @ObservationIgnored var hurry: () -> Void = {}
   /// Called while the last page is still there, so that it can fade.
@@ -135,15 +124,10 @@ final class Menu {
     func seconds(_ index: Int, at now: Date = .now) -> Double { now.timeIntervalSince(at) - Moves.offersApart * Double(index) }
   }
 
-  /// How far the nut in the workshop is turned now, in degrees. It turns while the sum counts, and is stuck when something costs too much.
-  func roll(at now: Date = .now) -> Double {
-    if isStill { return 0 }
-    if let turn {
-      let (degrees, seconds) = Moves.nuts(from: turn.from, to: turn.to)
-      let share = Moves.count(now.timeIntervalSince(turn.began), of: seconds)
-      if share < 1 { return degrees * share }
-    }
-    return stuck.map { Moves.stuck(now.timeIntervalSince($0)) } ?? 0
+  /// How far the nut at the top shakes now, in degrees, when something costs too much.
+  func shake(at now: Date = .now) -> Double {
+    guard !isStill, let stuck else { return 0 }
+    return Moves.stuck(now.timeIntervalSince(stuck))
   }
 
   init(run: Run, wall: Wall = Wall(), settings: PlayerSettings = PlayerSettings(), isNew: Bool = false) {
@@ -236,8 +220,6 @@ final class Menu {
     let hasMoved = run.stage != self.run.stage
     let isFromRoad = self.run.stage == .driving
     if hasMoved { leaving() }
-    let before = self.run.nuts
-    turn = !hasMoved && run.stage == .workshop && run.nuts != before ? Turn(from: before, to: run.nuts) : nil
     if let haptic = Haptic(from: self.run, to: run) { felt(haptic) }
     self.run = run
     // What was chosen is done, or is not there any more.
@@ -675,65 +657,6 @@ private struct PauseView: View {
 }
 
 // MARK: Pieces
-
-/// The sum, which counts to what it is now, and room for the nut at its right. That is the one from the road and is drawn with the world, so
-/// it has a place that does not move: as far from the edge as `Stand` says, whatever the number is.
-struct NutSum: View {
-  let menu: Menu
-  @Environment(\.fit) private var fit
-
-  var body: some View {
-    let (nuts, turn, wide) = (menu.run.nuts, menu.turn, Double(Stand.nut) * fit.scale)
-    let seconds = turn.map { Moves.nuts(from: $0.from, to: $0.to).seconds } ?? 0
-    HStack(spacing: 5) {
-      Played(began: turn?.began, lasts: seconds) { time in
-        let left = turn.map { Double(nuts - $0.from) * (1 - Moves.count(time, of: seconds)) } ?? 0
-        Text("\(nuts - Int(left.rounded()))")
-          .displayFont(17)
-          .foregroundStyle(Color.paleStone)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 2)
-          .background(Color.deepWater, in: .capsule)
-          .overlay { Capsule().strokeBorder(Color.paleStone, lineWidth: 1.5) }
-      }
-      ZStack {
-        // A picture has no world behind it.
-        if menu.isPicture { NutView(size: Double(Stand.nut)) } else { Color.clear }
-      }
-      .frame(width: wide, height: wide)
-      .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.purse = $0 }
-    }
-    .fixedSize()
-  }
-}
-
-/// Takes the shape of the nut out of what lies over the world, so that the nut behind it is seen.
-struct NutHole: ViewModifier {
-  let menu: Menu
-
-  func body(content: Content) -> some View {
-    content.mask {
-      GeometryReader { space in
-        let origin = space.frame(in: .global).origin
-        ZStack {
-          Rectangle().padding(-60)
-          if let fall = menu.fall, let place = menu.purse {
-            // It tips over, so there is some room around it.
-            Circle().frame(width: 1.2 * fall.x, height: 1.2 * fall.x).position(x: place.midX - origin.x, y: fall.y - origin.y).blendMode(.destinationOut)
-          } else if let place = menu.purse, !menu.isPicture {
-            Played(began: [menu.turn?.began, menu.stuck].compactMap(\.self).max(), lasts: Moves.stuckLasts) { _ in
-              NutView(size: Double(Stand.nut), roll: menu.roll())
-                .position(x: place.midX - origin.x, y: place.midY - origin.y)
-                .blendMode(.destinationOut)
-            }
-          }
-        }
-        .compositingGroup()
-      }
-      .ignoresSafeArea()
-    }
-  }
-}
 
 /// Its `Face` goes in at a touch. Tells when the finger comes down, since a touch counts only for what the button said then.
 struct Held: ButtonStyle {
