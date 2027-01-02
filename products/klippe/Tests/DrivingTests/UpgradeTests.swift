@@ -17,9 +17,9 @@ private func each(_ upgrade: Upgrade, on track: Track = road, _ value: (Game) ->
 
 private func isNear(_ one: [Double], _ other: [Double]) -> Bool { one.count == other.count && zip(one, other).allSatisfy { abs($0 - $1) < 1e-6 } }
 
-@Test func thereAreFifteenWithRoomForThreeLevels() {
-  #expect(Upgrade.allCases.count == 15 && Upgrade.allCases.filter { $0.highestLevel == 1 } == [.spareWheel])
-  #expect(Rarity.allCases.map { rarity in Upgrade.allCases.count { $0.rarity == rarity } } == [6, 6, 2, 1])
+@Test func thereAreTenWithRoomForThreeLevels() {
+  #expect(Upgrade.allCases.count == 10 && Upgrade.allCases.filter { $0.highestLevel == 1 } == [.spareWheel])
+  #expect(Rarity.allCases.map { rarity in Upgrade.allCases.count { $0.rarity == rarity } } == [4, 3, 2, 1])
 }
 
 /// The words and the numbers say the same.
@@ -33,15 +33,6 @@ private func isNear(_ one: [Double], _ other: [Double]) -> Bool { one.count == o
   // At the lowest revs there is nothing to give more of.
   #expect(isNear(each(.turbo, \.topSpeed), [24, 24, 24, 24]))
   #expect((1...3).map { Upgrade.turbo.effect(at: $0) } == [6, 7, 8].map { "Each rev gives \($0) % more speed" })
-}
-
-@Test func nitroGainsSpeedFaster() {
-  let times = each(.nitro) { game in
-    var (game, time) = (game, 0.0)
-    while game.speed < 24 { game.advance(by: tick, input: Input()); time += tick }
-    return time
-  }
-  for (time, faster) in zip(times, [1, 1.3, 1.6, 2]) { #expect(abs(time - 2 / faster) < 0.03, "\(times)") }
 }
 
 /// So many spark plugs on the road, and then the revs.
@@ -92,25 +83,6 @@ private let later = [0.45...9.0]
   #expect(air([.wings: 1], holds: later) > times[0] && air([:], holds: later) == times[0] && air([.wings: 1], holds: []) == times[0])
 }
 
-@Test func aHoldWithAirBrakeComesDownFast() {
-  let plain = air([:], holds: [])
-  let times = [1, 2, 3].map { air([.airBrake: $0], holds: later) }
-  #expect(times[0] < plain && times == times.sorted(by: >) && Set(times).count == 3, "\(plain) \(times)")
-  // A touch that was the jump never brakes, however long it is held.
-  #expect(air([.airBrake: 3], holds: kept) == plain)
-}
-
-/// With both, the first hold glides and the next brakes.
-@Test func theSecondHoldBrakes() {
-  let both: [Upgrade: Int] = [.wings: 1, .airBrake: 3]
-  #expect(air(both, holds: kept) == air([.wings: 1], holds: kept))
-  let onlyGlides = air([.wings: 1], holds: [0...0.5, 0.55...9])
-  #expect(air(both, holds: [0...0.5, 0.55...9]) < onlyGlides && air([.wings: 1], holds: [0...0.5]) == onlyGlides)
-  // The same for a car that glides by itself.
-  #expect(air([.airBrake: 3], model: .paper, holds: kept) == air([:], model: .paper, holds: kept))
-  #expect(air([.airBrake: 3], model: .paper, holds: [0...0.5, 0.55...9]) < air([:], model: .paper, holds: [0...0.5, 0.55...9]))
-}
-
 /// The hold begins again with each jump.
 @Test func eachJumpHasItsOwnGlide() {
   var game = game([.wings: 1])
@@ -123,21 +95,9 @@ private let later = [0.45...9.0]
   }
 }
 
-@Test func chainsTurnBetterWhereItIsRough() {
-  for weather in [Weather.rain, .dust] {
-    let turns = each(.chains, on: Track(seed: 3, weather: weather), \.turning)
-    #expect(isNear(turns.map { $0 / turns[0] }, [1, 1.3, 1.45, 1.6]), "\(turns)")
-  }
-  #expect(Set(each(.chains, on: Track(seed: 3, weather: .clear), \.turning)).count == 1)
-}
-
 @Test func aSpoilerTakesTheWind() {
   let pushes = each(.spoiler, on: Track(seed: 3, weather: .windy), \.push)
   #expect(pushes[0] != 0 && isNear(pushes.map { $0 / pushes[0] }, [1, 0.7, 0.5, 0.3]))
-}
-
-@Test func headlightsShowMoreInDust() {
-  #expect(isNear(each(.headlights, on: Track(seed: 3, weather: .dust), \.dust), [1, 0.8, 0.6, 0.35]))
 }
 
 /// A nut each so many metres. A fall leads back, and what is driven again gives nothing.
@@ -174,11 +134,6 @@ private func workshop(_ upgrades: [Upgrade: Int], seed: UInt64) -> Run {
   while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
   run.end(game)
   return with(upgrades, run)
-}
-
-@Test func gpsPaysMoreFromTheSecondLevel() {
-  let runs = (0...3).map { workshop($0 == 0 ? [:] : [.gps: $0], seed: 5) }
-  #expect(runs.map { $0.pay(for: $0.plan) - runs[0].pay(for: runs[0].plan) } == [0, 0, 2, 4])
 }
 
 /// From the track after the one that is driven next, and never the places that are already seen.

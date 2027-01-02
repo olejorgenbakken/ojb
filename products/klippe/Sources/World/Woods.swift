@@ -256,7 +256,7 @@ extension Woods {
     return low.first { left -= $0.share; return left < 0 } ?? low[0]
   }
 
-  /// Where the eye looks: across the inside of a bend, and between two ways to their signs. One for each square metre is enough.
+  /// Where the eye looks: across the inside of a bend, and between two ways. One for each square metre is enough.
   private static func lines(of site: Site, from: Double, to: Double) -> [SIMD2<Double>] {
     var all: Set<SIMD2<Int>> = []
     for z in stride(from: (from / 5).rounded(.up) * 5, to: to, by: 5) {

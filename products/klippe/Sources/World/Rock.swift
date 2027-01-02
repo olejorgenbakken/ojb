@@ -14,9 +14,8 @@ struct Rock {
       low.x < at.x && high.x > at.x && low.y < at.y && high.y > at.y && low.z < at.z && high.z > at.z
     }
   }
-  /// `mesh` is which of the meshes of `Blocks` it is drawn with, and `life` what it does by itself. What `isSecret`
-  /// glints for good lamps.
-  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?, isSecret: Bool, slide: Slide?)
+  /// `mesh` is which of the meshes of `Blocks` it is drawn with, and `life` what it does by itself.
+  typealias Still = (z: Double, mesh: Int, block: Instance, life: Life?, slide: Slide?)
   /// How what lies on a platform that slides does it, and which way that is in the world.
   struct Slide {
     let sway: Sway
@@ -57,8 +56,8 @@ struct Rock {
       let thick = 0.45
       let (kicker, isLoose) = (isJumped && index < track.platforms.count ? track.kickers[index] : nil, track.sways[index] != nil || track.tilts[index] != nil)
       // On what the car goes over, `solids` has all that stands still.
-      func pave(_ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, casts: Bool = false, isSecret: Bool = false) {
-        if isLoose { site.lay(low, high, colour, on: index, casts: casts) } else { site.add(low, high, colour, casts: casts, isSecret: isSecret) }
+      func pave(_ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, casts: Bool = false) {
+        if isLoose { site.lay(low, high, colour, on: index, casts: casts) } else { site.add(low, high, colour, casts: casts) }
       }
       let count = max(1, Int((platform.size.z / (turns ? 3 : 24)).rounded(.up)))
       let length = platform.size.z / Double(count)
@@ -80,7 +79,7 @@ struct Rock {
         if let tunnel = track.tunnel, tunnel.range.contains(z) {
           Mountain.pave(low, high, isLine: true, in: tunnel, on: &site)
         } else {
-          pave(low, high, palette.strata[0], isSecret: platform == track.below.first)
+          pave(low, high, palette.strata[0])
         }
       }
       // Above another road it stands on the half that is not over it.
@@ -149,17 +148,6 @@ struct Rock {
           site.add([x, top - 0.1, along], [x + wide, top + 0.03, along + wide], colour, casts: false)
         }
       }
-    }
-
-    // Between two ways, for the signs to stand on.
-    for choice in track.choices where choice.end > stretch.from && choice.end <= min(last, stretch.roadEnds) {
-      guard choice.left.hasSign || choice.right.hasSign else { continue }
-      let platform = track.platforms[choice.leftPlatform]
-      var random = site.random(platform.start, 5)
-      let under = site.bands(&random, 1.2...2.4, out: -0.1...0.3)
-      site.stack(
-        -Signs.rock.half...Signs.rock.half, (platform.start + Signs.rock.from)...(platform.start + Signs.rock.to),
-        top: platform.top - Signs.rock.down, under, uneven: 0.1, &random)
     }
 
     if let tunnel = track.tunnel, stretch.from < tunnel.range.upperBound { Mountain.build(tunnel, on: &site) }

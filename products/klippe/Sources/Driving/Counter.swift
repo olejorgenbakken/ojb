@@ -118,7 +118,7 @@ public struct Counter: Equatable, Sendable {
     case .owned(let upgrade):
       let level = run.level(upgrade)
       return Words(
-        title: upgrade.title, kind: Self.kind(upgrade.rarity), effect: upgrade.effect(at: level, withWings: run.level(.wings) > 0),
+        title: upgrade.title, kind: Self.kind(upgrade.rarity), effect: upgrade.effect(at: level),
         note: "Level \(level) of \(upgrade.highestLevel). Gives no nuts back")
     case .good(let good):
       let short = run.price(good.option) - run.nuts
@@ -128,7 +128,7 @@ public struct Counter: Equatable, Sendable {
         let level = run.nextLevel(upgrade)
         let isFull = run.hasRoom(for: upgrade) ? nil : "The car is full. Remove one first"
         return Words(
-          title: upgrade.title, kind: Self.kind(upgrade.rarity), effect: upgrade.effect(at: level, withWings: run.level(.wings) > 0),
+          title: upgrade.title, kind: Self.kind(upgrade.rarity), effect: upgrade.effect(at: level),
           note: tooFew ?? isFull ?? "Level \(level) of \(upgrade.highestLevel)")
       case .car(let model):
         let lost = run.lost(in: model).map(\.title)

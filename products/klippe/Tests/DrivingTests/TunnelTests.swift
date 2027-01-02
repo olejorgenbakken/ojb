@@ -4,7 +4,7 @@ import Testing
 
 /// It costs nothing and no jump, for any car, and all is another place on the other side.
 @Test(arguments: Biome.allCases) func everyCarGetsThroughATunnel(biome: Biome) {
-  let cars: [[Upgrade: Int]] = [[:], [.turbo: 3], [.jets: 3], [.wings: 3], [.chains: 3], [.nitro: 3, .turbo: 3]]
+  let cars: [[Upgrade: Int]] = [[:], [.turbo: 3], [.jets: 3], [.wings: 3], [.spoiler: 3], [.noLimit: 3, .turbo: 3]]
   for goal in Biome.allCases where goal != biome {
     for car in cars {
       let whole = Game(track: Track(seed: 1, biome: biome), upgrades: car)
