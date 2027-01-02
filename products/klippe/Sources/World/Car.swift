@@ -109,10 +109,8 @@ struct Car {
   /// From where a part comes in the workshop: the side it belongs to.
   private static func side(_ upgrade: Upgrade) -> SIMD3<Float> {
     switch upgrade {
-    case .wings, .airBrake, .satnav, .gps, .magnet, .taximeter: [0, 1, 0]
-    case .headlights: [0, 0.25, 1]
+    case .wings, .satnav, .magnet, .taximeter: [0, 1, 0]
     case .tuneUp, .noLimit: [1, 0.1, 0]
-    case .nitro, .chains: [-1, 0.1, 0]
     case .turbo, .spoiler, .spareWheel, .jets: [0, 0.25, -1]
     }
   }
@@ -153,7 +151,7 @@ struct Car {
       for index in own {
         let at = pieces[index].at
         // What is on both sides goes to both.
-        let x = upgrade == .wings || upgrade == .chains ? at.w.x : middle.x
+        let x = upgrade == .wings ? at.w.x : middle.x
         let side: Float = x < -0.3 ? -1 : x > 0.3 ? 1 : 0
         let around = SIMD3(side == 0 ? 0 : x, lowest, middle.z)
         let out: SIMD3<Float> = side == 0 ? [0, 0, -part.out] : [side * part.out, 0, 0]
@@ -298,7 +296,7 @@ struct Car {
   /// Where there is no arch over the wheel, a shelf holds what is on it, and only when there is something.
   private mutating func brackets() {
     for (upgrade, place, side) in [
-      (Upgrade.nitro, mounts.rear, Float(-1)), (.noLimit, mounts.front, 1), (.tuneUp, mounts.side, 1),
+      (Upgrade.noLimit, mounts.front, Float(1)), (.tuneUp, mounts.side, 1),
     ] where upgrades[upgrade] != nil && stance.parts[upgrade]?.away ?? 0 == 0 {
       let isBeside = upgrade == .tuneUp
       let y = place.y - (isBeside ? 0.12 : 0.02)
@@ -364,9 +362,8 @@ extension Car {
   func snow(_ deep: Float) -> [Transform] {
     var on: [Transform] = []
     if let roof = mounts.roofs.first, model != .buggy {
-      let isTaken = upgrades[.airBrake] != nil
       let long: Float = model == .bus ? 1.3 : 0.62
-      if !isTaken { on.append(Transform(at: roof + [0, up + deep / 2, model == .bus ? -0.3 : -0.04], roll: 0.015, scale: [1, deep, long])) }
+      on.append(Transform(at: roof + [0, up + deep / 2, model == .bus ? -0.3 : -0.04], roll: 0.015, scale: [1, deep, long]))
     }
     let long = mounts.bedLong + 0.06
     on.append(Transform(at: mounts.bed + [0, up + deep * 0.3, 0], scale: [mounts.bedWide * 0.96, deep * 0.6, long]))
@@ -391,14 +388,12 @@ struct Mounts {
   var roofs: [SIMD3<Float>] = [[0, 1.46, 0.97]]
   /// Out from the middle.
   var wing: SIMD3<Float> = [0.58, 1.36, 0.6]
-  var hoop: SIMD3<Float> = [0.56, 1.44, 1.24]
   /// The middle of the back, level with the deck, and the lamps on it.
   var tail: SIMD3<Float> = [0, 1, -1.5]
   var tailLamps: Float = 0.62
   var bumper: SIMD3<Float> = [0, 0.56, -1.56]
   var wide: Float = 1.42
-  /// On top of each wheel, on the sides between them, and at the corners behind.
-  var rear: SIMD3<Float> = [0.88, 0.95, -1.02]
+  /// On top of each wheel in front, on the sides between the wheels, and at the corners behind.
   var side: SIMD3<Float> = [0.9, 0.9, -0.06]
   var front: SIMD3<Float> = [0.92, 0.95, 1.02]
   var corner: SIMD3<Float> = [0.84, 0.6, -1.62]
@@ -418,48 +413,48 @@ struct Mounts {
       wheels = four(1.02, 1.12, 1.44, 0.62)
       (deck, bed, bedWide, bedLong) = (1.46, [0, 1.47, -0.98], 1.2, 0.56)
       (poles, roofs) = (-0.24, [[0, 1.98, 0.26]])
-      (wing, hoop) = ([0.56, 1.88, 0.1], [0.52, 1.96, 0.56])
+      wing = [0.56, 1.88, 0.1]
       (tail, tailLamps, bumper, wide) = ([0, 1.46, -1.45], 0.36, [0, 1.02, -1.52], 1.1)
-      (rear, side, front) = ([1.02, 1.62, -1.12], [0.92, 1.4, 0], [1.04, 1.62, 1.12])
+      (side, front) = ([0.92, 1.4, 0], [1.04, 1.62, 1.12])
       (corner, nose, face, lamps) = ([0.58, 1.06, -1.58], [0.66, 1.1, 1.48], [0, 1.28, 1.5], 0.42)
     case .buggy:
       wheels = [Wheel(x: -0.92, z: -1.06, size: 0.94, wide: 0.44), Wheel(x: 0.92, z: -1.06, size: 0.94, wide: 0.44), Wheel(x: -0.9, z: 1.08, size: 0.76, wide: 0.28), Wheel(x: 0.9, z: 1.08, size: 0.76, wide: 0.28)]
       (deck, bed, bedWide, bedLong) = (1.02, [0, 1.02, -1.12], 0.94, 0.54)
       (poles, roofs) = (-0.52, [[0, 1.54, 0]])
-      (wing, hoop) = ([0.5, 1.5, -0.1], [0.44, 1.54, 0.3])
+      wing = [0.5, 1.5, -0.1]
       (tail, tailLamps, bumper, wide) = ([0, 0.92, -1.45], 0.38, [0, 0.52, -1.5], 1.1)
-      (rear, side, front) = ([0.92, 1.0, -1.06], [0.72, 0.84, 0.04], [0.92, 0.82, 1.08])
+      (side, front) = ([0.72, 0.84, 0.04], [0.92, 0.82, 1.08])
       (corner, nose, face, lamps) = ([0.66, 0.56, -1.56], [0.36, 0.56, 1.44], [0, 0.7, 1.5], 0.2)
     case .bus:
       wheels = four(0.82, 1.16, 0.8, 0.32)
       (deck, bed, bedLong) = (1.79, [0, 1.79, -1.24], 0.62)
       (poles, roofs) = (-0.1, [[0, 1.79, 0.98], [0, 1.79, 0.36]])
-      (wing, hoop) = ([0.72, 1.62, 0.6], [0.6, 1.78, 1.42])
+      wing = [0.72, 1.62, 0.6]
       (tail, tailLamps, bumper, wide) = ([0, 1.06, -1.72], 0.64, [0, 0.54, -1.78], 1.5)
-      (rear, side, front) = ([0.9, 0.95, -1.16], [0.92, 0.9, 0], [0.94, 0.95, 1.16])
+      (side, front) = ([0.92, 0.9, 0], [0.94, 0.95, 1.16])
       (corner, nose, face, lamps) = ([0.92, 0.6, -1.84], [0.72, 0.6, 1.72], [0, 0.88, 1.73], 0.5)
     case .paper:
       wheels = four(0.74, 1.0, 0.8, 0.08)
       (wheels[2].x, wheels[3].x) = (-0.6, 0.6)
       (deck, bed, bedWide, bedLong) = (1.02, [0, 1.02, -1.04], 1.16, 0.56)
       (poles, roofs) = (-0.3, [[0, 1.48, 0.25]])
-      (wing, hoop) = ([0.42, 1.36, 0.1], [0.34, 1.46, 0.48])
+      wing = [0.42, 1.36, 0.1]
       (tail, tailLamps, bumper, wide) = ([0, 0.98, -1.5], 0.54, [0, 0.52, -1.52], 1.1)
-      (rear, side, front) = ([0.8, 0.9, -1.0], [0.8, 0.88, -0.1], [0.68, 0.88, 0.9])
+      (side, front) = ([0.8, 0.88, -0.1], [0.68, 0.88, 0.9])
       (corner, nose, face, lamps) = ([0.72, 0.56, -1.56], [0.3, 0.6, 1.3], [0, 0.72, 1.45], 0.16)
     }
     // A row of its own over the boot, and the rest as on the car it replaces.
     if model == .commuter {
       (deck, bed, bedLong, poles) = (0.98, [0, 0.98, -1.2], 0.5, -0.94)
-      (roofs, wing, hoop) = ([[0, 1.48, -0.08]], [0.56, 1.36, -0.06], [0.54, 1.47, 0.3])
+      (roofs, wing) = ([[0, 1.48, -0.08]], [0.56, 1.36, -0.06])
       (tail, bumper, face) = ([0, 0.98, -1.5], [0, 0.54, -1.56], [0, 0.8, 1.51])
     }
     if model == .cart {
       wheels = four(0.66, 0.72, 0.8, 0.24)
       (deck, bed, bedLong, poles) = (1.24, [0, 1.24, -1.08], 0.5, -0.62)
-      (roofs, wing, hoop) = ([[0, 1.62, 0.42]], [0.72, 1.18, 0.5], [0.6, 1.24, 1.38])
+      (roofs, wing) = ([[0, 1.62, 0.42]], [0.72, 1.18, 0.5])
       (tail, tailLamps, bumper, wide) = ([0, 1.2, -1.46], 0.4, [0, 0.5, -1.46], 1.1)
-      (rear, side, front) = ([0.9, 1.1, -0.74], [0.88, 0.9, -0.3], [0.9, 1.1, 0.74])
+      (side, front) = ([0.88, 0.9, -0.3], [0.9, 1.1, 0.74])
       (nose, face, lamps) = ([0.5, 0.5, 1.4], [0, 0.76, 1.4], 0.36)
     }
     bag = poles - 0.24
@@ -474,17 +469,12 @@ struct Mounts {
   /// Where a part is screwed on, which is also what it swings around. Nothing for what is a part of the wheels.
   func root(of upgrade: Upgrade) -> (at: SIMD3<Float>, isOnWall: Bool, apart: Float)? {
     switch upgrade {
-    case .chains: nil
     case .jets: ([0, bumper.y - 0.16, bumper.z + 0.2], false, 0)
     case .turbo: (bumper + [-0.36, 0.065, 0], false, 0.1)
-    case .nitro: (rear * [-1, 1, 1], false, 0.14)
     case .tuneUp: (side, false, 0.1)
     case .noLimit: (front, false, 0)
     case .wings: (wing * [0, 1, 1], false, wing.x)
-    case .airBrake: roofs.first.map { ($0, false, 0.38) }
-    case .headlights: (hoop * [0, 1, 1], false, hoop.x * 0.9)
     case .spoiler: (tail + [0, 0.02, 0.16], false, 0.36)
-    case .gps: ([-bedWide * 0.4, deck, poles], false, 0.18)
     case .satnav: ([0, deck, poles], false, 0.11)
     case .spareWheel: (tail + [0, 0.02, 0], true, 0)
     case .magnet: (slot(1), false, 0.13)

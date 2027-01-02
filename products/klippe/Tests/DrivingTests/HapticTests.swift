@@ -13,7 +13,7 @@ private func play(_ palm: inout Palm, seconds: Double, step: Double = 1.0 / 60) 
 }
 
 private let every: [Haptic] = [
-  .fell, .caught, .timesUp, .closeCall, .thumb, .strip(1), .strip(3), .fastened, .bought, .tooFew, .legendary, .trackChosen, .nutDown,
+  .fell, .caught, .timesUp, .closeCall, .thumb, .strip(1), .strip(3), .fastened, .bought, .tooFew, .legendary, .trackChosen,
   .newPlate, .switchedOn,
 ]
 

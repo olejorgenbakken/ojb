@@ -108,7 +108,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
         return "escape"
       }
       let way = Array(zip(track.choices, track.ways)).last.map { $0[$1] }
-      let type = way.map { $0.weather?.contains(.windy) == true ? "windy" : $0.roadType == .road ? $0.kinds.map(\.rawValue).sorted().joined(separator: "+") : $0.roadType.rawValue } ?? ""
+      let type = way.map { $0.roadType == .road ? $0.kinds.map(\.rawValue).sorted().joined(separator: "+") : $0.roadType.rawValue } ?? ""
       let road = type.isEmpty ? (plan.trait?.roadType ?? .road).rawValue : type
       let isAfterBend = track.bends.contains { $0.end < from.end && $0.end > from.end - 20 }
       var (shape, cause, isPossible) = ("", "", "1")
@@ -132,7 +132,7 @@ private func play(_ level: Player.Level, _ setup: Setup, seed: UInt64) -> Log {
       }
       let place: [String] = [
         setup.name, level.name, "\(seed)", "\(run.number)", plan.biome.rawValue, track.weather.parts.map { $0.title(in: .canyon) }.joined(separator: "+"),
-        track.phenomena.map(\.rawValue).sorted().first ?? "-", track.daytime.rawValue, plan.trait?.rawValue ?? "-", road, entry ?? "-",
+        track.phenomena(at: 0, at: track.daytime).map(\.rawValue).sorted().first ?? "-", track.daytime.rawValue, plan.trait?.rawValue ?? "-", road, entry ?? "-",
       ]
       let jump: [String] = [
         tenth(abs(one.game.wind)), tenth(to.size.x), tenth(to.start - from.end), tenth(to.top - from.top), isAfterBend ? "1" : "0",

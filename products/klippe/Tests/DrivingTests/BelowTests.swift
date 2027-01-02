@@ -83,7 +83,7 @@ private func fall(_ track: Track, _ levels: [Upgrade: Int] = [:], towards: Doubl
 @Test(arguments: Biome.allCases + Biome.coming)
 func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
   let cars: [[Upgrade: Int]] = [
-    [:], [.turbo: 3], [.jets: 3], [.wings: 3], [.nitro: 3, .turbo: 3], [.airBrake: 3],
+    [:], [.turbo: 3], [.jets: 3], [.wings: 3], [.noLimit: 3, .turbo: 3],
   ]
   for car in cars {
     let whole = Game(track: Track(seed: 1, biome: biome), upgrades: car)

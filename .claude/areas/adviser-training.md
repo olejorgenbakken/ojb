@@ -52,6 +52,8 @@ new weights are told, and on whichever device. A limit from pain also keeps the 
 unless they were for weights that have since been changed.
 An easy session also starts with the fewest repetitions when the machine has nothing as heavy as the wanted weight,
 and "Heaviest here" before the first set keeps the repetitions it had; only other sessions make up for missing weight.
+Missing weight is made up for in repetitions only in lifts for strength or size, with the body counted, and never in
+fast lifts. A "Heaviest here" stands after a logged set, an undone one and on an exercise swapped in on either device.
 
 **Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
 by judgement.

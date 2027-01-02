@@ -40,6 +40,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
+      /// `times` is only in a run that was saved when the revs multiplied the pay, and is left out.
       case finish, nuts, hard, hazards, times
     }
     public let reason: Reason
@@ -96,6 +97,14 @@ public struct Run: Codable, Equatable, Sendable {
   private var searching: Int?
   /// Speed at the finish of the last track, which the next one starts with. Nothing for a run that was saved before it was kept.
   private var speed: Double?
+  /// The revs at the finish of the last track, which the next one starts with. Nothing for a run that was saved before they were kept.
+  private var revs: Double?
+  /// How many seconds have been driven on the tracks before this one, which the time of the day has moved on by.
+  private var driven: Double?
+  /// So many seconds pass on the track's clock for each second that is driven: a minute.
+  public static let pace = 60.0
+  /// How far the time of the day has moved on from the real one, in seconds.
+  public func later(_ game: Game? = nil) -> Double { ((driven ?? 0) + (game?.clock ?? 0)) * Self.pace }
   private(set) var story = Story()
 
   /// With some changes from the start, to try them.
@@ -160,7 +169,8 @@ public struct Run: Codable, Equatable, Sendable {
         seed: plan.seed, weather: plan.weather, daytime: daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room, reach: reach,
         difficulty: difficulty)
       track.horizon = horizon
-      return Game(track: track, upgrades: upgrades, nuts: nuts, hasUsedSpare: hasUsedSpare, model: model, speed: speed ?? 0)
+      return Game(
+        track: track, upgrades: upgrades, nuts: nuts, hasUsedSpare: hasUsedSpare, model: model, speed: speed ?? 0, revs: revs ?? Feel.firstTimes)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
@@ -204,7 +214,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nothing more is needed for one it has.
   public func hasRoom(for upgrade: Upgrade) -> Bool { upgrades[upgrade] != nil || model.holds(owned + [upgrade]) }
 
-  public func pay(for plan: Plan) -> Int { plan.pay + 2 * max(0, level(.gps) - 1) }
+  public func pay(for plan: Plan) -> Int { plan.pay }
 
   /// The level it gets when it is bought.
   public func nextLevel(_ upgrade: Upgrade) -> Int { min(upgrade.highestLevel, level(upgrade) + 1) }
@@ -280,20 +290,17 @@ public struct Run: Codable, Equatable, Sendable {
     upgrades[upgrade] = level
     story.hasHadUpgrade = true
     if upgrade.rarity > .common { story.hasHadBetter = true }
-    // The same tracks, and one more.
-    if upgrade == .gps { drawPlans() }
   }
 
   private mutating func remove(_ upgrade: Upgrade) {
     upgrades[upgrade] = nil
-    if upgrade == .gps { drawPlans() }
   }
 
   /// Takes over what the car has when the track is finished or the run is over.
   public mutating func end(_ game: Game) {
     guard stage == .driving, game.status != .driving else { return }
     towed = game.hasUsedSpare
-    if game.status == .finished { speed = game.finishSpeed }
+    if game.status == .finished { (speed, revs) = (game.finishSpeed, game.tally.times) }
     if game.tally.isBroke { nuts = 0 }
     pay = []
     var best = record
@@ -305,6 +312,7 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     story.follow(game)
+    driven = (driven ?? 0) + game.clock
     // It has been there too.
     if let tunnel = game.track.tunnel, let count = places?.count { places!.insert(tunnel.to, at: count - 1) }
     pay = pay(for: game)
@@ -332,9 +340,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// One line for each reason there is.
   public func pay(for game: Game) -> [Pay] {
-    let all = [Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)
-    let sum = all.reduce(0) { $0 + $1.nuts }
-    return (all + [Pay(reason: .times, nuts: Self.multiplied(sum, by: game.tally.times) - sum)]).filter { $0.nuts != 0 }
+    ([Pay(reason: .finish, nuts: pay(for: plan))] + onTheWay(game)).filter { $0.nuts != 0 }
   }
 
   /// What is paid besides the finish.
@@ -345,11 +351,14 @@ public struct Run: Codable, Equatable, Sendable {
     ]
   }
 
-  /// Nuts collected so far on the track, before all of its pay is multiplied. They are the player's when it is finished.
-  public func collected(in game: Game) -> Int { game.tally.earned }
+  /// What is on the nut at the top while the track is driven: what there is, with what has been picked up, or paid at its finish.
+  public func nuts(in game: Game) -> Int {
+    guard stage == .driving else { return nuts }
+    return game.nuts + (game.status == .finished ? pay(for: game).reduce(0) { $0 + $1.nuts } : game.tally.earned)
+  }
 
-  /// Rounded once, to the nearest whole nut, and half a nut is a whole one.
-  static func multiplied(_ nuts: Int, by times: Double) -> Int { Int((Double(nuts) * times + 1e-9).rounded()) }
+  /// Nuts collected so far on the track. They are the player's when it is finished.
+  public func collected(in game: Game) -> Int { game.tally.earned }
 
   /// The places of the next tracks, before they are drawn. The last track has nothing behind it.
   var horizon: [Biome] {
@@ -362,7 +371,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
     let all = allPlaces(using: &random)
     let hasThree = Int.random(in: 0..<3, using: &random) == 0
-    return Array(all.prefix(hasThree || upgrades[.gps] != nil ? 3 : 2))
+    return Array(all.prefix(hasThree ? 3 : 2))
   }
 
   /// All other places than the one it is in. The common ones and those it has not been to for long come mostly first. With
@@ -417,13 +426,13 @@ public struct Run: Codable, Equatable, Sendable {
 private struct SavedUpgrade: Decodable, Hashable {
   let name: String
   var upgrade: Upgrade? {
-    Upgrade(rawValue: ["springs": "jets", "lamps": "headlights", "scout": "headlights", "junction": "gps", "towing": "spareWheel"][name] ?? name)
+    Upgrade(rawValue: ["springs": "jets", "towing": "spareWheel"][name] ?? name)
   }
   /// What each level of one that is gone cost. Lowrider was free.
   var paidBack: Int {
     switch name {
-    case "steering", "splash", "nomad", "rumble", "piston", "hoarder": 8
-    case "airjump", "sail", "rocket", "radar", "toll", "monsoon", "garage", "scrap", "camper", "hydraulics": 14
+    case "steering", "splash", "nomad", "rumble", "piston", "hoarder", "chains", "headlights", "lamps", "scout": 8
+    case "airjump", "sail", "rocket", "radar", "toll", "monsoon", "garage", "scrap", "camper", "hydraulics", "nitro", "airBrake", "gps", "junction": 14
     case "streak", "echo", "priority", "brink", "dynamo", "gearbox": 22
     case "hopper", "homing": 32
     default: 0
@@ -471,7 +480,7 @@ extension Run {
     if let car, Model(saved: car) == nil { nuts += 22 }
     otherModel = try saved.decodeIfPresent(String.self, forKey: .otherModel).flatMap(Model.init(saved:)).flatMap { $0.home == nil ? nil : $0 }
     // It is only read, so what cannot be is left out.
-    pay = (try? saved.decode([Pay].self, forKey: .pay)) ?? []
+    pay = ((try? saved.decode([Pay].self, forKey: .pay)) ?? []).filter { $0.reason != .times }
     timesRenewed = try saved.decode(Int.self, forKey: .timesRenewed)
     isEscaped = try saved.decode(Bool.self, forKey: .isEscaped)
     seed = try saved.decodeIfPresent(UInt64.self, forKey: .seed)
@@ -481,6 +490,8 @@ extension Run {
     towed = try saved.decodeIfPresent(Bool.self, forKey: .towed)
     searching = try saved.decodeIfPresent(Int.self, forKey: .searching)
     speed = try saved.decodeIfPresent(Double.self, forKey: .speed)
+    revs = try saved.decodeIfPresent(Double.self, forKey: .revs)
+    driven = try saved.decodeIfPresent(Double.self, forKey: .driven)
     story = (try? saved.decodeIfPresent(Story.self, forKey: .story)) ?? .unknown
     // This car can have less room for them. They were paid for in a car that did, so they are paid back too.
     for upgrade in lost(in: model) {

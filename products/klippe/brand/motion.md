@@ -15,7 +15,6 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
   `world.md`. This look is not built yet.
 - **What did it goes first**, then what counts it, and then what it pays, 0.09 seconds apart.
 - **The road tells how near it was**: painted stones shine on the inside of a bend, and stones come loose at the edge.
-- Something that is not there yet is pale with a dashed edge, and what is lost hangs from one nut. Nothing fades.
 - The picture is never shaken. The car is.
 - In the menus a sign may turn when it is new or gets a level, and be tapped into the ground at a track. Its place stands still.
 - **The lamps at the back wait for the thumbs**, one for each side, and glow up and down until it is there. A track that is chosen in a run under way does not wait. The words are only

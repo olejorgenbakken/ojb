@@ -445,7 +445,7 @@ nonisolated extension Log {
         // It hurts, so it is no more repetitions.
         workout.entries[index].start.most = min(most, new.heaviest)
         workout.entries[index].start.kg = min(old.start.kg, new.heaviest)
-      } else if old.done.isEmpty {
+      } else if old.working.isEmpty {
         if kg == nil {
           let replaced = old.replaced.flatMap { library[$0] }.map { Lift($0) }
           workout.entries[index].start = start(new, replacing: replaced, now: now)

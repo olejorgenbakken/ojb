@@ -4,8 +4,6 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
   // Speed.
   /// Each rev gives more of it.
   case turbo
-  /// Gains it faster.
-  case nitro
   /// Each spark plug gives more revs.
   case tuneUp
   /// The revs can go higher.
@@ -14,20 +12,12 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
   // Air.
   /// Jumps higher.
   case jets
-  /// The first hold in a jump glides.
+  /// A hold in a jump glides.
   case wings
-  /// A hold brings the car down fast. With wings on it is the hold after they were used.
-  case airBrake
 
   // Safety.
-  /// Turns better in rain, snow and dust.
-  case chains
-  /// Shows more of the road in dust and fog, and what is hard to see.
-  case headlights
   /// The wind pushes less.
   case spoiler
-  /// Always three tracks to choose from, and from the second level more nuts for them.
-  case gps
   /// One fall in a run costs nothing.
   case spareWheel
 
@@ -44,17 +34,17 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
 
   public var kind: Kind {
     switch self {
-    case .turbo, .nitro, .tuneUp, .noLimit: .speed
-    case .jets, .wings, .airBrake: .air
-    case .chains, .headlights, .spoiler, .gps, .spareWheel: .safety
+    case .turbo, .tuneUp, .noLimit: .speed
+    case .jets, .wings: .air
+    case .spoiler, .spareWheel: .safety
     case .magnet, .taximeter, .satnav: .nuts
     }
   }
 
   public var rarity: Rarity {
     switch self {
-    case .turbo, .tuneUp, .jets, .chains, .headlights, .magnet: .common
-    case .nitro, .wings, .airBrake, .spoiler, .gps, .taximeter: .uncommon
+    case .turbo, .tuneUp, .jets, .magnet: .common
+    case .wings, .spoiler, .taximeter: .uncommon
     case .noLimit, .satnav: .rare
     case .spareWheel: .legendary
     }
@@ -64,8 +54,6 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
     switch self {
     case .tuneUp: "Tune-up"
     case .noLimit: "No limit"
-    case .airBrake: "Air brake"
-    case .gps: "GPS"
     case .spareWheel: "Spare wheel"
     default: rawValue.asName
     }

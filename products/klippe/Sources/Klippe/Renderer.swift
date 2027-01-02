@@ -27,8 +27,6 @@ private let shader = """
     float4 water;     // What is seen below the edge of the sky, and how much lower that is
     float4 weather;   // Clouds, how far they have drifted, seconds, and how much it rains
     float4 earth;     // The ground nearby, as metal reflects it
-    float4 beam;      // Where the light of the car is. w: how many metres it reaches
-    float4 beamWay;   // Which way it goes. w: how strong it is
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow. The third is also how wet it is, from
@@ -221,20 +219,6 @@ private let shader = """
     return fogged(mix(own, behind, thick + (1 - thick) * gone), ray, mix(distance, 900.0f, share), scene);
   }
 
-  // The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
-  // slower than a real one would.
-  static float headlight(float3 place, float3 normal, constant Scene &scene) {
-    if (scene.beam.w <= 0) return 0;
-    float3 to = place - scene.beam.xyz;
-    float ahead = dot(to, scene.beamWay.xyz);
-    float aside = length(to - scene.beamWay.xyz * ahead);
-    float wide = 2.7f + 0.13f * max(0.0f, ahead);
-    float reach = 1 - smoothstep(0.55f * scene.beam.w, scene.beam.w, ahead);
-    float across = 1 - smoothstep(0.7f * wide, 1.25f * wide, aside);
-    float facing = max(normal.y, max(0.0f, -dot(normal, to / max(length(to), 0.01f))));
-    return scene.beamWay.w * smoothstep(-1.0f, 5.0f, ahead) * reach * across * (0.3f + 0.7f * facing);
-  }
-
   struct Corner {
     float4 position [[position]];
     float3 place;
@@ -330,7 +314,6 @@ private let shader = """
       lit += scene.light.rgb * sqrt(facing) * open;
       if (ground > 0) lit += scene.light.rgb * glitter(on, ray, footprint) * ground * open;
     }
-    lit += float3(1, 0.86f, 0.62f) * (headlight(in.place, normal, scene) * 0.4f);
     // The sky on what turns away from the eye, so that dark things look round.
     float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
     // At night there is little colour in what has no light of its own. That is weaker below, or a thing that
@@ -396,7 +379,8 @@ private let shader = """
   vertex SkyCorner streakCorner(uint vertexID [[vertex_id]]) {
     float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
     SkyCorner out;
-    out.position = float4(at, 0, 1);
+    // As near as the depth goes, so that they lie over the world and not only the sky.
+    out.position = float4(at, 1, 1);
     out.ray = float3(at, 0);
     return out;
   }
@@ -407,12 +391,15 @@ private let shader = """
     float2 d = float2(in.ray.x, in.ray.y - 0.22f);
     float radius = length(d);
     float angle = atan2(d.y, d.x);
-    float spokes = 6 + 9 * rush;
-    float line = pow(abs(sin(angle * spokes)), 12.0f);
+    float turn = angle * 13;
+    float line = pow(abs(sin(turn)), 12.0f);
+    float along = radius * 1.4f - scene.zenith.w + floor(turn / M_PI_F) * 0.618f;
+    float part = along - floor(along);
+    float dash = smoothstep(0.0f, 0.35f, part) * (1 - smoothstep(0.5f, 0.85f, part));
     float edge = smoothstep(0.50f, 0.78f, radius) * (1 - smoothstep(1.12f, 1.52f, radius));
     float side = smoothstep(0.42f, 0.78f, abs(in.ray.x));
-    float sky = max(smoothstep(-0.08f, 0.30f, in.ray.y), side * (0.28f + 0.32f * rush));
-    float alpha = line * edge * sky * (0.07f + 0.09f * rush);
+    float open = max(smoothstep(-0.08f, 0.30f, in.ray.y), side * (0.4f + 0.4f * rush));
+    float alpha = line * dash * edge * open * (0.12f + 0.14f * rush);
     return float4(0.93f, 0.86f, 0.72f, alpha);
   }
   """
@@ -435,8 +422,6 @@ private struct Scene {
   var water: SIMD4<Float>
   var weather: SIMD4<Float>
   var earth: SIMD4<Float>
-  var beam: SIMD4<Float>
-  var beamWay: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -450,14 +435,13 @@ private struct Scene {
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
     light = SIMD4(frame.light.sun, frame.rush)
     ambient = SIMD4(frame.light.ambient, frame.dark)
-    zenith = SIMD4(frame.light.zenith, 0)
+    zenith = SIMD4(frame.light.zenith, frame.flow)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
     water = frame.water
     weather = [frame.clouds.x, frame.clouds.y, frame.clock, frame.rain]
     earth = SIMD4(frame.earth, 0)
-    (beam, beamWay) = (frame.beam, frame.beamWay)
   }
 }
 

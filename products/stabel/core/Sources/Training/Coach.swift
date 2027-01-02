@@ -197,8 +197,9 @@ nonisolated enum Coach {
     var target = target
     let kg = lift.round(target.kg)
     // What is missing in weight is made up for in repetitions, but not when it is to be easy.
-    let able = reps(at: kg, target.kg * (1 + Double(target.reps + aim) / 30))
-    if kg < target.kg { target.reps = isEasy ? target.reps : min(max(target.reps, able), most) }
+    // What is lifted fast stays far from failure, so it gets none.
+    let able = reps(at: kg + lift.body, (target.kg + lift.body) * (1 + Double(target.reps + aim) / 30))
+    if kg < target.kg, !isEasy, lift.isHard { target.reps = min(max(target.reps, able), most) }
     target.kg = kg
     return target
   }
