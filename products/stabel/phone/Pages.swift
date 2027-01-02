@@ -112,6 +112,13 @@ struct GreyValue: LabeledContentStyle {
 
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
+  private var showsMark: Bool {
+    switch drawing {
+    case "312A": !["kcal","Protein","Carbs","Fat"].contains(name)
+    case "312B": !["Carbs","Fat"].contains(name)
+    default: true
+    }
+  }
   var mark: Mark, value: String, name: String
   var status: Status?
   /// A line of its own under the name. When it is empty it keeps the room, beside one that has it.
@@ -142,7 +149,7 @@ struct Fact: View {
     Group {
       if stacked {
         HStack(spacing: 14) {
-          Icon(mark, size: 38, status: status)
+          if showsMark { Icon(mark, size: 38, status: status) }
           VStack(alignment: .leading, spacing: 0) {
             Text(title).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             Text(value).font(.sans(17, .body, bold: true)).monospacedDigit()
@@ -151,7 +158,7 @@ struct Fact: View {
         }
       } else {
         VStack(spacing: 6) {
-          Icon(mark, size: 38, status: status)
+          if showsMark { Icon(mark, size: 38, status: status) }
           VStack(spacing: 0) {
             Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().oneLine(0.8)
             Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).oneLine()

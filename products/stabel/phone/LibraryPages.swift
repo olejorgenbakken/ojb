@@ -191,7 +191,9 @@ struct ExercisePage: View {
   var body: some View {
     let family = Library.shared.family(of: exercise)
     List {
-      if Lift(exercise).hasStage {
+      if drawing == "631B" {
+        Section { Button("Show figure",systemImage:"figure.strengthtraining.traditional") {}.tint(.primary) }
+      } else if Lift(exercise).hasStage {
         Section {
           Lift(exercise).stage()
             .fills(CGRect(x: 24, y: 120, width: page.width - 48, height: page.height * 0.8 - 200))

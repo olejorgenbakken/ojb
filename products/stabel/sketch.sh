@@ -20,8 +20,19 @@ shot() {
 }
 for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
-  WAIT=28 shot 654today -tab plan
-  shot 654A -tab plan
-  shot 654B -tab plan
-  shot 654B-end -tab plan -end YES
+  WAIT=24 shot 631today -tab training -session YES -sets 2
+  shot 631list -tab training -session YES -sets 2
+  shot 631list-rest -tab training -session YES -sets 2 -rest YES
+  shot 631A -tab training -exercise barbell-bench-press
+  shot 631B -tab training -exercise barbell-bench-press
+  for version in today A B; do
+    shot "500$version" -tab plan -at gym
+    shot "312$version" -tab plan
+    shot "644$version" -tab training -session YES -sets 0 -reason Warm-up
+    shot "648$version" -tab training -session YES -sets 0 -at gym
+    if [ "$version" != today ]; then
+      shot "644$version-first" -tab training -session YES -sets 1 -reason "First time"
+      shot "644$version-more" -tab training -session YES -sets 2 -reason "+2.5 kg"
+    fi
+  done
 done

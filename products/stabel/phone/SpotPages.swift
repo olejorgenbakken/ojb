@@ -96,6 +96,9 @@ private struct SpotPage: View {
       }
     }
     .navigationTitle(spot.name).navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(isPresented: .constant(drawing.hasPrefix("500"))) {
+      KitPage(spot: $spot)
+    }
     .onChange(of: spot) { store.save(spot) }
     .safeAreaBar(edge: .bottom) {
       if let change {
@@ -269,6 +272,26 @@ private struct KitPage: View {
   @State private var search = ""
   var body: some View {
     List {
+      if drawing == "500A" || drawing == "500B" {
+        Section {
+          Button(drawing == "500A" ? "Take photo" : "Take another photo", systemImage:"camera") {}
+            .tint(.primary)
+        } footer: {
+          Text(drawing == "500A" ? "Equipment only. No people." : "Keep people out of the photo. Tap once for each machine.")
+        }
+        Section(drawing == "500A" ? "Found" : "Check what we found") {
+          ForEach(["barbell","bench","cable"],id:\.self) { kit in
+            KitRow(kit:kit,spot:$spot)
+          }
+        }
+        Section {
+          KitRow(kit:"dumbbell",spot:$spot)
+        } header: {
+          Text("Not seen")
+        } footer: {
+          Text(drawing == "500A" ? "Kept from your list." : "Still selected from your last visit.")
+        }
+      } else {
       ForEach(Spot.kit, id: \.name) { group in
         let all = group.all.filter {
           search.isEmpty || Exercise.equipment($0).localizedCaseInsensitiveContains(search)
@@ -278,6 +301,13 @@ private struct KitPage: View {
             ForEach(all, id: \.self) { KitRow(kit: $0, spot: $spot) }
           } header: {
             Text(group.name).foregroundStyle(.secondary)
+          }
+          }
+        }
+        .safeAreaBar(edge:.bottom) {
+          if drawing == "500A" || drawing == "500B" {
+            Button {} label: { Text(drawing == "500A" ? "Save" : "Save equipment").frame(maxWidth:.infinity) }
+              .mainButton(.glassProminent).controlSize(.large).padding(.horizontal)
           }
         }
       }
@@ -308,7 +338,7 @@ struct KitRow: View {
 }
 extension Apparatus {
   /// The numbers printed on it, such as "10 to 200 lb, step 10".
-  fileprivate var range: String {
+  var range: String {
     "\(weights.from.formatted()) to \(weights.to.formatted()) \(unit.rawValue), step \(weights.step.formatted())"
   }
 }

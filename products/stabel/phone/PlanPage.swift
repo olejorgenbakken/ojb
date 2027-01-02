@@ -13,6 +13,7 @@ struct PlanPage: View {
   @State private var log = false
   @State private var choosing = false
   @State private var editingPlan = false
+  @State private var gym = false
   @State private var path = NavigationPath()
   var body: some View {
     NavigationStack(path: $path) {
@@ -71,6 +72,19 @@ struct PlanPage: View {
       .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Plan")
       .sheet(isPresented: $editingPlan) { YourPlan() }
+      .sheet(isPresented: $gym) { SpotList(editing: store.log.spot) }
+      .task {
+        await store.whenRead()
+        if drawing.hasPrefix("500") { gym = true }
+        if drawing.hasPrefix("312") {
+          try? await Task.sleep(for: .seconds(2))
+          if let meal = Serving.all(kitchen.diary.eaten(on: .now)).first {
+            path.append(Place.plate(meal))
+          } else if let meal = Serving.all(kitchen.diary.bites).last {
+            path.append(Place.plate(meal))
+          }
+        }
+      }
       .opensPlaces()
       .toolbar {
         Button("Settings", systemImage: "gearshape") { choosing = true }.tint(.primary)

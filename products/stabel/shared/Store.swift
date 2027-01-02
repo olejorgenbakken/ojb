@@ -1386,6 +1386,41 @@ struct EquipmentPage: View {
     List {
       Section {
         ForEach(store.log.spot.machinery.filter { $0.exercise == lift.id }) { machine in
+          #if os(iOS)
+          if drawing == "648A" || drawing == "648B" {
+            HStack(spacing:14) {
+              KitPicture(kit:"cable").frame(width:44,height:44)
+              VStack(alignment:.leading) {
+                Text(machine.name)
+                if drawing == "648B" { Text(machine.range).font(.caption).foregroundStyle(.secondary) }
+              }
+              Spacer()
+              if drawing == "648A" { Text(machine.unit.rawValue).foregroundStyle(.secondary) }
+              if store.log.spot.selectedMachines?[lift.id] == machine.id { Image(systemName:"checkmark") }
+            }.swipeActions {
+              if drawing == "648B" { RemoveButton {} }
+              Button("Edit",systemImage:"pencil") {}
+            }
+          } else {
+            original(machine)
+          }
+          #else
+          original(machine)
+          #endif
+        }
+        NavigationLink("Add equipment") { EquipmentForm(lift: lift) { store.select($0) } }
+      } header: {
+        #if os(iOS)
+        if drawing == "648A" || drawing == "648B" {
+          Head(store.log.spot.kind.symbol,store.log.spot.name)
+        } else { Text(store.log.spot.name).foregroundStyle(.secondary) }
+        #else
+        Text(store.log.spot.name).foregroundStyle(.secondary)
+        #endif
+      }
+    }.navigationTitle("Equipment")
+  }
+  private func original(_ machine:Apparatus) -> some View {
           Button {
             store.select(machine)
             dismiss()
@@ -1403,12 +1438,6 @@ struct EquipmentPage: View {
               }
             }
           #endif
-        }
-        NavigationLink("Add equipment") { EquipmentForm(lift: lift) { store.select($0) } }
-      } header: {
-        Text(store.log.spot.name).foregroundStyle(.secondary)
-      }
-    }.navigationTitle("Equipment")
   }
 }
 

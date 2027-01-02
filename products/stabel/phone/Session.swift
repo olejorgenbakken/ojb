@@ -2,6 +2,7 @@ import SwiftUI
 import UserNotifications
 
 struct Session: View {
+  @State private var equipmentExample = false
   @Environment(Model.self) private var model
   private let store = Store.shared
   @State private var swapping = false
@@ -43,11 +44,21 @@ struct Session: View {
         }
         if let workout = store.active, !workout.isOver, !ending {
           ToolbarItem(placement: .principal) {
+            if drawing == "631list" {
+              HStack {
+                Text("\(workout.at + 1) of \(workout.entries.count)").monospacedDigit()
+                Picker("View",selection:.constant(1)) {
+                  Image(systemName:"figure.strengthtraining.traditional").tag(0)
+                  Image(systemName:"list.bullet").tag(1)
+                }.pickerStyle(.segmented).frame(width:110)
+              }
+            } else {
             Button {
               ordering = true
             } label: {
               Order(workout: workout).frame(minHeight: 44).contentShape(.rect)
             }.buttonStyle(.plain).accessibilityHint("Shows this session")
+            }
           }
         }
         ToolbarItem(placement: .primaryAction) {
@@ -63,7 +74,21 @@ struct Session: View {
       .sheet(isPresented: $pain, onDismiss: leave) { PainSheet().tint(.brandText) }
       .onChange(of: store.active == nil, leave)
       .onChange(of: store.active?.id) { left = [] }
+      .navigationDestination(isPresented:$equipmentExample) {
+        if let exercise = Library.shared.byID["cable-pec-fly"] {
+          EquipmentPage(lift:store.log.spot.lift(exercise))
+        }
+      }
       .onAppear {
+        if drawing.hasPrefix("648") {
+          var spot = store.log.spot
+          let one = Apparatus(name:"Cable pec fly", exercise:"cable-pec-fly",unit:.lb,weights:Weights(from:10,to:150,step:10),changed:.now)
+          let two = Apparatus(name:"Dual pulley", exercise:"cable-pec-fly",unit:.kg,weights:Weights(from:2.5,to:75,step:2.5),changed:.now)
+          spot.machines = [one,two]
+          spot.selectedMachines = [one.exercise:one.id]
+          store.save(spot)
+          equipmentExample = true
+        }
         if ProcessInfo.processInfo.arguments.contains("-taken") { swapping = true }
         if ProcessInfo.processInfo.arguments.contains("-ending") { ending = true }
         if let start = UserDefaults.standard.string(forKey: "kg").flatMap(Double.init) {
@@ -230,6 +255,7 @@ private struct OrderSheet: View {
 
 /// One set: what to lift, and how many repetitions were left.
 private struct SetPage: View {
+  @State private var explains = false
   var workout: Workout
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
@@ -247,6 +273,28 @@ private struct SetPage: View {
       } else {
         content
       }
+    }
+    .task {
+      if drawing == "644A" || drawing == "644B" {
+        try? await Task.sleep(for:.seconds(2))
+        explains = true
+      }
+    }
+    .sheet(isPresented:$explains) {
+      let change = UserDefaults.standard.string(forKey:"reason") ?? "Warm-up"
+      let explanation = change == "Warm-up" ? "A lighter set prepares you for the working sets. It doesn’t count towards them." : change == "First time" ? "There are no earlier sets for this exercise. Stabel starts with an estimate." : "The last set was easier than planned. Stabel suggests the next weight available."
+      let calculation = change == "Warm-up" ? "The working weight stays the same. Only working sets guide the next session." : change == "First time" ? "The weight, reps and reps left in the first working set guide the next set." : "Last time: 40 kg × 10, 3 left. One step adds 2.5 kg, bringing the weight to 42.5 kg."
+      NavigationStack {
+        List {
+          Section { Text(explanation) }
+          if drawing == "644A" {
+            Section("How it affects the plan") { Text(calculation) }
+          } else {
+            NavigationLink("How it works") { List { Text(calculation) }.navigationTitle(change) }
+          }
+        }.navigationTitle(change).navigationBarTitleDisplayMode(.inline)
+          .toolbar { ToolbarItem(placement:.cancellationAction) { Button(role:.close) { explains = false } } }
+      }.presentationDetents([.medium])
     }
     .alert("Weight (\(workout.current.lift.unit.rawValue))", isPresented: $typing) {
       TextField("Weight", text: $typed).keyboardType(.decimalPad)
@@ -268,6 +316,42 @@ private struct SetPage: View {
     let lift = entry.lift
     let target = workout.target
     VStack(spacing: 0) {
+      if drawing == "631list" {
+        let previous = store.log.history(for:lift).last(where: { $0.way == lift.way })?.sets ?? []
+        VStack(alignment:.leading,spacing:14) {
+          Grid(horizontalSpacing:14,verticalSpacing:14) {
+            GridRow {
+              Text("Set")
+              if !previous.isEmpty { Text("Last time").frame(maxWidth:.infinity) }
+              Text("Today").frame(maxWidth:.infinity)
+            }.font(.subheadline).foregroundStyle(.secondary)
+            ForEach(0..<entry.sets,id:\.self) { index in
+              let current = index == entry.working.count
+              if current, let rest = store.rest {
+                ProgressView(timerInterval:rest.from...rest.until,countsDown:true) { EmptyView() } currentValueLabel: { EmptyView() }.tint(.recovery).gridCellColumns(3)
+              }
+              GridRow {
+                if index < entry.working.count {
+                  Image(systemName:"checkmark").frame(width:36,height:36)
+                } else {
+                  Text("\(index+1)").frame(width:36,height:36)
+                    .foregroundStyle(current && store.rest == nil ? Color.brand.ink : Color.primary)
+                    .background(current && store.rest == nil ? Color.brand : Color.clear,in:.circle)
+                    .overlay { if current && store.rest != nil { Circle().stroke(.primary,lineWidth:2) } }
+                }
+                if !previous.isEmpty {
+                  Text(index < previous.count ? lift.text(kg:previous[index].kg,reps:previous[index].reps) : "–").foregroundStyle(.secondary)
+                }
+                Text(current ? lift.text(kg:store.kg,reps:store.reps) : index < entry.working.count ? lift.text(kg:entry.working[index].kg,reps:entry.working[index].reps) : "–")
+                  .font(current ? .title3.weight(.semibold) : .body)
+              }.opacity(index < entry.working.count ? 0.62 : 1)
+            }
+          }.monospacedDigit()
+          if workout.at+1 < workout.entries.count {
+            Text("Next: \(workout.entries[workout.at+1].lift.name)").foregroundStyle(.secondary)
+          }
+        }.frame(maxHeight:.infinity)
+      } else {
       Color.clear.frame(minHeight: size.isAccessibilitySize ? 0 : 120, maxHeight: .infinity)
         .allowsHitTesting(false)
         .onGeometryChange(for: CGRect.self) {
@@ -275,6 +359,7 @@ private struct SetPage: View {
         } action: {
           free = $0
         }
+      }
       VStack(alignment: .leading, spacing: 4) {
         Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
           .minimumScaleFactor(0.5)
@@ -292,7 +377,10 @@ private struct SetPage: View {
           }
           .accessibilityElement(children: .ignore)
           .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
-          if let why = target.why(for: lift) {
+          if drawing == "644A" || drawing == "644B" {
+            let name = UserDefaults.standard.string(forKey:"reason") ?? "Warm-up"
+            Button(name,systemImage:name == "Warm-up" ? "flame" : name == "First time" ? "1.circle" : "arrow.up.right") { explains = true }.tint(.primary)
+          } else if let why = target.why(for: lift) {
             Label {
               Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
             } icon: {
@@ -456,6 +544,7 @@ private struct Rest: View {
     VStack(spacing: 0) {
       Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
         .monospacedDigit().multilineTextAlignment(.center)
+      if drawing != "631list" {
       let label = Label(next, systemImage: symbol).labelIconToTitleSpacing(8)
         .font(.sans(24, .title2, bold: true))
       if let type {
@@ -465,6 +554,7 @@ private struct Rest: View {
         label
       }
       if let plates { Text(plates).foregroundStyle(.secondary).monospacedDigit() }
+      }
       Spacer().frame(height: 14)
       HStack {
         Button {
