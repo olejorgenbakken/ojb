@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The revs go on from one track to the next, and start at 1 only in a new run
+
 ## 202701020421
 
 ### New
