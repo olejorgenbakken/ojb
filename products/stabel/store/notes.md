@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- A new food plan also counts cardio and strength sessions recorded in other apps
+
 ### Fixed
 
 - A weight limit from pain could be lost or passed after new weights for a machine, or after a set on the other device

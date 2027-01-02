@@ -968,7 +968,8 @@ The targets are in Your plan, under Steps, cardio, water and sleep. Another trai
 gaining weight, shown first and possible to undo, and never begins or ends losing weight. Energy is
 learned from the food and the weight. Steps start a little over what was walked in the two weeks
 before this one, as in [Adams and others](https://doi.org/10.1371/journal.pone.0082901), and cardio
-20 % over the three weeks before. How fast they grow is a judgement, not a finding. Protein, water,
+20 % over the three weeks before. How fast they grow is a judgement, not a finding. Activity goes by
+the steps, the sessions, and cardio and strength from other apps that gives no steps. Protein, water,
 steps, cardio and sleep do not depend on the training goal, since no study here ties them to one.
 
 Bedtime is a standard deviation over 14 days, and the study shows what goes together, not a cause.
@@ -976,7 +977,8 @@ Cardio is what was recorded as a workout in any app, apart from strength and cal
 brisk walk that was not recorded is unknown, so the app advises on cardio only when some was
 recorded in the last four weeks. Hard is 6 METs or more. Without METs a run is hard and the rest
 is moderate. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
-gets no advice to move more.
+gets no advice to move more. Strength sessions from other apps count only towards the energy in the
+food plan.
 
 What the weight says counts by how sure it is, since weight
 [goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
@@ -992,7 +994,7 @@ learned. A goal that only the wrong figure had reached is not reached any more. 
 plan keeps the weight until the next one. These limits are our own judgement.
 
 A plan for losing weight never goes under resting energy and what
-[training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as
+[training](https://doi.org/10.1016/j.jshs.2023.10.010) and cardio take, also from other apps, as
 [too little energy](https://doi.org/10.1136/bjsports-2023-106994) does harm. No plan aims under a
 BMI of 18.5, or under [23 for losing from 65 years](https://doi.org/10.3945/ajcn.113.068122).
 Before the first plan for losing weight the app asks about pregnancy, breastfeeding and eating
