@@ -168,6 +168,38 @@ private let cable = "machine-seated-cable-row"
     log.active = workout
     return log
   }
+  @Test func painOverALimitOnTheOtherDeviceLeavesOutWhatNothingIsLightEnoughFor() throws {
+    var phone = onCable(kg: 25)
+    var watch = try #require(phone.active)
+    select(&phone, Weights(from: 30, to: 100, step: 5))
+    watch.log(kg: 25, reps: 8, left: 2, at: now + 90)
+    watch.entries[0].start.most = 20
+    var one = try #require(phone.active)
+    var other = watch
+    one.merge(watch)
+    other.merge(try #require(phone.active))
+    #expect(one == other && one.entries[0].isDone && one.at == 1)
+  }
+  @Test func painToldAfterASetBothHaveLeavesOutWhatNothingIsLightEnoughFor() throws {
+    var phone = onCable(kg: 20)
+    phone.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    var watch = try #require(phone.active)
+    select(&phone, Weights(from: 25, to: 100, step: 5))
+    watch.entries[0].start.most = 15
+    watch.changed = now + 90
+    watch.merge(try #require(phone.active))
+    #expect(watch.entries[0].isDone && watch.at == 1)
+  }
+  @Test func painOnTheOtherDeviceIsNotMoreRepetitionsOnNewWeights() throws {
+    var phone = onCable(kg: 30)
+    var watch = try #require(phone.active)
+    select(&phone, Weights(from: 4, to: 100, step: 14))
+    watch.entries[0].start.most = 25
+    watch.changed = now + 90
+    let reps = watch.current.start.reps
+    watch.merge(try #require(phone.active))
+    #expect(watch.target.kg == 18 && watch.target.reps <= reps)
+  }
   private func select(_ log: inout Log, _ weights: Weights) {
     log.select(
       Apparatus(

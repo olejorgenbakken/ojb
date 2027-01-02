@@ -408,6 +408,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     let rested = age(old) > age(new) ? old : new
     self = new
     // A changed machine stands, also when the other device logged a set after without knowing.
+    var unaware: Set<Int> = []
     for index in entries.indices {
       let entry = entries[index]
       guard
@@ -423,6 +424,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         let most = [entry.start.most, other.start.most].compactMap({ $0 }).min()
       {
         entries[index].start.most = most
+        // It hurts, so it is no more repetitions than either had.
+        entries[index].start.reps = min(entry.start.reps, other.start.reps)
         // Also when it is the lightest there is, so that there are not more repetitions with it.
         if other.start.kg > most + 0.000_001 {
           let light = min(other.start.kg, other.lift.lighter(most))
@@ -432,6 +435,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       }
       entries[index].sets = min(entry.sets, other.sets)
       entries[index].machineChanged = date
+      if !entry.working.isEmpty { unaware.insert(index) }
     }
     // An older app leaves out the place.
     for index in entries.indices where entries[index].lift.place == nil {
@@ -487,11 +491,13 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
-    // A set within the limit on one device, and nothing that light on the other: the rest is left out.
+    // A set is done and nothing is as light as the limit, so the rest is left out. A set over the
+    // limit that was logged knowing of the machine was the lightest there is, and it goes on.
     for index in entries.indices where entries[index].machineChanged != nil {
       let entry = entries[index]
       guard !entry.isDone, let most = entry.start.most, let last = entry.currentWorking.last,
-        last.kg <= most + 0.000_001, entry.lift.lighter(most) > most + 0.000_001
+        unaware.contains(index) || last.kg <= most + 0.000_001,
+        entry.lift.lighter(most) > most + 0.000_001
       else { continue }
       entries[index].sets = entry.working.count
     }

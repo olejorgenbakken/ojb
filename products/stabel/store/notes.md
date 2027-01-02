@@ -14,8 +14,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Fixed
 
 - With pain, the next set could ask for a weight the machine does not have
-- The rest of an exercise was not always left out when nothing was light enough for pain
-- Less weight in an easy session could come with more repetitions
+- With "Heaviest here" set, new weights for a machine could keep the rest of an exercise that pain should leave out
+- New weights for a machine before the first set of an easy session could add repetitions
 - A change of machine could be lost when a set was logged on the other device
 - A changed machine was not always used for an exercise that had been swapped away and back
 - A tap just after a change on the other device could log a set or start a session by mistake
