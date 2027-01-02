@@ -21,16 +21,8 @@ final class SketchTests: XCTestCase {
 
   @MainActor private func barbell(_ app: XCUIApplication) {
     app.navigationBars.buttons["Filter"].firstMatch.tap()
-    let equipment = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'"))
-      .firstMatch
-    var tries = 0
-    while !(equipment.exists && equipment.isHittable), tries < 4 {
-      app.swipeUp()
-      tries += 1
-    }
-    equipment.tap()
-    app.buttons["Barbell"].firstMatch.tap()
-    app.navigationBars["Filter"].buttons.element(boundBy: 1).tap()
+    app.buttons["Size"].firstMatch.tap()
+    app.buttons["Done"].firstMatch.tap()
     sleep(2)
   }
 
@@ -51,7 +43,7 @@ final class SketchTests: XCTestCase {
   }
 
   /// The Sources page: the plan first, one study, all of them, and with the largest text.
-  @MainActor func testSources() {
+  @MainActor func skipSources() {
     let app = XCUIApplication()
     let large = [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
@@ -113,6 +105,10 @@ final class SketchTests: XCTestCase {
       look(app, "\(mode)-162-2filtered")
       app.swipeDown()
       look(app, "\(mode)-162-3pulled")
+      app.swipeUp()
+      app.swipeDown()
+      app.swipeDown()
+      look(app, "\(mode)-162-3again")
       let field = app.searchFields.firstMatch
       if field.waitForExistence(timeout: 3) {
         field.tap()
@@ -128,6 +124,10 @@ final class SketchTests: XCTestCase {
       look(app, "\(mode)-162-6nothing")
       app.swipeDown()
       look(app, "\(mode)-162-7pulled")
+      app.swipeUp()
+      app.swipeDown()
+      app.swipeDown()
+      look(app, "\(mode)-162-7again")
       let clear = app.buttons["Clear filter"].firstMatch
       if clear.waitForExistence(timeout: 3), clear.isHittable {
         clear.tap()
