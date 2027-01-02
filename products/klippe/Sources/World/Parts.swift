@@ -42,17 +42,6 @@ extension Car {
           car.put(.flame, [0, -0.2 - long / 2, 0], [wide * 0.86, long, wide * 0.86], Self.jet, roll: .pi, own: true, trim: true, glow: 1.5)
         }
       }
-    case .headlights:
-      // One bar over the windscreen, with a piece that is lit for each level. Round ones beside each other would be two eyes.
-      let (at, each) = (m.hoop * [0, 1, 1] + [0, 0.13, 0], min(0.34, m.hoop.x * 1.9 / 3))
-      put(.box, at, [each * 3 + 0.08, 0.2, 0.12], metal)
-      for side in [Float(-1), 1] { put(.box, at + [side * each, -0.12, -0.02], [0.07, 0.1, 0.08], metal, trim: true) }
-      for lamp in 0..<level {
-        let x = (Float(lamp) - (count - 1) / 2) * each
-        put(.box, at + [x, 0, 0.055], [each - 0.02, 0.13, 0.04], Palette.light, own: true, trim: true, glow: 1.1 + 2 * (stance.parts[.headlights]?.shine ?? 0))
-        // The light that comes out at the back, by which they are known from there.
-        put(.box, at + [x, 0.02, -0.06], [each - 0.02, 0.045, 0.02], Palette.light, own: true, trim: true, glow: 0.8)
-      }
     case .spoiler:
       // Its back edge is up, so that from the eye behind it is thin and what is ahead is seen.
       let base: SIMD3<Float> = [0, m.tail.y, m.tail.z + 0.08]
@@ -95,18 +84,6 @@ extension Car {
         }
       }
 
-    case .nitro:
-      // Bottles of gas that lie behind each other over the wheel, with a band around each.
-      let at = m.rear * [-1, 1, 1]
-      put(.box, at + [0, 0.05, 0], [0.3, 0.06, 0.4], dark, own: true)
-      for one in 0..<level {
-        group(Transform(at: at + [step(one) * 0.2, 0.36, 0], pitch: -0.4)) { car in
-          car.put(.drum, .zero, [0.19, 0.5, 0.19], stone)
-          car.put(.drum, [0, 0.06, 0], [0.197, 0.1, 0.197], Palette.lamp, own: true, trim: true)
-          car.put(.drum, [0, 0.3, 0], [0.07, 0.12, 0.07], metal, trim: true)
-          car.put(.box, [0.04, 0.35, 0], [0.16, 0.05, 0.06], metal, trim: true)
-        }
-      }
     case .tuneUp:
       // Spark plugs in a row, as on an open engine.
       let at = m.side + [0.02, 0, 0]
@@ -137,40 +114,6 @@ extension Car {
           car.put(.cut, [side * long, 0.1, -0.04], [0.05, 0.28, 0.5], Palette.lamp, own: true, trim: true)
         }
       }
-    case .airBrake:
-      // Flaps on the roof that stand up against the wind, one behind the other.
-      guard let at = m.roofs.first else { break }
-      put(.box, at + [0, 0.02, -0.06], [0.7, 0.04, 0.5], metal)
-      for one in 0..<level {
-        let z = -0.06 - step(one) * 0.2
-        group(Transform(at: at + [0, 0.04, z], pitch: -0.45)) { car in
-          car.put(.cut, [0, 0.17, 0], [0.84, 0.34, 0.045], stone)
-          for x in [Float(-0.2), 0, 0.2] { car.put(.drum, [x, 0.18, -0.026], [0.11, 0.012, 0.11], dark, pitch: .pi / 2, own: true, trim: true) }
-        }
-      }
-
-    case .chains:
-      // Around each wheel, closer for each level.
-      isSprung = false
-      let links = 4 + 2 * level
-      for wheel in m.wheels {
-        for link in 0..<links {
-          let turn = Float(link) / Float(links) * 2 * .pi
-          group(Transform(at: [wheel.x, wheel.size / 2, wheel.z], pitch: turn)) { car in
-            car.put(.box, [0, wheel.size / 2 + 0.005, 0], [wheel.wide + 0.05, 0.045, 0.06], stone, trim: link > 0)
-            for side in [Float(-1), 1] { car.put(.box, [side * (wheel.wide / 2 + 0.015), wheel.size * 0.44, 0], [0.035, wheel.size * 0.13, 0.05], metal, trim: true) }
-          }
-        }
-      }
-      isSprung = true
-    case .gps:
-      // The pin from a map, on a pole. One more ring around its foot for each level.
-      let at: SIMD3<Float> = [-m.bedWide * 0.4, m.deck, m.poles]
-      bar(at, at + [0, 0.62, 0], 0.05, metal)
-      put(.gable, at + [0, 0.74, 0], [0.34, 0.34, 0.1], Palette.lamp, roll: .pi, own: true)
-      put(.drum, at + [0, 0.97, 0], [0.42, 0.12, 0.42], Palette.lamp, pitch: .pi / 2, own: true)
-      put(.drum, at + [0, 0.97, 0], [0.17, 0.14, 0.17], stone, pitch: .pi / 2, own: true, trim: true)
-      for one in 0..<level { put(.drum, at + [0, 0.03 + 0.09 * Float(one), 0], [0.3 - 0.06 * Float(one), 0.05, 0.3 - 0.06 * Float(one)], stone, trim: one > 0) }
     case .spareWheel:
       // On the back, as on a car that goes far from the road.
       let at = m.tail + [0, 0.02, -0.1]

@@ -34,7 +34,7 @@ extension Game {
 
   /// In each step.
   mutating func look() {
-    deeds.daytimes.insert(track.daytime)
+    deeds.daytimes.insert(daytime)
     deeds.weathers.insert(track.weather(at: car.z))
     guard isOnPlatform else { return }
     if let tunnel = track.tunnel, car.z > tunnel.range.upperBound { deeds.done.insert(.mole) }
@@ -42,7 +42,6 @@ extension Game {
     let hazard = track.hazards[deeds.hazards]
     deeds.hazards += 1
     tally.hazards += hazard.nuts
-    guard hazard.isNarrow else { return }
     if model == .monster { deeds.done.insert(.tiptoe) }
     if tally.falls == 0, weather.contains(.windy) { deeds.done.insert(.tightrope) }
   }
@@ -83,7 +82,7 @@ extension Game {
       .uphill: track.slopes.contains { $0.steepness < 0 } && hops > 1,
       .squirrel: isIn(.forest) && nuts.count > 3 && taken.isSuperset(of: nuts),
       .goat: place == .peaks && weather.contains(.windy) && isWhole,
-      .cat: place == .roofs && track.daytime == .night && isWhole,
+      .cat: place == .roofs && daytime == .night && isWhole,
       .camel: isIn(.desert) && track.trait == .long,
       .carsick: model == .bus && (track.trait == .bends || deeds.kinds.contains(.bends)),
       .soggy: model == .paper && weather.contains(.rain),

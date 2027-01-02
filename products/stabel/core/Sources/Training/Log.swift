@@ -856,6 +856,23 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       #endif
       if !isAnswer { keepOthers(than: pain, from: was, at: now) }
     }
+    #if OWN
+      // One answer after a set is for every pain it was asked about, so all of them take it back,
+      // each to what was said of it before.
+      if let asked = old?.answers, let said = pain.answers, old?.lastTold == pain.lastTold {
+        for (id, answer) in said.lifts where asked.lifts[id] != answer {
+          for index in pains.indices
+          where pains[index].part != pain.part || pains[index].isLeft != pain.isLeft {
+            guard let theirs = pains[index].answers?.lifts[id],
+              theirs.how == answer.how, theirs.at == answer.at
+            else { continue }
+            pains[index].answers?.lifts[id] = .init(
+              how: theirs.was ?? .nothing, at: now, from: theirs.wasFirst)
+            pains[index].at = now
+          }
+        }
+      }
+    #endif
     // What it took out, or an answer brought back, goes out again.
     if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
       back.counts(at: now)
@@ -905,6 +922,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       (again.id, again.changed) = (UUID(), now)
       active = again
     }
+    // It can have been said after that.
+    keepHeaviest()
   }
   private mutating func close(_ id: UUID) {
     active = nil
@@ -1100,12 +1119,19 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return true
   }
 
+  /// Takes the last set of the session back. That can open an exercise that was done when the
+  /// heaviest here was said.
+  mutating func undoSet(at now: Date) {
+    active?.undo(at: now)
+    keepHeaviest()
+  }
   /// Takes sets out of a session, or all of it. One without a set left is not kept. What was taken
   /// away is remembered, so the other device takes it away too and an old copy does not bring it back.
   mutating func remove(_ keys: Set<String>? = nil, from id: UUID, at now: Date) {
     if var session = active, session.id == id {
       session.remove(keys ?? Set(session.entries.flatMap(\.done).map(\.key)), at: now)
       active = session
+      keepHeaviest()
       return
     }
     guard let index = workouts.firstIndex(where: { $0.id == id }) else { return }
@@ -1240,6 +1266,18 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       options = theirs
     }
     forgetPositions()
+    // What pain had left out on one of them, also when the other took back another pain.
+    var left: Set<String> = []
+    if let mine = active, let theirs = other.active, mine.id == theirs.id {
+      let lifts = (mine.entries + theirs.entries).map(\.lift)
+      for (log, session) in [(self, mine), (other, theirs)] {
+        left.formUnion(
+          lifts.filter { lift in
+            log.effect(on: lift, at: session.changed) == .out
+              && !session.entries.contains { $0.lift.id == lift.id && !$0.isDone }
+          }.map(\.id))
+      }
+    }
     let limited = [active, other.active].compactMap { $0?.entries }.joined()
       .filter { $0.start.most != nil }
     for pain in other.pains {
@@ -1314,7 +1352,18 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let options, let mine = active, options.since > mine.options?.since ?? .distantPast {
       active?.follow(options, at: mine.changed)
     }
+    keepHeaviest()
     keepLimits(limited)
+    if var workout = active {
+      let changed = workout.changed
+      func isOut(_ lift: Lift) -> Bool {
+        left.contains(lift.id) && effect(on: lift, at: changed) == .out
+      }
+      if workout.entries.contains(where: { !$0.isDone && isOut($0.lift) }) {
+        workout.leaveOut(at: changed, keeping: true, isOut)
+        carry { $0 = workout }
+      }
+    }
     remember(other.undone ?? [])
     for index in workouts.indices.reversed() {
       let keys = Set(workouts[index].entries.flatMap(\.done).map(\.key))
@@ -1330,6 +1379,16 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         .sorted { $0.uuidString < $1.uuidString }
       workouts.remove(at: index)
     }
+  }
+  /// What was said to be the heaviest where it is done, also of what was chosen without knowing.
+  private mutating func keepHeaviest() {
+    guard var workout = active else { return }
+    for index in workout.entries.indices where !workout.entries[index].isDone {
+      let lift = workout.entries[index].lift
+      let there = lift.place.flatMap { id in spots.first { $0.id == id } } ?? spot
+      workout.entries[index].lift.top = there.tops?[lift.stock]
+    }
+    active = workout
   }
   /// A limit taken back on one device stays while a pain it had not heard of still asks for it.
   private mutating func keepLimits(_ limited: [Workout.Entry]) {
@@ -1532,7 +1591,15 @@ nonisolated extension Log {
   }
   /// The exercise a group is trained with most, which is the one worth following.
   func mainLift(of group: Set<String>) -> Lift? {
-    let lifts = worked.filter { $0.0.isHard && !group.isDisjoint(with: $0.0.main) }.map(\.0)
+    mostDone { !group.isDisjoint(with: $0.main) }
+  }
+  /// The same for a part. An exercise the muscle only helps in counts when no other was done.
+  func mainLift(of part: MusclePart, in byID: [String: Exercise]) -> Lift? {
+    let fits = { (lift: Lift) in byID[lift.id].map(part.has) == true }
+    return mostDone { $0.main.contains(part.muscle) && fits($0) } ?? mostDone(fits)
+  }
+  private func mostDone(_ isCounted: (Lift) -> Bool) -> Lift? {
+    let lifts = worked.map(\.0).filter { $0.isHard && isCounted($0) }
     let counts = Dictionary(grouping: lifts, by: \.id)
     return counts.values.max { ($0.count, $1[0].id) < ($1.count, $0[0].id) }?.first
   }

@@ -35,7 +35,7 @@ public enum Moves {
 
   // MARK: Who paid
 
-  /// The signs beside the nut that counts come one after the other, and are away before it falls.
+  /// The signs that say who paid come one after the other, and are away before the workshop comes.
   public static let paidApart = 0.09
   public static let paidLasts = 1.1
 
@@ -50,20 +50,7 @@ public enum Moves {
 
   // MARK: Nuts
 
-  /// How much of the count is done, fast at first.
-  public static func count(_ time: Double, of seconds: Double) -> Double {
-    time < seconds ? 1 - pow(1 - max(0, time) / seconds, 2) : 1
-  }
-
-  /// How far the nut turns when there are more or fewer, in degrees and to the right for more, and how long it takes. It ends as it
-  /// began, since it has six sides.
-  public static func nuts(from old: Int, to new: Int) -> (degrees: Double, seconds: Double) {
-    guard old != new else { return (0, 0) }
-    let count = Double(abs(new - old))
-    return ((new > old ? 1 : -1) * min(360, max(180, (26 * count / 60).rounded() * 60)), min(0.4, 0.25 + 0.01 * count))
-  }
-
   public static let stuckLasts = 0.5
-  /// There are too few, and it does not turn. In degrees.
+  /// There are too few, and the nut at the top shakes. In degrees.
   public static func stuck(_ time: Double) -> Double { 20 * swing(time, pace: 48, rest: 0.15) }
 }

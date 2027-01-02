@@ -73,8 +73,6 @@ struct Air: Sendable {
   var (snow, dirt, lean) = (0.0, 0.0, 0.0)
   /// How much the sky or the sea shines by itself, from 0 to 1.
   var glow = 0.0
-  /// How much of the dust is left with the lamps of the car.
-  var throughLamps = 1.0
   /// How far it leans with the road, in radians, how far its nose is up, and how high its stone is there over the top of the platform.
   var (tilt, nose, lift) = (0.0, 0.0, 0.0)
   /// How high the road is. What falls does not jump with the car from one platform to the next.
@@ -88,7 +86,6 @@ struct Air: Sendable {
     ease(&dust, to: game.strength(of: .dust), over: change)
     ease(&windy, to: game.strength(of: .windy), over: change)
     ease(&wind, to: game.wind, over: 0.4)
-    ease(&throughLamps, to: game.dustThroughLamps, over: 1)
     if !isStill { blown += wind * step }
     ease(&snow, to: game.place == .peaks ? rain : 0, over: 8)
     ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
@@ -99,7 +96,7 @@ struct Air: Sendable {
     ease(&nose, to: atan2(stone(1.2) - stone(-1.2), 2.4), over: 0.05)
     ease(&lift, to: stone(0), over: 0.03)
     ease(&ground, to: game.road.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
-    ease(&glow, to: !game.track.phenomena.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
+    ease(&glow, to: !game.arising.isDisjoint(with: [.aurora, .seaglow]) ? 1 : 0, over: 2)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
   }
@@ -118,8 +115,9 @@ struct Storm: Sendable {
 
   init(_ path: Path, ways: Int) { (self.path, self.ways) = (path, ways) }
 
-  mutating func follow(_ track: Track, on path: Path, step: Double) {
-    let isDusty = track.phenomena.contains(.duststorm)
+  mutating func follow(_ game: Game, on path: Path, step: Double) {
+    let track = game.track
+    let isDusty = game.arising.contains(.duststorm)
     if share == 0 {
       (self.path, ways, from) = (path, track.ways.count, nil)
     } else if isDusty, ways != track.ways.count {
@@ -167,9 +165,6 @@ public struct Moment: Sendable {
   var bench = Bench()
   var doing = Car.Doing()
   var splash: Splash?
-  /// While driving, and the nut of it in the workshop.
-  var hanging: Hanging?
-  var roll = 0.0
   var air = Air()
   var storm: Storm?
   /// How the car is turned, when it is not only by its driving.
@@ -184,17 +179,8 @@ public struct Moment: Sendable {
   /// Nuts have a dark edge.
   public var isEdged = false
 
-  /// How much the dust hides of another way, from 0 to 1.
-  func dust(over way: Track) -> Float { Float(game.strength(of: .dust, on: way) * air.throughLamps) }
-
   /// The clock for such movement.
   var idle: Double { isStill ? 0 : clock }
-
-  /// How much light of its own a thing there gets from the lamps of the car, from 0 to 1. A secret needs level 2. It moves
-  /// slowly, as what sends light back to one who goes by, and never goes out.
-  func glint(at z: Double, from needed: Int = 1) -> Float {
-    Float(game.glint(at: z, from: needed) * (0.8 + 0.2 * sin(idle * 2.5 + z)))
-  }
 
   /// Whether something at this place along the track can be seen.
   public func isNear(_ z: Double, behind: Double = 30, ahead: Double = 260) -> Bool {
@@ -240,13 +226,11 @@ public struct Frame: Sendable {
   /// The front of the ledge the car is on or was on last, at the top and with the way ahead along z, and of which place it is.
   public var ledge: Transform
   public var place: Biome
-  /// The light of the car on the road: where it comes from and how many metres it reaches, and then which way and how strong it
-  /// is, from 0 in daylight to 1 at night.
-  public var beam: SIMD4<Float>
-  public var beamWay: SIMD4<Float>
   public var batches: [Batch]
   /// How much of the speed streaks to lay on the screen, from 0 to 1.
   public var rush: Float = 0
+  /// How far the dashes of the streaks have come, from 0 to 1 and round again.
+  public var flow: Float = 0
 }
 
 /// The world after each of the next ways, built in the background before one is chosen, since that takes longer than a frame.
@@ -292,6 +276,7 @@ public struct World: Sendable {
   /// On the way to the road, what is seen is not yet what the camera behind the car sees.
   private var shownCamera: Camera?
   private var clock = 0.0
+  private var flow = 0.0
   private var motion = Motion()
   private var trail = Trail()
   private var land = Land()
@@ -317,47 +302,15 @@ public struct World: Sendable {
   private var storm: Storm?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
-  private var hanging = Hanging()
-  /// The nuts the track paid, before and after they were multiplied. It is set when the car has come down at the finish, and
-  /// then they are counted.
-  public var paid: (before: Int, after: Int)?
-  /// The place the nut goes to then, which is right below the thread. `Stand` says how it is measured.
-  public var purse = Stand.phone.purse()
-  /// The screen is that of an iPhone on its side, as `Stand.isLow` says.
-  public var isLow = false
-  /// The page of the workshop is there, or about to be, and has room for the nut, and how far that is turned there, in degrees.
-  public var hasPurse = true
-  /// What is on that page comes into view, or has. The nut is let go by this, and never by a time of its own.
-  public var isPageOpen = true
-  /// Seconds from the road until it does, when nobody touches the screen.
+  /// Seconds from the road until what is on the page of the workshop comes into view, when nobody touches the screen.
   public static let pageComes = 1.2
-  /// How hard the nut hit the ground in this frame, from 0 to 1, or nothing.
-  public var nutHit: Double? { hanging.hit }
-  /// The spark plug that a fall took, until it is left behind.
-  var loose: Hanging.Loose? { hanging.left }
-  /// Where it is while it falls: how far up from the middle of the screen, in half heights, and how wide it is.
-  public private(set) var nutFall: SIMD2<Float>?
-  public var roll = 0.0
-  /// Seconds since they began to be counted, or nothing when they are not.
-  public var paying: Double? { hanging.paying.flatMap { $0 < 0 ? nil : $0 } }
-  /// Where there is room beside the nuts while they are counted, from the upper right corner of a screen of so many points: left of
-  /// them, and below the island of a phone that is upright. `trailing` is what the phone has over that edge.
-  public static func besideNuts(width: Double, height: Double, trailing: Double) -> (x: Double, y: Double) {
-    let page = SIMD2(Float(width), Float(height))
-    let size = Hanging.Layout.size(page / 2)
-    return (Double(Stand.nut(in: page, trailing: Float(trailing)) + 0.375 * size), Double(size) * (width < height ? 0.38 : 0.18))
-  }
-  /// Whether they have been counted, and the car can go on to the workshop.
-  public var isPaid: Bool { hanging.isPaid }
   private var doing = Car.Doing()
   private var cloud: Cloud?
   /// It came through the cloud, and goes on from the last picture also when the shot is the same.
   private var isPutElsewhere = false
   private var last: (car: SIMD3<Double>, falls: Int, bounces: Int)?
-  /// Where the sun is drawn. It moves when a way leads into another time of the day.
+  /// Where the sun is drawn. It moves with the time driven.
   private var sun: (altitude: Double, azimuth: Double)?
-  /// Another hour than what the track and the real sun say, while a sign makes it night.
-  public var lowered: (altitude: Double, azimuth: Double)?
   /// What was seen in the last frame, and the way from the shot before it.
   private var seen: (shot: Shot, aim: Aim, twist: Twist, page: Float, at: SIMD3<Double>)?
   private var move: Move?
@@ -438,12 +391,13 @@ public struct World: Sendable {
       let blocks = ahead ?? Blocks(track: game.track, path: Path(game.track))
       (path, parts, coming) = (blocks.path, [blocks], nil)
       // The way had this haze already when it was seen from the other.
-      let seen = Blocks.haze(dust: Float(game.strength(of: .dust) * (weather?.throughLamps ?? 1)))
+      let seen = Blocks.haze(dust: Float(game.strength(of: .dust)))
       if let before = air { air?.x = max(before.x, seen, Blocks.air(game).x) }
     }
     if shot == .driving, coming == nil, let choice = game.track.nextChoice, game.car.z > choice.z - Coming.before { coming = Coming(game) }
     clock += step
-    let sun = moved(sun, in: game.track, at: game.place, step: step)
+    flow = (flow + step * game.speed * Streaks.perMetre).truncatingRemainder(dividingBy: 1)
+    let sun = moved(sun, at: game.place, step: step)
     let fog = sea(game, step: step)
     camera.isLively = !isStill
     let hold = see(&game, as: shot, on: bench, step: step, shape: shape)
@@ -463,7 +417,7 @@ public struct World: Sendable {
     (moment.twist, moment.page, moment.ledges) = hold
     moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     moment.side = path.transform(at: [0, 0, game.car.z]).x.xyz.normalized
-    moment.hour = game.track.hasOwnDaytime ? sun.azimuth / 15 : hour
+    moment.hour = hour
     land.follow(
       game, step: step, shot: shot, isDay: sun.altitude > 3 && game.place.setting.hour == nil, areLampsLit: moment.lamps > 0, untouched: untouched, isHeld: isHeld,
       isStill: isStill)
@@ -477,19 +431,12 @@ public struct World: Sendable {
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
     last = (game.car, game.tally.falls, game.tally.bounces)
     moment.splash = splash
-    let hasPlace = shot == .workshop && hasPurse && cloud == nil
-    hanging.follow(game, isDriving: shot == .driving, hasPlace: hasPlace, isOpen: isPageOpen, paid: paid, step: step, isStill: isStill)
-    hanging.aim(at: purse, half: moment.camera.half, isLow: isLow)
-    nutFall = hanging.fall(on: moment.camera.half)
-    hanging.lose(from: moment.camera, beside: game, on: path, step: step)
-    // The same nut all the way, for as long as the workshop is there.
-    if shot == .driving || hanging.isInWorkshop { (moment.hanging, moment.roll) = (hanging, roll) }
     // What is there when the track begins has been there for long.
     var weather = weather ?? Air()
     weather.follow(game, step: self.weather == nil ? 60 : step, isStill: isStill)
     if self.weather == nil { weather.blown = 0 }
     var storm = storm ?? Storm(path, ways: ways)
-    storm.follow(game.track, on: path, step: self.weather == nil ? 60 : step)
+    storm.follow(game, on: path, step: self.weather == nil ? 60 : step)
     (self.weather, self.storm) = (weather, storm)
     (moment.air, moment.storm) = (weather, storm)
     // On a page that stands still, all of it is as it is in the workshop.
@@ -497,10 +444,6 @@ public struct World: Sendable {
     moment.doing = doing
     let ledge = game.track.after.flatMap { game.car.z > $0.edge.z - Ledge.deep - 2 ? $0 : nil } ?? game.track.before
     var batches: [Batch] = []
-    if let one = hanging.left {
-      let place = path.transform(at: one.place, turn: 0.3, pitch: Float(one.tip))
-      batches += Nut.times([0: one.words], at: place, size: Float(one.size), dark: moment.dark)
-    }
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
         batch.mesh += Self.firstMesh[index]
@@ -525,7 +468,7 @@ public struct World: Sendable {
     let air = air.map { $0 + (wanted - $0) * Float(min(1, step * (game.isInTunnel ? 8 : 1.5))) } ?? wanted
     self.air = air
     // The sun is out where there is a rainbow.
-    let overcast = Float(weather.rain) * (game.track.phenomena.contains(.rainbow) ? 0.4 : 1)
+    let overcast = Float(weather.rain) * (game.arising.contains(.rainbow) ? 0.4 : 1)
     var light = game.place.setting.light ?? Light(altitude: sun.altitude)
     light.sun *= air.y
     let palette = Palette(game.place)
@@ -536,7 +479,7 @@ public struct World: Sendable {
     // As light as it was, so that the dust does not shine at night.
     let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
     // Fog has the colour of the sky.
-    let dust = game.isInFog ? 0 : Float(weather.dust * weather.throughLamps)
+    let dust = game.isInFog ? 0 : Float(weather.dust)
     sky += (sand - sky) * 0.8 * dust
     let blue = 0.35 * air.y * (1 - dust)
     light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
@@ -553,18 +496,14 @@ public struct World: Sendable {
     let water = Palette.atNight(palette.ground, dark: moment.dark) * onGround
     let earth = Palette.atNight(palette.cap, dark: moment.dark) * onGround
     let down = (path.height(at: game.car.z) - path.height(at: game.car.z + 160)) / 160
-    // As the road bends ahead, and level with it.
-    let (lamp, ahead) = (path.place(game.car + [0, 1.1, 0.5]), path.place(game.car + [0, 1.1, 14]))
-    let reach = shot == .driving && moment.dark > 0 ? Float(game.lampReach) : 0
     return Frame(
       camera: shownCamera ?? camera, light: light, sun: towards,
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(moment.idle), water: SIMD4(water, max(0, down)), dark: moment.dark,
       haze: air.x, sight: air.z, clouds: [max(overcast, 0.5 * Float(weather.windy)), Float(weather.blown) * 0.02], rain: overcast,
       fog: fog,
       aurora: [game.place == .peaks ? Float(weather.glow) * moment.dark : 0, Pose.aurora * moment.page], earth: earth,
-      ledge: path.transform(at: ledge.edge), place: game.place, beam: SIMD4(lamp, reach),
-      beamWay: SIMD4((ahead - lamp).normalized, moment.dark), batches: batches,
-      rush: Self.rush(of: game, shot: shot, isStill: isStill))
+      ledge: path.transform(at: ledge.edge), place: game.place, batches: batches,
+      rush: Self.rush(of: game, shot: shot, isStill: isStill), flow: Float(flow))
   }
 
   /// Where the signs of what is on the car stand around it, on the page that `bench` has.
@@ -695,21 +634,11 @@ public struct World: Sendable {
     return Float(over) + path.height(at: z)
   }
 
-  /// The real sun, or where it is at the time that a way led into.
-  private mutating func moved(_ real: Sun, in track: Track, at place: Biome, step: Double) -> Sun {
+  /// The real sun, as it goes with the time driven, or the one the place has.
+  private mutating func moved(_ real: Sun, at place: Biome, step: Double) -> Sun {
     var goal = (altitude: real.altitude, azimuth: real.azimuth)
-    if track.hasOwnDaytime {
-      goal =
-        switch track.daytime {
-        case .night: (-16, 330)
-        case .morning: (12, 100)
-        case .midday: (42, 180)
-        case .evening: (7, 258)
-        }
-    }
     if let hour = place.setting.hour { goal = hour }
-    if let lowered { goal = lowered }
-    let share = sun == nil || lowered != nil ? 1 : min(1, step * 1.2)
+    let share = sun == nil ? 1 : min(1, step * 1.2)
     let from = sun ?? goal
     let now = (
       altitude: from.altitude + (goal.altitude - from.altitude) * share,
@@ -728,7 +657,7 @@ public struct World: Sendable {
       platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
-    let isThere = !track.phenomena.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
+    let isThere = !game.arising.isDisjoint(with: [.fogsea, .streetfog]) && !isDown
     let below: Float = game.place == .roofs ? 4.5 : 3
     let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - below }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]

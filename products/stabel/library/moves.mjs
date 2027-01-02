@@ -1369,7 +1369,6 @@ const SHOWS = {
   "free shoulderraise barbell": ["Barbell incline shoulder raise"],
   "free shoulderraise dumbbells": ["Dumbbell incline shoulder raise"],
   "free shoulderraise smith": ["Smith incline shoulder raise"],
-  "free shoulderraise flat barbell": ["Trap press"],
   "free standcrunch": ["Standing rope crunch"],
   "free twistcrunch": ["Kneeling cable crunch with alternating oblique twists"],
   "free backraise": [
@@ -1491,7 +1490,6 @@ const SHOWS = {
   ],
   "curl incline dumbbells wide": ["Seated W curl"],
   "facepull seated cable": ["Low pulley row to neck"],
-  "bodyrow under": ["Bodyweight biceps curl"],
   "row bent barbell": ["Straight bar bench mid rows"],
   "raise front prone barbell": ["Straight raises on incline bench"],
   "fly bent cable down": ["Bent over cable fly"],
@@ -1616,7 +1614,7 @@ const SHOWS = {
   "trx pike": ["Suspension pike"],
   "trx fly": ["Suspended crossess", "Suspension chest fly"],
   bridge: ["Pelvic tilt into bridge"],
-  catcow: ["Cat-camel"],
+  catcow: ["Cat-camel", "Yoga exercise: cow-cat"],
   "catcow cat": ["Cat stretch"],
   flutter: ["Scissor kick"],
   "legback fours": ["Rear leg raises"],
@@ -1942,6 +1940,12 @@ const EXACT = {
   "Mb throw": "toss chest",
   "Supine press": "press flat barbell narrow",
   "Reverse wood chops": "chop low band",
+  "Active hang": "pullup scap",
+  "Cable rope rear-delt rows": "row cable above wide",
+  // A body curl, where the row that looks nearest works the back.
+  "Bodyweight biceps curl": null,
+  // Only the shoulder blade works, and the muscle that moves it has no name.
+  "Trap press": null,
 };
 
 const NAMED = {

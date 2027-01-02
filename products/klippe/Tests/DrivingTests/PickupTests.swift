@@ -121,7 +121,7 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   #expect(bad > 0 && good > 0, "\(bad) \(good)")
 }
 
-@Test func allThatATrackPaysIsMultiplied() {
+@Test func aNutIsOneNutAtAnyRevs() throws {
   var run = Run(seed: 2)
   run.choose(.go)
   var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 400)
@@ -129,11 +129,9 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   var game = Game(track: track)
   while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
   run.end(game)
-  // The revs are 1.5, so what is added is half of all the rest.
-  let times = run.pay.first { $0.reason == .times }?.nuts
-  let rest = run.pay.filter { $0.reason != .times }.reduce(0) { $0 + $1.nuts }
-  #expect(run.pay.first { $0.reason == .nuts }?.nuts == 3 && times == (rest + 1) / 2)
-  #expect(run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
+  #expect(game.tally.times == 1.5)
+  #expect(run.pay.map(\.reason) == [.finish, .nuts])
+  #expect(run.pay.last?.nuts == 3 && run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
 }
 
 /// Along a straight road, past so many spark plugs and one nut.
@@ -148,8 +146,6 @@ private func road(_ count: Int, _ levels: [Upgrade: Int] = [:]) -> Game {
 @Test func theRevsGoFromOneToFour() {
   #expect([0, 1, 2, 8, 12, 14].map { road($0).tally.times } == [1, 1.25, 1.5, 3, 4, 4])
   #expect([0, 1, 2, 7].map { road($0, [.tuneUp: 3]).tally.times } == [1, 1.5, 2, 4])
-  // Half a nut is a whole one.
-  #expect(Run.multiplied(5, by: 1.5) == 8 && Run.multiplied(5, by: 1) == 5 && Run.multiplied(9, by: 1.25) == 11)
 }
 
 /// No upgrade changes where they start.

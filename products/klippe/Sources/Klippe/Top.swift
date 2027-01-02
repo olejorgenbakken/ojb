@@ -3,14 +3,14 @@ import Observation
 import SwiftUI
 import World
 
-/// What is said while driving, the thumbs that are missing, and what paid at the finish. The nuts and the revs are in the world, as `Hanging`.
+/// What is said while driving, the nut that counts, the thumbs that are missing, and what paid at the finish. The revs are only heard.
 @MainActor @Observable
 final class Top {
   /// In whole metres a second, to the right.
   private(set) var wind = 0
   private(set) var nuts = 0
   private(set) var collected = 0
-  /// The revs, which the collected nuts are multiplied by.
+  /// The revs, which VoiceOver says.
   private(set) var times = 1.0
   /// The thumbs the car waits for, the first times. Later the lamps at the back of the car say it alone.
   private(set) var missing = Hands.Missing()
@@ -29,7 +29,7 @@ final class Top {
     set(\.paying, paying)
     set(\.wind, Int(game.wind.rounded()))
     // A fall can take them, and the run knows of it when the track is over.
-    set(\.nuts, isDriving ? game.nuts : run.nuts)
+    set(\.nuts, run.nuts(in: game))
 
     set(\.collected, isDriving || run.stage == .ready ? run.collected(in: game) : 0)
     set(\.times, isDriving ? game.tally.times : 1)
@@ -63,37 +63,30 @@ struct TopView: View {
     GeometryReader { space in
       let fit = Fit(width: space.size.width, height: space.size.height)
       Group {
-        HStack(spacing: 0) {
-          wind
-          nuts
-        }
-        .frame(width: space.size.width, height: space.size.height / 4)
+        wind
+          .frame(width: space.size.width, height: space.size.height / 4)
+        NutPlace { NutCounter(amount: top.nuts).modifier(NutLabel(top: top)) }
         MissingThumbs(missing: top.missing).ignoresSafeArea()
-        paid(trailing: space.safeAreaInsets.trailing).ignoresSafeArea()
+        paid(insets: space.safeAreaInsets).ignoresSafeArea()
       }
       .environment(\.fit, fit)
     }
     .allowsHitTesting(false)
   }
 
-  /// Those that paid stand beside the nut that is counted, and are away before it falls.
-  private func paid(trailing: Double) -> some View {
+  /// Those that paid stand to the left of the nut that counts it.
+  private func paid(insets: EdgeInsets) -> some View {
     GeometryReader { screen in
       if let time = top.paying, let game = top.game {
-        let place = World.besideNuts(width: screen.size.width, height: screen.size.height, trailing: trailing)
-        PaidView(game: game, time: time, width: screen.size.width - place.x)
-          .padding(.trailing, place.x)
-          .padding(.top, place.y)
+        let fit = Fit(width: screen.size.width, height: screen.size.height)
+        let centre = Double(Stand.nut(in: [Float(screen.size.width), Float(screen.size.height)], trailing: Float(insets.trailing)))
+        let beside = centre + NutCounter.wide / 2 * fit.scale + 8
+        PaidView(game: game, time: time, width: screen.size.width - beside)
+          .padding(.trailing, beside)
+          .padding(.top, insets.top + 8)
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
-  }
-
-  /// They are drawn with the world, so this is only where VoiceOver finds them.
-  private var nuts: some View {
-    Color.clear
-      .accessibilityElement()
-      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, \(Told.words(revs: top.times).lowercased())")
   }
 
   /// Some of the jumps have a windsock beside them.
@@ -101,6 +94,17 @@ struct TopView: View {
     Color.clear
       .accessibilityElement()
       .accessibilityLabel(Told.words(wind: top.wind))
+  }
+}
+
+/// What VoiceOver says of the nut. It has its own view, so that only this is drawn again when the revs change.
+private struct NutLabel: ViewModifier {
+  let top: Top
+
+  func body(content: Content) -> some View {
+    content
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(top.nuts) nuts, \(top.collected) collected on this track, \(Told.words(revs: top.times).lowercased())")
   }
 }
 

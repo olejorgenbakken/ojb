@@ -12,7 +12,7 @@ private func brightness(_ hex: UInt32) -> Double {
 /// The kind, how rare it is and the level can all be told without a colour, and the picture is clear and inside the frame.
 @Test func aSignIsReadWithoutColour() {
   #expect(Set(Upgrade.Kind.allCases.map { "\($0.outline)" }).count == 4)
-  #expect(Set(Upgrade.allCases.map { "\(Badge.picture(of: $0).ink)" }).count == 15)
+  #expect(Set(Upgrade.allCases.map { "\(Badge.picture(of: $0).ink)" }).count == 10)
   // A line more for each step.
   let layers = Dictionary(grouping: Upgrade.allCases, by: \.rarity).mapValues { Set($0.map { Badge($0, level: 1).layers.count }) }
   #expect(Rarity.allCases.map { layers[$0] } == [[8], [10], [12], [14]])

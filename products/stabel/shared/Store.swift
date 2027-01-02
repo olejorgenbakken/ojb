@@ -752,7 +752,11 @@ import UserNotifications
   }
   func undo() {
     outside = nil
-    change { $0.undo(at: .now) }
+    if log.active != nil {
+      log.undoSet(at: .now)
+      prepare()
+      save()
+    }
     Bell.set(for: nil)
   }
   /// Ends the rest and nothing else. A second tap has no rest to end.

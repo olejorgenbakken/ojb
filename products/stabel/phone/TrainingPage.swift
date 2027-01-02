@@ -353,6 +353,9 @@ private struct MuscleSheet: View {
             } else {
               Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
             }
+            ForEach(MusclePart.allCases.filter { muscle.parts.contains($0.muscle) }, id: \.self) {
+              row($0, log)
+            }
           }
         }
         Section {
@@ -417,6 +420,35 @@ private struct MuscleSheet: View {
       isEmpty ? "Weekly goal" : "Sets in 7 days", value("–"), spoken: value(" to ")
     ) {
       Ring(part: muscle.filled(log), symbol: "repeat", color: .brandText)
+    }
+  }
+  /// A part and what it was trained with most. It has no goal, so nothing tells that one is behind.
+  @ViewBuilder private func row(_ part: MusclePart, _ log: Log) -> some View {
+    let exercise = log.mainLift(of: part, in: Library.shared.byID)
+      .flatMap { Library.shared.byID[$0.id] }
+    let line =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+    let words = line {
+      Text(part.name)
+      if !size.isAccessibilitySize { Spacer(minLength: 8) }
+      Text(exercise?.name ?? "None yet").foregroundStyle(.secondary)
+        .multilineTextAlignment(size.isAccessibilitySize ? .leading : .trailing)
+    }
+    if let exercise {
+      Button {
+        close()
+        Model.shared.trainingPath.append(Place.exercise(exercise))
+      } label: {
+        HStack {
+          words
+          if size.isAccessibilitySize { Spacer(minLength: 8) }
+          Sign("chevron.right")
+        }.contentShape(.rect)
+      }.buttonStyle(.plain)
+    } else {
+      words.accessibilityElement(children: .combine)
     }
   }
   private func unit(_ best: [Exposure]) -> String { best.contains { $0.body > 0 } ? "reps" : "kg" }

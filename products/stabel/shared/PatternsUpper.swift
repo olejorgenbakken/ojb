@@ -273,6 +273,8 @@ extension Patterns {
     m.kit = kit(tool)
     m.weight = kilos(m.kit, m.kit == .dumbbells ? 1.6 : 1)
     if close, grip != "hex" { (m.main, m.helps) = (["triceps", "chest"], ["deltoids"]) }
+    // From 45 degrees the shoulder works as much as the chest.
+    if b.bench ?? 0 > 45 { (m.main, m.helps) = (["chest", "deltoids"], ["triceps"]) }
     let isUp = b.bench == nil && b.pose.rests == nil
     if isUp { (m.from, m.to, m.lower, m.lift) = (m.to, m.from, 1.2, 2.2) }
     switch tool {
@@ -1077,8 +1079,12 @@ extension Patterns {
       let one = w.has("one")
       var handles = Room.handles
       handles.pair = !one
+      // The towers of a standing fly are in the picture, seen from the front: the height of the
+      // pulleys and the way of the hands are what set one fly apart from another.
+      let shows = !lies && tool == "cable"
+      if shows { m.turn = 0.25 }
       m.parts +=
-        Room.flanks(x: 10, z: z, y: y, one: one) + [
+        Room.flanks(x: 10, z: z, y: y, one: one, far: !shows) + [
           handles,
           Part(
             form: .stick(tool == "band" ? 0.09 : 0.05, to: .room, V3(9.9, y, z)), on: .hand,

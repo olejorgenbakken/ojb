@@ -841,7 +841,7 @@ struct SetPage: View {
   }
   /// The name of an exercise that has not begun.
   private func name(_ lift: Lift) -> some View {
-    Text(lift.name).font(.sans(15, .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+    Text(lift.name).font(.sans(15, .subheadline)).lineLimit(2).minimumScaleFactor(0.7)
   }
   private func small(_ text: String) -> some View {
     Text(text).font(.sans(13, .caption)).foregroundStyle(.secondary).monospacedDigit()

@@ -87,6 +87,66 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
 }
 
 /// How an exercise is loaded and counted. All of it follows from what the library says.
+/// A part of a muscle. It is only shown: the plan counts whole muscles. Which exercise trains which
+/// part is in `.claude/areas/adviser-training.md`.
+nonisolated enum MusclePart: CaseIterable, Sendable {
+  case upperChest, middleChest, lats, rhomboids, frontShoulder, sideShoulder, rearShoulder
+  var muscle: String {
+    switch self {
+    case .upperChest, .middleChest: "chest"
+    case .lats, .rhomboids: "upper-back"
+    case .frontShoulder, .sideShoulder, .rearShoulder: "deltoids"
+    }
+  }
+  var name: String {
+    switch self {
+    case .upperChest: "Upper pecs"
+    case .middleChest: "Mid and lower pecs"
+    case .lats: "Lats"
+    case .rhomboids: "Rhomboids"
+    case .frontShoulder: "Front delts"
+    case .sideShoulder: "Side delts"
+    case .rearShoulder: "Rear delts"
+    }
+  }
+  private var movements: Set<String> {
+    switch self {
+    // A high-incline press counts as an overhead press.
+    case .upperChest: ["press", "chest-fly", "overhead-press"]
+    case .middleChest: ["press", "chest-fly"]
+    // A straight-arm pulldown is a pullover.
+    case .lats: ["pulldown", "row", "pullover"]
+    case .rhomboids: ["row", "rear-raise"]
+    case .frontShoulder: ["press", "overhead-press", "front-raise", "chest-fly"]
+    case .sideShoulder: ["shoulder-raise", "overhead-press"]
+    case .rearShoulder: ["rear-raise", "row"]
+    }
+  }
+  func has(_ exercise: Exercise) -> Bool {
+    guard let movement = exercise.movement, movements.contains(movement),
+      (exercise.main + exercise.helps).contains(muscle)
+    else { return false }
+    return switch self {
+    case .upperChest: Self.isUpperChest(exercise)
+    case .middleChest: !Self.isUpperChest(exercise)
+    default: true
+    }
+  }
+  /// An incline bench or a cable from low to high. A push-up is turned around: the upper chest
+  /// works when the feet are raised, and not the hands.
+  private static func isUpperChest(_ exercise: Exercise) -> Bool {
+    let name = exercise.name.lowercased()
+    if ["push-up", "push up", "press up"].contains(where: name.contains) {
+      return ["decline", "feet elevated", "feet-elevated", "feet on", "pike"].contains {
+        name.contains($0)
+      }
+    }
+    return name.contains("incline") || exercise.move == "fly cable up"
+      || exercise.move?.contains("press high") == true
+      || exercise.move?.contains("incline") == true
+  }
+}
+
 nonisolated struct Lift: Codable, Hashable, Sendable {
   var id: String, name: String, main: [String], helps: [String]
   /// The barbell, dumbbell or machine, as the library calls it.

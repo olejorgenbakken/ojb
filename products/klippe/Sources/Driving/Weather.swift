@@ -1,5 +1,4 @@
-/// What comes down or blows. Several kinds can be there at the same time. It is steady, and changes only
-/// between tracks or with a way whose sign says so.
+/// What comes down or blows. Several kinds can be there at the same time. It rises and falls along a track, as `Course` has it.
 public struct Weather: OptionSet, Hashable, Codable, Sendable {
   public let rawValue: UInt8
   public init(rawValue: UInt8) { self.rawValue = rawValue }
@@ -24,9 +23,6 @@ public struct Weather: OptionSet, Hashable, Codable, Sendable {
 
   var isPair: Bool { rawValue.nonzeroBitCount > 1 }
 
-  /// What it is after a sign for `other`, which comes on top of what is there. Clear takes it all away.
-  func adding(_ other: Weather) -> Weather { other.isEmpty ? .clear : union(other) }
-
   /// The word on a sign, and both words when there are two kinds. Rain is snow in the peaks.
   public func title(in biome: Biome) -> String {
     let words = (contains(.rain) ? [biome == .peaks ? "snow" : "rain"] : []) + (contains(.dust) ? ["dust"] : [])
@@ -35,7 +31,59 @@ public struct Weather: OptionSet, Hashable, Codable, Sendable {
   }
 }
 
-/// The time of the day. It is the real one when the track begins, and a way can lead into another.
+/// How the weather comes and goes along a track. It is decided by the seed, and not by the ways that are taken. Each kind
+/// goes from one amount to the next between points some hundred metres apart.
+struct Course: Equatable, Sendable {
+  private struct Point: Equatable, Sendable {
+    let z: Double
+    /// Of rain, dust and wind, from 0 to 1.
+    let amounts: SIMD3<Double>
+  }
+  private var points: [Point]
+
+  /// Further than any track is long.
+  private static let length = 8000.0
+
+  init(seed: UInt64, biome: Biome, start: Weather, from begin: Double = 0) {
+    var random = SeededRandom(state: seed ^ 0xC0A5)
+    func amounts(_ weather: Weather, using random: inout SeededRandom) -> SIMD3<Double> {
+      var all = SIMD3<Double>.zero
+      for (index, kind) in Weather.kinds.enumerated() where weather.contains(kind) { all[index] = random.happens(0.5) ? 1 : .random(in: 0.6...1, using: &random) }
+      return all
+    }
+    var whole = SIMD3<Double>.zero
+    for (index, kind) in Weather.kinds.enumerated() where start.contains(kind) { whole[index] = 1 }
+    // As the card says for a while.
+    var z = begin + 150
+    points = [Point(z: begin, amounts: whole), Point(z: z, amounts: whole)]
+    var (last, before) = (start, Weather.clear)
+    while z < begin + Self.length {
+      z += .random(in: 220...380, using: &random)
+      var next = biome.weathers.randomElement(using: &random)!
+      if random.happens(0.25), let more = biome.kinds.randomElement(using: &random) { next.insert(more) }
+      // Nothing is there at more than two points in a row.
+      next.subtract(last.intersection(before))
+      while next.rawValue.nonzeroBitCount > 2 { next.remove(Weather.kinds.randomElement(using: &random)!) }
+      points.append(Point(z: z, amounts: amounts(next, using: &random)))
+      (before, last) = (last, next)
+    }
+  }
+
+  func weather(at z: Double) -> Weather {
+    Weather.kinds.reduce(.clear) { amount($1, at: z) >= 0.5 ? $0.union($1) : $0 }
+  }
+
+  func amount(_ kind: Weather, at z: Double) -> Double {
+    guard let index = Weather.kinds.firstIndex(of: kind) else { return 0 }
+    guard let next = points.firstIndex(where: { $0.z > z }) else { return points[points.count - 1].amounts[index] }
+    guard next > 0 else { return points[0].amounts[index] }
+    let (from, to) = (points[next - 1], points[next])
+    let share = (z - from.z) / (to.z - from.z)
+    return from.amounts[index] + (to.amounts[index] - from.amounts[index]) * share * share * (3 - 2 * share)
+  }
+}
+
+/// The time of the day. It is the real one when the track begins, and it moves on as one drives.
 public enum Daytime: String, Named, CaseIterable, Codable, Sendable {
   case night, morning, midday, evening
 
@@ -92,7 +140,7 @@ public enum Biome: String, Named, CaseIterable, Codable, Sendable {
     }
   }
 
-  /// What a track begins with, each as many times as it has tickets, and what a way can bring. Two kinds only come
+  /// What a track begins with and what comes on the way, each as many times as it has tickets. Two kinds only come
   /// together on the way. The wind belongs to the canyon, the peaks and the sea, dust to the desert, and rain to the
   /// forest and the roofs.
   var weathers: [Weather] {
@@ -110,8 +158,7 @@ public enum Biome: String, Named, CaseIterable, Codable, Sendable {
   }
 }
 
-/// What arises by itself when the place, the weather and the time of the day come together. No sign leads to
-/// one. Driving through one for the first time is an achievement.
+/// What arises by itself when the place, the weather and the time of the day come together. Driving through one for the first time is an achievement.
 public enum Phenomenon: String, Named, CaseIterable, Codable, Sendable {
   case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice, seaglow, streetfog, aurora
 

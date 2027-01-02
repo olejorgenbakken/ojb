@@ -15,10 +15,10 @@ private func workshop(_ upgrades: [Upgrade: Int] = [:], shelf: [Upgrade] = [.win
   }
 }
 
-private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 2, .tuneUp: 2, .turbo: 1]
+private let full: [Upgrade: Int] = [.jets: 3, .wings: 2, .spoiler: 1, .magnet: 2, .tuneUp: 2, .turbo: 1]
 
 @Test func theLargeButtonDoesWhatIsChosen() {
-  let run = workshop([.jets: 3, .turbo: 1, .headlights: 1])
+  let run = workshop([.jets: 3, .turbo: 1, .spoiler: 1])
   var counter = Counter()
   #expect(counter.deal(in: run) == .init(kind: .newOffers, words: "New offers", price: 3, option: .newOffers) && counter.words(in: run) == nil)
 
@@ -62,21 +62,13 @@ private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 
 }
 
 @Test func anotherCarSaysWhatComesOff() {
-  let run = workshop([.wings: 1, .chains: 2], car: .monster)
+  let run = workshop([.wings: 1, .spoiler: 2], car: .monster)
   var counter = Counter()
   counter.touch(.good(.car(.monster)))
   #expect(counter.deal(in: run) == .init(kind: .buy, words: "Buy Monster", price: 22, option: .rebuild(.monster)))
-  #expect(counter.words(in: run)?.note == "Chains comes off" && counter.mark(.chains, in: run) == .struck && counter.mark(.wings, in: run) == .none)
-  #expect(counter.words(in: workshop([.wings: 1, .chains: 2, .spoiler: 1], car: .monster))?.note == "Chains, Spoiler come off")
+  #expect(counter.words(in: run)?.note == "Spoiler comes off" && counter.mark(.spoiler, in: run) == .struck && counter.mark(.wings, in: run) == .none)
+  #expect(counter.words(in: workshop([.wings: 1, .spoiler: 2, .spareWheel: 1], car: .monster))?.note == "Spoiler, Spare wheel come off")
   #expect(counter.words(in: workshop([.wings: 1], car: .monster))?.note == "All that is on the car comes along")
-}
-
-/// The brake comes after the wings, and says so when the car has them.
-@Test func theAirBrakeSaysWhichHoldItIs() {
-  var counter = Counter()
-  counter.touch(.good(.upgrade(.airBrake)))
-  #expect(counter.words(in: workshop(shelf: [.airBrake]))?.effect == "Hold in the air to come down fast")
-  #expect(counter.words(in: workshop([.wings: 1], shelf: [.airBrake]))?.effect == "Let go and hold again to come down fast")
 }
 
 /// What is sold leaves its place empty, also a car.
@@ -126,8 +118,8 @@ private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 
 }
 
 @Test func theKeysGoFromRowToRow() {
-  let run = workshop([.jets: 3, .turbo: 1, .headlights: 1])
-  let rows: [[Counter.Thing]] = [[.owned(.jets), .owned(.headlights)], [.owned(.turbo)], run.goods.compactMap { $0.map(Counter.Thing.good) }]
+  let run = workshop([.jets: 3, .turbo: 1, .spoiler: 1])
+  let rows: [[Counter.Thing]] = [[.owned(.jets), .owned(.spoiler)], [.owned(.turbo)], run.goods.compactMap { $0.map(Counter.Thing.good) }]
   var counter = Counter()
   counter.move(.right, among: rows)
   #expect(counter.thing == .good(.upgrade(.wings)))
@@ -138,14 +130,14 @@ private let full: [Upgrade: Int] = [.jets: 3, .airBrake: 2, .chains: 1, .nitro: 
   counter.move(.up, among: rows)
   counter.move(.up, among: rows)
   counter.move(.right, among: rows)
-  #expect(counter.thing == .owned(.headlights))
+  #expect(counter.thing == .owned(.spoiler))
   counter.stepBack()
   #expect(counter == Counter())
 }
 
 /// The workshop has room for two lines on the smallest screen at the usual text size, and 46 letters go in one.
 @Test func whatIsSaidFitsInTwoLines() {
-  let effects = Upgrade.allCases.flatMap { one in (1...one.highestLevel).flatMap { [one.effect(at: $0), one.effect(at: $0, withWings: true)] } } + Model.allCases.map(\.effect)
+  let effects = Upgrade.allCases.flatMap { one in (1...one.highestLevel).map { one.effect(at: $0) } } + Model.allCases.map(\.effect)
   // Some of a line is lost where a long word does not fit.
   for words in effects { #expect(words.count <= 84, "\(words)") }
 }

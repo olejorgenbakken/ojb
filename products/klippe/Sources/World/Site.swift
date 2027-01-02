@@ -57,7 +57,7 @@ struct Site {
   private let roads: [(place: SIMD3<Float>, side: Double, piece: Range<Double>?)]
 
   private(set) var solids: [Rock.Solid] = []
-  private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double, isSecret: Bool)] = []
+  private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double)] = []
   /// What nothing stands on, and nothing is carried by.
   private var loose: [Rock.Still] = []
 
@@ -89,7 +89,7 @@ struct Site {
     loose + zip(solids.filter { !$0.isGround }, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, turn: Float(look.turn), scale: SIMD3<Float>(size))
-      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, look.isSecret, nil)
+      return (middle.z, look.mesh, Instance(place, grey: 1, colour: look.colour, castsShadow: look.casts), nil, nil)
     }
   }
 
@@ -145,20 +145,20 @@ struct Site {
 
   /// What carries something. A test sees to it that all of it is held by the ground.
   mutating func add(
-    _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true, isSecret: Bool = false
+    _ low: SIMD3<Double>, _ high: SIMD3<Double>, _ colour: SIMD3<Float>, mesh: Int = 0, turn: Double = 0, casts: Bool = true
   ) {
     solids.append(Rock.Solid(low: low, high: high))
-    looks.append((mesh, casts, colour, turn, isSecret))
+    looks.append((mesh, casts, colour, turn))
   }
 
   /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day. `life` is how it
   /// moves by itself.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
-    glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false, isSecret: Bool = false, life: Life? = nil
+    glow: Float = 0, casts: Bool = true, pitch: Double = 0, isLit: Bool = false, life: Life? = nil
   ) {
     let place = path.transform(at: at, turn: Float(turn), pitch: Float(pitch), roll: Float(roll), scale: SIMD3<Float>(size))
-    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, isSecret, nil))
+    loose.append((at.z, mesh, Instance(place, grey: isLit ? 0 : 1, glow: isLit ? 1 : glow, colour: colour, castsShadow: casts), life, nil))
   }
 
   /// A piece of a platform that leans or slides. `low` and `high` are as if it lay flat, and `up` is how much higher it is where it is
@@ -169,7 +169,7 @@ struct Site {
     let at = SIMD3(platform.centre.x + off.x * cos(tilt) + off.y * sin(tilt), platform.top - off.x * sin(tilt) + off.y * cos(tilt), middle.z)
     let place = path.transform(at: at, pitch: Float(-atan(up)), roll: Float(-tilt), scale: SIMD3<Float>(high - low))
     let slide = track.sways[index].map { Rock.Slide(sway: $0, side: SIMD4(path.transform(at: at).x.xyz, 0)) }
-    loose.append((at.z, 0, Instance(place, grey: 1, colour: colour, castsShadow: casts), nil, false, slide))
+    loose.append((at.z, 0, Instance(place, grey: 1, colour: colour, castsShadow: casts), nil, slide))
   }
 
   /// One thin thing from one place to another.

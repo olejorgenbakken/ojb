@@ -29,11 +29,27 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
 ## Exercise texts and swaps
 
 None of the texts are read by anyone who teaches lifting. What was found is fixed, and `avoided` in
-`Swap.swift` has what is never suggested, by judgement and not by a study.
+`Swap.swift` has what is never suggested, by judgement and not by a study. `reverse-nordic-curl` is there since
+it gains little over a squat (10.1123/jsr.2023-0431, activity only) and is hard on a beginner's knees, judgement.
 
 Not looked at: safety stops in the Smith machine, lunges, step-ups and good mornings with a bar, strongman
 lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
 a fixed post, but its name still says doorframe.
+
+## Parts of muscles
+
+The parts on a muscle's page are only shown (#607): the plan counts whole muscles, and there is no goal or
+warning for a part. Which exercise is for which part is `MusclePart` in `Exercise.swift`, judged from the
+direction of the arm, and no study compares most of them. An exercise without a movement counts for the whole
+muscle only. The height of a cable fly is in its name and movement (#646).
+
+**The names are muscles, not places** (the repo owner, 2027-01-02): Upper pecs, Mid and lower pecs, Lats, Rhomboids,
+Front delts, Side delts, Rear delts. The short forms are judgement, like Quads and Traps. The upper pecs work most at
+30° and the middle and lower on a flat bench, 10.3390/ijerph17197339. Rows are for both Lats and Rhomboids,
+10.1186/1476-5918-3-4 and 10.1177/0363546520908604. They train the middle traps too, but Traps has its own page, so
+the name leaves them out. Overhead presses count for Side delts, 10.2478/hukin-2020-0033. Straight-arm pulldowns are
+`pullover` and count for Lats; a lying pullover works the chest more, 10.1123/jab.27.4.380. All of this is activity
+and not growth.
 
 ## Weights changed during a session
 
@@ -44,6 +60,8 @@ new weights are told, and on whichever device. A limit from pain also keeps the 
 unless they were for weights that have since been changed.
 An easy session also starts with the fewest repetitions when the machine has nothing as heavy as the wanted weight,
 and "Heaviest here" before the first set keeps the repetitions it had; only other sessions make up for missing weight.
+Missing weight is made up for in repetitions only in lifts for strength or size, with the body counted, and never in
+fast lifts. A "Heaviest here" stands after a logged set, an undone one and on an exercise swapped in on either device.
 
 **Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
 by judgement.
