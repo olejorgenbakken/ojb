@@ -7,6 +7,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- A muscle's page lists its parts, and what you do most for each
+- Cable fly names say which way your hands go, and the pictures show where the cables come from
 - A new food plan also counts cardio and strength sessions recorded in other apps
 - Sources now starts with your goal, your sessions a week and the studies behind your plan
 
@@ -18,6 +20,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - With pain in two places, Undo for one could take away the weight limit from both
 - "Heaviest here" set on one device could be lost when a set was logged on the other
 - After a logged set, "Heaviest here" did not lower the weight of the next one
+- An exercise left out for a pain could come back when Undo was used on the other device for another pain
+- With two pains, answering "Did it hurt?" again after Undo could leave the exercise out
 
 ## 202701020712
 

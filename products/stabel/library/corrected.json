@@ -802,6 +802,9 @@
     "side-to-side-push-ups": {
       "main": ["chest"]
     },
+    "single-arm-cable-crossover": {
+      "move": "fly cable down one"
+    },
     "single-arm-plank-to-row": {
       "main": ["upper-back"]
     },
@@ -850,6 +853,17 @@
     "vpushup": {
       "main": ["deltoids"]
     }
+  },
+  "names": {
+    "cable-fly-lower-chest": "Cable high-to-low fly, lower chest",
+    "cable-fly-middle-chest": "Cable chest-height fly, middle chest",
+    "cable-fly-upper-chest": "Cable low-to-high fly, upper chest",
+    "cable-pec-fly": "Cable high-to-low crossover",
+    "low-cable-cross-over-nb": "Cable low-to-high crossover",
+    "low-cable-crossover": "Cable low-to-high crossover, palms forward",
+    "low-pulley-cable-fly": "Cable low-to-high fly, to chest",
+    "single-arm-cable-crossover": "Single-arm cable high-to-low crossover",
+    "single-arm-cable-fly": "Single-arm cable chest-height fly"
   },
   "shoulders": [
     "ab-roller",

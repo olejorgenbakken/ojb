@@ -619,6 +619,7 @@ for (const id of [
   ...corrected.oneSided,
   ...corrected.bothSides,
   ...corrected.shoulders,
+  ...Object.keys(corrected.names),
   ...tiedIds,
 ]) {
   if (!taken.has(id)) {
@@ -627,6 +628,17 @@ for (const id of [
     );
   }
 }
+// Last, since the movement is read from the name. The old one is still found by a search.
+for (const exercise of exercises) {
+  const name = corrected.names[exercise.id];
+  if (name) {
+    exercise.also = unique([exercise.name, ...exercise.also]).filter(
+      (n) => n !== name,
+    );
+    exercise.name = name;
+  }
+}
+exercises.sort((a, b) => a.name.localeCompare(b.name, "en"));
 await writeFile(
   new URL("exercises.json", here),
   `${JSON.stringify(exercises, null, 1)}\n`,

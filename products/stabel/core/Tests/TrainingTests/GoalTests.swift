@@ -398,3 +398,46 @@ private let areas: [Set<String>] = [
     #expect(log([1, 1, 1, 1], days: 2).fewer(at: now) == nil)
   }
 }
+
+@Suite struct Parts {
+  private func of(_ id: String) -> Set<MusclePart> {
+    Set(MusclePart.allCases.filter { $0.has(byID[id]!) })
+  }
+  @Test func theUpperChestIsAnInclineOrFromLowToHigh() {
+    for id in [
+      "barbell-incline-bench-press", "decline-push-up", "cable-low-to-high-fly",
+      "high-incline-smith-machine-press", "pike-push-up",
+    ] {
+      #expect(of(id).contains(.upperChest) && !of(id).contains(.middleChest), "\(id)")
+    }
+    // Raised hands are the other way round from a raised bench.
+    for id in ["barbell-bench-press", "incline-push-up", "cable-pec-fly"] {
+      #expect(of(id).contains(.middleChest) && !of(id).contains(.upperChest), "\(id)")
+    }
+  }
+  @Test func aStraightArmPulldownIsForTheLats() {
+    #expect(of("straight-arm-lat-pulldown").contains(.lats))
+  }
+  @Test func anExerciseThatOnlyHelpsIsShownUntilOneForThePartIsDone() {
+    func log(_ ids: [String]) -> Log {
+      var log = Log()
+      log.workouts = [
+        Workout(
+          name: "", plan: 0, began: now, changed: now,
+          entries: ids.map {
+            .init(
+              lift: Lift(byID[$0]!), sets: 1,
+              start: .init(kg: 10, reps: 8, isFirst: false, warmups: 0, gain: 0),
+              done: [Done(kg: 10, reps: 8, left: 2, at: now)])
+          })
+      ]
+      return log
+    }
+    let row = "barbell-bent-over-row"
+    #expect(log([row]).mainLift(of: .rearShoulder, in: byID)?.id == row)
+    let raise = "barbell-rear-delt-row"
+    #expect(byID[raise]!.main.contains("deltoids"))
+    #expect(log([row, row, raise]).mainLift(of: .rearShoulder, in: byID)?.id == raise)
+    #expect(log([row]).mainLift(of: .upperChest, in: byID) == nil)
+  }
+}

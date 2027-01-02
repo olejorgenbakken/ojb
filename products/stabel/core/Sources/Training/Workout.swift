@@ -229,14 +229,18 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
     return same.first { !entries[$0].isDone } ?? same.first
   }
-  /// Ends what is left of the exercises that are not to be done. The sets that are done stay.
-  mutating func leaveOut(at now: Date, _ isOut: (Lift) -> Bool) {
+  /// Ends what is left of the exercises that are not to be done. The sets that are done stay, and
+  /// with `keeping` so does every other exercise, as after a merge.
+  mutating func leaveOut(at now: Date, keeping: Bool = false, _ isOut: (Lift) -> Bool) {
     let doing = current.lift
     for index in entries.indices where isOut(entries[index].lift) && !entries[index].isDone {
       entries[index].sets = entries[index].working.count
     }
-    let removed = entries.filter { $0.sets == 0 }.flatMap { $0.removed ?? [] }
-    entries.removeAll { $0.sets == 0 }
+    func isGone(_ entry: Entry) -> Bool {
+      entry.sets == 0 && (!keeping || entry.done.isEmpty && isOut(entry.lift))
+    }
+    let removed = entries.filter(isGone).flatMap { $0.removed ?? [] }
+    entries.removeAll(where: isGone)
     if !removed.isEmpty, !entries.isEmpty {
       entries[0].removed = (entries[0].removed ?? []) + removed
     }
