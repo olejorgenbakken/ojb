@@ -848,7 +848,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     let was = active
     if let before {
       putBack(before, at: now)
-      keepOthers(than: pain, from: was, at: now)
+      // Undo of an answer gives back all it did, also what it did for another pain.
+      #if OWN
+        let isAnswer = old.map { $0.lastTold == pain.lastTold } ?? false
+      #else
+        let isAnswer = false
+      #endif
+      if !isAnswer { keepOthers(than: pain, from: was, at: now) }
     }
     // What it took out, or an answer brought back, goes out again.
     if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
@@ -872,7 +878,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         var isBack = false
         for index in workout.entries.indices where workout.entries[index].lift == lift {
           let entry = workout.entries[index]
-          if let mine = was?.entries.first(where: { $0.isSame(as: entry) }) {
+          // What only the pain that is taken back had stopped is open again.
+          if pain.effect(on: lift) != .out,
+            let mine = was?.entries.first(where: { $0.isSame(as: entry) })
+          {
             if entry.start.most != mine.start.most { workout.entries[index].painChanged = now }
             (workout.entries[index].start, workout.entries[index].sets) = (mine.start, mine.sets)
           } else {
@@ -882,7 +891,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         if isBack { workout.lighten(lift, to: start, at: now) }
       }
       workout.leaveOut(at: now) { lift in
-        effect(on: lift) == .out && was?.entries.contains { $0.lift == lift } != true
+        effect(on: lift) == .out && was?.entries.contains { $0.lift == lift && !$0.isDone } != true
       }
     }
   }
@@ -1324,15 +1333,30 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// A limit taken back on one device stays while a pain it had not heard of still asks for it.
   private mutating func keepLimits(_ limited: [Workout.Entry]) {
-    for index in active?.entries.indices ?? 0..<0 {
-      guard let entry = active?.entries[index], entry.start.most == nil,
-        let taken = entry.painChanged,
-        effect(on: entry.lift, at: taken) == .lighter,
-        let most = limited
-          .filter({ $0.isSame(as: entry) && $0.lift.machine?.id == entry.lift.machine?.id })
-          .compactMap(\.start.most).min()
-      else { continue }
-      active?.entries[index].start.most = most
+    guard let current = active else { return }
+    for (index, entry) in current.entries.enumerated()
+    where !entry.isDone && entry.start.most == nil
+      && effect(on: entry.lift, at: current.changed) == .lighter
+    {
+      var new = entry
+      if entry.currentWorking.isEmpty {
+        let light = start(entry.lift, now: current.changed)
+        if light.kg < entry.start.kg {
+          new.start = light
+          new.start.warmups = min(entry.start.warmups, light.warmups)
+        }
+      }
+      let theirs =
+        limited.filter { $0.isSame(as: entry) && $0.lift.machine?.id == entry.lift.machine?.id }
+        .min { ($0.start.most ?? 0) < ($1.start.most ?? 0) }
+      if let theirs, let most = theirs.start.most {
+        new.start.most = most
+        new.sets = max(new.working.count, 1, min(new.sets, theirs.sets))
+        if new.start.kg > most {
+          (new.start.kg, new.start.reps, new.start.gain) = (most, new.lift.reps.lowerBound, 0)
+        }
+      }
+      active?.entries[index] = new
     }
   }
   /// The session was ended on a device that had none of its sets, so it was not kept there.
