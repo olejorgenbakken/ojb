@@ -46,6 +46,7 @@ struct LibraryPage: View {
   }
   var body: some View {
     let shown = near.filter(filter.fits)
+    let found = search.isEmpty ? [] : library.find(search, in: shown)
     List {
       Section {
         MuscleGrid {
@@ -67,36 +68,30 @@ struct LibraryPage: View {
           }
         }
       }
-      Section {
-        if search.isEmpty {
-          ForEach(library.families(shown)) { family in
-            NavigationLink(
-              value: family.all.count == 1 ? Place.exercise(family.all[0]) : .family(family)
-            ) {
-              ExerciseRow(
-                exercise: family.all.first { $0.move != nil } ?? family.all[0], name: family.title,
-                note: family.all.count == 1 ? family.all[0].equipment : nil,
-                count: family.all.count == 1 ? nil : family.all.count, muscle: muscle == nil)
+      if !library.all.isEmpty, search.isEmpty ? shown.isEmpty : found.isEmpty {
+        Section {
+          ContentUnavailableView("No exercises", systemImage: "magnifyingglass")
+        }.listRowBackground(Color.clear)
+      } else {
+        Section {
+          if search.isEmpty {
+            ForEach(library.families(shown)) { family in
+              NavigationLink(
+                value: family.all.count == 1 ? Place.exercise(family.all[0]) : .family(family)
+              ) {
+                ExerciseRow(
+                  exercise: family.all.first { $0.move != nil } ?? family.all[0],
+                  name: family.title,
+                  note: family.all.count == 1 ? family.all[0].equipment : nil,
+                  count: family.all.count == 1 ? nil : family.all.count, muscle: muscle == nil)
+              }
             }
-          }
-        } else {
-          ForEach(library.find(search, in: shown)) { exercise in
-            NavigationLink(value: Place.exercise(exercise)) {
-              ExerciseRow(exercise: exercise, muscle: muscle == nil)
+          } else {
+            ForEach(found) { exercise in
+              NavigationLink(value: Place.exercise(exercise)) {
+                ExerciseRow(exercise: exercise, muscle: muscle == nil)
+              }
             }
-          }
-        }
-      }
-    }
-    .overlay {
-      if !library.all.isEmpty,
-        search.isEmpty ? shown.isEmpty : library.find(search, in: shown).isEmpty
-      {
-        ContentUnavailableView {
-          Label("No exercises", systemImage: "magnifyingglass")
-        } actions: {
-          Button("Show all") {
-            (muscle, filter, search) = (nil, Filter(), "")
           }
         }
       }
