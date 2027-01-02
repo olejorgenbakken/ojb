@@ -37,6 +37,13 @@ import WatchKit
           if let question = Store.shared.question { Question(change: question).tag(2) }
           Muscles().tag(1)
           if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
+          if UserDefaults.standard.string(forKey:"drawing") == "617B" {
+            VStack(spacing:10) {
+              Text("750 mL").font(.title.monospacedDigit())
+              Button("250 mL",systemImage:"plus") {}.tint(.brand)
+              Button("Undo",systemImage:"arrow.uturn.backward") {}
+            }.navigationTitle("Water").tag(6)
+          }
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }

@@ -20,19 +20,28 @@ shot() {
 }
 for mode in light dark; do
   xcrun simctl ui "$phone" appearance "$mode"
-  WAIT=24 shot 631today -tab training -session YES -sets 2
-  shot 631list -tab training -session YES -sets 2
-  shot 631list-rest -tab training -session YES -sets 2 -rest YES
-  shot 631A -tab training -exercise barbell-bench-press
-  shot 631B -tab training -exercise barbell-bench-press
   for version in today A B; do
-    shot "500$version" -tab plan -at gym
-    shot "312$version" -tab plan
-    shot "644$version" -tab training -session YES -sets 0 -reason Warm-up
-    shot "648$version" -tab training -session YES -sets 0 -at gym
+    WAIT=18 shot "651$version" -tab training -library all -sources YES
+    shot "653$version" -tab plan
+    shot "524$version" -tab plan
+    shot "499$version" -tab food -add YES
+    shot "592$version" -tab food -add YES
     if [ "$version" != today ]; then
-      shot "644$version-first" -tab training -session YES -sets 1 -reason "First time"
-      shot "644$version-more" -tab training -session YES -sets 2 -reason "+2.5 kg"
+      shot "524$version-day" -tab plan -chosen YES
     fi
   done
+  shot 653start -tab plan
+done
+watch=$(xcrun simctl list devices available -j | python3 -c '
+import sys,json
+print(max((k,d["udid"]) for k,ds in json.load(sys.stdin)["devices"].items() if "watchOS-" in k for d in ds if "46mm" in d["name"])[1])')
+watchapp=$app/Watch/StabelWatch.app
+xcrun simctl bootstatus "$watch" -b >/dev/null
+xcrun simctl install "$watch" "$watchapp"
+for variant in today A B; do
+  top=5
+  if [ "$variant" = B ]; then top=6; fi
+  xcrun simctl launch --terminate-running-process "$watch" "$(plutil -extract CFBundleIdentifier raw "$watchapp/Info.plist")" -example YES -quiet YES -drawing "617$variant" -top "$top"
+  sleep 18
+  xcrun simctl io "$watch" screenshot "$out/617$variant.png"
 done

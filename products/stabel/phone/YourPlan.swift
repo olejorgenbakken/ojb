@@ -108,11 +108,23 @@ struct YourPlan: View {
   @State private var draft = PlanDraft()
   @State private var path: [Page] = []
   @State private var isWorking = false
+  private var imported:some View {
+    Section {
+      Label("Barbell squat",systemImage:"checkmark")
+      Label("Bench press",systemImage:"checkmark")
+      NavigationLink("Choose a row variation") { LibraryPage() }
+    } header: { Head("dumbbell","Exercises") }
+    footer: { Text("No goal found. Choose a training goal in the plan.") }
+  }
   var body: some View {
     NavigationStack(path: $path) {
       List {
         if let problem = store.problem ?? kitchen.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
+        }
+        if drawing == "653B" || drawing == "653start" {
+          Section { Button("Import photo or text",systemImage:"square.and.arrow.down") {}.tint(.primary) }
+          if drawing == "653B" { imported }
         }
         goal
         if hasWeight, let plan = draft.food { PlanVerdict(draft: draft, plan: plan) }
@@ -133,6 +145,13 @@ struct YourPlan: View {
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
       .navigationTitle("Your plan").navigationBarTitleDisplayMode(.inline)
+      .navigationDestination(isPresented:.constant(drawing == "653A")) {
+        List { imported }.navigationTitle("Check exercises").navigationBarTitleDisplayMode(.inline)
+          .safeAreaBar(edge:.bottom) {
+            Button {} label: { Text("Use in plan").frame(maxWidth:.infinity,minHeight:44) }
+              .mainButton(.borderedProminent).padding(.horizontal,20)
+          }
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }

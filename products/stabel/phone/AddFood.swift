@@ -51,6 +51,24 @@ struct AddFood: View {
     let code = search.filter { !$0.isWhitespace }
     NavigationStack {
       List {
+        if drawing == "499A" || drawing == "499B" {
+          Section {
+            ForEach(Array(kitchen.diary.bites.prefix(3).enumerated()),id:\.offset) { index,bite in
+              HStack(spacing:12) {
+                Icon(kitchen.mark(bite.food),size:52)
+                Text(bite.food.name)
+                Spacer()
+                if drawing == "499A" {
+                  Image(systemName:index < 2 ? "checkmark.circle.fill":"circle").font(.title2)
+                } else { Sign("chevron.right") }
+              }
+            }
+          } header: { Head("camera","From the photo") }
+          footer: { Text(drawing == "499A" ? "Choose the foods, then enter the amounts." : "Choose a food to enter its amount.") }
+          if drawing == "499A" {
+            Button {} label: { Text("Enter amounts").frame(maxWidth:.infinity,minHeight:44) }.mainButton(.borderedProminent)
+          }
+        } else {
         if kitchen.isUnread {
           Label(
             kitchen.problem ?? "Food data is unavailable until the stored files can be read.",
@@ -105,6 +123,13 @@ struct AddFood: View {
             }
             Button("New meal", systemImage: "bookmark") { page = .dish(Dish(name: "", bites: [])) }
           }.tint(.primary)
+        }
+        }
+      }
+      .task {
+        if drawing.hasPrefix("592") {
+          await kitchen.whenRead()
+          if let orange = kitchen.table.first(where: { $0.id == "06.520" }) { page = .amount(orange,grams:250) }
         }
       }
       .listSectionSpacing(22)
@@ -441,6 +466,8 @@ struct AmountSheet: View {
 
 /// How much of a food, in grams or in servings, with all that can be changed about it.
 struct AmountPage: View {
+  @State private var peel = drawing == "592A" || drawing == "592B"
+  private var edible: Double { peel ? grams * 0.78 : grams }
   private var bite: Bite?
   private var done: (Logged) -> Void
   /// Takes the amount instead of the log, for a food in a saved meal.
@@ -477,7 +504,7 @@ struct AmountPage: View {
     previousDate = bite?.at ?? at
   }
   var body: some View {
-    let nutrients = food.per100 * (grams / 100)
+    let nutrients = food.per100 * (edible / 100)
     let portions = kitchen.diary.portions(of: food)
     List {
       Section {
@@ -506,6 +533,14 @@ struct AmountPage: View {
         } onDecrement: {
           count.wrappedValue = max(0, count.wrappedValue - step)
         }
+        if peel {
+          Toggle(isOn:$peel) {
+            VStack(alignment:.leading) {
+              Text("Weighed with peel")
+              if drawing == "592A" { Text("\(edible.amount("g")) without peel").font(.subheadline).foregroundStyle(.secondary) }
+            }
+          }
+        }
         choice("Gram", nil)
         ForEach(portions, id: \.self) { choice($0.name.capital, $0) }
         NavigationLink {
@@ -519,7 +554,7 @@ struct AmountPage: View {
           Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
               Text("")
-              Text(grams.amount("g")).fontWeight(.medium)
+              Text(edible.amount("g")).fontWeight(.medium)
               Text("100 g")
             }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             if Shown.calories.isOn {
@@ -536,7 +571,7 @@ struct AmountPage: View {
             }
           }
         }
-        AllNutrients(name: food.short, bites: [Bite(food, grams, at: at)])
+        AllNutrients(name: food.short, bites: [Bite(food, edible, at: at)])
         NavigationLink {
           CorrectPage(food: food, bite: bite) { new in
             food = new
@@ -591,7 +626,7 @@ struct AmountPage: View {
           guard save() else { return }
           dismiss()
         } label: {
-          Label(bite == nil && commit == nil ? "Log" : "Save", systemImage: "checkmark")
+          Label(drawing == "592B" ? "Log \(edible.amount("g")) without peel" : (bite == nil && commit == nil ? "Log" : "Save"), systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
         }.mainButton(.borderedProminent).disabled(
           grams <= 0 || (commit == nil && timeChoice == nil)
@@ -680,7 +715,7 @@ struct AmountPage: View {
   /// Left out when it is not known, as many labels say nothing about it.
   @ViewBuilder private func figure(_ one: Nutrient) -> some View {
     if let whole = food.more?[one] {
-      figure(one.name, whole * grams / 100, whole)
+      figure(one.name, whole * edible / 100, whole)
     }
   }
   private func figure(_ name: String, _ now: Double?, _ whole: Double?, _ unit: String = "g")

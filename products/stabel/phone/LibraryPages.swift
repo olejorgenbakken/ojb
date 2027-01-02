@@ -330,6 +330,34 @@ struct ExercisePage: View {
 struct Credits: View {
   var body: some View {
     List {
+      if drawing == "651A" || drawing == "651B" {
+        let log = Store.shared.log
+        Section {
+          LabeledContent("Goal", value:log.aim.name)
+          LabeledContent("Sessions a week",value:"\(log.plans.count)")
+          if drawing == "651A" {
+            ForEach(log.aim.studies) { study in
+              NavigationLink { List { StudyRow(study:study) } } label: { Text(study.what) }
+            }
+          } else {
+            ForEach(log.aim.studies) { StudyRow(study:$0) }
+          }
+        } header: { Head("dumbbell","Your training") }
+        Section {
+          if let plan = Kitchen.shared.targets {
+            LabeledContent("Protein",value:"\(Int(plan.protein)) g a day")
+          }
+          if drawing == "651A" {
+            NavigationLink("Food and health") { FoodStudies() }
+          } else {
+            ForEach(Study.food) { StudyRow(study:$0) }
+          }
+        } header: { Head("fork.knife","Food") }
+        Section { NavigationLink("All studies and credits") { List { credits }.navigationTitle("Sources") } }
+      } else { credits }
+    }.navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
+  }
+  @ViewBuilder private var credits: some View {
       Section {
         Text(
           "[Exercise library](https://stabel.app/library), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Merged from the sources below and changed."
@@ -361,6 +389,5 @@ struct Credits: View {
       } header: {
         Text("Body").foregroundStyle(.secondary)
       }
-    }.navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
   }
 }

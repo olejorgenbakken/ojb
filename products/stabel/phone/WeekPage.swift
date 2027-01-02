@@ -285,6 +285,29 @@ struct WeekPage: View {
     let first = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: .now))!
     let sessions = store.log.workouts.count { $0.began >= first }
     List {
+      if drawing == "524A" || drawing == "524B" {
+        let selected = ProcessInfo.processInfo.arguments.contains("-chosen")
+        let friday = calendar.date(byAdding:.day,value:-1,to:.now)!
+        Section {
+          if drawing == "524A" {
+            Button("Whole week") {}.frame(maxWidth:.infinity).buttonStyle(.bordered)
+            WeekDays(chosen:selected ? friday:nil) { _ in }
+          } else {
+            Picker("Show",selection:.constant(selected ? 1:0)) {
+              Text("Whole week").tag(0)
+              Text(friday.day).tag(1)
+            }
+          }
+        }
+        Section {
+          NavigationLink(value:Place.sessions) { LabeledContent("Training",value:selected ? "14 sets":"6 sets") }
+          NavigationLink(value:Place.day(friday)) { LabeledContent("Food",value:selected ? "2,300 kcal":"2,150 kcal") }
+          NavigationLink(value:Place.sleep) { LabeledContent("Sleep",value:selected ? "8 h 10 min":"7 h 20 min") }
+          LabeledContent("Steps",value:selected ? "10,400":"7,800")
+          NavigationLink(value:Place.weight) { LabeledContent("Weight",value:selected ? "71.8 kg":"72 kg") }
+        } header: { Head("calendar",selected ? friday.day : "Daily average") }
+        footer: { if !selected { Text("Training: 7 days. Food: 5 days. Sleep and steps: 6 days. Weight: 3 days.") } }
+      } else {
       Section {
         WeekDays { day = $0 }
       }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
@@ -298,6 +321,7 @@ struct WeekPage: View {
         }
       }
       if Shown.food.isOn, kitchen.isOpen, !kitchen.isUnread { FoodWeek() }
+      }
       Section {
         NavigationLink {
           DaysPage()

@@ -4,6 +4,7 @@ import SwiftUI
 struct Food: View {
   var left: FoodLeft
   var body: some View {
+    let add = UserDefaults.standard.string(forKey:"drawing") == "617A"
     ScrollView {
       VStack(spacing: 10) {
         if Shown.calories.isOn, let kcal = left.kcal {
@@ -20,8 +21,10 @@ struct Food: View {
           row("Carbs", left.carbs)
           row("Fat", left.fat)
         }
+        if add { Button("250 mL",systemImage:"plus") {}.tint(.brand) }
       }.padding(.horizontal, 8)
     }
+    .defaultScrollAnchor(add ? .bottom : .top)
     .navigationTitle("Food")
     .containerBackground(Color.food.gradient.opacity(0.35), for: .tabView)
   }
