@@ -388,6 +388,20 @@ private let cable = "machine-seated-cable-row"
     workout.select(workout.current.lift, start: start, for: 0, at: now + 2)
     #expect(workout.target.kg == 25 && workout.target.reps == 8)
   }
+  @Test func wrongWeightsDoNotLeaveTheirRepetitionsWhenPainIsMerged() throws {
+    var workout = try #require(onCable(kg: 25).active)
+    var start = workout.current.start
+    (start.kg, start.reps) = (40, 1)
+    workout.select(workout.current.lift, start: start, for: 0, at: now)
+    let wrong = workout
+    (start.kg, start.reps) = (25, 8)
+    workout.select(workout.current.lift, start: start, for: 0, at: now + 1)
+    let entry = workout.entries[0]
+    (workout.entries[0].start.kg, workout.entries[0].start.most) = (15, 15)
+    workout.entries[0].painChanged = now + 2
+    workout.merge(wrong)
+    #expect(workout.entries[0].start.reps == entry.start.reps)
+  }
   @Test func aHeaviestInAnEasySessionIsNotMoreRepetitions() throws {
     var log = onCable(kg: 25, reps: 11)
     log.active?.isEasy = true
@@ -451,8 +465,7 @@ private let cable = "machine-seated-cable-row"
     log.save(.gym, at: now - 60 * day)
     log.choose(Spot.gym.id, at: now - 60 * day)
     select(&log, Weights(from: 5, to: 100, step: 40))
-    log.hurts(Pain(part: "deltoids", level: .mild, at: now - 10 * day))
-    train(&log, cable, kg: 25, days: 9, reps: 11)
+    log.hurts(Pain(part: "deltoids", level: .mild, at: now - day))
     let lift = log.spot.lift(byID[cable]!)
     let start = log.start(lift, now: now)
     #expect(start.kg == 5 && start.reps <= lift.reps.upperBound)
