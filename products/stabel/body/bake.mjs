@@ -1,5 +1,12 @@
-import { V, T, F, W, head } from "./mesh.mjs";
+import { V, T, F, W, head, other as withTargets } from "./mesh.mjs";
 import { writeFileSync } from "node:fs";
+import { SKINS } from "./skins.mjs";
+// node bake.mjs <skin> <folder> makes one of the skins being tried, and never the one in the app.
+const [skinName, folder = "."] = process.argv.slice(2);
+const look = skinName ? SKINS[skinName] : { grow: 1, seat: 1, hip: 1, line: 1 };
+if (!look || (skinName && folder === ".")) {
+  throw new Error(`node bake.mjs <${Object.keys(SKINS).join("|")}> <folder>`);
+}
 const sub = (a, b) => a.map((x, i) => x - b[i]),
   plus = (a, b) => a.map((x, i) => x + b[i]),
   mul = (a, k) => a.map((x) => x * k),
@@ -42,6 +49,110 @@ for (const s of ["L", "R"]) {
 }
 // Turns half as much as the joint it sits in, so skin that belongs to both sides keeps its
 // thickness when the joint bends.
+/** Puts the points of another body on the bones there are, as tall and with its soles as low. */
+function wear({ targets, chest, narrow = 0, waist = 0, calm = 0 }) {
+  const theirs = withTargets(targets);
+  const high = (all) => {
+    const line = [...F_BODY].map((i) => all[i][1]);
+    return Math.max(...line) - Math.min(...line);
+  };
+  const scale = high(V) / high(theirs);
+  const [from, to] = [theirs, V].map((all, i) =>
+    Object.fromEntries(
+      S.map((b) => [b[0], mul(head(b[2], all), i ? 1 : scale)]),
+    ),
+  );
+  const next = { hips: "spine", spine: "chest", chest: "neck", neck: "head" };
+  for (const [name, up] of S) {
+    if (
+      !/Half|Roll|Seat/.test(name) &&
+      !/^(hips|chest|hand)/.test(up ?? "hips")
+    ) {
+      next[up] ??= name;
+    }
+  }
+  const off = (name, p) => {
+    const mine = sub(to[name], from[name]),
+      then = next[name];
+    if (!then) {
+      return mine;
+    }
+    const t = share(p, from[name], from[then]);
+    return plus(mul(mine, 1 - t), mul(sub(to[then], from[then]), t));
+  };
+  const sole = Math.min(...[...F_BODY].map((i) => V[i][1]));
+  for (const i of F_BODY) {
+    const p = mul(theirs[i], scale);
+    const pulls = Object.entries(w[i]);
+    const sum = pulls.reduce((all, [, pull]) => all + pull, 0) || 1;
+    V[i] = pulls.reduce(
+      (all, [bone, pull]) => plus(all, mul(off(S[bone][0], p), pull / sum)),
+      p,
+    );
+  }
+  const low = Math.min(...[...F_BODY].map((i) => V[i][1])),
+    ankle = to.footL[1];
+  for (const i of F_BODY) {
+    const y = V[i][1];
+    if (y < ankle) {
+      V[i][1] = ankle + ((y - ankle) * (sole - ankle)) / (low - ankle);
+    }
+  }
+  // Hips as wide as the bones carry them, evenly from the waist to the middle of the thigh.
+  for (const i of F_BODY) {
+    const [x, y] = V[i];
+    if (Math.abs(x) < 2.6) {
+      const less = narrow * hill(y, 0.4, 1.7) + waist * hill(y, 2.7, 1.1);
+      V[i][0] = x * (1 - ramp(Math.abs(x), 0.4, 1.3) * less);
+    }
+  }
+  for (const i of F_BODY) {
+    const [, y, z] = V[i];
+    V[i][2] = z * (1 - calm * hill(y, 0, 1.4) * ramp(-z, 0.2, 1));
+  }
+  if (chest) {
+    smoothChest();
+  }
+}
+function terms([x, y]) {
+  const [a, b] = [(x / 1.75) ** 2, (y - 4.3) / 1.7];
+  return [1, a, a * a, b, b * b, b ** 3, a * b, a * b * b];
+}
+/** A mannequin: one even surface over the chest, fitted to the points there, without any detail. */
+function smoothChest() {
+  const over = [...F_BODY].filter((i) => {
+    const [x, y, z] = V[i];
+    return z > 0.2 && y > 2.6 && y < 6 && Math.abs(x) < 1.75;
+  });
+  const rows = terms([0, 0]).map(() => Array.from({ length: 9 }, () => 0));
+  for (const i of over) {
+    const t = terms(V[i]);
+    t.forEach((one, r) => {
+      t.forEach((two, c) => (rows[r][c] += one * two));
+      rows[r][8] += one * V[i][2];
+    });
+  }
+  // Least squares, by elimination.
+  rows.forEach((row, r) => {
+    const by = row[r];
+    row.forEach((x, c) => (row[c] = x / by));
+    rows.forEach((far, k) => {
+      const much = far[r];
+      if (k !== r) {
+        far.forEach((x, c) => (far[c] = x - much * row[c]));
+      }
+    });
+  });
+  for (const i of over) {
+    const [x, y, z] = V[i];
+    const even = terms(V[i]).reduce((sum, t, k) => sum + t * rows[k][8], 0);
+    const much =
+      (1 - ramp(Math.abs(x), 1.2, 1.7)) *
+      ramp(y, 2.7, 3.5) *
+      (1 - ramp(y, 5.1, 5.9));
+    V[i][2] = z + (even - z) * much;
+  }
+}
 const HALVES = ["arm", "fore", "thigh", "shin"].flatMap((n) => [
   n + "L",
   n + "R",
@@ -128,11 +239,14 @@ for (const s of ["L", "R"]) {
   heads["thigh" + s] = [1.05 * (s === "L" ? 1 : -1), 0.95, 0];
   heads[`thighHalf${s}`] = heads[`hipsSeat${s}`] = heads["thigh" + s];
 }
+if (look.targets) {
+  wear(look);
+}
 const LONGER = { arm: 0.26, knee: 0.2 };
-const share = (p, a, b) => {
+function share(p, a, b) {
   const d = sub(b, a);
   return Math.min(1, Math.max(0, dot(sub(p, a), d) / dot(d, d)));
-};
+}
 const old = structuredClone(heads);
 const moved = (bone, p) => {
   const s = bone.at(-1),
@@ -164,11 +278,13 @@ V.forEach((p, i) => {
   V[i] = plus(p, by);
 });
 // The neck runs down into the shoulder in a slope, and the shoulder is round, not square.
-const hill = (x, middle, wide) => Math.exp(-(((x - middle) / wide) ** 2));
-const ramp = (x, from, to) => {
+function hill(x, middle, wide) {
+  return Math.exp(-(((x - middle) / wide) ** 2));
+}
+function ramp(x, from, to) {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
-};
+}
 V.forEach((p, i) => {
   if (!F_BODY.has(i)) {
     return;
@@ -297,7 +413,10 @@ const fuller = spread(
   }),
   4,
 ).map(([much], i) =>
-  mul(norm([0.55 * away[i][0], 0.2 * away[i][1], away[i][2]]), much),
+  mul(
+    norm([0.55 * away[i][0], 0.2 * away[i][1], away[i][2]]),
+    much * look.seat,
+  ),
 );
 const parts = w.map((own, i) => {
   const all = { ...own };
@@ -368,7 +487,7 @@ const top4 = (v, from = parts) => {
   return a;
 };
 writeFileSync(
-  "bones.txt",
+  `${folder}/bones.txt`,
   S.map((b) =>
     [b[0], b[1] ?? "-", ...heads[b[0]].map((x) => x.toFixed(4))].join(" "),
   ).join("\n"),
@@ -743,8 +862,8 @@ for (let i = 0; i < tri.length; i += 3) {
     }
   }
 }
-writeFileSync("muscles.bin", img);
-writeFileSync("muscles.txt", names.join("\n"));
+writeFileSync(`${folder}/muscles.bin`, img);
+writeFileSync(`${folder}/muscles.txt`, names.join("\n"));
 
 // How far it is to the nearest border, which gives every muscle its swell and its furrow. Where one
 // of its heads meets another, or where it ends without a neighbour, the skin dips less: that border
@@ -988,9 +1107,9 @@ for (let round = 0; round < 8; round++) {
   }
 }
 writeFileSync(
-  "swell.bin",
+  `${folder}/swell.bin`,
   Uint8Array.from([
-    ...swell.map((v) => 255 * v),
+    ...swell.map((v) => 255 * (1 - look.line * (1 - v))),
     ...edge.map((d) => 255 * Math.min(1, Math.max(0, (d + 4) / 20))),
   ]),
 );
@@ -1031,7 +1150,9 @@ for (let round = 0; round < 4; round++) {
       : own / 2 + near.reduce((sum, j) => sum + more[j], 0) / near.length / 2;
   });
 }
-let grown = smooth.map((p, i) => plus(plus(p, mul(N[i], more[i])), fuller[i]));
+let grown = smooth.map((p, i) =>
+  plus(plus(p, mul(N[i], more[i] * look.grow)), fuller[i]),
+);
 grown = grown.map((p, i) => {
   if (!F_BODY.has(i) || p[2] > 0.1) {
     return p;
@@ -1040,7 +1161,7 @@ grown = grown.map((p, i) => {
   const behind = ramp(-p[2], -0.1, 0.35);
   const inward = 0.16 * hill(p[1], 0.45, 0.8) * behind * hill(x, 0.35, 0.25);
   // The waist runs into the hip in one line, without a step above the thigh.
-  const hip = 0.16 * hill(p[1], 1.25, 0.6) * ramp(x, 0.9, 1.5);
+  const hip = 0.16 * look.hip * hill(p[1], 1.25, 0.6) * ramp(x, 0.9, 1.5);
   return plus(p, [Math.sign(p[0]) * (hip - inward), 0, 0]);
 });
 // Takes the folds of the throat away, and the edge where the head meets it.
@@ -1151,4 +1272,4 @@ const out = Buffer.concat([
   Buffer.from(new Uint8Array((4 - (bi.length % 4)) % 4)),
   Buffer.from(new Uint32Array(shown).buffer),
 ]);
-writeFileSync("body.bin", out);
+writeFileSync(`${folder}/body.bin`, out);
