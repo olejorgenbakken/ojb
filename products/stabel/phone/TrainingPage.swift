@@ -108,6 +108,12 @@ struct Training: View {
   private var top: some View {
     VStack(spacing: 0) {
       MusclePicker(focus: $focus, pause: pause)
+      if drawing == "508A" {
+        Picker("Figure",selection:.constant(1)) {
+          Text("Woman").tag(0)
+          Text("Man").tag(1)
+        }.pickerStyle(.segmented).padding(.horizontal)
+      }
       if Shown.body.isOn {
         MuscleBody(
           focus: $focus, height: tall, covered: covers ? 0 : max(0, tall - free), pause: pause)

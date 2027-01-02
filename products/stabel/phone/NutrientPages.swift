@@ -12,6 +12,7 @@ struct NutrientsPage: View {
   var body: some View {
     let targets = kitchen.targets
     let all = bites.reduce(Nutrients()) { $0 + $1.nutrients } * (1 / Double(days))
+    ScrollViewReader { proxy in
     List {
       Section {
         if Shown.calories.isOn {
@@ -44,21 +45,51 @@ struct NutrientsPage: View {
       ForEach(Nutrient.Group.allCases, id: \.self) { group in
         Section {
           ForEach(group.all, id: \.self) { one in
+            if one == .omega3 && drawing == "593A" {
+              DisclosureGroup(isExpanded:.constant(true)) {
+                fish
+              } label: { NutrientRow(one, Intake.of(one,in:bites),days:days) }
+            } else {
             NavigationLink {
               NutrientPage(nutrient: one, bites: bites, days: days)
             } label: {
               NutrientRow(one, Intake.of(one, in: bites), days: days)
             }
+            if one == .omega3 && drawing == "593B" { fish }
+            }
           }
         } header: {
-          Head(group.icon, group.rawValue)
+          Head(group.icon, group.rawValue).id(group)
         } footer: {
           if group == .other { Reference().foregroundStyle(.secondary) }
+        }
+        if group == .fat && (drawing == "593A" || drawing == "593B") {
+          Section {
+            NutrientRow(name:"Water in food",unit:"mL",amount:65,goal:nil)
+            if drawing == "593A" {
+              LabeledContent("Vitamin K, biotin and choline",value:"Not known")
+            } else {
+              ForEach(["Vitamin K","Biotin","Choline"],id:\.self) { name in
+                LabeledContent(name,value:"Not known")
+              }
+            }
+          } header: { Head("fork.knife","Food composition") }
         }
       }
     }
     .listSectionSpacing(22)
     .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
+    .task {
+      if drawing.hasPrefix("593") {
+        try? await Task.sleep(for:.seconds(2))
+        proxy.scrollTo(Nutrient.Group.fat,anchor:.top)
+      }
+    }
+    }
+  }
+  @ViewBuilder private var fish:some View {
+    NutrientRow(name:"EPA",unit:"mg",amount:450,goal:nil)
+    NutrientRow(name:"DHA",unit:"mg",amount:700,goal:nil)
   }
   private func at(_ target: Double?) -> Nutrient.Goal? { target.map { .atLeast($0) } }
 }

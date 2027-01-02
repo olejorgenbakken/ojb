@@ -245,7 +245,7 @@ struct WeekDays: View {
     let side = min(side, 40)
     let image = Image(systemName: line.symbol).font(.system(size: side * 0.46, weight: .semibold))
       .frame(width: side, height: side)
-    if drawing.hasPrefix("654") || drawing.hasPrefix("524") {
+    if drawing.hasPrefix("654") || drawing == "524A" || drawing == "524B" {
       if let mark {
         image.overlay {
           if mark != .noted {

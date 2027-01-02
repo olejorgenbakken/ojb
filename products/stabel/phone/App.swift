@@ -99,7 +99,9 @@ enum Page: String {
   var body: some Scene {
     WindowGroup {
       @Bindable var model = model
-      tabs
+      Group {
+        if drawing.hasPrefix("671") { WideSketch() } else { tabs }
+      }
         // What is turned off, here or on the watch, takes its page with it.
         .onChange(of: Shown.off, initial: true) {
           if tab == .food, !Shown.food.isOn { tab = .plan }
@@ -300,6 +302,73 @@ enum Page: String {
             try? await Task.sleep(for: .seconds(0.4))
           }
         }
+    }
+  }
+}
+
+private struct WideSketch: View {
+  private let store = Store.shared
+  var body: some View {
+    NavigationSplitView(columnVisibility:.constant(.all)) {
+      List {
+        Label("Plan",systemImage:"target")
+        Label("Training",systemImage:"dumbbell")
+        Label("Food",systemImage:"fork.knife")
+        Section("Sessions") {
+          ForEach(store.sessions) { session in
+            LabeledContent(session.name,value:"\(session.minutes) min")
+          }
+        }
+      }.navigationTitle("Stabel")
+    } detail: {
+      if drawing == "671A" {
+        ScrollView {
+          VStack(alignment:.leading,spacing:24) {
+            WeekDays { _ in }
+            HStack(alignment:.top,spacing:16) {
+              ForEach(Array(store.sessions.prefix(3))) { session in
+                VStack(alignment:.leading,spacing:16) {
+                  Text(session.name).font(.title2.weight(.semibold))
+                  ForEach(session.entries.indices,id:\.self) { i in
+                    let entry = session.entries[i]
+                    HStack {
+                      ExercisePicture(entry.lift,46)
+                      VStack(alignment:.leading) {
+                        Text(entry.lift.name).fontWeight(.medium)
+                        Text("\(entry.sets) sets").foregroundStyle(.secondary)
+                      }
+                    }
+                  }
+                  Button("Move a set",systemImage:"arrow.left.arrow.right") {}
+                }.padding().frame(maxWidth:.infinity,alignment:.leading)
+                  .background(Color(.secondarySystemGroupedBackground),in:.rect(cornerRadius:24))
+              }
+            }
+          }.padding(24)
+        }.background(Color(.systemGroupedBackground)).navigationTitle("The week")
+      } else if let workout = store.workout, let first = workout.entries.first {
+        HStack(spacing:0) {
+          first.lift.stage(kg:first.start.kg)
+          List {
+            Section {
+              ForEach(0..<first.sets,id:\.self) { index in
+                LabeledContent("Set \(index+1)",value:first.lift.text(kg:first.start.kg,reps:first.start.reps))
+              }
+              Button { } label: { Text("Log set").frame(maxWidth:.infinity,minHeight:44) }.mainButton(.borderedProminent)
+            } header: { Head("dumbbell",first.lift.name) }
+            Section("Next") {
+              ForEach(Array(workout.entries.dropFirst()),id:\.lift.id) { entry in
+                HStack { ExercisePicture(entry.lift,52); Text(entry.lift.name) }
+              }
+            }
+          }.frame(width:350)
+        }.navigationTitle(workout.name)
+      }
+    }.navigationSplitViewStyle(.balanced)
+    .task {
+      try? await Task.sleep(for:.seconds(2))
+      let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+      scene?.requestGeometryUpdate(.iOS(interfaceOrientations:.landscape))
     }
   }
 }

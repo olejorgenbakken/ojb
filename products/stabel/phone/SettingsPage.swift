@@ -32,6 +32,14 @@ struct SettingsPage: View {
           }.tint(.brandText)
           .onChange(of: pictures) { Surfaces.shared.update(.current) }
         }
+        if drawing == "508B" {
+          Section {
+            Picker("Figure",selection:.constant(1)) {
+              Text("Woman").tag(0)
+              Text("Man").tag(1)
+            }
+          } footer: { Text("Changing the figure does not change the plan.") }
+        }
         if drawing == "152A" || drawing == "152detail" {
           Section {
             NavigationLink {

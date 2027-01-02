@@ -75,7 +75,7 @@ struct PlanPage: View {
       .sheet(isPresented: $gym) { SpotList(editing: store.log.spot) }
       .task {
         await store.whenRead()
-        if drawing.hasPrefix("152") || drawing == "508B" { choosing = true }
+        if drawing.hasPrefix("152") || drawing == "508B" || drawing == "508settings" { choosing = true }
         if drawing.hasPrefix("653") { editingPlan = true }
         if drawing.hasPrefix("524") { path.append(Place.week) }
         if drawing.hasPrefix("500") { gym = true }

@@ -46,6 +46,11 @@ struct Food: View {
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { YourPlan() }
     #if DEBUG
+      .shows("salmon") {
+        let fish = Edible(id:"own:example", name:"Salmon", per100:.init(kcal:207, protein:20.6, carbs:0, fat:13.8, fibre:0),
+                          more:[.omega3:2.6, .saturated:2.5, .mono:6, .poly:4, .trans:0, .cholesterol:60])
+        NutrientsPage(name:fish.name, bites:[Bite(fish,100,at:.now)])
+      }
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {
         let week = kitchen.diary.week(at: .now)
