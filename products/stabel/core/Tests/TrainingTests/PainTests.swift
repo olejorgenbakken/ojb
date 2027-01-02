@@ -251,7 +251,7 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     let lift = before.entries[0].lift
     let other = try #require(
       before.entries.flatMap(\.lift.main).first {
-        !Pain(part: $0, level: .mild, at: now).uses(lift)
+        Pain(part: $0, level: .mild, at: now).effect(on: lift) == .none
       })
     let first = Pain(part: other, level: .mild, at: now + 2)
     phone.hurts(first)
