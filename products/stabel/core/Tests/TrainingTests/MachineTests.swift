@@ -200,6 +200,15 @@ private let cable = "machine-seated-cable-row"
     watch.merge(try #require(phone.active))
     #expect(watch.target.kg == 18 && watch.target.reps <= reps)
   }
+  @Test func painOnTheOtherDeviceDoesNotRaiseTheFewRepetitionsOfATooHeavyWeight() throws {
+    var phone = onCable(kg: 25)
+    var watch = try #require(phone.active)
+    select(&phone, Weights(from: 30, to: 100, step: 5))
+    watch.entries[0].start.most = 25
+    let reps = try #require(phone.active).current.start.reps
+    watch.merge(try #require(phone.active))
+    #expect(watch.current.start.reps <= reps)
+  }
   private func select(_ log: inout Log, _ weights: Weights) {
     log.select(
       Apparatus(
