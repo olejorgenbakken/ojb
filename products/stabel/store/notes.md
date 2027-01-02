@@ -7,12 +7,28 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- Progress in strength now looks at your sessions from the last 8 weeks, not just the first and last, so one bad day counts for less
+- A change in strength takes at least 5 sessions of an exercise over 4 weeks, and "About the same" means no clear change
 - The app icon has rounded plates
+
+### Fixed
+
+- With pain, the next set could ask for a weight the machine does not have
+- The rest of an exercise was not always left out when nothing was light enough for pain
+- Less weight in an easy session could come with more repetitions
+- A change of machine could be lost when a set was logged on the other device
+- A changed machine was not always used for an exercise that had been swapped away and back
+- A tap just after a change on the other device could log a set or start a session by mistake
+- On Apple Watch the crown could not turn a typed weight down to the lightest there is
+- A typed weight that was far too high could close the app
+
+## 202701011158
+
+### Better
+
 - All sets of an exercise are done before the next one begins, so a session may have fewer sets or take a few minutes longer
 - Training says which muscle needs the longest rest before a session, and how many hours are left
 - A muscle in Training shows its rest and its sets as rings
-- Progress in strength now looks at your sessions from the last 8 weeks, not just the first and last, so one bad day counts for less
-- A change in strength takes at least 5 sessions of an exercise over 4 weeks, and "About the same" means no clear change
 - Weight shows your last weighing under the trend
 - Earlier days say when some food may be missing
 - The Food widget says that the calories are eaten, not left
@@ -41,9 +57,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Eaten was shown as measured after only a few days of food
 - Weight was still shown when the answer about eating disorders was lost
 - 244 exercises showed the wrong muscles
-- A change of machine could be lost when a set was logged on the other device
-- A typed weight that was far too high could close the app
-- A tap just after a change on the other device could log a set or start a session by mistake
 
 ### Try first
 
