@@ -1451,7 +1451,15 @@ nonisolated extension Log {
   }
   /// The exercise a group is trained with most, which is the one worth following.
   func mainLift(of group: Set<String>) -> Lift? {
-    let lifts = worked.filter { $0.0.isHard && !group.isDisjoint(with: $0.0.main) }.map(\.0)
+    mostDone { !group.isDisjoint(with: $0.main) }
+  }
+  /// The same for a part. An exercise the muscle only helps in counts when no other was done.
+  func mainLift(of part: MusclePart, in byID: [String: Exercise]) -> Lift? {
+    let fits = { (lift: Lift) in byID[lift.id].map(part.has) == true }
+    return mostDone { $0.main.contains(part.muscle) && fits($0) } ?? mostDone(fits)
+  }
+  private func mostDone(_ isCounted: (Lift) -> Bool) -> Lift? {
+    let lifts = worked.map(\.0).filter { $0.isHard && isCounted($0) }
     let counts = Dictionary(grouping: lifts, by: \.id)
     return counts.values.max { ($0.count, $1[0].id) < ($1.count, $0[0].id) }?.first
   }

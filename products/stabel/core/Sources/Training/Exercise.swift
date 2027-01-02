@@ -87,6 +87,63 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
 }
 
 /// How an exercise is loaded and counted. All of it follows from what the library says.
+/// A part of a muscle. It is only shown: the plan counts whole muscles. Which exercise trains which
+/// part is in `.claude/areas/adviser-training.md`.
+nonisolated enum MusclePart: CaseIterable, Sendable {
+  case upperChest, middleChest, lats, shoulderBlades, frontShoulder, sideShoulder, rearShoulder
+  var muscle: String {
+    switch self {
+    case .upperChest, .middleChest: "chest"
+    case .lats, .shoulderBlades: "upper-back"
+    case .frontShoulder, .sideShoulder, .rearShoulder: "deltoids"
+    }
+  }
+  var name: String {
+    switch self {
+    case .upperChest: "Upper"
+    case .middleChest: "Middle and lower"
+    case .lats: "Sides of the back"
+    case .shoulderBlades: "Between shoulder blades"
+    case .frontShoulder: "Front"
+    case .sideShoulder: "Side"
+    case .rearShoulder: "Rear"
+    }
+  }
+  private var movements: Set<String> {
+    switch self {
+    case .upperChest, .middleChest: ["press", "chest-fly"]
+    case .lats: ["pulldown", "row"]
+    case .shoulderBlades: ["row", "rear-raise"]
+    case .frontShoulder: ["press", "overhead-press", "front-raise", "chest-fly"]
+    case .sideShoulder: ["shoulder-raise", "overhead-press"]
+    case .rearShoulder: ["rear-raise", "row"]
+    }
+  }
+  func has(_ exercise: Exercise) -> Bool {
+    guard let movement = exercise.movement, movements.contains(movement),
+      (exercise.main + exercise.helps).contains(muscle)
+    else { return false }
+    return switch self {
+    case .upperChest: Self.isUpperChest(exercise)
+    case .middleChest: !Self.isUpperChest(exercise)
+    default: true
+    }
+  }
+  /// An incline bench or a cable from low to high. A push-up is turned around: the upper chest
+  /// works when the feet are raised, and not the hands.
+  private static func isUpperChest(_ exercise: Exercise) -> Bool {
+    let name = exercise.name.lowercased()
+    if ["push-up", "push up", "press up"].contains(where: name.contains) {
+      return ["decline", "feet elevated", "feet-elevated", "feet on"].contains {
+        name.contains($0)
+      }
+    }
+    return name.contains("incline") || exercise.move == "fly cable up"
+      || exercise.move?.contains("press high") == true
+      || exercise.move?.contains("incline") == true
+  }
+}
+
 nonisolated struct Lift: Codable, Hashable, Sendable {
   var id: String, name: String, main: [String], helps: [String]
   /// The barbell, dumbbell or machine, as the library calls it.
