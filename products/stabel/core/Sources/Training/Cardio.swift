@@ -39,7 +39,7 @@ nonisolated struct Cardio: Hashable, Sendable {
   private(set) var lifting: [Lifting] = []
 
   init(_ all: [Effort] = [], lifting: [Lifting] = [], fitness: Vital.Day? = nil) {
-    self.fitness = fitness
+    (self.fitness, self.lifting) = (fitness, lifting)
     // Two apps may have the same session.
     var end = Date.distantPast
     for var one in all.sorted(by: { $0.at < $1.at }) {
@@ -49,15 +49,6 @@ nonisolated struct Cardio: Hashable, Sendable {
       one.minutes = one.at.distance(to: last) / 60
       end = last
       efforts.append(one)
-    }
-    end = .distantPast
-    for var one in lifting.sorted(by: { $0.at < $1.at }) {
-      let last = one.at + one.minutes * 60
-      guard last > end else { continue }
-      one.at = max(one.at, end)
-      one.minutes = one.at.distance(to: last) / 60
-      end = last
-      self.lifting.append(one)
     }
   }
   /// What was done in other apps in the last four weeks, for the food plan: the energy over that at
@@ -74,11 +65,21 @@ nonisolated struct Cardio: Hashable, Sendable {
       let middle = one.at + one.minutes * 30
       return one.at > from && one.at <= now && !own.contains { middle >= $0.from && middle <= $0.to }
     }
-    let strength = lifting.filter { one in
+    var strength = lifting.filter { one in
       let end = one.at + one.minutes * 60
       // The same session may have been started a little apart on another device.
       return one.at > from && one.at <= now && !own.contains { one.at < $0.to && end > $0.from }
         && !efforts.contains { one.at < $0.at + $0.minutes * 60 && end > $0.at }
+    }.sorted { $0.at < $1.at }
+    // Two apps may have the same session. It is cut only now, so that no part of one that was also
+    // logged here is left over.
+    var done = Date.distantPast
+    for index in strength.indices {
+      let one = strength[index]
+      let last = one.at + one.minutes * 60
+      strength[index].at = max(one.at, done)
+      strength[index].minutes = max(0, strength[index].at.distance(to: last) / 60)
+      done = max(done, last)
     }
     guard let first = (cardio.map(\.at) + strength.map(\.at)).min() else { return (0, 0) }
     // At least two weeks, so that one session is not taken for a habit.

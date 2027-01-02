@@ -35,7 +35,9 @@ In `Dietitian.swift`, `FoodPlan.swift` and `Diary.swift`. Most of the exact figu
 - While that answer is missing, no body weight or goal weight is shown anywhere, and the weight page only
   asks. A yes there closes the page.
 - No plan aims under a BMI of 18.5, or under 23 for losing from 65 years.
-- Losing is half a percent a week and at most 500 kcal under a day, never under rest and training.
+- Losing is half a percent a week and at most 500 kcal under a day, never under rest, training and cardio,
+  also from other apps, or under what is burned when that is lower. Runs, walks, hikes and golf never raise
+  the activity level, since the steps show them (#696).
 - When far too little food is written down, the app asks for all of it and does not lower the plan.
 - No tip asks for more food than the plan.
 
