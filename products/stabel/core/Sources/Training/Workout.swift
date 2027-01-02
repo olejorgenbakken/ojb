@@ -456,25 +456,32 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         continue
       }
       let (base, rest) = isNewMachine ? (other, mine) : (mine, other)
+      if mine.start.most == nil, other.start.most == nil {
+        entries[index].painChanged = [mine.painChanged, other.painChanged].compactMap { $0 }.max()
+      }
       // Pain told without knowing of the machine is a limit there too, unless it was for another.
-      guard isNewMachine || mine.start.most != other.start.most,
-        base.start.most == nil || base.lift.machine?.id == rest.lift.machine?.id,
+      guard base.start.most == nil || base.lift.machine?.id == rest.lift.machine?.id,
         let most = [mine.start.most, other.start.most].compactMap({ $0 }).min()
       else { continue }
       entries[index].start.most = most
       entries[index].painChanged = [mine.painChanged, other.painChanged].compactMap { $0 }.max()
+      let isNews = mine.start.most != other.start.most
       // It hurts, so it is no more repetitions than either had.
-      entries[index].start.reps = min(mine.start.reps, other.start.reps)
+      if isNews { entries[index].start.reps = min(mine.start.reps, other.start.reps) }
       // Also when it is the lightest there is, so that there are not more repetitions with it.
       if base.start.kg > most + 0.000_001 {
         let light = min(base.start.kg, base.lift.lighter(most))
         (entries[index].start.kg, entries[index].start.gain) = (light, 0)
         entries[index].start.reps = min(entries[index].start.reps, base.lift.reps.lowerBound)
       }
-      entries[index].sets = min(mine.sets, other.sets)
+      guard isNews else { continue }
+      let (knew, not) =
+        (mine.start.most ?? .infinity) < (other.start.most ?? .infinity)
+        ? (mine, other) : (other, mine)
+      // Only what pain took is gone, so sets that were brought back since stay.
+      entries[index].sets = min(entries[index].sets, knew.sets)
       limited.insert(index)
       // Sets done without knowing of the pain.
-      let (knew, not) = mine.start.most == nil ? (other, mine) : (mine, other)
       let known = Set(knew.working.map(\.key))
       if not.start.most == nil, not.working.contains(where: { !known.contains($0.key) }) {
         unaware.insert(index)

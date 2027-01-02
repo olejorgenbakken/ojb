@@ -400,6 +400,63 @@ private let cable = "machine-seated-cable-row"
     log.cap(try #require(log.active?.current.lift), at: 15, byID, now: now + 30)
     #expect(log.active?.target.kg == 15)
   }
+  @Test func mergingAgainGivesTheSameEitherWay() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    hurt(&log, at: now + 30)
+    let hurting = try #require(log.active)
+    var merged = hurting
+    merged.merge(before)
+    var other = hurting
+    other.merge(merged)
+    merged.merge(hurting)
+    #expect(merged == other && merged.entries[0].start.kg == 15)
+    // A mark that it was taken back is kept when neither has a limit.
+    log.active?.restore(before, at: now + 60)
+    var watch = before
+    watch.log(kg: 20, reps: 8, left: 2, at: now + 90)
+    var back = try #require(log.active)
+    back.merge(watch)
+    back.merge(hurting)
+    #expect(back.entries[0].start.most == nil)
+  }
+  @Test func painDoesNotTakeSetsThatWereBroughtBack() throws {
+    var log = onCable(kg: 20)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    var old = try #require(log.active)
+    old.entries[0].sets = 1
+    hurt(&log, at: now + 30)
+    var workout = try #require(log.active)
+    workout.merge(old)
+    #expect(workout.entries[0].sets == 3)
+  }
+  #if OWN
+    @Test func painAnsweredAfterItWasTakenBackElsewhereIsKept() throws {
+      var log = onCable(kg: 20)
+      log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+      let before = try #require(log.active)
+      hurt(&log, at: now + 30)
+      var watch = try #require(log.active)
+      log.active?.restore(before, at: now + 60)
+      watch.log(kg: 15, reps: 8, left: 2, at: now + 80)
+      watch.lightenMore(watch.current.lift, at: now + 90)
+      var merged = try #require(log.active)
+      merged.merge(watch)
+      #expect(merged.entries[0].start.most == 10)
+    }
+  #endif
+  @Test func aLighterWeightWithPainIsNotVeryManyRepetitions() {
+    var log = Log()
+    log.save(.gym, at: now - 60 * day)
+    log.choose(Spot.gym.id, at: now - 60 * day)
+    select(&log, Weights(from: 5, to: 100, step: 40))
+    log.hurts(Pain(part: "deltoids", level: .mild, at: now - 10 * day))
+    train(&log, cable, kg: 25, days: 9, reps: 11)
+    let lift = log.spot.lift(byID[cable]!)
+    let start = log.start(lift, now: now)
+    #expect(start.kg == 5 && start.reps <= lift.reps.upperBound)
+  }
   /// As when pain is told during the session.
   private func hurt(_ log: inout Log, at: Date) {
     guard var workout = log.active else { return }

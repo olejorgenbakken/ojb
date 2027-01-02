@@ -798,6 +798,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let most = care.most, target.kg > most {
       target = Target(kg: lift.lighter(most), reps: lift.reps.lowerBound, reason: .same)
     }
+    if care.holds, lift.isHard, target.kg > 0 {
+      target.reps = min(target.reps, lift.reps.upperBound)
+    }
     var gain = 0.0
     if case .up(let kg) = target.reason { gain = kg }
     return .init(
