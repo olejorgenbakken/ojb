@@ -15,7 +15,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - An easy session could ask for far more repetitions on a machine with large steps, or with "Heaviest here" set
 - With pain in two places, Undo for one could take away the weight limit from both
 - "Heaviest here" set on one device could be lost when a set was logged on the other
-- "Heaviest here" set after a logged set did not lower the next one
+- After a logged set, "Heaviest here" did not lower the weight of the next one
 
 ## 202701020712
 

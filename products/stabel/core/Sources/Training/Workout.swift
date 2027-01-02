@@ -68,7 +68,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var target: Target {
     let entry = current
     let lift = entry.lift
-    let first = Target(
+    var first = Target(
       kg: entry.start.kg, reps: entry.start.reps,
       reason: lift.way == .stretch
         ? .hold
@@ -79,7 +79,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
             : entry.start.isNewWay == true
               ? .newWay : entry.start.gain > 0 ? .up(entry.start.gain) : .same)
     guard let last = entry.currentWorking.last else {
-      let warmups = Coach.warmup(lift, to: entry.start.kg)
+      // The heaviest here can have been said after this was worked out.
+      if lift.top != nil, first.kg > lift.heaviest {
+        first = Coach.fitted(first, to: lift, isEasy: entry.start.most != nil || isEasy)
+      }
+      let warmups = Coach.warmup(lift, to: first.kg)
       let count = entry.done.count { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
       let done = count + warmups.count - entry.start.warmups
       return entry.start.warmups > count && warmups.indices.contains(done)
