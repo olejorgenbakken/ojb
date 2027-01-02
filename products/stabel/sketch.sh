@@ -18,6 +18,7 @@ for r in json.load(sys.stdin)["runtimes"]:
 print(*max(found)[3:])')
 phone=$(xcrun simctl create Sketch "$type" "$runtime")
 xcrun simctl bootstatus "$phone" -b >/dev/null
+xcrun simctl ui "$phone" appearance dark
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --wifiBars 3 --cellularBars 4
 
@@ -26,6 +27,7 @@ take() {
   xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
     -destination "platform=iOS Simulator,id=$phone" -derivedDataPath build/xcode \
     -parallel-testing-enabled NO -resultBundlePath "build/$1.xcresult" \
+    -only-testing:SketchTests/SketchTests/testCard \
     -quiet ARCHS=arm64 SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG test || status=$?
   xcrun xcresulttool export attachments --path "build/$1.xcresult" --output-path "build/$1-images"
   python3 - "$1" <<'PY'

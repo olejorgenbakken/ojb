@@ -23,8 +23,8 @@ final class SketchTests: XCTestCase {
 
   @MainActor func testCard() {
     let app = XCUIApplication()
-    for (mode, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
-      XCUIDevice.shared.appearance = appearance
+    // The script sets the simulator to dark. XCUIDevice.appearance did not take effect.
+    for mode in ["dark"] {
       for (size, extra) in [("normal", [String]()), ("largest", largest)] {
         open(app, extra)
         capture("\(mode)-\(size)-1card")
