@@ -264,6 +264,14 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       #expect(log.active?.entries.contains { $0.lift.id == lift.id && !$0.isDone } == false)
     }
   }
+  @Test func aSetKeptByASwappedExerciseStaysWhenNothingIsLeftOut() throws {
+    var log = started()
+    log.active?.entries[0].sets = 0
+    let done = log.active?.entries.flatMap(\.done)
+    let other = log
+    log.merge(other)
+    #expect(log.active?.entries.flatMap(\.done) == done)
+  }
   @Test func itReachesTheOtherDeviceAndLeavesNothingBehind() throws {
     var phone = started()
     let before = try #require(phone.active)

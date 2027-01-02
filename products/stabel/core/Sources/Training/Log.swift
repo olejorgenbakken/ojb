@@ -857,13 +857,19 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       if !isAnswer { keepOthers(than: pain, from: was, at: now) }
     }
     #if OWN
-      // One answer after a set is for every pain it was asked about, so all of them take it back.
+      // One answer after a set is for every pain it was asked about, so all of them take it back,
+      // each to what was said of it before.
       if let asked = old?.answers, let said = pain.answers, old?.lastTold == pain.lastTold {
-        for index in pains.indices
-        where pains[index].part != pain.part || pains[index].isLeft != pain.isLeft {
-          guard let answers = pains[index].answers else { continue }
-          let undone = answers.undone(to: asked, after: said, at: now)
-          if undone != answers { (pains[index].answers, pains[index].at) = (undone, now) }
+        for (id, answer) in said.lifts where asked.lifts[id] != answer {
+          for index in pains.indices
+          where pains[index].part != pain.part || pains[index].isLeft != pain.isLeft {
+            guard let theirs = pains[index].answers?.lifts[id],
+              theirs.how == answer.how, theirs.at == answer.at
+            else { continue }
+            pains[index].answers?.lifts[id] = .init(
+              how: theirs.was ?? .nothing, at: now, from: theirs.wasFirst)
+            pains[index].at = now
+          }
         }
       }
     #endif
@@ -1348,9 +1354,15 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     keepHeaviest()
     keepLimits(limited)
-    if let now = active?.changed, var workout = active {
-      workout.leaveOut(at: now) { left.contains($0.id) && effect(on: $0, at: now) == .out }
-      carry { $0 = workout }
+    if var workout = active {
+      let changed = workout.changed
+      func isOut(_ lift: Lift) -> Bool {
+        left.contains(lift.id) && effect(on: lift, at: changed) == .out
+      }
+      if workout.entries.contains(where: { !$0.isDone && isOut($0.lift) }) {
+        workout.leaveOut(at: changed, keeping: true, isOut)
+        carry { $0 = workout }
+      }
     }
     remember(other.undone ?? [])
     for index in workouts.indices.reversed() {
