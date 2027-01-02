@@ -366,7 +366,8 @@ import SwiftUI
     let weeks = done.first.map { max(1, $0.began.distance(to: .now) / Diary.day / 7) } ?? 1
     return diary.activity(
       steps: body.steps.average(28, at: .now),
-      sessions: Int((Double(done.count) / weeks).rounded()))
+      sessions: Int(
+        (Double(done.count) / weeks + body.cardio.besides(log, at: .now).sessions).rounded()))
   }
   func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
     guard !isUnread, !careNeedsAnswer else { return }
@@ -402,7 +403,10 @@ import SwiftUI
       trained: cardio + lifting, needsCare: diary.needsCare == true, at: .now)
   }
   /// The energy that goes to training in a day.
-  func training(_ log: Log) -> Double { diary.kg.map { log.energy(kg: $0, at: .now) } ?? 0 }
+  func training(_ log: Log) -> Double {
+    let others = body.cardio.besides(log, at: .now).energy
+    return diary.kg.map { log.energy(kg: $0, at: .now) + others * $0 } ?? 0
+  }
   /// The answer to what is asked before losing weight. A yes ends a plan for it at once, and hides
   /// calories until they are turned on again.
   func answer(needsCare: Bool, _ log: Log) {

@@ -729,7 +729,7 @@
 				CODE_SIGN_ENTITLEMENTS = phone/Stabel.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads food barcodes, package names and nutrition labels. No picture is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation and VO₂ max, counts cardio from any app, and shows what was eaten.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation, VO₂ max and workouts from any app, counts cardio, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, and shows the next session near it in the widget.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
@@ -748,7 +748,7 @@
 				CODE_SIGN_ENTITLEMENTS = phone/Stabel.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads food barcodes, package names and nutrition labels. No picture is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation and VO₂ max, counts cardio from any app, and shows what was eaten.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep, pulse, heart rate variation, VO₂ max and workouts from any app, counts cardio, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, and shows the next session near it in the widget.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";

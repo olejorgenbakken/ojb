@@ -228,7 +228,8 @@ enum Health {
         value(day).map { .init(date: day.startDate, value: $0.doubleValue(for: unit)) }
       })
   }
-  /// Sessions that are not training for the heart and lungs. The app has the strength itself.
+  /// Sessions that are not training for the heart and lungs. Strength from other apps is only
+  /// counted for the food plan.
   private static let still: Set<HKWorkoutActivityType> = [
     .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .flexibility,
     .preparationAndRecovery, .cooldown, .yoga, .pilates, .mindAndBody, .taiChi,
@@ -244,17 +245,26 @@ enum Health {
       sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1
     ).result(for: store).first
     let perHour = HKUnit(from: "kcal/(kg*hr)")
+    let others = workouts.filter { !isOurs($0.sourceRevision.source.bundleIdentifier) }
     return Cardio(
-      workouts.compactMap { one in
-        guard !still.contains(one.workoutActivityType),
-          !isOurs(one.sourceRevision.source.bundleIdentifier)
-        else { return nil }
+      others.compactMap { one in
+        let kind = one.workoutActivityType
+        guard !still.contains(kind) else { return nil }
         let mets = (one.metadata?[HKMetadataKeyAverageMETs] as? HKQuantity)?
           .doubleValue(for: perHour)
-        // No one runs at less than 6.
+        // No one runs at less than 6, and jogging is 7.5 and a walk 4 (pacompendium.com).
         return Effort(
           at: one.startDate, minutes: one.duration / 60,
-          mets: mets ?? (one.workoutActivityType == .running ? 6 : nil))
+          mets: mets ?? (kind == .running ? 7.5 : kind == .walking ? 4 : nil),
+          hasSteps: [.running, .walking, .hiking, .golf].contains(kind))
+      },
+      lifting: others.compactMap { one in
+        let kind = one.workoutActivityType
+        let isCore = kind == .coreTraining
+        guard
+          isCore || kind == .traditionalStrengthTraining || kind == .functionalStrengthTraining
+        else { return nil }
+        return Lifting(at: one.startDate, minutes: one.duration / 60, isCore: isCore)
       },
       fitness: last.map {
         .init(
