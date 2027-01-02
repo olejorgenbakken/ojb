@@ -33,7 +33,11 @@ extension View {
 /// Every exercise there is. Variants are one row, and strength is shown until something else is chosen.
 struct LibraryPage: View {
   @State var muscle: String?
-  @State private var filter = Filter()
+  @State private var filter:Filter = {
+    var filter = Filter()
+    if drawing.hasPrefix("162") { filter.load = "barbell" }
+    return filter
+  }()
   @State private var filtering = UserDefaults.standard.bool(forKey: "filter")
   @State private var search = UserDefaults.standard.string(forKey: "find") ?? ""
   @State private var sources = UserDefaults.standard.bool(forKey: "sources")
@@ -95,9 +99,11 @@ struct LibraryPage: View {
         ContentUnavailableView {
           Label("No exercises", systemImage: "magnifyingglass")
         } actions: {
+          if drawing == "162A" { Button("Clear search") { search = "" }.buttonStyle(.borderedProminent).tint(.brand).foregroundStyle(.black) }
           Button("Show all") {
             (muscle, filter, search) = (nil, Filter(), "")
           }
+          if drawing == "162B" { Button("Clear search") { search = "" }.tint(.secondary) }
         }
       }
     }

@@ -3,6 +3,16 @@ import SwiftUI
 
 /// What the app has in it, how a workout goes, and who made it.
 struct SettingsPage: View {
+  private var fileActions:some View {
+    Section {
+      Button("Save to file",systemImage:"square.and.arrow.up") {}
+      Button("Open file",systemImage:"folder") {}
+    } header: {
+      Head("dumbbell","Training log")
+    } footer: {
+      Text("Includes sessions, weights, goals and places. Pain and food are not included.")
+    }
+  }
   private let store = Store.shared
   @AppStorage("pictures") private var pictures = false
   @Environment(\.dismiss) private var dismiss
@@ -22,6 +32,15 @@ struct SettingsPage: View {
           }.tint(.brandText)
           .onChange(of: pictures) { Surfaces.shared.update(.current) }
         }
+        if drawing == "152A" || drawing == "152detail" {
+          Section {
+            NavigationLink {
+              List { fileActions }.navigationTitle("Training log")
+            } label: {
+              SettingRow(.symbol("folder",.brand),"Training log","Save or open a file")
+            }
+          }
+        } else if drawing == "152B" { fileActions }
         Section {
           Picker(selection: Bindable(store).options.rest) {
             ForEach(Options.Rest.allCases, id: \.self) { Text($0.name) }
@@ -56,6 +75,9 @@ struct SettingsPage: View {
         }
       }
       .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+      .navigationDestination(isPresented:.constant(drawing == "152detail")) {
+        List { fileActions }.navigationTitle("Training log")
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }

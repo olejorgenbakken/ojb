@@ -619,7 +619,7 @@ private struct Hold: View {
 private struct SwapSheet: View {
   @Environment(\.dismiss) private var dismiss
   private let store = Store.shared
-  @State private var search = ""
+  @State private var search = UserDefaults.standard.string(forKey:"swapQuery") ?? ""
   /// The old one cannot be done at this place, and not only this time.
   @State private var isMissing = false
   private var found: [Match] {
@@ -667,6 +667,11 @@ private struct SwapSheet: View {
           }
         } else if found.isEmpty {
           Text("No exercise is called that.").foregroundStyle(.secondary)
+          if drawing == "305A" || drawing == "305B" {
+            if drawing == "305A" { Button("Clear search") { search = "" } }
+            Button("Do it later", systemImage:"arrow.uturn.down") {}.tint(drawing == "305B" ? .primary : .secondary)
+            if drawing == "305B" { Button("Clear search") { search = "" }.tint(.secondary) }
+          }
         }
       }
       .searchable(text: $search, prompt: "Exercises")

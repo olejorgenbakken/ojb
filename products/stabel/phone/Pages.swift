@@ -439,6 +439,9 @@ struct UpNext: View {
         HStack(spacing: 8) { each }
       }
     }.buttonStyle(.plain).listRowSeparator(.hidden)
+    if drawing == "669A" {
+      Button("Add to calendar", systemImage:"calendar.badge.plus") {}.tint(.primary)
+    }
   }
   @ViewBuilder private var each: some View {
     let spot = store.log.spot
@@ -458,6 +461,12 @@ struct UpNext: View {
       } label: {
         choice("arrow.left.arrow.right", "Switch")
       }.accessibilityLabel("Switch session")
+    }
+    if drawing == "669B" {
+      Divider()
+      Menu { Button("Add to calendar",systemImage:"calendar.badge.plus") {} } label: {
+        choice("ellipsis","More")
+      }
     }
   }
   private static func text(_ time: Store.Time) -> String {

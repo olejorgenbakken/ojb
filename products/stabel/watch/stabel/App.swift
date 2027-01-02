@@ -27,6 +27,13 @@ import WatchKit
   @Environment(\.scenePhase) private var phase
   var body: some Scene {
     WindowGroup {
+      if let variant = UserDefaults.standard.string(forKey:"drawing"),
+         variant.hasPrefix("421") || variant.hasPrefix("666") {
+        TrainingRectangle(
+          training: variant.hasPrefix("421") ? WidgetData.example.training : .init(name:"Upper body"),
+          fallback:"Open Stabel to plan training", variant:variant
+        ).frame(maxWidth:.infinity, alignment:.leading).padding(.horizontal)
+      } else {
       NavigationStack {
         TabView(selection: $page) {
           Ready {
@@ -101,6 +108,7 @@ import WatchKit
           training = !wantsRecovery && Store.shared.active != nil
           Task { await Awake.shared.follow() }
         }
+      }
     }
     .backgroundTask(.watchConnectivity) {
       await Pair.shared.settleTraining()

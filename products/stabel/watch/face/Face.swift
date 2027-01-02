@@ -91,15 +91,7 @@ private struct WorkoutFace: View {
       Text(training?.set ?? training?.name ?? text)
         .accessibilityLabel("Training, \(text)")
     case .accessoryRectangular:
-      VStack(alignment: .leading) {
-        if let training {
-          Text(training.exercise ?? training.name)
-          if let set = training.set { Text(set) }
-        } else {
-          Text("Training")
-          Text(text)
-        }
-      }
+      TrainingRectangle(training: training, fallback: text)
     default:
       ZStack {
         AccessoryWidgetBackground()

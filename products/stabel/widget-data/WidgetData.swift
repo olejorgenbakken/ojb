@@ -1,5 +1,39 @@
 import Foundation
 
+#if os(watchOS)
+import SwiftUI
+
+struct TrainingRectangle: View {
+  let training: WidgetData.Training?
+  let fallback: String
+  var variant = ""
+  var body: some View {
+    VStack(alignment: .leading) {
+      if let training {
+        if variant == "421A" {
+          Text("Rest 1:24").font(.headline.monospacedDigit())
+          Text(training.exercise ?? training.name)
+        } else {
+          Text(training.exercise ?? training.name)
+          if let set = training.set {
+            if variant == "421B" {
+              HStack {
+                Text(set).fontWeight(.medium)
+                Text("1:24").font(.caption.monospacedDigit())
+              }
+            } else { Text(set) }
+          }
+          if variant == "666B" { Text("45 min") }
+        }
+      } else {
+        Text("Training")
+        Text(fallback)
+      }
+    }
+  }
+}
+#endif
+
 /// What a tap on a widget opens.
 nonisolated enum WidgetLink: String {
   case session, training, food, recovery

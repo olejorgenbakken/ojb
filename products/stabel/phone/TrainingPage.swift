@@ -20,7 +20,7 @@ struct Training: View {
   /// What cannot be done where the session is.
   @State private var missing: [Ask.Missing] = []
   @State private var picking = false
-  @State private var isWhole = false
+  @State private var isWhole = drawing.hasPrefix("669")
   private enum Open: Identifiable {
     case muscle, pain
     var id: Self { self }
