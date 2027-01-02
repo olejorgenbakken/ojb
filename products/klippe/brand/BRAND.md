@@ -30,6 +30,9 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 | The front page, the end page, the menus | `menus.md`    |
 | What moves, what is felt, what is heard | `motion.md`   |
 
+Each biome's natural motion, water waves, and that the walls and the pale road stay still, is in `world.md`
+(the repo owner, 2027-01-01). That look is not built yet.
+
 ## Not chosen
 
 - **Skerry** as the name: an app in the App Store has it.

@@ -7,6 +7,35 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- Going fast looks faster: the camera moves back, streaks show at the edges of the screen and the wheels throw up dust
+
+### Better
+
+- A fall takes all your nuts, and no longer halves the revs. With no nuts left to take, it ends the run
+- The outside of a bend and the front of a platform no longer slow the car
+- A landing right at an edge no longer costs revs
+- The car keeps its speed from one track to the next
+- The road no longer climbs, so the plate Uphill can no longer be won. If you have it, it stays on the wall
+- Wind only blows when the weather is windy
+- A sign tells you when the track you choose is windy, and the windsock there is gone
+- Gearbox and Hydraulics are gone from the workshop. If your current run has either, you get the nuts back
+
+### Fixed
+
+- The pillars of dust sank and rose again when you drove from one way with dust to another
+- With Reduce Motion, what was behind the pillars of dust came into view all at once
+- On a very wide window, trees rose through the ground under the car where you choose a track
+
+### Try first
+
+1. Drive until the car is fast. Do you still see the car and the road ahead clearly?
+2. Finish a track and choose the next one. Is it easy to steer from the start, now that the car keeps its speed?
+3. Fall with nuts, revs above 1 and no Spare wheel. Is it clear that you lose the nuts but keep the revs?
+
+## 202701011754
+
+### New
+
 - There are 17 new upgrades, for speed, air, safety and nuts, and the car has room for six
 - You start in the Commuter, and the Monster may be for sale after a Canyon track. Each car has its own strengths and weaknesses
 - Warn before an edge is a setting now, and no longer an upgrade

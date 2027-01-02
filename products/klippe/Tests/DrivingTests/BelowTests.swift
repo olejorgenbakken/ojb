@@ -98,8 +98,8 @@ func aCarThatFallsOnTheRoadBelowLosesNothing(biome: Biome) {
       }
       #expect(game.tally.falls == 0 && !game.isBelow, "seed \(track.seed) \(car) \(game.speed)")
       #expect(game.isOnPlatform && game.car.z > track.below.last!.end && game.tally.nuts > 0 && game.achievements.contains(.basement), "seed \(track.seed) \(car) \(game.speed)")
-      // The ramp and not the front of the platform, which would take its speed.
-      #expect(game.tally.bounces == 0 && game.speed > Feel.speedAfterEdge + 3, "seed \(track.seed) \(car) \(game.speed)")
+      // The ramp and not the front of the platform.
+      #expect(game.tally.bounces == 0 && game.speed > 11, "seed \(track.seed) \(car) \(game.speed)")
     }
   }
 }

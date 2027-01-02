@@ -237,6 +237,11 @@ extension Woods {
       }
       guard !roads.contains(where: { abs($0.centre.x - x) < $0.size.x / 2 + room }) else { return nil }
       guard site.hasNoRoad(x, z, room), !clear.contains(where: { Self.squared($0 - at) < (reach + 1) * (reach + 1) }) else { return nil }
+      // A ledge is as wide as the page, so nothing that stands where it can be rises through it.
+      let (half, top) = (tree.kind.crown.wide * high / 2, site.floor(x, z) + high)
+      guard ![site.track.before, site.track.after].compactMap({ $0 }).contains(where: {
+        z + half > $0.edge.z - Ledge.deep - Ledge.behind && z - half < $0.edge.z + Ledge.ahead && top > $0.edge.y
+      }) else { return nil }
       return Planted(kind: tree.kind, x: x, z: z, high: high, trunk: trunk, random: random)
     }
   }

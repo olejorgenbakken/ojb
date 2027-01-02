@@ -19,7 +19,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 @Test func eachCarHasItsSlots() {
   let of = Dictionary(grouping: Upgrade.allCases, by: \.kind)
   let (speed, air, safety, nuts) = (of[.speed]!, of[.air]!, of[.safety]!, of[.nuts]!)
-  #expect(speed.count == 6 && air.count == 3 && safety.count == 5 && nuts.count == 3)
+  #expect(speed.count == 4 && air.count == 3 && safety.count == 5 && nuts.count == 3)
   for model in Model.allCases {
     for one in Upgrade.allCases { #expect(model.holds([one]) == (one.kind != model.barred), "\(model) \(one)") }
     // One more than there is room for, of the kinds without places of their own.
@@ -31,9 +31,9 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(Model.buggy.holds(full + [.jets]) && !Model.buggy.holds(full + [.jets, .wings]))
   // Mine cart: one for air. Monster: one for nuts. Paper plane: one for speed. Bus: two for safety.
   #expect(Model.cart.holds(safety + [.magnet, .jets]) && !Model.cart.holds(safety + [.magnet, .jets, .wings]))
-  #expect(Model.monster.holds(speed + [.magnet]) && !Model.monster.holds(speed + [.magnet, .satnav]))
-  #expect(Model.paper.holds(speed + [.magnet]) && !Model.paper.holds(speed + [.magnet, .satnav]))
-  #expect(Model.bus.holds(speed + safety.prefix(2)) && !Model.bus.holds(speed + safety.prefix(3)))
+  #expect(Model.monster.holds(speed + [.jets, .wings, .magnet]) && !Model.monster.holds(speed + [.jets, .wings, .magnet, .satnav]))
+  #expect(Model.paper.holds(speed + safety.prefix(3)) && !Model.paper.holds(speed + safety.prefix(4)))
+  #expect(Model.bus.holds(speed + [.jets, .wings] + safety.prefix(2)) && !Model.bus.holds(speed + [.jets, .wings] + safety.prefix(3)))
 }
 
 @Test func upgradesStayWhenTheCarIsRebuilt() {
@@ -55,7 +55,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
 
 /// The lowest level comes off when there are too many of a kind.
 @Test func theLowestLevelComesOff() {
-  let run = workshop(.monster, on: .buggy, [.turbo: 2, .nitro: 2, .tuneUp: 1, .jets: 2, .wings: 2, .airBrake: 2, .hydraulics: 2])
+  let run = workshop(.monster, on: .buggy, [.turbo: 2, .nitro: 2, .tuneUp: 1, .jets: 2, .wings: 2, .airBrake: 2, .noLimit: 2])
   #expect(run.owned.count == 7 && run.lost(in: .commuter) == [.tuneUp] && run.lost(in: .buggy).isEmpty)
 }
 
@@ -87,8 +87,9 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(Model.allCases.filter { game($0).canGlide } == [.paper])
   #expect(!Game(track: Track(seed: 3, weather: .rain), model: .paper).canGlide)
   #expect(Game(track: Track(seed: 3, weather: .rain), upgrades: [.wings: 1]).canGlide)
-  let windy = Track(seed: 3)
+  let windy = Track(seed: 3, weather: .windy)
   #expect(abs(Game(track: windy, model: .paper).strongestWind) > abs(Game(track: windy).strongestWind))
+  #expect(Game(track: Track(seed: 3, weather: .clear), model: .paper).strongestWind == 0)
   /// Comes down so far past the side of the next platform.
   func lands(_ model: Model, past: Double) -> Bool {
     let boxes = [Box(centre: [0, -0.5, 30], size: [8, 1, 60]), Box(centre: [4 + past, -0.5, 130], size: [8, 1, 126])]
@@ -100,7 +101,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(lands(.commuter, past: 0.2) && !lands(.commuter, past: 0.5) && lands(.monster, past: 0.5) && !lands(.monster, past: 0.8))
 }
 
-/// The front of a platform takes the speed of all but a bus.
+/// The front of a platform used to take the speed of all but a bus. It no longer does.
 @Test func aBusRollsOverAStep() {
   func speed(_ model: Model) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, 0, 330], size: [8, 1, 400])], length: 500)
@@ -111,8 +112,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
     #expect(game.tally.falls == 0 && game.isOnPlatform, "\(model)")
     return game.speed
   }
-  #expect(speed(.commuter) < 12 && speed(.bus) > 24)
-  // Up by the front after a short gap costs a bus no revs.
+  #expect(speed(.commuter) > 24 && speed(.bus) > 24)
   func revs(_ model: Model) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 60], size: [8, 1, 140]), Box(centre: [0, -0.5, 332.5], size: [8, 1, 400])], length: 500)
     track.winds = [0, 0]
@@ -121,7 +121,7 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
     while game.car.z < 136 { game.advance(by: 1.0 / 120, input: Input()) }
     return game.tally.times
   }
-  #expect(revs(.commuter) < 2 && revs(.bus) == 2)
+  #expect(revs(.commuter) == 2 && revs(.bus) == 2)
 }
 
 /// Downhill gives a cart and a paper plane more than the others.

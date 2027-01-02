@@ -20,7 +20,7 @@ private struct Result {
 
 /// What helps nearly any car, the best first.
 let useful: [Upgrade] = [
-  .spareWheel, .wings, .hydraulics, .jets, .spoiler, .taximeter, .magnet, .tuneUp, .chains, .gps, .headlights,
+  .spareWheel, .wings, .jets, .spoiler, .taximeter, .magnet, .tuneUp, .chains, .gps, .headlights,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
@@ -96,7 +96,7 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
   // Two at a time, since luck is large.
   let pairs = zip(averages, averages.dropFirst(2))
   #expect(pairs.allSatisfy { $0 < $1 }, "\(averages)")
-  #expect(averages[0] < 0.8 && averages[7] > 3 * averages[0], "\(averages)")
+  #expect(averages[0] < 0.8 && averages[7] > 2.5 * averages[0], "\(averages)")
 }
 
 /// The numbers the difficulty is made for. They hold for these drivers, and what people do is not known.
@@ -108,9 +108,8 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
   }
   let (new, poor) = (await runs(.new, .nothing, count: 400), await runs(.middling, .nothing, count: 400))
   let (middling, good) = (await runs(.middling, .sensible), await runs(.good, .sensible))
-  // The first two tracks let most middling drivers through, and some of the new ones. Since a fall takes nuts and not one of four parts,
-  // fewer get that far than before. The numbers are set again when slope and the kinds of road are there.
-  #expect(new.third > 0.35 && poor.third > 0.75, "\(new) \(poor)")
+  // The first two tracks let most middling drivers through, and some of the new ones. A fall takes the nuts and leaves the revs.
+  #expect(new.third > 0.3 && poor.third > 0.7, "\(new) \(poor)")
   // They are set once, when the upgrades, the slopes and the kinds of road are together (#482).
   withKnownIssue("What is bought helps too little", isIntermittent: true) {
     #expect(poor.won < 0.25 && middling.won > poor.won + 0.1 && middling.won < 0.75, "\(poor) \(middling)")

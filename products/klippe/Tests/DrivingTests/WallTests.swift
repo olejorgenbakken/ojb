@@ -176,7 +176,10 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 @Test func threeFallsAtOneGapAndThenOver() {
   var game = Game(track: level(4), nuts: 1)
   game.tally.times = 4
-  while game.tally.falls < 3 { game.advance(by: tick, input: Input()) }
+  while game.tally.falls < 3 {
+    if !game.canPay { game.give(1) }
+    game.advance(by: tick, input: Input())
+  }
   #expect(!game.achievements.contains(.stubborn) && game.status == .driving)
   while game.lastPlatform == 0 { game.advance(by: tick, input: Input(jump: game.car.z > 58)) }
   #expect(game.achievements.contains(.stubborn))
@@ -205,7 +208,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 /// what can only come with luck does come.
 @Test func whatIsFoundFitsWhatIsAskedFor() async {
   let all = await withTaskGroup(of: [(Achievement, Game)].self) { group in
-    for seed in UInt64(1)...360 {
+    for seed in UInt64(1)...1040 {
       group.addTask {
         let biome = Biome.allCases[Int(seed) % 6]
         let model = Model.allCases[Int(seed / 6) % 6]
@@ -275,7 +278,7 @@ private func temporary() -> UserDefaults { UserDefaults(suiteName: "wall-\(UUID(
 
 /// What nobody can find any more is hidden, and what somebody has is still there with its words.
 @Test func whatCannotBeFoundIsHidden() throws {
-  let gone: [Achievement] = [.wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist, .bicycle, .oasis, .scenic, .parrot,
+  let gone: [Achievement] = [.uphill, .wreck, .confetti, .typical, .souvenir, .reunion, .puzzle, .donor, .polite, .proud, .bubbles, .caravan, .optimist, .bicycle, .oasis, .scenic, .parrot,
     .later, .bargain, .elsewhere]
   #expect(gone.allSatisfy { $0.fact.before == .hidden })
   let file = #"{"finds":{"wreck":{"track":3},"donor":{"track":2}},"new":["donor"],"lostIn":["sea"],"driven":["soapbox"]}"#

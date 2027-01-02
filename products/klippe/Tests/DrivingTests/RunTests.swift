@@ -38,6 +38,24 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
   #expect(track.trait == plan.trait && track.weather == plan.weather && track.biome == plan.biome)
 }
 
+/// Speed from the finish of one track is still there on the next, also after the leap from the ledge.
+@Test func speedFromOneTrackIsKeptOnTheNext() {
+  var run = Run(seed: 1)
+  #expect(run.game().speed == 0)
+  drive(&run)
+  #expect(run.stage == .workshop)
+  run.choose(.tracks)
+  run.choose(.track(0))
+  var next = run.game()
+  #expect(next.speed > 10, "\(next.speed)")
+  let kept = next.speed
+  next.arrive(rolling: true)
+  while next.isArriving { next.advance(by: 1.0 / 120, input: Input()) }
+  #expect(next.speed == kept, "\(next.speed) \(kept)")
+  next.advance(by: 0.2, input: Input())
+  #expect(next.speed >= kept - 1e-9, "\(next.speed) \(kept)")
+}
+
 @Test(arguments: 1...60 as ClosedRange<UInt64>, [false, true])
 func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
   var run = Run(seed: seed)
@@ -386,6 +404,20 @@ private let six: [Upgrade: Int] = [.turbo: 1, .chains: 1, .jets: 1, .wings: 1, .
   #expect(again == run)
   run.choose(.tracks)
   #expect(run.stage == .tracks && run.game().tally.times == 1)
+}
+
+/// Both did nothing more when a hill and a bad landing stopped costing speed. They come off, and what they cost is paid back.
+@Test func aRunWithGearboxAndHydraulicsOpens() throws {
+  let saved = """
+    {"isEndless":false,"isEscaped":false,"model":"commuter","number":4,"nuts":10,"pay":[],"plan":{"biome":"canyon","seed":309689372594955804,"weather":0},
+    "plans":[],"shelf":["gearbox","turbo","hydraulics"],"stage":"workshop","timesRenewed":0,
+    "upgrades":["gearbox",2,"hydraulics",3,"wings",1]}
+    """
+  var run = try JSONDecoder().decode(Run.self, from: Data(saved.utf8))
+  #expect(run.upgrades == [.wings: 1] && run.shelf == [nil, .turbo, nil] && run.nuts == 10 + 2 * 22 + 3 * 14)
+  #expect(try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run)) == run)
+  run.choose(.tracks)
+  #expect(run.stage == .tracks)
 }
 
 /// The nuts from the tracks before go with those from this one, and the run remembers that the spare wheel is used.

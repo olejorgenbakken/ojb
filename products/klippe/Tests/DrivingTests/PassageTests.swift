@@ -82,7 +82,7 @@ private let tick = 1.0 / 120
   for one in [game, hurried] { #expect(abs(one.car.z - ledge.stand.z) < 0.5 && abs(one.car.x - ledge.stand.x) < 0.15, "\(one.car)") }
 }
 
-/// The run is over as soon as nothing can save it, and never while something can. The same car with more to lose is driven on in
+/// The run is over as soon as nothing can save it, and never while something can. The same car with a nut is driven on in
 /// many ways, and comes to a fall in all of them.
 @Test(arguments: Biome.allCases) func theLastFallIsNeverTooEarly(biome: Biome) {
   var early = 0
@@ -103,7 +103,7 @@ private let tick = 1.0 / 120
       last.advance(by: tick, input: input)
     }
     guard last.status == .over else { continue }
-    other.tally.times = 4
+    other.give(1)
     other.advance(by: tick, input: input)
     if other.tally.falls < last.tally.falls { early += 1 } else { continue }
     for way in 0..<12 {

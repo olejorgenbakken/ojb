@@ -318,12 +318,13 @@ struct Blocks: Part {
       for index in Sock.platforms(of: way) {
         let here = way.track.platforms[index]
         guard here.end >= from, from == -.infinity || here.end < from + Self.beyond, moment.isNear(here.end, ahead: .infinity) else { continue }
-        let one = Sock.standing(on: here, wind: way.wind(from: index), path: path, clock: moment.idle, dark: moment.dark)
+        let one = Sock.standing(on: here, wind: way.wind(from: index), path: path, clock: moment.idle, dark: moment.dark, speed: game.speed)
         light.append(one.pole)
         cloth += one.cloth.instances
       }
     }
-    if let storm = moment.storm, storm.share > 0 { still[Scenery.bush.mesh, default: []] += dustPillars(of: storm, moment) }
+    // A batch of their own, since they can be drawn in another way than the rest.
+    if let storm = moment.storm, storm.share > 0 { plates.append(Batch(mesh: Scenery.bush.mesh, instances: dustPillars(of: storm, moment))) }
     plates += [Batch(mesh: Self.floor, instances: floor, of: .floor), Batch(mesh: Self.ring, instances: rings)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
@@ -477,8 +478,9 @@ struct Blocks: Part {
   private func spray(_ moment: Moment) -> [Instance] {
     let (game, air) = (moment.game, moment.air)
     guard game.isOnPlatform, !moment.isStill else { return [] }
-    let colour: SIMD3<Float> = air.dust > air.rain ? Palette.sand : [1, 1, 1]
-    return drops.prefix(Int(36 * max(air.rain, air.dust) * min(1, game.speed / 20))).enumerated().map { index, drop in
+    let wake = min(1, max(0, (game.speed - 12) / 12))
+    let colour: SIMD3<Float> = air.dust > air.rain || wake > air.rain ? Palette.sand : [1, 1, 1]
+    return drops.prefix(Int(36 * max(air.rain, air.dust, wake) * min(1, game.speed / 20))).enumerated().map { index, drop in
       let age = around(drop.x + moment.idle * 2.2)
       let side = index.isMultiple(of: 2) ? -0.75 : 0.75
       let place = game.car + [
@@ -754,7 +756,7 @@ struct Blocks: Part {
   }
 
   /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up. They rise
-  /// from the ground and sink into it, or only become thicker and thinner where they stand with Reduce Motion. Haze cannot hide them,
+  /// from the ground and sink into it, or only fade in and out where they stand with Reduce Motion. Haze cannot hide them,
   /// since the view behind them clears first.
   private func dustPillars(of storm: Storm, _ moment: Moment) -> [Instance] {
     let much = storm.share * storm.share * (3 - 2 * storm.share)
@@ -763,18 +765,16 @@ struct Blocks: Part {
       (0..<14).map { index in
         let up = Double(index) / 13
         let turn = moment.idle * (1.6 - up) + Double(index) * 2.4
-        let wide = 2.2 + 8 * up * up, thick = Float(wide * much)
-        // How far each lump is from the middle, so that they also meet when they are thin.
-        let apart = moment.isStill ? much : 1
-        let out = wide * apart * 0.16
+        let wide = 2.2 + 8 * up * up, thick = Float(wide * high)
+        let out = wide * 0.16
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * out
-        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up * apart)) + cos(turn) * out
+        let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * out
         let y = moment.air.ground - 8 + 36 * up * high
         var one = Instance(
-          storm.path.transform(at: [x, y, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
+          storm.transform(at: [x, y, z], turn: Float(turn), scale: [thick, 4.6 * Float(high), thick]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
-        // A lump that only thickens also spreads along the road, and on a hill that would lift it.
-        if moment.isStill { one.transform.w.y = Float(storm.path.place([x, y, moment.game.car.z + 74 + side * 14]).y) }
+        // Below 0 it is how much of it is gone.
+        if moment.isStill { one.look.w = Float(much - 1) }
         one.colour.w = 0.6 + 0.35 * Float(up)
         return one
       }

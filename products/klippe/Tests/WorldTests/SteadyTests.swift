@@ -98,7 +98,8 @@ func nothingChangesWhileItIsSeen(biome: Biome, seed: UInt64) {
   while game.status == .driving {
     let isNear = game.track.nextChoice.map { game.car.z > $0.z - 2 } ?? false
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-    guard seed <= 2 || isNear else {
+    // 25 is the one with the pillars of dust, which rise and sink between the choices.
+    guard seed <= 2 || seed == 25 || isNear else {
       last = nil
       continue
     }

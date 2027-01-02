@@ -159,7 +159,7 @@ public struct Outlook: Sendable {
       layers[layers.count - 1].frame.batches += areas.indices.flatMap { index in
         boards[index].board(before: frame.camera).map { hung in
           let hold = Tells.Hold(hung.board.transform, around: areas[index], of: page, from: frame.camera)
-          return tells(index, on: page).drawn(on: hold, open: 0, clock: clock, dark: frame.dark, half: frame.camera.half)
+          return tells(index, on: page).drawn(on: hold, open: 0, dark: frame.dark, half: frame.camera.half)
         } ?? []
       }
       return layers
@@ -170,7 +170,7 @@ public struct Outlook: Sendable {
     let up = places.count == 1 ? (1 - Self.settle(Float(time / 0.4), 0.8)) * 200 * page.scale : 0
     let isNew = areas.count == 1
     let told = tells(open, on: page).drawn(
-      on: Tells.Hold(frame.camera, of: page), open: isNew ? 1 : Move.ease(time, 0...0.34), up: up, clock: clock, dark: frame.dark, half: frame.camera.half)
+      on: Tells.Hold(frame.camera, of: page), open: isNew ? 1 : Move.ease(time, 0...0.34), up: up, dark: frame.dark, half: frame.camera.half)
     guard time < Self.lasts else {
       frame.batches += told
       return [Layer(frame)]
@@ -188,7 +188,7 @@ public struct Outlook: Sendable {
       layers[1].frame.batches += zip(others, boards).flatMap { index, board in
         board.board(before: last.camera).map { hung in
           tells(index, on: page).drawn(
-            on: Tells.Hold(hung.board.transform, around: areas[index], of: page, from: last.camera), open: 0, clock: clock, dark: last.dark, half: last.camera.half)
+            on: Tells.Hold(hung.board.transform, around: areas[index], of: page, from: last.camera), open: 0, dark: last.dark, half: last.camera.half)
         } ?? []
       }
     }
@@ -202,8 +202,7 @@ public struct Outlook: Sendable {
   private func tells(_ index: Int, on page: Page) -> Tells {
     let one = places[index]
     return Tells(
-      page: page, index: index, count: places.count, area: page.areas(places.count)[index], wind: one.game.strongestWind,
-      pay: one.pay)
+      page: page, index: index, count: places.count, area: page.areas(places.count)[index], pay: one.pay)
   }
 
   /// The place where the car is, for one that goes on from there. What hangs over it goes up as it leaves.

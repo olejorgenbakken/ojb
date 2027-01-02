@@ -29,6 +29,9 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 - **The logo is the name in layers of rock, where the last letter falls** under the car. The type is Dela Gothic One.
 - **The world is layered rock above still, dark water**, with the light of the place and the hour. Nothing large is as
   pale as the road. Water stays in the background, since the game is not calm.
+- **Each biome moves in a natural way** (the repo owner, 2027-01-01). Water shows waves. The walls and the pale road
+  stay still. The next landing stays clear. What each place does is in `products/klippe/brand/world.md`. This look is
+  not built yet.
 - **The colours of the menus**: `#2C2440` deep water, `#F3E7D6` pale stone, `#F0C3AE` evening, `#C9D24A` lichen.
 
 **`products/klippe/brand/BRAND.md` leads to the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
@@ -74,29 +77,36 @@ Chosen by the repo owner on 2026-12-29, from drawings:
 
 ## Revs and lives (the repo owner, 2026-12-31, #580 and #587)
 
-- **Revs** took the place of ×. They start at 1 on each track, are never under 1 and have 4 as the top. A spark plug on the road gives 0.25, and a bad
-  landing takes 0.25. Each rev above 1 gives 5 % more speed, and the revs multiply all that a track pays.
-- **Nuts are the lives.** A fall halves the revs. With the revs at 1 it takes all the nuts, also those from the tracks before. With no nuts it ends
+- **Revs** took the place of ×. They start at 1 on each track, are never under 1 and have 4 as the top. A spark plug on the road gives 0.25. A bad
+  landing takes none. Each rev above 1 gives 5 % more speed, and the revs multiply all that a track pays.
+- **Nuts are the lives.** A fall leaves the revs. It takes all the nuts, also those from the tracks before. With no nuts it ends
   the run. A run begins with none.
+- **Driving speed is not cut** by the outside of a bend, uphill, the front of a platform, a bad landing or a fall (the repo owner, 2027-01-01). Less
+  revs still means a slower car.
 - **The misfire is only seen and heard**: a cough, and a sooty plug for two seconds. The car looks the same after a fall.
-- **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen or in the workshop.
+- **The windsock stands at some of the jumps** where the wind is felt, and no longer at the edge of the screen, in the workshop, or on the tracks to choose from.
+- **Wind is only weather**, the same kind of thing as rain and dust. It pushes only when the weather is windy, and a chosen track shows `Windy` as a sign.
 - **The parts of the car, the lost parts on the road and the old car are gone**, and so are the upgrades that did nothing without them or without a
   start above 1: Garage, Airbag, Beacon, Weights, Dynamo, Hoarder and Camper. A saved run gets back what they cost. Soapbox is no longer for sale,
   and Fragile is on no new track. `Spare wheel` takes one fall in a run.
-- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, half of the revs is rounded to the nearest quarter, the plug is
+- **Set by a session and provisional**: a bad landing is within 0.3 metres of an edge, the plug is
   sooty for two seconds, and one in three of the jumps with 1.5 metres a second or more has a windsock.
 - **Packages 1 to 3 are all in** (#482 has the order). `PlayTest.swift` measures the numbers, and `UPGRADES.md` has what it said before package 2.
 
 **After this build**, in issues: Game Center (step 2 of #487), the privacy page (#488), forced tracks (#489), the crate (#490) and
 the pictures for the App Store (#491).
 
+**The privacy page** (#488) is `PrivacyView.swift`, and shows `ios/store/privacy.md` with the form of Stabel's. The row in
+Settings and the page are not there while the text has something in square brackets. The Mac build from SwiftPM has no
+text, so it never shows them.
+
 ## The road
 
 Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the first part of package 3.
 
-- **The land has a slope from the seed**, from 10 % up to 25 % down, and it is no hazard. It changes only on long platforms, and is level at the
+- **The land has a slope from the seed**, from level to 25 % down, and it is no hazard. The land does not climb (the repo owner, 2027-01-01). It changes only on long platforms, and is level at the
   start, at the finish and by a tunnel. The first stretch after the first choice is at most 0.1 steep. The rules count height from the land, so only
-  the speed knows it: 4 metres a second more at the steepest.
+  the speed knows it: 4 metres a second more at the steepest. Uphill, the plate for a climb, is hidden.
 - **Six kinds of road have no sign**: bends, bumps, narrow, kicker, moving and tilted (`Kind`). All go with all, one at a time on track 1 and 2, up to
   two on 3 to 5, and three from 6. The first platform of each way shows its kinds. A way without one is easy. `Hard`, `limp` and `climb` are gone.
 - **3 of 10 kickers lead to a secret way.** The middle of the road before the next choice throws the car there.
@@ -115,6 +125,7 @@ Chosen by the repo owner on 2026-12-31 (#554, #559, #586), and built in the firs
   type is data. A new kind of tree is a case with its crown and colours, a mesh, and a line in a type.
 - **The places for trees are fixed in the world** and not along the road, so the same trees stand there when a way is taken.
 - No tree hides the next 60 metres of road or the signs between two ways. Tests hold it for all types.
+- No tree rises through the ledge, also where only a wide page draws it (#690).
 - **Chosen by the repo owner on 2026-12-30, from pictures**: the light haze (0.85), trestles of round logs under the road, and all
   six types. The trees are to have the height and the width they have in nature.
 - **The look of all six is approved by the repo owner on 2026-12-31**, also Mixed and Wet as they are:
@@ -139,7 +150,7 @@ Sky, Mine, Night city and the Moon are drawn (#572), and the repo owner said yes
   black sky of the Moon, where `isNight` is false. `Track.offers` can give a windy way in any place, and `Signs.indices` stops
   the app on it in the Mine and on the Moon, so it must ask `biome.kinds` first.
 
-## The six cars and the 17 upgrades
+## The six cars and the 15 upgrades
 
 Decided in #584 and #587.
 
@@ -148,6 +159,9 @@ Decided in #584 and #587.
 - **`Model.holds` is the rule for slots**: six for any kind, more for one kind, and one kind the car cannot have. When it is full, one is removed by hand.
 - **A car is not for sale before its place is there**: `Model.home` is nothing until then. Only Monster has one now.
 - **`Game.follow(isHeld:)` is the hold in the air.** A touch that was a jump can glide, and never brakes.
+- **Gearbox and Hydraulics are gone** (the repo owner, 2027-01-02), since a hill and a bad landing no longer cost anything. A saved run gets back what
+  they cost (provisional).
+- **A fall takes all the nuts, also at high revs, and the revs stay** (the repo owner, 2027-01-02).
 - **Satnav counts from the next track** (`Run.searching`), since the next places are seen behind the finish.
 - **Provisional**: what is gone in a saved run is paid back, and so is what the car has no room for then. The numbers for Commuter, Mine cart, Paper plane,
   Air brake and Satnav, and that Chains also hold better on a wet road.
@@ -165,7 +179,7 @@ in `VOCABULARY.md`.
 - **A find is written once.** One from before the place was saved gets the rest the next time it happens, and is not new again.
 - **Five cannot be found yet**, since the game has no crate, no daily run and no traces in all six places: Courier, Sorry, Monday, Once and Oh.
   They hang there as hidden until they can be found (the repo owner, 2026-12-30). So do twelve that ask for what is gone: Wreck, Confetti, Typical,
-  Souvenir, Reunion, Puzzle, Donor, Polite, Proud, Bubbles, Caravan and Optimist. Who has one keeps it. New plates are #588. Once becomes `open` when there is a daily run.
+  Souvenir, Reunion, Puzzle, Donor, Polite, Proud, Bubbles, Caravan and Optimist. Uphill asks for a climb, and the land no longer climbs. Who has one keeps it. New plates are #588. Once becomes `open` when there is a daily run.
 - **The way to the wall is a button on the front page and one in the settings** (the repo owner, 2026-12-30). On the front page it is only a
   picture beside the gear.
 - **A run that was saved before this** gives nothing that asks for all of the run, such as Mint.
@@ -192,7 +206,7 @@ in `VOCABULARY.md`.
   the game then has is used, and else it is built at once as before. The frame at a choice went from 16 to 0.6 ms in the forest on Linux.
 - **The weather over a way grows from nothing at 235 metres and stays when the way is chosen** (#570), since no choice is nearer than 240 to the
   one before it. Each drop becomes smaller the closer it is, down to what falls around the car, where the weather comes over a second. The
-  pillars of a duststorm rise and sink over two (#659), or become thicker and thinner where they stand with Reduce Motion, and the sky takes the colour of the dust with it. The sizes and times are provisional.
+  pillars of a duststorm rise and sink over two (#659), or fade in and out where they stand with Reduce Motion, and go over to the next way when it has the storm too, and the sky takes the colour of the dust with it. The sizes and times are provisional.
 - **What is outside the picture or behind full haze is not drawn** (`Frame.drawn`), and that changes no pixel: `Preview` with `whole=1`
   gives the same file. `nothingChangesWhileItIsSeen` drives and fails when something as large as a letter comes, goes or becomes another shape.
   Nuts and × are seen on all the ways before one is chosen (the repo owner, 2026-12-30). A tree has one shape at every distance. The forest has 110,000 triangles in the picture at the most,

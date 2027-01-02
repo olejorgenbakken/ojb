@@ -8,7 +8,7 @@ public struct Weather: OptionSet, Hashable, Codable, Sendable {
   public static let rain = Weather(rawValue: 1)
   /// Only the nearest road is seen.
   public static let dust = Weather(rawValue: 2)
-  /// The wind is much stronger.
+  /// The wind pushes the car in the air.
   public static let windy = Weather(rawValue: 4)
   public static let clear: Weather = []
 

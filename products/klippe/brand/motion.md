@@ -9,6 +9,10 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - **The place lives, and the car and the page stand still until they are touched** (chosen by the repo owner on 2026-12-30). Wind bends
   trees, and birds, a fish, a buoy and lit windows may move by themselves. At most two of them are seen at a time. None begins
   1.6 seconds before a landing that matters, and nothing is ever between the eye and the next landing.
+- **Each biome has its own natural motion** (the repo owner, 2027-01-01). Water shows waves. Trees bend. Dust, sand,
+  snow, leaves, clouds, paper and dust motes travel as that place has them. On the moon a dust puff falls straight
+  down. The walls stay still. The pale road stays still. The next landing stays clear. What each place does is in
+  `world.md`. This look is not built yet.
 - **What did it goes first**, then what counts it, and then what it pays, 0.09 seconds apart.
 - **The road tells how near it was**: painted stones shine on the inside of a bend, and stones come loose at the edge.
 - Something that is not there yet is pale with a dashed edge, and what is lost hangs from one nut. Nothing fades.
@@ -19,7 +23,7 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
 - A new touch ends all that moves, and nothing waits for a movement.
 - With Reduce Motion what moved is there at once. The wheels still point where the car goes, and lamps light or are dark.
 - **(proposed)** The last letter of the logo falls once, when the game is opened. Not with Reduce Motion.
-- **(proposed)** Nothing in the menus moves by itself except the windsock, the place behind the car, and the car on the front page
+- **(proposed)** Nothing in the menus moves by itself except the place behind the car, and the car on the front page
   and the end page.
 - **Haptics are only for what means something** (chosen by the repo owner on 2026-12-30). On the road: a fall, which is the
   strongest of all, a softer one when something on the car took it, a spark plug that is screwed tight, a landing less than 1.5 metres

@@ -291,6 +291,9 @@ private let shader = """
     return mix(tint, float3(1), side) * seen;
   }
 
+  // From 0 to 1, evenly spread over the pixels.
+  static float grain(float2 at) { return fract(52.9829189f * fract(dot(at, float2(0.06711056f, 0.00583715f)))); }
+
   fragment float4 fill(Corner in [[stage_in]], constant Scene &scene [[buffer(0)]],
                        depth2d<float> map [[texture(0)]]) {
     float3 away = in.place - scene.eye.xyz;
@@ -340,7 +343,10 @@ private let shader = """
       float share = wet * (0.25f + 0.6f * pow(1 + min(0.0f, ray.y), 4.0f));
       own = mix(own, max(own * 0.85f, air(float3(ray.x, abs(ray.y), ray.z), scene) * 1.15f), share) * (1 + 0.25f * ripples(on, footprint, scene));
     }
-    return toned(hazed(own, in.place, ray, length(away), in.colour.w, scene));
+    float4 seen = toned(hazed(own, in.place, ray, length(away), in.colour.w, scene));
+    // How many of the samples of a pixel have it, where it fades. The grain evens out the steps between them.
+    if (in.look.w < 0) seen.a = saturate(1 + in.look.w + (grain(in.position.xy) - 0.5f) / 4);
+    return seen;
   }
 
   vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -385,6 +391,30 @@ private let shader = """
     constexpr sampler nearest;
     return float4(page.sample(nearest, in.at).rgb, in.shade);
   }
+
+  // Soft cream streaks at the edges. The middle stays clear.
+  vertex SkyCorner streakCorner(uint vertexID [[vertex_id]]) {
+    float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
+    SkyCorner out;
+    out.position = float4(at, 0, 1);
+    out.ray = float3(at, 0);
+    return out;
+  }
+
+  fragment float4 streakFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
+    float rush = scene.light.w;
+    if (rush <= 0.02f) return 0;
+    float2 d = float2(in.ray.x, in.ray.y - 0.22f);
+    float radius = length(d);
+    float angle = atan2(d.y, d.x);
+    float spokes = 6 + 9 * rush;
+    float line = pow(abs(sin(angle * spokes)), 12.0f);
+    float edge = smoothstep(0.50f, 0.78f, radius) * (1 - smoothstep(1.12f, 1.52f, radius));
+    float side = smoothstep(0.42f, 0.78f, abs(in.ray.x));
+    float sky = max(smoothstep(-0.08f, 0.30f, in.ray.y), side * (0.28f + 0.32f * rush));
+    float alpha = line * edge * sky * (0.07f + 0.09f * rush);
+    return float4(0.93f, 0.86f, 0.72f, alpha);
+  }
   """
 
 /// The same layout as `Scene` in the shader.
@@ -418,7 +448,7 @@ private struct Scene {
     // Only the sky needs it, and there it is what is in the middle of the screen.
     forward = SIMD4(camera.forward - camera.right * camera.shift.x * camera.half.x - camera.up * camera.shift.y * camera.half.y, frame.sight)
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
-    light = SIMD4(frame.light.sun, 0)
+    light = SIMD4(frame.light.sun, frame.rush)
     ambient = SIMD4(frame.light.ambient, frame.dark)
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
@@ -477,6 +507,7 @@ final class Renderer {
     /// How many of the first ones have a shadow in the map, and where those that are in the picture begin.
     var casting: Int
     var seen: Int
+    var isFading: Bool
   }
 
   /// What is drawn of a layer, and where.
@@ -497,10 +528,12 @@ final class Renderer {
   private let table: any MTL4ArgumentTable
   private let residency: any MTLResidencySet
   private let meshPipeline: any MTLRenderPipelineState
+  private let fadingPipeline: any MTLRenderPipelineState
   private let skyPipeline: any MTLRenderPipelineState
   private let shadowPipeline: any MTLRenderPipelineState
   private let boardPipeline: any MTLRenderPipelineState
   private let veilPipeline: any MTLRenderPipelineState
+  private let streakPipeline: any MTLRenderPipelineState
   /// The largest is nearest in the picture, and the smallest in a shadow map.
   private let depth: any MTLDepthStencilState
   private let shadowDepth: any MTLDepthStencilState
@@ -525,7 +558,7 @@ final class Renderer {
 
     let library = try device.makeLibrary(source: shader, options: nil)
     let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
-    func pipeline(_ vertexName: String, _ fragmentName: String?, isVeil: Bool = false) throws
+    func pipeline(_ vertexName: String, _ fragmentName: String?, isVeil: Bool = false, isFading: Bool = false) throws
       -> any MTLRenderPipelineState
     {
       func function(_ name: String) -> MTL4LibraryFunctionDescriptor {
@@ -540,6 +573,7 @@ final class Renderer {
         drawing.fragmentFunctionDescriptor = function(fragmentName)
         drawing.colorAttachments[0].pixelFormat = Self.pixelFormat
         drawing.rasterSampleCount = Self.samples
+        if isFading { (drawing.alphaToCoverageState, drawing.alphaToOneState) = (.enabled, .enabled) }
         if isVeil {
           drawing.colorAttachments[0].blendingState = .enabled
           drawing.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
@@ -549,10 +583,12 @@ final class Renderer {
       return try compiler.makeRenderPipelineState(descriptor: drawing)
     }
     meshPipeline = try pipeline("corner", "fill")
+    fadingPipeline = try pipeline("corner", "fill", isFading: true)
     skyPipeline = try pipeline("skyCorner", "skyFill")
     shadowPipeline = try pipeline("shadowCorner", nil)
     boardPipeline = try pipeline("boardCorner", "boardFill")
     veilPipeline = try pipeline("veilCorner", "veilFill", isVeil: true)
+    streakPipeline = try pipeline("streakCorner", "streakFill", isVeil: true)
 
     let nearest = MTLDepthStencilDescriptor()
     nearest.depthCompareFunction = .greaterEqual
@@ -656,8 +692,10 @@ final class Renderer {
         guard right > left, bottom > top else { continue }
         encoder.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
         bind(one, in: buffer)
-        encoder.setRenderPipelineState(meshPipeline)
-        for mesh in one.draws where mesh.seen < mesh.instances { draw(mesh, mesh.seen..<mesh.instances, in: encoder, from: indices) }
+        for mesh in one.draws where mesh.seen < mesh.instances {
+          encoder.setRenderPipelineState(mesh.isFading ? fadingPipeline : meshPipeline)
+          draw(mesh, mesh.seen..<mesh.instances, in: encoder, from: indices)
+        }
         if !one.boards.isEmpty, let pictures {
           bindPage(pictures, in: buffer)
           encoder.setRenderPipelineState(boardPipeline)
@@ -666,6 +704,10 @@ final class Renderer {
         // Last, so that only the sky that is seen costs time.
         if !one.layer.isClear {
           encoder.setRenderPipelineState(skyPipeline)
+          encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+        if one.layer.frame.rush > 0.02 {
+          encoder.setRenderPipelineState(streakPipeline)
           encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
         }
       }
@@ -778,7 +820,7 @@ final class Renderer {
         let mesh = places[batch.mesh]
         guard !shown.isEmpty, mesh.indices > 0 else { continue }
         for (index, instance) in shown.enumerated() { instances[count + index] = instance }
-        draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: min(batch.casting, shown.count), seen: batch.seen))
+        draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: min(batch.casting, shown.count), seen: batch.seen, isFading: shown[0].look.w < 0))
         count += shown.count
       }
       let first = hung

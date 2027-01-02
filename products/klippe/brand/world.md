@@ -8,8 +8,11 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
   seen at speed. This wins over every other rule here.
 - **Nothing hovers.** Every piece of road is held by something that belongs to the place and is seen in the leap.
 - **Rock** is flat stones on each other, in three to five tones of one place, with cut and uneven edges.
-- **Water** is still, dark and far down, with faint rings. **(proposed)** A clear ring spreads where something falls
-  in. No waves, foam or glitter.
+- **Water** is dark, with faint rings, and it shows waves (the repo owner, 2027-01-01). In the canyon a few pale
+  wave bands travel slowly on the water far down between the walls. On the sea one broad wave band travels under
+  the pier. In the mine a thin fall of water drops beside the far road. **(proposed)** A clear ring spreads where
+  something falls in. No foam or glitter. The pale road and the next landing stay dry and sharp. This look is not
+  built yet.
 - **Each place has a ground, a shape and a support of its own**, and not another colour of the same rock (the repo
   owner, 2026-12-29). It is known by its shape at night, in rain, in snow and in dust. What binds them is the pale
   road, the car, the signs, the few flat colours and the way down. Klippe is the drop, and not the kind of stone.
@@ -34,6 +37,24 @@ Rules marked **(proposed)** are not confirmed by the repo owner, and the others 
   long shadows in the evening, and moonlight on the road at night. The lamps of the car are on at night.
 - **Weather** is told by what is in the air and how far one sees. It never changes the colour of the rock so much
   that the place is another.
+- **Each place moves in a natural way that belongs there** (the repo owner, 2027-01-01). Few large shapes, and lots
+  of air. The walls stay still. The pale road stays still. The next landing stays clear. At most two living things
+  move. The car has no face. This look is not built yet.
+
+  | Place      | Natural motion                                                                 | Stays still                                  |
+  | ---------- | ------------------------------------------------------------------------------ | -------------------------------------------- |
+  | Canyon     | Pale wave bands on the water far down. Red dust may drift. One bird on a ledge | The walls and the pale road                  |
+  | Desert     | Large flat sand grains drift low                                               | The dunes and the pale road                  |
+  | Forest     | Trees bend a little from the foot. A few leaves tumble                         | The trestle and the pale road                |
+  | Peaks      | Low clouds drift far below. Pale snow wisps travel. One bird on a rock         | The mountains and the pale road              |
+  | Sea        | One broad wave band. The buoy goes up and down. Spray may lift                 | The pier, the pale road and the next landing |
+  | Roofs      | One or two windows go on or off. A few leaves drift                            | The roofs and the pale roof road             |
+  | Sky        | Clouds drift beside the road. Wisps travel. Never on the landing               | The pale road                                |
+  | Mine       | Dust motes in the lamp. A thin fall of water beside the far road               | The rock, the scaffolding and the pale road  |
+  | Night city | A window goes on or off. A few paper sheets tumble                             | The towers and the pale road                 |
+  | Moon       | A small dust puff falls straight down. No air, so nothing drifts sideways      | The craters and the pale road                |
+
+  Sky, Mine, Night city and the Moon are drawn, and no track goes there yet.
 
 ## The car
 
@@ -69,5 +90,5 @@ One model, the same on the road, at the top, in prices and in the workshop.
 
 - Signs by the road are still, and look like real road signs that belong to no country. Their posts stand on the rock.
 - The windsock has bands of rock and pale stone. It stands on a pole beside some of the jumps where
-  the wind is felt, on the side it blows to, and it is on the tracks to choose from (the repo owner, 2026-12-31).
+  the wind is felt, on the side it blows to (the repo owner, 2026-12-31). It is not on the tracks to choose from.
 - It is a thing in the world with the light of the hour. It hangs quite still when there is no wind.

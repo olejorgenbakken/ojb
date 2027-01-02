@@ -17,9 +17,9 @@ private func each(_ upgrade: Upgrade, on track: Track = road, _ value: (Game) ->
 
 private func isNear(_ one: [Double], _ other: [Double]) -> Bool { one.count == other.count && zip(one, other).allSatisfy { abs($0 - $1) < 1e-6 } }
 
-@Test func thereAreSeventeenWithRoomForThreeLevels() {
-  #expect(Upgrade.allCases.count == 17 && Upgrade.allCases.filter { $0.highestLevel == 1 } == [.spareWheel])
-  #expect(Rarity.allCases.map { rarity in Upgrade.allCases.count { $0.rarity == rarity } } == [6, 7, 3, 1])
+@Test func thereAreFifteenWithRoomForThreeLevels() {
+  #expect(Upgrade.allCases.count == 15 && Upgrade.allCases.filter { $0.highestLevel == 1 } == [.spareWheel])
+  #expect(Rarity.allCases.map { rarity in Upgrade.allCases.count { $0.rarity == rarity } } == [6, 6, 2, 1])
 }
 
 /// The words and the numbers say the same.
@@ -61,17 +61,6 @@ private func revs(_ upgrades: [Upgrade: Int], plugs: Int) -> Game {
 
 @Test func theRevsGoHigherWithNoLimit() {
   #expect([[:], [.noLimit: 1], [.noLimit: 2], [.noLimit: 3]].map { revs($0, plugs: 30).tally.times } == [4, 5, 6, 7])
-}
-
-@Test func aBadLandingCostsLessWithHydraulics() {
-  let boxes = [Box(centre: [0, -0.5, 60], size: [12, 1, 140]), Box(centre: [0, -0.5, 240], size: [6, 1, 200])]
-  let left = each(.hydraulics, on: Track(platforms: boxes, length: 330)) { game in
-    var game = game
-    game.tally.times = 2
-    while game.landings == 0 { game.advance(by: tick, input: Input(steer: max(-1, min(1, (2.9 - game.car.x) * 3)), jump: game.car.z > 126)) }
-    return game.tally.times
-  }
-  #expect(isNear(left, [1.75, 1.85, 1.9, 2]))
 }
 
 @Test func jetsJumpHigher() {
@@ -162,14 +151,14 @@ private let later = [0.45...9.0]
     return game
   }
   for (level, each) in [(1, 300.0), (2, 220), (3, 150)] {
-    let whole = nuts(level, falls: false)
-    #expect(whole.tally.nuts == Int((1300 - whole.track.start) / each) && nuts(level, falls: true).tally.nuts == whole.tally.nuts, "\(level)")
+    let (whole, fallen) = (nuts(level, falls: false), nuts(level, falls: true))
+    #expect(whole.tally.nuts == Int((1300 - whole.track.start) / each) && fallen.tally.isBroke && fallen.tally.nuts < whole.tally.nuts, "\(level)")
     #expect(whole.shares == [.init(upgrade: .taximeter, gift: .nuts(whole.tally.nuts))])
     #expect(whole.tally.nuts <= whole.mostNuts)
   }
 }
 
-/// A fall at the lowest revs takes what it gave too.
+/// A fall takes what the taximeter gave too.
 @Test func aFallThatTakesTheNutsTakesThoseFromTheTaximeter() {
   let road = [Box(centre: [0, -0.5, 200], size: [8, 1, 440])]
   var game = Game(track: Track(platforms: road, length: 900), upgrades: [.taximeter: 3])

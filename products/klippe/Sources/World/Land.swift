@@ -29,6 +29,8 @@ struct Land: Sendable {
     let at: SIMD3<Double>
     /// Seconds since the first of them flew up.
     var since: Double?
+    /// Seconds since the second flew up, when the car is fast.
+    var late: Double?
     var push = 1.0
   }
   /// A fish that jumps.
@@ -100,7 +102,8 @@ struct Land: Sendable {
     for index in gusts.indices { gusts[index].since += step }
     gusts.removeAll { $0.since > 9 }
     flock?.since? += step
-    if flock?.since ?? 0 > Self.flown + 0.3 { flock = nil }
+    flock?.late? += step
+    if flock?.since ?? 0 > Self.flown + 0.3, flock?.late ?? 0 > Self.flown + 0.3 || flock?.late == nil { flock = nil }
     fish?.since += step
     if fish?.since ?? 0 > Self.leap + Self.rings { fish = nil }
     (untilGust, untilWindow, sinceFish) = (untilGust - step, untilWindow - step, sinceFish + step)
@@ -109,9 +112,13 @@ struct Land: Sendable {
     if shot == .driving { choose(game, isDay: isDay) }
     receive(untouched: untouched, isDay: isDay, shot: shot, step: step)
     // They are there already, so what they do is not put off.
-    if let there = flock, there.since == nil, shot == .driving, there.at.z - game.car.z < Self.flight {
-      flock = Flock(at: there.at, since: 0, push: game.wind < -0.5 ? -1 : 1)
+    if let there = flock, there.since == nil, shot == .driving, there.at.z - game.car.z < Self.flight, game.speed >= 10 {
+      flock = Flock(at: there.at, since: 0, late: game.speed >= 16 ? 0.12 : nil, push: game.wind < -0.5 ? -1 : 1)
       isFlockUp = true
+    }
+    if var there = flock, there.since != nil, there.late == nil, game.speed >= 16 {
+      there.late = 0.12
+      flock = there
     }
     guard !isHeld, !game.isInTunnel, !matters(game, shot) else { return }
     let wind = shot == .driving ? game.wind : way * 2.5
@@ -250,13 +257,15 @@ extension Blocks {
   }
 
   private func birds(_ flock: Land.Flock) -> [Instance] {
-    (0..<6).flatMap { index -> [Instance] in
+    (0..<2).flatMap { index -> [Instance] in
       var random = SeededRandom(state: UInt64(index) &* 71 &+ 3)
       func r(_ range: ClosedRange<Double>) -> Double { .random(in: range, using: &random) }
       let seat = flock.at + [Double(index) * 0.78 - 2 + r(-0.18...0.18), 0.12, r(-0.6...0.6)]
       let (aside, ahead, turned) = (r(-1.4...1.4), r(11...15), Float(r(-1...1)))
-      // One after the other, but not in a row.
-      let time = flock.since.map { max(0, $0 - 0.055 * Double((index * 5) % 6)) } ?? 0
+      // One after the other, but not in a row. At rest one sits. One lifts in the middle, and both fly when it is fast.
+      if index == 1, flock.late == nil { return [] }
+      let begun = index == 0 ? flock.since : flock.late
+      let time = begun.map { max(0, $0 - 0.055 * Double((index * 5) % 6)) } ?? 0
       guard time < Land.flown else { return [] }
       guard time > 0 else { return Self.bird(at: path.transform(at: seat, turn: turned), flying: nil) }
       let up = 1 - exp(-3 * time)

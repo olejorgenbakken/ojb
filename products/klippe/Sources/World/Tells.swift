@@ -2,19 +2,16 @@ import Driving
 import Foundation
 import Shapes
 
-/// What a track tells of itself where it is chosen: the nuts it pays, cut in a nut on a thread, and the wind on a windsock. Both hang from
-/// the upper edge of its picture, and go with it to the top of the page.
+/// What a track tells of itself where it is chosen: the nuts it pays, cut in a nut on a thread. It hangs from the upper
+/// edge of its picture, and goes with it to the top of the page.
 struct Tells: Sendable {
   let page: Outlook.Page
   let index: Int
   let count: Int
   let area: Area
-  let wind: Double
   /// What the nut says.
   let pay: Int
 
-  /// How long the sock is, in points on a phone.
-  private static let long: Float = 78
   /// Metres before the eye. Nothing of the world is nearer.
   private static let away: Float = 3
 
@@ -41,7 +38,7 @@ struct Tells: Sendable {
   }
 
   /// `open` is how far it has come from its picture to the page, from 0 to 1, and `up` how many points it is above its place.
-  func drawn(on hold: Hold, open: Float, up: Float = 0, clock: Double, dark: Float, half: SIMD2<Float>) -> [Batch] {
+  func drawn(on hold: Hold, open: Float, up: Float = 0, dark: Float, half: SIMD2<Float>) -> [Batch] {
     let point = hold.point
     func between(_ value: (Bool) -> Float) -> Float { value(false) + (value(true) - value(false)) * open }
     let scale = between { page.scale * ($0 ? 1 : page.fits(count)) }
@@ -70,20 +67,7 @@ struct Tells: Sendable {
     batches += Nut.drawn(
       faces, at: hold.place * Transform(at: behind(middle)) * Transform(turn: turned), size: wide * point,
       turn: 0, goal: 0, dark: dark)
-
-    // It has room on the side it blows to.
-    let long = Self.long * scale, radius = long * 0.2
-    let side: Float = wind < 0 ? -1 : 1
-    let pin = between { corner($0).high.x * page.size.x - inset($0).trailing } - (wind > 0.3 ? long : radius * 1.2)
-    let down = top + 4 * scale
-    let rod = Transform(at: (at(pin, edge) + at(pin, down)) / 2, scale: [0.075 * long * point, (down - edge) * point, 0.075 * long * point])
-    batches.append(Batch(mesh: Blocks.cylinder, instances: [Nut.metal(hold.place * rod, Nut.steel * 1.1, rough: 0.5, glow: 0.12, dark: dark)]))
-    let angle = Float.pi / 2 - 1.2 * side - aside(pin)
-    return batches + [
-      Sock.hung(
-        from: at(pin, down + radius), ahead: [cos(angle), 0, sin(angle)], radius: radius * point, long: long * point, wind: wind,
-        clock: clock, dark: dark, in: hold.place)
-    ]
+    return batches
   }
 }
 
@@ -117,7 +101,7 @@ extension Outlook {
 
     public struct Inset: Sendable { public let top: Float, leading: Float, trailing: Float }
 
-    /// How large the nut and the sock are on the pictures, as a share of what they are on the page. They are smaller where all of the
+    /// How large the nut is on the pictures, as a share of what it is on the page. It is smaller where all of the
     /// screen is small, and as large on each.
     func fits(_ count: Int) -> Float {
       let room = areas(count).indices.map { index in
@@ -127,7 +111,7 @@ extension Outlook {
       return min(1, room.min() ?? 1)
     }
 
-    /// How far in from the edges of a picture its nut and its sock are, or from those of the page when it is open.
+    /// How far in from the edges of a picture its nut is, or from those of the page when it is open.
     public func inset(_ index: Int, of count: Int, isOpen: Bool) -> Inset {
       let isWide = shape > 1
       return Inset(

@@ -47,7 +47,7 @@ picture. Never a price, a times sign or a button.
 
 ### The signs of the upgrades
 
-The signs of the 17 upgrades and the boards of the cars (the repo owner, 2026-12-31). They are drawn by `Badge.swift`.
+The signs of the 15 upgrades and the boards of the cars (the repo owner, 2026-12-31). They are drawn by `Badge.swift`.
 
 - **One thing is told in one way.** The kind is the shape and the colour of the board, how rare is the frame, which one is the
   picture, and the level is bolts in the frame, one to three.

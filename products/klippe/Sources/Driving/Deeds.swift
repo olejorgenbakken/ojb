@@ -80,7 +80,7 @@ extension Game {
     let hops = track.platforms.indices.count { track.phrases[$0] == .hops && track.phrases[$0 - 1] != .hops }
     let nuts = track.pickups.indices.filter { track.pickups[$0].kind == .nut }
     let reached: [Achievement: Bool] = [
-      .uphill: track.slopes.contains { $0.steepness == Slope.all[0] } && hops > 1,
+      .uphill: track.slopes.contains { $0.steepness < 0 } && hops > 1,
       .squirrel: isIn(.forest) && nuts.count > 3 && taken.isSuperset(of: nuts),
       .goat: place == .peaks && weather.contains(.windy) && isWhole,
       .cat: place == .roofs && track.daytime == .night && isWhole,

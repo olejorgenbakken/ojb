@@ -30,6 +30,8 @@ private func driven(falling count: Int = 0, from revs: Double = 1, isStill: Bool
 private func finished(each: (Game, inout Hanging) -> Void = { _, _ in }) -> (hanging: Hanging, game: Game) {
   var game = Game(track: Track(seed: 3))
   var (pilot, hanging) = (Pilot(takingLeft: true), Hanging())
+  // Without wind on a clear track the car stays nearer the middle, so it takes the nuts on purpose.
+  pilot.isGreedy = true
   hanging.follow(game, isDriving: true, paid: nil, step: 0, isStill: false)
   while !game.isStopped {
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
@@ -147,10 +149,11 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
   }
   let share = Double(standing) / Double(windy)
   #expect(share > 0.1 && share < 0.35, "\(share)")
-  // None in dead calm.
-  var calm = Track(seed: 3)
+  // None in dead calm, and none when the weather is not windy.
+  var calm = Track(seed: 3, weather: .windy)
   calm.winds = calm.winds.map { _ in 0 }
   #expect(Sock.platforms(of: Game(track: calm)).isEmpty)
+  #expect(Sock.platforms(of: Game(track: Track(seed: 3, weather: .clear))).isEmpty)
 }
 
 // MARK: The spark plug
@@ -169,7 +172,7 @@ private func sock(_ wind: Double, _ clock: Double = 0) -> Batch {
     // It changes once from the new one on.
     let first = white.firstIndex(of: false)!
     #expect(white[first...].drop { !$0 }.allSatisfy { $0 })
-    #expect(read(hanging.drawn(camera)).hasSuffix(revs == 4 ? "2" : "1"), "\(read(hanging.drawn(camera)))")
+    #expect(read(hanging.drawn(camera)).hasSuffix(revs == 4 ? "4" : "1"), "\(read(hanging.drawn(camera)))")
     // A fall that costs nothing leaves no soot.
     game = Game(track: Track(seed: 3), upgrades: [.spareWheel: 1])
     hanging = Hanging()
@@ -284,47 +287,27 @@ private func read(_ batches: [Batch]) -> String {
   #expect(changes > 1)
 }
 
-/// The black one that a fall takes falls from where it was seen on the thread, bounces on the road, never goes into it or the car, and is left
-/// behind. Also on a wide screen, where the thread hangs out past the road. With Reduce Motion it is only gone.
+/// A fall leaves the revs, so the black one stays on the thread. With Reduce Motion it is the same.
 @Test(arguments: sizes + [[1180, 820]]) func whatAFallTakesIsLeftBehind(size: SIMD2<Float>) throws {
   let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
     track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
   })
   for isStill in [false, true] {
-    var (game, world, pilot) = (Game(track: track), World(track: track), Pilot(takingLeft: true))
+    var (game, world, pilot) = (Game(track: track, nuts: 1), World(track: track), Pilot(takingLeft: true))
     pilot.isGreedy = true
     world.isStill = isStill
     (world.purse, world.isLow) = (Stand(size: size).purse(), Stand.isLow(size))
-    func next(_ input: Input) -> (loose: Hanging.Loose?, at: SIMD2<Float>?) {
+    func next(_ input: Input) -> Hanging.Loose? {
       game.advance(by: 1.0 / 60, input: input)
-      let frame = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y)
-      let loose = world.loose
-      return (loose, loose.map { Around.View(frame.camera, size: size).point(Path(track).place($0.place)) })
+      _ = world.frame(game, step: 1.0 / 60, sun: sun, shape: size.x / size.y)
+      return world.loose
     }
     while game.tally.times <= 1 { _ = next(pilot.input(for: game)) }
     for _ in 0..<40 { _ = next(pilot.input(for: game)) }
+    let revs = game.tally.times
     while game.tally.falls == 0 { _ = next(Input(steer: 1)) }
-    var way: [(loose: Hanging.Loose, at: SIMD2<Float>, under: Double?, car: SIMD3<Double>)] = []
-    for _ in 0..<300 {
-      let (loose, at) = next(pilot.input(for: game))
-      guard let loose, let at else { continue }
-      let under = track.platforms.first { abs(loose.place.x - $0.centre.x) < $0.size.x / 2 && loose.place.z > $0.start && loose.place.z < $0.end }
-      way.append((loose, at, under?.top, game.car))
-    }
-    guard !isStill else { #expect(way.isEmpty); continue }
-    let first = try #require(way.first)
-    // Right below the thread, which is at the right, away from the road ahead.
-    #expect(abs(first.at.x - (world.purse.x + 1) / 2 * size.x) < 30 && first.at.y > 0 && first.at.y < size.y / 2, "\(size) \(first.at)")
-    #expect(way.allSatisfy { $0.at.x > size.x * 0.6 || $0.loose.place.z < game.car.z }, "\(size)")
-    #expect(way.allSatisfy { one in one.under.map { one.loose.place.y - one.loose.low > $0 - 0.001 } ?? true })
-    let touch = try #require(way.first { $0.loose.speed.y > 1 }, "\(size) \(first.loose.place)")
-    #expect(touch.under != nil)
-    #expect(zip(way, way.dropFirst()).allSatisfy { abs($1.loose.tip - $0.loose.tip) < 0.25 })
-    for one in way where size.x > size.y && abs(one.loose.place.z - one.car.z) < 2.2 {
-      #expect(one.loose.place.x - one.car.x > 1 + one.loose.size / 2, "\(size) \(one.loose.place)")
-    }
-    // It is gone in the end, and not while it is seen.
-    #expect(world.loose == nil && way.count > 30 && way.count < 299, "\(way.count)")
+    #expect(game.tally.times == revs)
+    for _ in 0..<300 { #expect(next(pilot.input(for: game)) == nil) }
   }
 }
 
@@ -345,14 +328,14 @@ private func read(_ batches: [Batch]) -> String {
   #expect(hasLanded == (wide >= 5), "\(loose.place)")
 }
 
-/// A fall takes the plug off the end of the thread, and one with lower revs comes on. All of it then rests.
-@Test func aFallTakesThePlugOff() throws {
+/// A fall leaves the revs, so the plug stays on the thread. All of it then rests.
+@Test func aFallLeavesThePlugOn() throws {
   let camera = camera()
   // The first plug is well before the end, so that there is a gap left to fall into.
   let track = try #require((1...40 as ClosedRange<UInt64>).lazy.map { Track(seed: $0, trait: nil) }.first { track in
     track.pickups.first { $0.kind == .times }.map { $0.place.z < 150 } ?? false
   })
-  var game = Game(track: track)
+  var game = Game(track: track, nuts: 1)
   var (pilot, hanging) = (Pilot(takingLeft: true), Hanging())
   pilot.isGreedy = true
   func next(_ input: Input) {
@@ -363,13 +346,13 @@ private func read(_ batches: [Batch]) -> String {
   #expect(hanging.flight != nil && hanging.times == 1)
   for _ in 0..<20 { next(pilot.input(for: game)) }
   #expect(hanging.flight == nil && hanging.times == game.tally.times)
-  let falls = game.tally.falls
+  let (falls, revs) = (game.tally.falls, game.tally.times)
   while game.tally.falls == falls, game.status == .driving { next(Input()) }
-  #expect(game.tally.falls > falls)
-  #expect(hanging.lost != nil && hanging.times == game.tally.times)
+  #expect(game.tally.falls > falls && game.tally.times == revs)
+  #expect(hanging.lost == nil && hanging.times == game.tally.times)
   let still = game
   for _ in 0..<180 { hanging.follow(still, isDriving: true, paid: nil, step: 1.0 / 60, isStill: false) }
-  #expect(hanging.lost == nil && read(hanging.drawn(camera)).hasSuffix("1") && hanging.soot == nil)
+  #expect(hanging.lost == nil && hanging.soot == nil)
   let before = hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w)
   hanging.follow(still, isDriving: true, paid: nil, step: 0.5, isStill: false)
   let after = hanging.drawn(camera).nuts.flatMap(\.instances).map(\.transform.w)

@@ -217,8 +217,8 @@ In Grok Build, the table in `.github/grok-instructions.md` replaces this one. It
   `taste` skill when it makes a judgement call.
 - **It ends when its change is in `main`.** What was decided is then in the area's file, and what is left is an issue.
   Text that repeats itself or is no longer true is cut in the same change.
-- **A page for the repo owner goes to `coordination`** (the repo owner, 2026-12-30): the link to each artifact, what it
-  shows, and what they must answer. `coordination` shows it to them. A picture or film that is only in the
+- **A page for the repo owner goes to `coordination`** (the repo owner, 2026-12-30): the link to each artifact or comment,
+  what it shows, and what they must answer. `coordination` shows it to them. A picture or film that is only in the
   session is made into a private artifact first, since it is lost when the session is archived.
 - **`coordination` archives a session that is finished, without asking** (the repo owner, 2026-12-30).
 - **What is not in a file is lost.** So nothing the repo owner says is left only in a conversation.
@@ -266,9 +266,14 @@ Everything here is their own words or choices, gathered on 2026-12-30.
 
 - **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
   is not, and what they must do, with exact steps and links.
-- **What looks different is drawn before the task is settled** (the repo owner, 2027-01-01), in all the apps: a sketch with two
-  or three variants, they choose, the issue is written from the choice, and then it is built. What an issue only suggests
-  is not decided. A fault with no visible change of design goes straight to the fix.
+- **Every feature request is drawn when its issue is made** (the repo owner, 2027-01-02), not when it is to be worked on.
+  What else looks different is drawn before the task is settled (the repo owner, 2027-01-01), in all the apps. A drawing is
+  a sketch with two or three variants: they choose, the choice is written in the issue, and then it is built. What an issue
+  only suggests is not decided. A fault with no visible change of design goes straight to the fix.
+- **A drawing is always added as a comment on each issue it belongs to** (the repo owner, 2027-01-02), when it is made and
+  before anything is chosen, so that it can be followed and checked later. A revised one is a new comment, and the old one
+  stays. `gh issue comment <n> --attach ./drawing.png` takes a picture (gh 2.99 or newer). Everybody can see it, so it has
+  only invented data and nothing that is a secret in a product.
 - **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
   private artifact. What moves is shown moving. This holds for all the apps.
 - **They want few buttons and few words**, and often choose the calmest option.
@@ -343,6 +348,9 @@ request, under `Next`. `references/language.md` says how, and an upload without 
 
 A change to text only, such as docs, is merged by the session that made it.
 
+**A pull request shows its change with before and after** (the repo owner, 2027-01-02). `gh pr create` and
+`gh pr comment` take pictures with `--attach`, and everybody can see them, as with a drawing in an issue.
+
 **A change in code that changes a text people read in a product waits for `adviser-writing`** (the repo owner,
 2026-12-31), so that it is short and understood by anybody. `adviser-writing.md` says how to try the words on small models.
 
@@ -395,6 +403,8 @@ Ask `coordination` before starting `stabel.yml`.
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
   `Shared Watch`.
 - **Open the app with `-example YES`**, so that nothing is saved.
+- **No app is run in a simulator when the Mac has less than 40 % battery** (the repo owner, 2027-01-02). `pmset -g batt`
+  shows the level.
 - **A sketch of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), with the system's own
   parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page. Of one they said "det ser
   ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.

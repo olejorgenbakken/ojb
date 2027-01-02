@@ -170,12 +170,6 @@ extension Badge {
       ink.fill(leaning(box(-0.05...0.05, 0.24...0.38)))
       ink.fill(leaning(box(-0.05...0.18, 0.31...0.38)))
       cut.fill(leaning(box(-0.15...0.15, -0.14...0)))
-    case .gearbox:
-      // The ways a gear lever can go, and the knob of it.
-      ink.line([[-0.26, 0.26], [-0.26, -0.27]], width: 0.08)
-      ink.line([[0, 0.27], [0, -0.27]], width: 0.08)
-      ink.line([[-0.26, 0], [0.26, 0], [0.26, 0.27]], width: 0.08)
-      ink.disc([-0.26, 0.27], 0.095)
     case .tuneUp:
       // A spark plug: the top, the white of it, the nut and the thread with its hook.
       func leaning(_ shape: [SIMD2<Float>]) -> [SIMD2<Float>] {
@@ -188,14 +182,6 @@ extension Badge {
       ink.fill(leaning(box(-0.11...0.11, -0.25...(-0.12))))
       ink.fill(leaning(box(0.05...0.11, -0.36...(-0.24))))
       ink.fill(leaning(box(-0.07...0.11, -0.36...(-0.3))))
-    case .hydraulics:
-      // Two rams between the axle and the car.
-      ink.fill(box(-0.34...0.34, 0.21...0.34))
-      ink.fill(box(-0.34...0.34, -0.36...(-0.23)))
-      for x in [Float(-0.17), 0.17] {
-        ink.fill(box((x - 0.08)...(x + 0.08), -0.24...0.01))
-        ink.fill(box((x - 0.03)...(x + 0.03), 0...0.22))
-      }
     case .noLimit:
       // The sign that says a limit is over, with a line through the number. It goes down to the right, or it would hide the 4.
       ink.fill([[0.02, 0.34], [0.15, 0.34], [-0.12, -0.02], [-0.27, -0.02]])

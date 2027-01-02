@@ -35,7 +35,7 @@ import Testing
     game.advance(by: 1.0 / 60, input: Input())
   }
   heard += told.follow(game)
-  #expect(heard == ["Revs 2", "Revs 1", "No nuts left", "The run is over"])
+  #expect(heard == ["No nuts left", "The run is over"])
 }
 
 @Test func theWindIsSaidWithItsWay() {

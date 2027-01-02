@@ -45,7 +45,7 @@ The owner selected `stabel.app`, Cloudflare hosting, and `help@stabel.app`.
 
 - The app and website are named Stabel.
 - The approved mark is three offset slabs, from
-  `products/stabel/watch/icons/AppIcon.icon/Assets/icon.svg`.
+  `products/stabel/watch/icons/AppIcon.icon`.
 - Training is first; food supplies building blocks; rest gives room to adapt.
 - The tone is precise, grounded and calm.
 

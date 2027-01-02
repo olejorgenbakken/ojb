@@ -6,12 +6,8 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
   case turbo
   /// Gains it faster.
   case nitro
-  /// Loses less of it uphill.
-  case gearbox
   /// Each spark plug gives more revs.
   case tuneUp
-  /// A bad landing costs less of them.
-  case hydraulics
   /// The revs can go higher.
   case noLimit
 
@@ -48,7 +44,7 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
 
   public var kind: Kind {
     switch self {
-    case .turbo, .nitro, .gearbox, .tuneUp, .hydraulics, .noLimit: .speed
+    case .turbo, .nitro, .tuneUp, .noLimit: .speed
     case .jets, .wings, .airBrake: .air
     case .chains, .headlights, .spoiler, .gps, .spareWheel: .safety
     case .magnet, .taximeter, .satnav: .nuts
@@ -58,8 +54,8 @@ public enum Upgrade: String, Named, CaseIterable, Codable, Sendable {
   public var rarity: Rarity {
     switch self {
     case .turbo, .tuneUp, .jets, .chains, .headlights, .magnet: .common
-    case .nitro, .hydraulics, .wings, .airBrake, .spoiler, .gps, .taximeter: .uncommon
-    case .gearbox, .noLimit, .satnav: .rare
+    case .nitro, .wings, .airBrake, .spoiler, .gps, .taximeter: .uncommon
+    case .noLimit, .satnav: .rare
     case .spareWheel: .legendary
     }
   }

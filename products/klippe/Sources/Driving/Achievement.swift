@@ -31,11 +31,12 @@ public enum Achievement: String, Named, CaseIterable, Codable, Sendable {
 
   /// Nothing in the game gives `courier`, `sorry`, `monday`, `once` and `oh` yet: there is no crate, no daily run and no traces. Nor those
   /// that ask for a part, for a car that is not for sale or for an upgrade that is gone: `wreck`, `confetti`, `typical`, `souvenir`, `reunion`,
-  /// `puzzle`, `donor`, `polite`, `proud`, `bubbles`, `caravan` and `optimist`. They are hidden, and stay on the wall of who has them. `once` is
-  /// hidden until there is a daily run, and `open` from then on, since nobody can do what it says before that.
+  /// `puzzle`, `donor`, `polite`, `proud`, `bubbles`, `caravan` and `optimist`. `uphill` asks for a climb, and the land no longer climbs. They
+  /// are hidden, and stay on the wall of who has them. `once` is hidden until there is a daily run, and `open` from then on, since nobody can
+  /// do what it says before that.
   public var fact: Fact {
     switch self {
-    case .uphill: Fact(.common, .open, "Finish a track with the steepest climb and two rows of short platforms")
+    case .uphill: Fact(.common, .hidden, "Finish a track with the steepest climb and two rows of short platforms")
     case .wreck: Fact(.common, .hidden, "Finish a track with one part left")
     case .squirrel: Fact(.common, .open, "Take every nut on a Forest track with four nuts or more, and finish it")
     case .goat: Fact(.common, .open, "Reach the finish in the Peaks in wind, without a fall on the track")

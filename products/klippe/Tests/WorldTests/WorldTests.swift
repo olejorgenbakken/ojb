@@ -587,34 +587,76 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(!frame.batches.flatMap(\.instances).contains { $0.colour.w > 1 })
 }
 
-/// With Reduce Motion the pillars of dust stand still and become thicker, from nothing. They are never a pale shape in front of clear rock.
-@Test func thePillarsOfDustDoNotRiseWithReduceMotion() throws {
+private func pillars(in frame: Frame) -> [Instance] {
+  frame.batches.flatMap(\.instances).filter { $0.look.x == 0.7 && $0.colour.xyz == Palette.sand * 0.8 }
+}
+
+/// The first choice leads into a duststorm, and the second out of it (#659). The pillars rise from nothing to their
+/// full size and sink again, or fade in and out in that size with Reduce Motion, which is never in one frame.
+@Test(arguments: [false, true]) func thePillarsOfDustComeAndGo(isStill: Bool) {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   let track = Track(seed: 25, biome: .canyon)
   var (game, pilot, world) = (Game(track: track), Pilot(takingLeft: false), World(track: track))
-  world.isStill = true
-  var before = game
-  while game.track.ways.isEmpty, game.status == .driving {
-    before = game
+  world.isStill = isStill
+  var much: [Float] = []
+  while game.status == .driving {
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    let seen = pillars(in: world.frame(game, step: 1.0 / 60, sun: sun, shape: 0.46))
+    // How high they are, or how much of them is there.
+    much.append(seen.map { isStill ? 1 + $0.look.w : $0.transform.y.xyz.length / 4.6 }.max() ?? 0)
+    if isStill { #expect(seen.allSatisfy { $0.transform.x.xyz.length > 2 }) }
   }
-  _ = world.frame(before, step: 0, sun: sun, shape: 0.46)
-  func pillars(_ step: Double) -> [Instance] {
-    let blocks = world.frame(game, step: step, sun: sun, shape: 0.46).batches.flatMap(\.instances)
-    return blocks.filter { $0.look.x == 0.7 && $0.colour.xyz == Palette.sand * 0.8 }
+  #expect(much.first == 0 && much.max() == 1 && much.last == 0)
+  #expect(zip(much, much.dropFirst()).allSatisfy { abs($1 - $0) < 0.02 })
+}
+
+/// The pillars sank and grew again, while the sky and the dust stayed.
+@Test func thePillarsStayWhenTheNextWayHasTheStormToo() throws {
+  func dusty() -> (Track, Track)? {
+    for seed in 1...500 as ClosedRange<UInt64> {
+      let track = Track(seed: seed, biome: .canyon)
+      for side in track.nextChoice?.sides ?? [] {
+        let one = track.taking(side)
+        guard one.phenomena.contains(.duststorm) else { continue }
+        for next in one.nextChoice?.sides ?? [] where one.taking(next).phenomena.contains(.duststorm) { return (one, one.taking(next)) }
+      }
+    }
+    return nil
   }
-  func wide(_ one: Instance) -> Float { one.transform.x.xyz.length }
-  let first = pillars(1.0 / 60)
-  let (thinnest, thin) = (pillars(0.1), pillars(0.4))
-  let last = pillars(3)
-  #expect(!first.isEmpty && first.map(\.transform.w.y) == last.map(\.transform.w.y) && first.map(\.transform.y) == last.map(\.transform.y))
-  #expect(first.allSatisfy { wide($0) < 0.01 } && last.allSatisfy { wide($0) > 2 })
-  #expect((first + last).allSatisfy { $0.colour.w < 0.96 })
-  // Each lump meets the one above it, also when they are thin.
-  #expect(thinnest.allSatisfy { wide($0) > 0.01 && wide($0) < 0.5 })
-  for (one, next) in zip(thinnest + thin, (thinnest + thin).dropFirst()) where one.transform.w.y < next.transform.w.y {
-    #expect(((next.transform.w.xyz - one.transform.w.xyz) * [1, 0, 1]).length < (wide(one) + wide(next)) / 2)
+  let (one, two) = try #require(dusty())
+  // Past the choice, where the two are apart.
+  let place = SIMD3<Double>(19, 0, try #require(one.nextChoice).end + 60)
+  var storm = Storm(Path(one), ways: one.ways.count)
+  storm.follow(one, on: Path(one), step: 60)
+  func at() -> SIMD3<Float> { storm.transform(at: place, turn: 0, scale: .one).w.xyz }
+  var last = at()
+  for _ in 0..<180 {
+    storm.follow(two, on: Path(two), step: 1.0 / 60)
+    #expect(storm.share == 1 && (at() - last).length < 1)
+    last = at()
   }
+  #expect(at() == Path(two).transform(at: place, turn: 0, scale: .one).w.xyz)
+}
+
+@Test(.timeLimit(.minutes(1))) func theWorldBuiltAheadIsTheOneThatIsTaken() async throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let track = Track(seed: 1)
+  let choice = try #require(track.nextChoice)
+  var game = Game(track: track)
+  game.put(at: [0, 0, choice.z - 100])
+  var world = World(track: track)
+  _ = world.frame(game, step: 0, sun: sun, shape: 0.46)
+  let coming = try #require(world.coming)
+  for side in choice.sides {
+    while coming.blocks(for: game.track(after: side)) == nil { try await Task.sleep(for: .milliseconds(20)) }
+  }
+  var other = world
+  _ = world.frame(game.on(game.track(after: choice.sides[0])), step: 0, sun: sun, shape: 0.46)
+  #expect(world.taken == 1)
+  // What was built is not of this track, so the world is built at once.
+  let another = Track(seed: 2)
+  _ = other.frame(game.on(another.taking(try #require(another.nextChoice).sides[0])), step: 0, sun: sun, shape: 0.46)
+  #expect(other.taken == 0)
 }
 
 /// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
@@ -672,9 +714,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(frame(.rain, .morning, .roofs).fog.y > 0.9 && frame(.windy, .morning, .roofs).fog.y == 0)
 }
 
-/// It begins level, goes down as steeply as the seed says, and is level at the finish. The part of a way that is seen before it is
+/// It begins level, goes down as steeply as the seed says, never climbs, and is level at the finish. The part of a way that is seen before it is
 /// taken does not move then.
-@Test func theLandGoesUpAndDown() throws {
+@Test func theLandGoesDown() throws {
   var seen: Set<Double> = []
   for seed in 1...60 as ClosedRange<UInt64> {
     var track = Track(seed: seed, difficulty: 0.5)
@@ -685,13 +727,14 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     }
     let path = Path(track)
     #expect(track.steepness(at: track.start) == 0 && track.steepness(at: track.length - 20) == 0, "seed \(seed)")
+    #expect(track.slopes.allSatisfy { $0.steepness >= 0 }, "seed \(seed)")
     for (slope, next) in zip(track.slopes, track.slopes.dropFirst()) {
       let (from, to) = (slope.range.upperBound, next.range.lowerBound)
       #expect(abs(Double(path.height(at: from) - path.height(at: to)) - slope.steepness * (to - from)) < 0.3, "seed \(seed)")
       seen.insert(slope.steepness)
     }
   }
-  #expect(seen == Set(Slope.all) && Slope.all.first == -0.1 && Slope.all.last == 0.25)
+  #expect(seen == Set(Slope.all) && Slope.all.first == 0 && Slope.all.last == 0.25)
 }
 
 /// What is drawn of a platform that slides is where the rules have it, also on a way that is not chosen, and one that leans is lower where
@@ -1160,7 +1203,38 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
     "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "sight", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place", "beam",
-    "beamWay", "batches",
+    "beamWay", "batches", "rush",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)
+  #expect(frame.rush == 0)
+}
+
+/// Soft streaks at the edges, none at rest, and none over the middle of the picture.
+@Test func speedStreaksStayAtTheEdges() {
+  #expect(Streaks.alpha(u: 0, v: 0, rush: 1) == 0)
+  #expect(Streaks.alpha(u: 0.9, v: 0.7, rush: 0) == 0)
+  #expect(Streaks.rush(speed: 0) == 0)
+  #expect(Streaks.rush(speed: 14) == 0)
+  #expect(Streaks.rush(speed: 24) == 1)
+  let edge = (0..<40).map { Streaks.alpha(u: 0.92, v: Float($0) / 20 - 1, rush: 0.7) }.max() ?? 0
+  #expect(edge > 0.02 && edge < 0.18, "\(edge)")
+  #expect(Streaks.alpha(u: 0.92, v: -0.7, rush: 1) < Streaks.alpha(u: 0.92, v: 0.7, rush: 1))
+  #expect(Streaks.alpha(u: 0, v: -0.6, rush: 1) == 0)
+}
+
+/// The camera sits closer at rest, and farther back when the car is fast.
+@Test func theCameraPullsOutWithSpeed() {
+  let track = Track(seed: 3)
+  let path = Path(track)
+  var still = Game(track: track)
+  var fast = Game(track: track)
+  still.advance(by: 0, input: Input())
+  while fast.status == .driving, fast.speed < 20 { fast.advance(by: 1.0 / 60, input: Input()) }
+  var near = Camera(), far = Camera()
+  near.follow(still, on: path, step: 1, shape: 0.46)
+  far.follow(fast, on: path, step: 1, shape: 0.46)
+  #expect(still.speed < 1)
+  #expect(fast.speed > 16, "\(fast.speed)")
+  #expect(fast.status == .driving)
+  #expect(fast.car.z - Double(far.eye.z) > still.car.z - Double(near.eye.z) + 1, "\(near.eye) \(far.eye)")
 }

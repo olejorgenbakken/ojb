@@ -77,8 +77,8 @@ public struct Slope: Equatable, Sendable {
   /// Metres down for each metre ahead. Below 0 it goes up.
   public let steepness: Double
 
-  /// All there are, from 10 % up to 25 % down.
-  public static let all = stride(from: -10, through: 25, by: 5).map { Double($0) / 100 }
+  /// All there are, from level to 25 % down. The land does not climb.
+  public static let all = stride(from: 0, through: 25, by: 5).map { Double($0) / 100 }
 }
 
 /// Something on the road that is taken by driving through it.
@@ -205,7 +205,7 @@ public struct Track: Equatable, Sendable {
   public var bends: [Bend] = []
   /// In order. When there is one more of them than `ways`, the track ends there until a way is taken.
   public var choices: [Choice] = []
-  /// For each platform, the wind in the jump from it: metres a second to the right.
+  /// For each platform, the wind in the jump from it when the weather is windy: metres a second to the right.
   public var winds: [Double] = []
   public var length: Double
   /// Where the car stands before it is driven.
@@ -217,7 +217,7 @@ public struct Track: Equatable, Sendable {
     guard nextChoice == nil, let last = platforms.last else { return nil }
     return Ledge(edge: [last.centre.x, last.top, last.end])
   }
-  public private(set) var weather = Weather.clear
+  public internal(set) var weather = Weather.clear
   public internal(set) var biome = Biome.canyon
   public private(set) var daytime = Daytime.midday
   /// It has had a way into another time than the real one.
@@ -248,7 +248,7 @@ public struct Track: Equatable, Sendable {
   /// Where the road is down in the sea of fog.
   public private(set) var fog: [ClosedRange<Double>] = []
   /// In order. The land is level before the first, and at the finish.
-  public private(set) var slopes: [Slope] = []
+  public internal(set) var slopes: [Slope] = []
 
   /// Metres down for each metre ahead. The rules count height from the land, so there it is only a little faster downwards.
   public func steepness(at z: Double) -> Double {
