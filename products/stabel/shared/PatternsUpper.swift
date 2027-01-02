@@ -1079,8 +1079,12 @@ extension Patterns {
       let one = w.has("one")
       var handles = Room.handles
       handles.pair = !one
+      // The towers of a standing fly are in the picture, seen from the front: the height of the
+      // pulleys and the way of the hands are what set one fly apart from another.
+      let shows = !lies && tool == "cable"
+      if shows { m.turn = 0.25 }
       m.parts +=
-        Room.flanks(x: 10, z: z, y: y, one: one) + [
+        Room.flanks(x: 10, z: z, y: y, one: one, far: !shows) + [
           handles,
           Part(
             form: .stick(tool == "band" ? 0.09 : 0.05, to: .room, V3(9.9, y, z)), on: .hand,

@@ -849,7 +849,7 @@ not identify a single technique clearly enough:
 - Shoulder width three-point push-up
 - Side straight-arm pulldown (cable)
 - Single dumbbell raise
-- Single-arm cable fly
+- Single-arm cable chest-height fly
 - Single-arm kettlebell para press
 - Single-cone sprint drill
 - Single-leg side glute press

@@ -36,6 +36,13 @@ Not looked at: safety stops in the Smith machine, lunges, step-ups and good morn
 lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
 a fixed post, but its name still says doorframe.
 
+## Parts of muscles
+
+The parts on a muscle's page are only shown (#607): the plan counts whole muscles, and there is no goal or
+warning for a part. Which exercise is for which part is `MusclePart` in `Exercise.swift`, judged from the
+direction of the arm, and no study compares most of them. An exercise without a movement counts for the whole
+muscle only. The height of a cable fly is in its name and movement (#646).
+
 ## Weights changed during a session
 
 Judgement. With a limit from pain, or in an easy session, a lower weight never gives more repetitions. When a set

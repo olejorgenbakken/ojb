@@ -5,6 +5,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- A muscle's page lists its parts, and what you do most for each
+- Cable fly names say which way your hands go, and the pictures show where the cables come from
+
 ### Fixed
 
 - A weight limit from pain could be lost or passed after new weights for a machine, or after a set on the other device
