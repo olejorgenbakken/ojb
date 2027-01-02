@@ -100,9 +100,13 @@ private let press: Lift = {
   }
   @Test func strengthThatOverlapsASessionHereOrCardioCountsOnce() {
     let tenth = Lifting(at: now - day, minutes: 60)
-    let log = logged(now - day - 3600 + 300)
+    let log = logged(now - day - 240)
     let besides = Cardio(lifting: lifting(60) + [tenth]).besides(log, at: now)
     #expect(abs(besides.energy * 80 - 85.7) < 0.1)
+    // Nothing is left over of one that a second app has for longer.
+    let longer = Lifting(at: now - day + 120, minutes: 90)
+    let twice = Cardio(lifting: lifting(60) + [tenth, longer]).besides(log, at: now)
+    #expect(abs(twice.energy * 80 - 85.7) < 0.1)
     let ride = Effort(at: now - day + 3000, minutes: 45, mets: nil)!
     let both = Cardio([ride], lifting: [tenth]).besides(Log(), at: now)
     #expect(abs(both.energy - 0.75 * 5 / 14) < 0.001)
