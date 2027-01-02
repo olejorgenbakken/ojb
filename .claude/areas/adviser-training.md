@@ -43,6 +43,14 @@ warning for a part. Which exercise is for which part is `MusclePart` in `Exercis
 direction of the arm, and no study compares most of them. An exercise without a movement counts for the whole
 muscle only. The height of a cable fly is in its name and movement (#646).
 
+**The names are muscles, not places** (the repo owner, 2027-01-02): Upper pecs, Mid and lower pecs, Lats, Rhomboids,
+Front delts, Side delts, Rear delts. The short forms are judgement, like Quads and Traps. The upper pecs work most at
+30° and the middle and lower on a flat bench, 10.3390/ijerph17197339. Rows are for both Lats and Rhomboids,
+10.1186/1476-5918-3-4 and 10.1177/0363546520908604. They train the middle traps too, but Traps has its own page, so
+the name leaves them out. Overhead presses count for Side delts, 10.2478/hukin-2020-0033. Straight-arm pulldowns are
+`pullover` and count for Lats; a lying pullover works the chest more, 10.1123/jab.27.4.380. All of this is activity
+and not growth.
+
 ## Weights changed during a session
 
 Judgement. With a limit from pain, or in an easy session, a lower weight never gives more repetitions. When a set

@@ -406,7 +406,7 @@ private let areas: [Set<String>] = [
   @Test func theUpperChestIsAnInclineOrFromLowToHigh() {
     for id in [
       "barbell-incline-bench-press", "decline-push-up", "cable-low-to-high-fly",
-      "high-incline-smith-machine-press",
+      "high-incline-smith-machine-press", "pike-push-up",
     ] {
       #expect(of(id).contains(.upperChest) && !of(id).contains(.middleChest), "\(id)")
     }
@@ -414,6 +414,9 @@ private let areas: [Set<String>] = [
     for id in ["barbell-bench-press", "incline-push-up", "cable-pec-fly"] {
       #expect(of(id).contains(.middleChest) && !of(id).contains(.upperChest), "\(id)")
     }
+  }
+  @Test func aStraightArmPulldownIsForTheLats() {
+    #expect(of("straight-arm-lat-pulldown").contains(.lats))
   }
   @Test func anExerciseThatOnlyHelpsIsShownUntilOneForThePartIsDone() {
     func log(_ ids: [String]) -> Log {
