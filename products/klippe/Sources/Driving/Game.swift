@@ -348,7 +348,7 @@ public struct Game: Equatable, Sendable {
 
   public init(
     track: Track, upgrades: [Upgrade: Int] = [:], nuts: Int = 0, hasUsedSpare: Bool = false, model: Model = .commuter,
-    speed: Double = 0
+    speed: Double = 0, revs: Double = 1
   ) {
     self.model = model
     (self.nuts, self.hasUsedSpare) = (nuts, hasUsedSpare)
@@ -357,6 +357,9 @@ public struct Game: Equatable, Sendable {
     airJumpsLeft = airJumps
     car = [0, 0, track.start]
     (self.speed, heldSpeed) = (speed, speed)
+    // No limit can have been sold since.
+    tally.times = min(mostTimes, revs)
+    tally.mostTimes = tally.times
     // It has not jumped there, also when it does not leap down from the ledge.
     leftAt = car.z
     farthest = car.z

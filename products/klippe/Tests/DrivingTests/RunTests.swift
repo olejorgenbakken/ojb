@@ -406,6 +406,23 @@ private let six: [Upgrade: Int] = [.turbo: 1, .taximeter: 1, .jets: 1, .wings: 1
   #expect(run.stage == .tracks && run.game().tally.times == 1)
 }
 
+/// The next track starts with the revs there were at the finish of the last, also after the run is saved. A new run starts at 1.
+@Test func theRevsGoOnToTheNextTrack() throws {
+  var run = try workshop(3)
+  #expect(Run(seed: 3).game().tally.times == 1)
+  run.choose(.tracks)
+  run.choose(.track(0))
+  run.choose(.go)
+  let box = Box(centre: [0, -0.5, 100], size: [8, 1, 220])
+  run.end(finished(Game(track: Track(platforms: [box], length: 60), revs: 2.5)))
+  run = try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run))
+  run.choose(.tracks)
+  run.choose(.track(0))
+  #expect(run.game().tally.times == 2.5 && run.game().tally.mostTimes == 2.5)
+  // No limit may be gone since, and then they stop where they do without it.
+  #expect(Game(track: Track(seed: 3), revs: 6).tally.times == 4)
+}
+
 /// Both did nothing more when a hill and a bad landing stopped costing speed. They come off, and what they cost is paid back.
 @Test func aRunWithGearboxAndHydraulicsOpens() throws {
   let saved = """

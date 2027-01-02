@@ -96,6 +96,8 @@ public struct Run: Codable, Equatable, Sendable {
   private var searching: Int?
   /// Speed at the finish of the last track, which the next one starts with. Nothing for a run that was saved before it was kept.
   private var speed: Double?
+  /// The revs at the finish of the last track, which the next one starts with. Nothing for a run that was saved before they were kept.
+  private var revs: Double?
   private(set) var story = Story()
 
   /// With some changes from the start, to try them.
@@ -160,7 +162,8 @@ public struct Run: Codable, Equatable, Sendable {
         seed: plan.seed, weather: plan.weather, daytime: daytime, trait: plan.trait, biome: plan.biome, tunnel: tunnel, room: room, reach: reach,
         difficulty: difficulty)
       track.horizon = horizon
-      return Game(track: track, upgrades: upgrades, nuts: nuts, hasUsedSpare: hasUsedSpare, model: model, speed: speed ?? 0)
+      return Game(
+        track: track, upgrades: upgrades, nuts: nuts, hasUsedSpare: hasUsedSpare, model: model, speed: speed ?? 0, revs: revs ?? Feel.firstTimes)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     let car = game(room: 0)
@@ -290,7 +293,7 @@ public struct Run: Codable, Equatable, Sendable {
   public mutating func end(_ game: Game) {
     guard stage == .driving, game.status != .driving else { return }
     towed = game.hasUsedSpare
-    if game.status == .finished { speed = game.finishSpeed }
+    if game.status == .finished { (speed, revs) = (game.finishSpeed, game.tally.times) }
     if game.tally.isBroke { nuts = 0 }
     pay = []
     var best = record
@@ -478,6 +481,7 @@ extension Run {
     towed = try saved.decodeIfPresent(Bool.self, forKey: .towed)
     searching = try saved.decodeIfPresent(Int.self, forKey: .searching)
     speed = try saved.decodeIfPresent(Double.self, forKey: .speed)
+    revs = try saved.decodeIfPresent(Double.self, forKey: .revs)
     story = (try? saved.decodeIfPresent(Story.self, forKey: .story)) ?? .unknown
     // This car can have less room for them. They were paid for in a car that did, so they are paid back too.
     for upgrade in lost(in: model) {
