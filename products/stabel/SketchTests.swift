@@ -51,16 +51,12 @@ final class SketchTests: XCTestCase {
   }
 
   /// The Sources page: the plan first, one study, all of them, and with the largest text.
-  @MainActor func skipSources() {
+  @MainActor func testSources() {
     let app = XCUIApplication()
     let large = [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ]
-    for (mode, appearance, extra) in [
-      ("light", XCUIDevice.Appearance.light, [String]()), ("dark", .dark, []),
-      ("large", .light, large),
-    ] {
-      XCUIDevice.shared.appearance = appearance
+    for (mode, extra) in [("set", [String]()), ("large", large)] {
       app.launchArguments =
         ["-example", "YES", "-quiet", "YES", "-tab", "training", "-library", "all", "-sources", "YES"]
         + extra
@@ -108,8 +104,7 @@ final class SketchTests: XCTestCase {
   /// A search that finds nothing, with a filter on, and whether each of them can be cleared.
   @MainActor func testExercises() {
     let app = XCUIApplication()
-    for (mode, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
-      XCUIDevice.shared.appearance = appearance
+    for mode in ["set"] {
 
       // Searching as a person does: pull the field down, type, and clear both again.
       library(app)

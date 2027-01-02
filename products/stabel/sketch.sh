@@ -23,6 +23,12 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --b
 
 status=0
 take() {
+  for look in light dark; do
+    xcrun simctl ui "$phone" appearance "$look"
+    one "$1-$look"
+  done
+}
+one() {
   xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
     -destination "platform=iOS Simulator,id=$phone" -derivedDataPath build/xcode \
     -parallel-testing-enabled NO -resultBundlePath "build/$1.xcresult" \
