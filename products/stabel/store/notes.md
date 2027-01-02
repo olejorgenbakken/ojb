@@ -5,6 +5,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202701020712
+
 ### Better
 
 - Progress in strength now looks at your sessions from the last 8 weeks, not just the first and last, so one bad day counts for less
