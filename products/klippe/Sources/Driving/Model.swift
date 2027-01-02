@@ -3,7 +3,7 @@
 public enum Model: String, Named, CaseIterable, Codable, Sendable {
   /// The one every run starts with. It turns faster.
   case commuter
-  /// Fast downhill and slow uphill, and it holds on where the road leans.
+  /// Fast downhill, and it holds on where the road leans.
   case cart
   /// Lands also when it misses a side, and jumps shorter.
   case monster

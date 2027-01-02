@@ -295,7 +295,6 @@ struct Motion: Sendable {
     case .wings: gives[.wings] = (Spring(speed: 9), Spring.Kind(pace: 17, rest: 0.42))
     case .jets: push(3.4)
     case .headlights, .chains: answer = (selected, 0)
-    case .hydraulics: lean.speed = -0.9
     default: nudge(selected)
     }
   }

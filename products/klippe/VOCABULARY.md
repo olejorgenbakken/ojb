@@ -27,7 +27,7 @@ on the screen.
 | start        | Where a track begins, under a crossbar with squares.                                              | `Stage.ready`               |
 | finish       | Where a track ends, under the same crossbar.                                                      | `Track.length`              |
 | finished     | The car reached the finish.                                                                       | `Status.finished`           |
-| run over     | A fall with the revs at 1 and no nuts.                                                            | `Status.over`, `Stage.over` |
+| run over     | A fall with no nuts.                                                                              | `Status.over`, `Stage.over` |
 | run finished | Track 8 is finished.                                                                              | `Stage.won`                 |
 
 ## Between tracks
@@ -255,19 +255,17 @@ boost each time. `Game.skip`.
 
 ## Upgrades
 
-They last the rest of the run, and none has a drawback: those belong to the cars. There are 17, in four kinds. The effect lines
+They last the rest of the run, and none has a drawback: those belong to the cars. There are 15, in four kinds. The effect lines
 are for level 1, 2 and 3. `withWings` adds another line for `Air brake`.
 
 ### Speed
 
-| Sign         | What it is                                            | Effect line                                                                                        | Rarity   | Swift name   |
-| ------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------- | ------------ |
-| `Turbo`      | Each rev gives more speed.                            | Each rev gives 6 % more speed<br>Each rev gives 7 % more speed<br>Each rev gives 8 % more speed    | Common   | `turbo`      |
-| `Nitro`      | The speed comes back faster.                          | Speeds up 30 % faster<br>Speeds up 60 % faster<br>Speeds up twice as fast                          | Uncommon | `nitro`      |
-| `Gearbox`    | Uphill takes no speed.                                | Uphill takes no speed<br>Uphill takes no speed<br>Uphill takes no speed                            | Rare     | `gearbox`    |
-| `Tune-up`    | Each spark plug gives more revs.                      | Each spark plug gives 0.3 revs<br>Each spark plug gives 0.4 revs<br>Each spark plug gives 0.5 revs | Common   | `tuneUp`     |
-| `Hydraulics` | A bad landing costs no revs.                          | A bad landing costs no revs<br>A bad landing costs no revs<br>A bad landing costs no revs          | Uncommon | `hydraulics` |
-| `No limit`   | The revs can go higher. The plug shows them as usual. | revs can go up to 5<br>revs can go up to 6<br>revs can go up to 7                                  | Rare     | `noLimit`    |
+| Sign       | What it is                                            | Effect line                                                                                        | Rarity   | Swift name |
+| ---------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------- | ---------- |
+| `Turbo`    | Each rev gives more speed.                            | Each rev gives 6 % more speed<br>Each rev gives 7 % more speed<br>Each rev gives 8 % more speed    | Common   | `turbo`    |
+| `Nitro`    | The speed comes back faster.                          | Speeds up 30 % faster<br>Speeds up 60 % faster<br>Speeds up twice as fast                          | Uncommon | `nitro`    |
+| `Tune-up`  | Each spark plug gives more revs.                      | Each spark plug gives 0.3 revs<br>Each spark plug gives 0.4 revs<br>Each spark plug gives 0.5 revs | Common   | `tuneUp`   |
+| `No limit` | The revs can go higher. The plug shows them as usual. | revs can go up to 5<br>revs can go up to 6<br>revs can go up to 7                                  | Rare     | `noLimit`  |
 
 ### Air
 
@@ -304,7 +302,7 @@ the place it is from. Only the `Monster` has a place now, the canyon.
 | Name          | Slots and kinds       | Effect line                                                                | Rarity    | Price    | Swift name |
 | ------------- | --------------------- | -------------------------------------------------------------------------- | --------- | -------- | ---------- |
 | `Commuter`    | 6                     | Turns faster. Room for 6 upgrades                                          | Common    | not sold | `commuter` |
-| `Mine cart`   | 6, +1 air, no speed   | Fast downhill, slow uphill. Holds on tilted road. +1 air upgrade, no speed | Rare      | 16       | `cart`     |
+| `Mine cart`   | 6, +1 air, no speed   | Fast downhill. Holds on tilted road. +1 air upgrade, no speed              | Rare      | 16       | `cart`     |
 | `Monster`     | 6, +1 nuts, no safety | Can land just off the side. Jumps 10 % shorter. +1 nut upgrade, no safety  | Common    | 22       | `monster`  |
 | `Paper plane` | 6, +1 speed, no air   | Glides, not in rain. Wind and hills move it more. +1 speed upgrade, no air | Rare      | 28       | `paper`    |
 | `Bus`         | 6, +2 safety, no nuts | Long, rolls over steps. Turns worse. +2 safety upgrades, no nuts           | Uncommon  | 28       | `bus`      |
@@ -480,7 +478,7 @@ They are the same on a Mac and on a keyboard with an iPad.
 | change, modifier, perk, power-up | upgrade                                                                  |
 | item, consumable, notice, tool   | nothing, since there are none                                            |
 | tier, rank                       | level for strength, rarity for how seldom                                |
-| life, heart, health, damage      | revs and nuts, which a fall takes                                        |
+| life, heart, health, damage      | nuts, which a fall takes                                                 |
 | crash, die, death                | fall when the car misses a platform, run over when a fall cannot be paid |
 | turn, corner, for the road       | bend                                                                     |
 | grip, steering, for the number   | turning                                                                  |

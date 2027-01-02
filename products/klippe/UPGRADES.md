@@ -15,17 +15,18 @@ How a run holds together, and what was measured. The names and what each upgrade
 
 ## The upgrades
 
-There are 17, in four kinds: speed, air, safety and nuts. Each lasts for the rest of the run and has three levels, and `Spare wheel` has one. A car
+There are 15, in four kinds: speed, air, safety and nuts. Each lasts for the rest of the run and has three levels, and `Spare wheel` has one. A car
 has room for 6, and the `Moon buggy` for 7. Drawbacks belong to the cars, and not to the upgrades.
 
 - **Those that change the revs:** `Tune-up` gives more for each spark plug, `No limit` raises the top to 5, 6 or 7, `Turbo` makes each rev give more
-  speed, `Hydraulics` is still sold, and `Magnet` pulls the spark plugs in.
+  speed, and `Magnet` pulls the spark plugs in.
 - **`Spare wheel`** makes the first fall it can save cost nothing, once in a run. It is not for sale again after that.
-- **A run that was saved with an upgrade that is gone** gets back what it cost.
+- **A run that was saved with an upgrade that is gone** gets back what it cost. `Gearbox` and `Hydraulics` are gone too, since a hill and a bad
+  landing cost nothing (the repo owner, 2027-01-02).
 
 ## What was measured
 
-Measured before the 17 upgrades, the cars and the road came together, so it says nothing of the game as it is now.
+Measured before the upgrades, the cars and the road came together, so it says nothing of the game as it is now.
 
 Simulated drivers, 150 runs each, with `PlayTest.swift` and `SET=main/quick SEEDS=1-150`. They compare one version with another, and do not say how
 it goes for people. Before is with four parts and ×, and after is with revs and nuts as lives.

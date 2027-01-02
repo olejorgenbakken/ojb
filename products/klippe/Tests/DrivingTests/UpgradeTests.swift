@@ -17,9 +17,9 @@ private func each(_ upgrade: Upgrade, on track: Track = road, _ value: (Game) ->
 
 private func isNear(_ one: [Double], _ other: [Double]) -> Bool { one.count == other.count && zip(one, other).allSatisfy { abs($0 - $1) < 1e-6 } }
 
-@Test func thereAreSeventeenWithRoomForThreeLevels() {
-  #expect(Upgrade.allCases.count == 17 && Upgrade.allCases.filter { $0.highestLevel == 1 } == [.spareWheel])
-  #expect(Rarity.allCases.map { rarity in Upgrade.allCases.count { $0.rarity == rarity } } == [6, 7, 3, 1])
+@Test func thereAreFifteenWithRoomForThreeLevels() {
+  #expect(Upgrade.allCases.count == 15 && Upgrade.allCases.filter { $0.highestLevel == 1 } == [.spareWheel])
+  #expect(Rarity.allCases.map { rarity in Upgrade.allCases.count { $0.rarity == rarity } } == [6, 6, 2, 1])
 }
 
 /// The words and the numbers say the same.
@@ -61,17 +61,6 @@ private func revs(_ upgrades: [Upgrade: Int], plugs: Int) -> Game {
 
 @Test func theRevsGoHigherWithNoLimit() {
   #expect([[:], [.noLimit: 1], [.noLimit: 2], [.noLimit: 3]].map { revs($0, plugs: 30).tally.times } == [4, 5, 6, 7])
-}
-
-@Test func aBadLandingCostsLessWithHydraulics() {
-  let boxes = [Box(centre: [0, -0.5, 60], size: [12, 1, 140]), Box(centre: [0, -0.5, 240], size: [6, 1, 200])]
-  let left = each(.hydraulics, on: Track(platforms: boxes, length: 330)) { game in
-    var game = game
-    game.tally.times = 2
-    while game.landings == 0 { game.advance(by: tick, input: Input(steer: max(-1, min(1, (2.9 - game.car.x) * 3)), jump: game.car.z > 126)) }
-    return game.tally.times
-  }
-  #expect(left == [2, 2, 2, 2])
 }
 
 @Test func jetsJumpHigher() {

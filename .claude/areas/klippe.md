@@ -150,7 +150,7 @@ Sky, Mine, Night city and the Moon are drawn (#572), and the repo owner said yes
   black sky of the Moon, where `isNight` is false. `Track.offers` can give a windy way in any place, and `Signs.indices` stops
   the app on it in the Mine and on the Moon, so it must ask `biome.kinds` first.
 
-## The six cars and the 17 upgrades
+## The six cars and the 15 upgrades
 
 Decided in #584 and #587.
 
@@ -159,6 +159,9 @@ Decided in #584 and #587.
 - **`Model.holds` is the rule for slots**: six for any kind, more for one kind, and one kind the car cannot have. When it is full, one is removed by hand.
 - **A car is not for sale before its place is there**: `Model.home` is nothing until then. Only Monster has one now.
 - **`Game.follow(isHeld:)` is the hold in the air.** A touch that was a jump can glide, and never brakes.
+- **Gearbox and Hydraulics are gone** (the repo owner, 2027-01-02), since a hill and a bad landing no longer cost anything. A saved run gets back what
+  they cost (provisional).
+- **A fall takes all the nuts, also at high revs, and the revs stay** (the repo owner, 2027-01-02).
 - **Satnav counts from the next track** (`Run.searching`), since the next places are seen behind the finish.
 - **Provisional**: what is gone in a saved run is paid back, and so is what the car has no room for then. The numbers for Commuter, Mine cart, Paper plane,
   Air brake and Satnav, and that Chains also hold better on a wet road.
