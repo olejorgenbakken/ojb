@@ -10,6 +10,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - A muscle's page lists its parts, and what you do most for each
 - Cable fly names say which way your hands go, and the pictures show where the cables come from
 - A new food plan also counts cardio and strength sessions recorded in other apps
+- On Training, time, place and Switch are in More, beside Start
 
 ### Fixed
 
