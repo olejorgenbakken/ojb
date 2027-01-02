@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- A switch below the weight for food weighed with its peel, stones, shell or bone, so that only what is eaten counts
+- Some foods can be weighed with peel, stones, shell, bone or cob, and only what is eaten counts
 
 ### Better
 

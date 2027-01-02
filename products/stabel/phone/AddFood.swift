@@ -696,7 +696,7 @@ struct AmountPage: View {
   /// Left out when it is not known, as many labels say nothing about it.
   @ViewBuilder private func figure(_ one: Nutrient) -> some View {
     if let whole = food.more?[one] {
-      figure(one.name, whole * grams / 100, whole)
+      figure(one.name, whole * eaten / 100, whole)
     }
   }
   private func figure(_ name: String, _ now: Double?, _ whole: Double?, _ unit: String = "g")

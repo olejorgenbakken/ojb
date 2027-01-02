@@ -68,6 +68,9 @@ nonisolated enum FoodTable {
       // Coconut is among the fruit, but has a shell.
       if id == "06.769" {
         .shell
+      } else if id == "06.772" {
+        // Rosehip. Its skin is what is eaten.
+        .seeds
       } else if isIn("13.2") || id == "06.524" {
         .peel
       } else if isIn("13.1", "13.3") || ["06.556", "06.611"].contains(id) {

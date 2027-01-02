@@ -69,7 +69,7 @@ nonisolated struct Edible: Codable, Hashable, Identifiable, Sendable {
   var outer: Outer?
 
   struct Outer: Codable, Hashable, Sendable {
-    enum Part: String, Codable, Sendable { case peel, stones, shell, bone, cob }
+    enum Part: String, Codable, Sendable { case peel, seeds, stones, shell, bone, cob }
     var part: Part
     /// How much of the whole is eaten, in per cent.
     var edible: Double
