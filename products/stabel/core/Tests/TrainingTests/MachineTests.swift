@@ -272,25 +272,46 @@ private let cable = "machine-seated-cable-row"
     let entry = try #require(log.active?.entries.first { $0.lift.id == cable })
     #expect(!entry.isDone && entry.sets == 3 && entry.start.most == before.entries[0].start.most)
   }
-  @Test func theFirstSetStaysLighterWhenThePhoneHadNotHeardOfTheSecondPain() throws {
-    var log = onCable(kg: 30)
-    train(&log, cable, kg: 30, days: 3)
-    var phone = going(log, kg: 30)
+  @Test(arguments: [30.0, 5]) func theFirstSetStaysLighterWhenThePhoneHadNotHeardOfTheSecondPain(
+    kg: Double
+  ) throws {
+    var log = onCable(kg: kg)
+    train(&log, cable, kg: kg, days: 3, reps: 11)
+    var phone = going(log, kg: kg, reps: 11)
     let before = try #require(phone.active)
     let back = Pain(part: "upper-back", level: .mild, at: now + 10)
     phone.hurts(back)
     var watch = phone
     watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
-    let light = try #require(watch.active).entries[0].start.kg
+    let light = try #require(watch.active).entries[0].start
     phone.undo(back, to: nil, before, at: now + 30)
     var one = phone
     var other = watch
     one.merge(watch)
     other.merge(phone)
-    #expect(light < 30)
+    #expect((light.kg, light.reps) < (kg, 11))
     for log in [one, other] {
-      #expect(try #require(log.active).entries[0].start.kg <= light)
+      let start = try #require(log.active).entries[0].start
+      #expect(start.kg <= light.kg && start.reps <= light.reps)
     }
+  }
+  @Test(arguments: [true, false]) func aLimitKeptInTheMergeFollowsTheMergeRules(isPhoneFirst: Bool)
+    throws
+  {
+    var phone = onCable(kg: 30)
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    phone.undo(back, to: nil, before, at: now + 30)
+    select(&phone, Weights(from: 40, to: 100, step: 5))
+    var log = isPhoneFirst ? phone : watch
+    log.merge(isPhoneFirst ? watch : phone)
+    let workout = try #require(log.active)
+    let entry = try #require(workout.entries.first { $0.lift.id == cable })
+    #expect(entry.isDone && workout.current.lift.id != cable)
   }
   private func select(_ log: inout Log, _ weights: Weights) {
     log.select(

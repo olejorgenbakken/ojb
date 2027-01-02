@@ -1333,31 +1333,36 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// A limit taken back on one device stays while a pain it had not heard of still asks for it.
   private mutating func keepLimits(_ limited: [Workout.Entry]) {
-    guard let current = active else { return }
+    guard var current = active else { return }
+    var known: [Int: Workout.Entry] = [:]
     for (index, entry) in current.entries.enumerated()
     where !entry.isDone && entry.start.most == nil
       && effect(on: entry.lift, at: current.changed) == .lighter
     {
-      var new = entry
       if entry.currentWorking.isEmpty {
         let light = start(entry.lift, now: current.changed)
-        if light.kg < entry.start.kg {
-          new.start = light
-          new.start.warmups = min(entry.start.warmups, light.warmups)
+        if (light.kg, light.reps) < (entry.start.kg, entry.start.reps) {
+          current.entries[index].start = light
+          current.entries[index].start.warmups = min(entry.start.warmups, light.warmups)
         }
       }
       let theirs =
         limited.filter { $0.isSame(as: entry) && $0.lift.machine?.id == entry.lift.machine?.id }
         .min { ($0.start.most ?? 0) < ($1.start.most ?? 0) }
-      if let theirs, let most = theirs.start.most {
-        new.start.most = most
-        new.sets = max(new.working.count, 1, min(new.sets, theirs.sets))
-        if new.start.kg > most {
-          (new.start.kg, new.start.reps, new.start.gain) = (most, new.lift.reps.lowerBound, 0)
-        }
-      }
-      active?.entries[index] = new
+      guard let theirs else { continue }
+      var other = current.entries[index]
+      (other.start.most, other.start.reps) = (theirs.start.most, theirs.start.reps)
+      other.sets = theirs.sets
+      other.painChanged = entry.painChanged ?? current.changed
+      known[index] = other
     }
+    // The limit is taken in as from the other device, by the same rules.
+    if !known.isEmpty {
+      var other = current
+      for (index, entry) in known { other.entries[index] = entry }
+      current.merge(other)
+    }
+    active = current
   }
   /// The session was ended on a device that had none of its sets, so it was not kept there.
   private mutating func keep(closed session: Workout) {
