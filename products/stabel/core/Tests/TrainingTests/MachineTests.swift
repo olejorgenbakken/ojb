@@ -400,6 +400,22 @@ private let cable = "machine-seated-cable-row"
     merged.merge(watch)
     #expect(merged.entries[0].start.most == nil && merged.entries[0].sets == 1)
   }
+  @Test func takingPainBackKeepsSetsLeftOutAtTheLightestWeight() throws {
+    var log = onCable(kg: 10)
+    let lightest = try #require(log.active).current.lift.lightest
+    log.active?.log(kg: 10, reps: 8, left: 2, at: now)
+    log.active?.entries[0].start.most = lightest
+    log.active?.entries[0].painChanged = now + 30
+    log.active?.entries[0].sets = 2
+    var stale = try #require(log.active)
+    log.active?.entries[0].start.most = nil
+    log.active?.entries[0].painChanged = now + 60
+    log.active?.entries[0].sets = 3
+    stale.leaveOut(at: now + 90) { _ in true }
+    var merged = try #require(log.active)
+    merged.merge(stale)
+    #expect(merged.entries[0].sets == 1)
+  }
   @Test func wrongWeightsDoNotLeaveTheirRepetitionsWhenPainIsMerged() throws {
     var workout = try #require(onCable(kg: 25).active)
     var start = workout.current.start
