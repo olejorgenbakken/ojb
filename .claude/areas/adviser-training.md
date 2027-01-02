@@ -39,7 +39,9 @@ a fixed post, but its name still says doorframe.
 
 Judgement. With a limit from pain, or in an easy session, a lower weight never gives more repetitions. When a set
 is done and the lightest is over the pain limit, the rest of the exercise is left out. An easy session without pain
-takes the lightest, with the fewest repetitions and the same sets.
+takes the lightest, with the fewest repetitions and the same sets. This holds in whichever order the pain and the
+new weights are told, and on whichever device. A limit from pain also keeps the fewest repetitions either device had.
+Where the code does not do it yet is in #729 and #699.
 
 **Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
 by judgement.
