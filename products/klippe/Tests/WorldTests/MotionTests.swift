@@ -208,15 +208,7 @@ private func stand(_ frames: Int, isStill: Bool = false, _ at: (Int) -> (Game, B
   #expect(turning.suffix(48).map(\.degrees).max()! > 8 && turning.suffix(48).map(\.degrees).max()! < 10)
   #expect(turning.contains { $0.light != nil })
   #expect(!Moves.offer(Moves.offerSeen - 0.01).isNew && Moves.offer(Moves.offerSeen).isNew)
-  #expect(Moves.count(.infinity, of: 0) == 1 && Moves.count(0, of: 0.3) == 0)
   #expect(Moves.stuck(.infinity) == 0 && abs(Moves.stuck(Moves.stuckLasts)) < 1)
-}
-
-@Test func theNutTurnsAsFarAsTheSum() {
-  #expect(Moves.nuts(from: 10, to: 11) == (180, 0.26))
-  #expect(Moves.nuts(from: 20, to: 10).degrees == -240)
-  #expect(Moves.nuts(from: 0, to: 90) == (360, 0.4))
-  #expect(Moves.nuts(from: 4, to: 4) == (0, 0))
 }
 
 /// The car is seen all the way from one page to the next, so nothing on it may jump when the page changes.

@@ -69,7 +69,6 @@ struct Scenario {
       there.choices.indices.contains(choice)
       ? there.platforms[there.choices[choice].approach].start - number("before", 10) : number("z", 200)
     let stand = Stand(size: [Float(number("width", 430)), Float(number("height", 900))])
-    (world.purse, world.isLow) = (stand.purse(), Stand.isLow(stand.size))
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
     func drive(_ input: Input) {
       game.advance(by: step, input: input)

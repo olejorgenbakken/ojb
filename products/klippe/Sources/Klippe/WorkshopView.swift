@@ -54,12 +54,11 @@ struct WorkshopView: View {
       .frame(maxWidth: fit.isWide ? .infinity : 640 * fit.scale)
       .onGeometryChange(for: Double.self, of: { $0.frame(in: .global).minY }) { menu.edge = $0 }
       .comes(from: .bottom)
-      // The nut stands on the edge of the stone, right over all of this. It comes by itself, since the page only goes as far down as it is
-      // high, and this would be left at the bottom of the screen.
-      .overlay(alignment: .topTrailing) { nuts.padding(.trailing, 16).comes(from: .bottom).alignmentGuide(.top) { $0[.bottom] } }
     }
     .overlay { signs }
-    .overlay(alignment: .topTrailing) { settings.comes(from: .top) }
+    .overlay(alignment: .topLeading) { settings.comes(from: .top) }
+    // It is there from the road, so it does not come.
+    .overlay { NutPlace { nuts } }
     .overlayPreferenceValue(RingPlace.self) { place in
       GeometryReader { space in SlidingRing(place: place.map { space[$0] }, menu: menu) }
     }
@@ -85,15 +84,17 @@ struct WorkshopView: View {
     ZStack {
       if menu.isPicture { Color.clear } else { TurningArea(menu: menu) }
       if isCovered, let words {
-        ScrollView { said(words).frame(maxWidth: .infinity, alignment: .leading).padding(16).padding(.top, 44) }
+        ScrollView { said(words).frame(maxWidth: .infinity, alignment: .leading).padding(16).padding(.top, 58) }
           .foregroundStyle(Color.paleStone)
-          .background { Color.deepWater.modifier(NutHole(menu: menu)) }
+          .background(Color.deepWater)
       }
     }
     .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
     .overlay {
       Color.clear
-        .padding(EdgeInsets(top: fit.isWide ? 0 : 44, leading: 0, bottom: -8, trailing: fit.isWide ? Double(Stand.gear) : 0))
+        .padding(
+          EdgeInsets(
+            top: fit.isWide ? 0 : 62, leading: fit.isWide ? Double(Stand.gear) : 0, bottom: -8, trailing: fit.isWide ? Double(Stand.corner) : 0))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
         .allowsHitTesting(false)
     }
@@ -195,18 +196,9 @@ struct WorkshopView: View {
     if let kind = words.kind { Text(kind).textFont(15, .subheadline, isStrong: true) }
   }
 
-  /// How much further in the nut is than the margin of the page. It is right below the thread, which on some screens needs more room at the
-  /// edge than the page does.
-  private var nutInset: Double {
-    let place = Stand.nut(in: SIMD2(Float(page.width), Float(page.height)), trailing: Float(menu.trailing))
-    let outside = menu.trailing + (fit.isWide ? 0 : max(0, page.width - 640 * fit.scale) / 2)
-    return max(0, Double(place) - outside - Double(Stand.margin) - Double(Stand.nut) / 2 * fit.scale)
-  }
-
   private var nuts: some View {
-    NutSum(menu: menu)
-      .padding(.trailing, nutInset)
-      .accessibilityElement()
+    Played(began: menu.stuck, lasts: Moves.stuckLasts) { _ in NutCounter(amount: run.nuts, shake: menu.shake()) }
+      .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(run.nuts) nuts. \(run.earned)")
       .accessibilitySortPriority(7)
       .accessibilityFocused($isAtNuts)
@@ -314,6 +306,7 @@ struct WorkshopView: View {
     .buttonStyle(Held())
     .focusable(false)
     .padding(.horizontal, 8)
+    .padding(.top, 3)
     .accessibilityLabel("Settings")
     .accessibilitySortPriority(0)
   }

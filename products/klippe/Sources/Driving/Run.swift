@@ -344,6 +344,12 @@ public struct Run: Codable, Equatable, Sendable {
     ]
   }
 
+  /// What is on the nut at the top while the track is driven: what there is, with what has been picked up, or paid at its finish.
+  public func nuts(in game: Game) -> Int {
+    guard stage == .driving else { return nuts }
+    return game.nuts + (game.status == .finished ? pay(for: game).reduce(0) { $0 + $1.nuts } : game.tally.earned)
+  }
+
   /// Nuts collected so far on the track. They are the player's when it is finished.
   public func collected(in game: Game) -> Int { game.tally.earned }
 

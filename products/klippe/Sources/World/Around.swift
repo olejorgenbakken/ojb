@@ -28,8 +28,6 @@ public struct Around: Equatable, Sendable {
     /// From the car to the signs, and over it once more for what is on its way to the roof.
     public var gap: Float = 9
     public var roof: Float = 28
-    /// From here to the lower right corner is the nut and its number.
-    public var nut: SIMD2<Float> = [.infinity, .infinity]
     public init(across: ClosedRange<Float>, down: ClosedRange<Float>, sign: Float) { (self.across, self.down, self.sign) = (across, down, sign) }
     /// From the middle of one sign to the next.
     var step: Float { sign + 12 }
@@ -108,9 +106,7 @@ public struct Around: Equatable, Sendable {
     let range = (room.across.lowerBound + half)...(room.across.upperBound - half)
 
     /// One row, in this order. With `isBeside` the first and the last come down beside the car, where it is low.
-    func row(_ those: [End], isUnder: Bool, isBeside: Bool, isClear: Bool) -> [Sign] {
-      // Not over the nut, which is at the right under the car.
-      let range = isUnder && isClear ? range.lowerBound...max(range.lowerBound, min(range.upperBound, room.nut.x - half)) : range
+    func row(_ those: [End], isUnder: Bool, isBeside: Bool) -> [Sign] {
       let limit = isUnder ? room.down.upperBound - half : room.down.lowerBound + half
       let wanted = those.map(\.part.x)
       var xs = Self.apart(wanted, step: room.step, in: range)
@@ -147,9 +143,7 @@ public struct Around: Equatable, Sendable {
     }
     func wrong(_ signs: [Sign]) -> Problems {
       let covering = signs.filter { sign in
-        // A row that is kept clear of the nut ends just there, and rounding must not count it.
-        sign.at.x + half > room.nut.x + 0.01 && sign.at.y + half > room.nut.y
-          || (Int(sign.at.x - half)...Int(sign.at.x + half)).contains { sign.at.y + half > over[$0] && sign.at.y - half < below[$0] }
+        (Int(sign.at.x - half)...Int(sign.at.x + half)).contains { sign.at.y + half > over[$0] && sign.at.y - half < below[$0] }
       }.count
       var close = 0, hidden = 0
       for a in signs {
@@ -167,8 +161,8 @@ public struct Around: Equatable, Sendable {
     for share in 0..<(1 << sorted.count) {
       let those = [false, true].map { isUnder in sorted.indices.filter { (share >> $0 & 1 == 1) == isUnder }.map { sorted[$0] } }
       guard those.allSatisfy({ $0.count <= room.most }) else { continue }
-      for way in 0..<4 {
-        let signs = [0, 1].flatMap { those[$0].isEmpty ? [] : row(those[$0], isUnder: $0 == 1, isBeside: way & 1 == 1, isClear: way & 2 == 2) }
+      for way in 0..<2 {
+        let signs = [0, 1].flatMap { those[$0].isEmpty ? [] : row(those[$0], isUnder: $0 == 1, isBeside: way == 1) }
         let found = wrong(signs)
         // A wheel and what is under the car belong below, also when the way over is a little shorter.
         let above: Int = signs.filter { (sign: Sign) -> Bool in (sign.isUnder ? Self.top : Self.under).contains(sign.upgrade) }.count
@@ -193,7 +187,7 @@ public struct Around: Equatable, Sendable {
     car.indices.contains(Int(x)) && Float(y) > car[Int(x)].x - 8 && Float(y) < car[Int(x)].y + 8
   }
 
-  /// What is wrong: signs that cover the car or the nut, signs too close to each other, lines that cross, and lines behind another sign.
+  /// What is wrong: signs that cover the car, signs too close to each other, lines that cross, and lines behind another sign.
   public struct Problems: Equatable, Sendable {
     public var covering = 0, close = 0, crossings = 0, hidden = 0
     public var count: Int { covering + close + crossings + hidden }

@@ -166,8 +166,10 @@ final class Drive: NSObject, MTKViewDelegate {
   /// In the workshop, or where the next track is chosen.
   private var isBetween: Bool { [.workshop, .tracks].contains(run.stage) }
 
-  /// Seconds since the nuts of the track began to be counted at the finish, or nothing when they are not.
-  var paying: Double? { world.paying }
+  /// Seconds since the track was finished, while those that paid are shown. Below 0 the car is still rolling out.
+  private var count: Double?
+  /// Seconds since they are shown, or nothing when they are not.
+  var paying: Double? { count.flatMap { $0 < 0 ? nil : $0 } }
 
   /// Before the count it can be a jump that came too late.
   func skipCount() { if paying != nil { isHurried = true } }
@@ -266,6 +268,7 @@ final class Drive: NSObject, MTKViewDelegate {
 
   private func prepare(_ run: Run) {
     isHurried = false
+    count = nil
     game = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
     begin()
   }
@@ -420,17 +423,19 @@ final class Drive: NSObject, MTKViewDelegate {
       keep { $0.follow(run, game) }
       // With keys nothing is held that can be felt.
       if hands != nil, !game.isArriving { palm.drive(game, isStill: world.isStill) }
-      // They are counted while the car rolls out.
-      if game.isDone, game.status == .finished, world.paid == nil {
-        let pay = run.pay(for: game)
-        func sum(_ lines: [Run.Pay]) -> Int { lines.reduce(0) { $0 + $1.nuts } }
-        world.paid = (sum(pay), sum(pay))
-        // The track is done now, also for who closes the game while they are counted.
+      // Those that paid are shown while the car rolls out.
+      if game.isDone, game.status == .finished, count == nil {
+        count = world.isStill ? -0.7 : -0.5
+        // The track is done now, also for who closes the game while they are shown.
         var ended = run
         ended.end(game)
         save(ended)
+      } else if count != nil {
+        count! += time
       }
-      if game.isDone, game.status != .finished || world.isPaid || isHurried {
+      let isShownOut = (count ?? -1) >= (world.isStill ? 0.8 : Moves.paidLasts + 0.32)
+      if game.isDone, game.status != .finished || isShownOut || isHurried {
+        count = nil
         run.end(game)
         if run.stage == .won { sound.act(.win) }
         save()
@@ -472,13 +477,8 @@ final class Drive: NSObject, MTKViewDelegate {
     world.hour = Double(clock.hour ?? 0) + Double(clock.minute ?? 0) / 60
     untouched = touched == menu.counter ? untouched + time : 0
     touched = menu.counter
-    let page = Stand(size: SIMD2(Float(view.bounds.width), Float(view.bounds.height)))
     let trailing = Double(view.safeAreaInsets.right)
     if trailing != menu.trailing { menu.trailing = trailing }
-    // Right below the thread. Only how far down it is comes from the page.
-    world.purse = page.purse(down: menu.purse.map { Float($0.midY) }, trailing: Float(trailing))
-    world.isLow = Stand.isLow(page.size)
-    (world.hasPurse, world.isPageOpen, world.roll) = (!menu.isSettingUp && passing == nil, menu.isOpen, menu.roll())
     (world.untouched, world.isHeld) = (min(untouched, menu.orbit.sinceTouch), menu.orbit.isHeld)
     let (drawn, shot) = passing ?? (menu.shot == .driving ? game : shown(), menu.shot)
     seen = (drawn, shot)
@@ -496,15 +496,6 @@ final class Drive: NSObject, MTKViewDelegate {
       ]
     }
     if (outlook?.seen.world ?? world).isFlockUp { sound.act(.wings) }
-    // Down from the top, and how wide, in points.
-    let high = Double(view.bounds.height) / 2
-    let fall = world.nutFall.map { CGPoint(x: Double($0.y) * high, y: (1 - Double($0.x)) * high) }
-    if fall != menu.fall { menu.fall = fall }
-    if let hit = world.nutHit {
-      sound.act(.nut(hit))
-      // Only the first time, since the rest is small.
-      if hit == 1 { menu.felt(.nutDown) }
-    }
     menu.isStill = world.isStill
     menu.show(isNight: (outlook?.seen.world ?? world).isNight)
     show(game, run)

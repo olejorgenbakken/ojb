@@ -323,10 +323,6 @@ struct Blocks: Part {
     if moment.shot == .workshop {
       boxes += framed(moment, twist).flatMap(Self.frame)
     }
-    if let hanging = moment.hanging {
-      if let sign = hanging.sign(from: path.transform(at: game.car + [0, 1.6, 0]).w.xyz, to: moment.camera) { plates += Plug.drawn(at: sign, dark: moment.dark) }
-      plates += Self.gathered(hanging.drawn(from: moment.camera, dark: moment.dark, roll: moment.roll))
-    }
     plates += [Batch(mesh: Self.sock, instances: cloth)]
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: Self.cylinder, instances: signs.cylinders + light)] + plates + Self.batches(of: pieces)
   }

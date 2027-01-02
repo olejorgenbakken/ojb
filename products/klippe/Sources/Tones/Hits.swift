@@ -229,9 +229,6 @@ extension Mixer {
     case .wings:
       // Quiet, and each one a little after the last.
       for beat in 0..<7 { hit(.rush, 0, 0.07 - 0.006 * Float(beat), side: 0.1 * Float(beat - 3), wait: 0.05 * Float(beat)) }
-    case .nut(let force):
-      hit(.coin, 1150, 0.3 * Float(force))
-      hit(kit.knock, 240, 0.35 * Float(force))
     case .win:
       for step in 0..<10 { ring(step, 0.3, side: 0.08 * Float(step) - 0.4, wait: 0.11 * Float(step)) }
       for step in stride(from: 10, through: 14, by: 2) { ring(step, 0.3, wait: 1.3) }
