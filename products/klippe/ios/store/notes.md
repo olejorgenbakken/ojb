@@ -8,6 +8,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - The revs go on from one track to the next, and start at 1 only in a new run
+- Revs no longer multiply your nuts. One nut picked up is one nut
 
 ## 202701020421
 

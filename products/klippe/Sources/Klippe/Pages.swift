@@ -178,7 +178,7 @@ struct EndView: View {
     switch told {
     case .nuts: card("Nuts", "All that were earned on the run")
     case .jump: card("Longest jump", "From the last touch of one platform to the first of the next")
-    case .times: card("Highest revs", "The nuts from a track are multiplied by the revs")
+    case .times: card("Highest revs", "More revs make the car faster")
     case .upgrade(let upgrade):
       UpgradeCard(upgrade: upgrade, level: run.level(upgrade))
         .frame(maxWidth: .infinity, alignment: .leading)

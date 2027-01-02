@@ -1014,7 +1014,7 @@ extension Run.Pay.Reason {
     switch self {
     case .finish: "Finish"
     case .nuts: "Picked up"
-    case .times: "Multiplied"
+    case .times: ""
     case .hard: "The hard way"
     case .hazards: "Hazards"
     }
