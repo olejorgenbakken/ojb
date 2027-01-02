@@ -92,7 +92,9 @@ private func workshop(_ other: Model, on model: Model = .commuter, _ upgrades: [
   #expect(Game(track: Track(seed: 3, weather: .rain), upgrades: [.wings: 1]).canGlide)
   let windy = Track(seed: 3, weather: .windy)
   #expect(abs(Game(track: windy, model: .paper).strongestWind) > abs(Game(track: windy).strongestWind))
-  #expect(Game(track: Track(seed: 3, weather: .clear), model: .paper).strongestWind == 0)
+  var still = windy
+  still.hold(.clear)
+  #expect(Game(track: still, model: .paper).strongestWind == 0)
   /// Comes down so far past the side of the next platform.
   func lands(_ model: Model, past: Double) -> Bool {
     let boxes = [Box(centre: [0, -0.5, 30], size: [8, 1, 60]), Box(centre: [4 + past, -0.5, 130], size: [8, 1, 126])]

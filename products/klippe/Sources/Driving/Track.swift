@@ -555,7 +555,7 @@ public struct Track: Equatable, Sendable {
     (warm, fog, slopes, hazards) = (maker.warm, maker.fog, maker.slopes, maker.hazards)
     (self.firstWeather, self.trait) = (firstWeather, trait)
     (self.biome, self.goal, self.tunnel, self.room, self.difficulty) = (biome, goal, tunnel, room, difficulty)
-    placed = lucky.filter { [.ice, .streetfog].contains($0) && $0.fits(sky, in: biome, at: daytime) }
+    placed = lucky.filter { Self.ofTheRoad.contains($0) && $0.fits(sky, in: biome, at: daytime) }
     if !maker.fog.isEmpty { placed.insert(.fogsea) }
     if !maker.warm.isEmpty { placed.insert(.dustdevil) }
     bends = maker.bends

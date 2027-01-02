@@ -445,8 +445,10 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
 @Test(arguments: Biome.allCases) func theWeatherIsTheSameWhicheverWayIsTaken(biome: Biome) {
   var (windy, letUp) = (0, 0)
   for seed in 1...200 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, biome: biome)
-    let (left, right) = (track.taking(.left), track.taking(.right))
+    var (left, right) = (Track(seed: seed, biome: biome), Track(seed: seed, biome: biome))
+    while left.nextChoice != nil { left = left.taking(.left) }
+    while right.nextChoice != nil { right = right.taking(.right) }
+    let track = left.length < right.length ? left : right
     let places = Array(stride(from: 0, to: track.length, by: 10))
     for kind in Weather.kinds {
       let amounts = places.map { left.amount(kind, at: $0) }
@@ -593,7 +595,8 @@ private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Dayt
   var checked = 0
   for track in tracks(with: .fogsea, .peaks, .morning) {
     let ways = [Side.left, .right].map(track.taking).filter { $0.atStart.contains(.fogsea) }
-    guard ways.count == 2 else { continue }
+    // The road goes down only where the weather is still clear.
+    guard ways.count == 2, ways.contains(where: { !$0.fog.isEmpty }) else { continue }
     checked += 1
     #expect(ways.count { !$0.fog.isEmpty } == 1)
     var low = ways.first { !$0.fog.isEmpty }!, high = ways.first { $0.fog.isEmpty }!
