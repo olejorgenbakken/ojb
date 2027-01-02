@@ -157,19 +157,20 @@ enum Room {
     return (parts, end)
   }
   /// A tower on each side of the body, with a pulley that faces it.
-  static func sides(x: Float, z: Float, top: Float, slack: Float) -> [Part] {
+  /// With `far` off the picture is made small enough to show them.
+  static func sides(x: Float, z: Float, top: Float, slack: Float, far: Bool = true) -> [Part] {
     [-0.95, 0.95].flatMap { d in
       [
-        beam(V3(x, low, z + d), V3(x, top, z + d), pair: true, far: true),
-        beam(V3(x - 1.5, low, z + d), V3(x + 1.5, low, z + d), pair: true, far: true),
+        beam(V3(x, low, z + d), V3(x, top, z + d), pair: true, far: far),
+        beam(V3(x - 1.5, low, z + d), V3(x + 1.5, low, z + d), pair: true, far: far),
       ]
     } + [
-      beam(V3(x, top, z - 0.95), V3(x, top, z + 0.95), pair: true, far: true),
-      beam(V3(x, low, z - 0.95), V3(x, low, z + 0.95), pair: true, far: true),
-      beam(V3(x, top, z), V3(x - wheel, top, z), pair: true, far: true),
-      stack(V3(x, low, z), 1, (slack, 0.5), rails: top - low, pair: true, far: true),
-      pulley(V3(x - wheel, top - 0.5, z), yaw: 90, pair: true, far: true),
-      cord(.weight, .zero, V3(x, top - 0.5, z), pair: true, far: true),
+      beam(V3(x, top, z - 0.95), V3(x, top, z + 0.95), pair: true, far: far),
+      beam(V3(x, low, z - 0.95), V3(x, low, z + 0.95), pair: true, far: far),
+      beam(V3(x, top, z), V3(x - wheel, top, z), pair: true, far: far),
+      stack(V3(x, low, z), 1, (slack, 0.5), rails: top - low, pair: true, far: far),
+      pulley(V3(x - wheel, top - 0.5, z), yaw: 90, pair: true, far: far),
+      cord(.weight, .zero, V3(x, top - 0.5, z), pair: true, far: far),
       cord(.hand, .zero, V3(x - 2 * wheel, top - 0.5, z), pair: true, far: false),
     ]
   }
@@ -380,10 +381,10 @@ extension Move {
     shut.arm.grip = V3(-0.4, -0.35, 0.85)
     (open.right[0].arm, shut.right[0].arm) = (open.arm, shut.arm)
     var m = Move(
-      name: "Cable fly", from: open, to: shut, main: ["chest"], helps: ["deltoids"], turn: 0.5,
+      name: "Cable fly", from: open, to: shut, main: ["chest"], helps: ["deltoids"], turn: 0.25,
       lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 0, tilt: 0.7, close: Side.arms), Side(turn: 1.4)]
-    m.parts = [Room.handles] + Room.sides(x: 11.5, z: -1, top: 11, slack: 8.65)
+    m.parts = [Room.handles] + Room.sides(x: 9, z: -1, top: 11, slack: 8.65, far: false)
     return m
   }()
   /// The hand on an arm that swings about the shoulder, this many degrees out from straight ahead.

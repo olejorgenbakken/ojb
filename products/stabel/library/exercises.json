@@ -12060,6 +12060,50 @@
   ]
  },
  {
+  "id": "cable-fly-middle-chest",
+  "name": "Cable chest-height fly, middle chest",
+  "also": [
+   "Cable fly middle chest"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "move": "fly cable",
+  "how": [
+   "Set cable handles around chest height and stand between them",
+   "Bring your hands together in front of your chest",
+   "Return your arms outward slowly with elbows slightly bent"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1689",
+   "own": true
+  },
+  "sources": [
+   "wger/1689"
+  ],
+  "credits": [
+   {
+    "name": "Cable Fly Middle Chest",
+    "by": "daiben",
+    "url": "https://wger.de/en/exercise/1689/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
+   }
+  ]
+ },
+ {
   "id": "cable-chop",
   "name": "Cable chop",
   "also": [
@@ -12240,132 +12284,6 @@
   ]
  },
  {
-  "id": "cable-fly-lower-chest",
-  "name": "Cable fly lower chest",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "move": "fly cable down",
-  "how": [
-   "Set cable handles high and stand between them",
-   "Bring your hands down and together in front of your lower chest",
-   "Return your arms outward slowly with elbows slightly bent"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1691",
-   "own": true
-  },
-  "sources": [
-   "wger/1691"
-  ],
-  "credits": [
-   {
-    "name": "Cable Fly Lower Chest",
-    "by": "daiben",
-    "url": "https://wger.de/en/exercise/1691/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
-   }
-  ]
- },
- {
-  "id": "cable-fly-middle-chest",
-  "name": "Cable fly middle chest",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "move": "fly cable",
-  "how": [
-   "Set cable handles around chest height and stand between them",
-   "Bring your hands together in front of your chest",
-   "Return your arms outward slowly with elbows slightly bent"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1689",
-   "own": true
-  },
-  "sources": [
-   "wger/1689"
-  ],
-  "credits": [
-   {
-    "name": "Cable Fly Middle Chest",
-    "by": "daiben",
-    "url": "https://wger.de/en/exercise/1689/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
-   }
-  ]
- },
- {
-  "id": "cable-fly-upper-chest",
-  "name": "Cable fly upper chest",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "move": "fly cable up",
-  "how": [
-   "Set cable handles low and stand between them",
-   "Bring your hands upward and together in front of your upper chest",
-   "Return your arms outward and down slowly"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1690",
-   "own": true
-  },
-  "sources": [
-   "wger/1690"
-  ],
-  "credits": [
-   {
-    "name": "Cable Fly Upper Chest",
-    "by": "daiben",
-    "url": "https://wger.de/en/exercise/1690/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
-   }
-  ]
- },
- {
   "id": "cable-front-raise",
   "name": "Cable front raise",
   "also": [
@@ -12539,6 +12457,68 @@
   ]
  },
  {
+  "id": "cable-pec-fly",
+  "name": "Cable high-to-low crossover",
+  "also": [
+   "Cable pec fly",
+   "Standing cable crossover",
+   "Standing cable fly",
+   "Standing cable pec fly",
+   "Cable crossover",
+   "Fly with cable",
+   "Cable cross-over"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [
+   "deltoids"
+  ],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "level": "beginner",
+  "move": "Cable fly",
+  "how": [
+   "Stand between two high pulleys, one foot forward and handles out to the sides",
+   "Sweep the hands down and together, elbows slightly bent",
+   "Open the arms slowly until the chest stretches"
+  ],
+  "howFrom": {
+   "source": "free-exercise-db",
+   "id": "Cable_Crossover",
+   "own": true
+  },
+  "sources": [
+   "movekit/cable-pec-fly",
+   "free-exercise-db/Cable_Crossover",
+   "wger/237",
+   "wger/323"
+  ],
+  "credits": [
+   {
+    "name": "Fly With Cable",
+    "by": "wger.de",
+    "url": "https://wger.de/en/exercise/237/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/3.0/"
+   },
+   {
+    "name": "Cable Cross-over",
+    "by": "wger.de",
+    "url": "https://wger.de/en/exercise/323/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/3.0/"
+   }
+  ]
+ },
+ {
   "id": "cable-high-to-low-fly",
   "name": "Cable high-to-low fly",
   "also": [
@@ -12577,6 +12557,50 @@
   },
   "sources": [
    "movekit/cable-high-to-low-fly"
+  ]
+ },
+ {
+  "id": "cable-fly-lower-chest",
+  "name": "Cable high-to-low fly, lower chest",
+  "also": [
+   "Cable fly lower chest"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "move": "fly cable down",
+  "how": [
+   "Set cable handles high and stand between them",
+   "Bring your hands down and together in front of your lower chest",
+   "Return your arms outward slowly with elbows slightly bent"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1691",
+   "own": true
+  },
+  "sources": [
+   "wger/1691"
+  ],
+  "credits": [
+   {
+    "name": "Cable Fly Lower Chest",
+    "by": "daiben",
+    "url": "https://wger.de/en/exercise/1691/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
+   }
   ]
  },
  {
@@ -12994,6 +13018,91 @@
   ]
  },
  {
+  "id": "low-cable-cross-over-nb",
+  "name": "Cable low-to-high crossover",
+  "also": [
+   "Low-cable cross-over, nb"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [
+   "deltoids"
+  ],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "move": "fly cable up",
+  "how": [
+   "Stand between low cable handles with one in each hand",
+   "Bring your hands upward and together in front of your chest",
+   "Return slowly with elbows slightly bent"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1296",
+   "own": true
+  },
+  "sources": [
+   "wger/1296"
+  ],
+  "credits": [
+   {
+    "name": "Low-Cable Cross-Over - NB",
+    "by": "JackSparrow",
+    "url": "https://wger.de/en/exercise/1296/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
+   }
+  ]
+ },
+ {
+  "id": "low-cable-crossover",
+  "name": "Cable low-to-high crossover, palms forward",
+  "also": [
+   "Low cable crossover"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [
+   "deltoids"
+  ],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "level": "beginner",
+  "move": "fly cable up",
+  "how": [
+   "Stand between two low pulleys with the handles by the hips, palms forward",
+   "Sweep the arms up and together until the hands meet at chest height",
+   "Lower slowly with the elbows slightly bent"
+  ],
+  "howFrom": {
+   "source": "free-exercise-db",
+   "id": "Low_Cable_Crossover",
+   "own": true
+  },
+  "sources": [
+   "free-exercise-db/Low_Cable_Crossover"
+  ]
+ },
+ {
   "id": "cable-low-to-high-fly",
   "name": "Cable low-to-high fly",
   "also": [
@@ -13032,6 +13141,96 @@
   },
   "sources": [
    "movekit/cable-low-to-high-fly"
+  ]
+ },
+ {
+  "id": "low-pulley-cable-fly",
+  "name": "Cable low-to-high fly, to chest",
+  "also": [
+   "Low pulley cable fly"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [
+   "deltoids"
+  ],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "move": "fly cable up",
+  "how": [
+   "Stand between low cable handles with one in each hand",
+   "Bring your hands upward and together in front of your chest",
+   "Return slowly with elbows slightly bent"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1270",
+   "own": true
+  },
+  "sources": [
+   "wger/1270"
+  ],
+  "credits": [
+   {
+    "name": "Low Pulley Cable Fly",
+    "by": "FEFFO",
+    "url": "https://wger.de/en/exercise/1270/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
+   }
+  ]
+ },
+ {
+  "id": "cable-fly-upper-chest",
+  "name": "Cable low-to-high fly, upper chest",
+  "also": [
+   "Cable fly upper chest"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "move": "fly cable up",
+  "how": [
+   "Set cable handles low and stand between them",
+   "Bring your hands upward and together in front of your upper chest",
+   "Return your arms outward and down slowly"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1690",
+   "own": true
+  },
+  "sources": [
+   "wger/1690"
+  ],
+  "credits": [
+   {
+    "name": "Cable Fly Upper Chest",
+    "by": "daiben",
+    "url": "https://wger.de/en/exercise/1690/view/",
+    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
+   }
   ]
  },
  {
@@ -13243,67 +13442,6 @@
     "by": "prevail90",
     "url": "https://wger.de/en/exercise/1194/view/",
     "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
-   }
-  ]
- },
- {
-  "id": "cable-pec-fly",
-  "name": "Cable pec fly",
-  "also": [
-   "Standing cable crossover",
-   "Standing cable fly",
-   "Standing cable pec fly",
-   "Cable crossover",
-   "Fly with cable",
-   "Cable cross-over"
-  ],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [
-   "deltoids"
-  ],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "level": "beginner",
-  "move": "Cable fly",
-  "how": [
-   "Stand between two high pulleys, one foot forward and handles out to the sides",
-   "Sweep the hands down and together, elbows slightly bent",
-   "Open the arms slowly until the chest stretches"
-  ],
-  "howFrom": {
-   "source": "free-exercise-db",
-   "id": "Cable_Crossover",
-   "own": true
-  },
-  "sources": [
-   "movekit/cable-pec-fly",
-   "free-exercise-db/Cable_Crossover",
-   "wger/237",
-   "wger/323"
-  ],
-  "credits": [
-   {
-    "name": "Fly With Cable",
-    "by": "wger.de",
-    "url": "https://wger.de/en/exercise/237/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/3.0/"
-   },
-   {
-    "name": "Cable Cross-over",
-    "by": "wger.de",
-    "url": "https://wger.de/en/exercise/323/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/3.0/"
    }
   ]
  },
@@ -42213,43 +42351,6 @@
   ]
  },
  {
-  "id": "low-cable-crossover",
-  "name": "Low cable crossover",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [
-   "deltoids"
-  ],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "level": "beginner",
-  "move": "fly cable up",
-  "how": [
-   "Stand between two low pulleys with the handles by the hips, palms forward",
-   "Sweep the arms up and together until the hands meet at chest height",
-   "Lower slowly with the elbows slightly bent"
-  ],
-  "howFrom": {
-   "source": "free-exercise-db",
-   "id": "Low_Cable_Crossover",
-   "own": true
-  },
-  "sources": [
-   "free-exercise-db/Low_Cable_Crossover"
-  ]
- },
- {
   "id": "low-cable-triceps-extension",
   "name": "Low cable triceps extension",
   "also": [],
@@ -42284,50 +42385,6 @@
   },
   "sources": [
    "free-exercise-db/Low_Cable_Triceps_Extension"
-  ]
- },
- {
-  "id": "low-pulley-cable-fly",
-  "name": "Low pulley cable fly",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [
-   "deltoids"
-  ],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "move": "fly cable up",
-  "how": [
-   "Stand between low cable handles with one in each hand",
-   "Bring your hands upward and together in front of your chest",
-   "Return slowly with elbows slightly bent"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1270",
-   "own": true
-  },
-  "sources": [
-   "wger/1270"
-  ],
-  "credits": [
-   {
-    "name": "Low Pulley Cable Fly",
-    "by": "FEFFO",
-    "url": "https://wger.de/en/exercise/1270/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
-   }
   ]
  },
  {
@@ -42368,50 +42425,6 @@
   },
   "sources": [
    "free-exercise-db/Low_Pulley_Row_To_Neck"
-  ]
- },
- {
-  "id": "low-cable-cross-over-nb",
-  "name": "Low-cable cross-over, nb",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [
-   "deltoids"
-  ],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "move": "fly cable up",
-  "how": [
-   "Stand between low cable handles with one in each hand",
-   "Bring your hands upward and together in front of your chest",
-   "Return slowly with elbows slightly bent"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1296",
-   "own": true
-  },
-  "sources": [
-   "wger/1296"
-  ],
-  "credits": [
-   {
-    "name": "Low-Cable Cross-Over - NB",
-    "by": "JackSparrow",
-    "url": "https://wger.de/en/exercise/1296/view/",
-    "licence": "https://creativecommons.org/licenses/by-sa/4.0/"
-   }
   ]
  },
  {
@@ -59823,45 +59836,10 @@
   ]
  },
  {
-  "id": "single-arm-cable-crossover",
-  "name": "Single-arm cable crossover",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [],
-  "load": "cable",
-  "needs": [],
-  "joints": "isolation",
-  "movement": "chest-fly",
-  "bends": [
-   "shoulder"
-  ],
-  "support": "free",
-  "back": 0,
-  "level": "beginner",
-  "oneSided": true,
-  "move": "fly cable one",
-  "how": [
-   "Stand side on to a high pulley and hold the handle with the near arm",
-   "Sweep it down and across the body, elbow slightly bent",
-   "Return slowly with a still trunk, then change sides"
-  ],
-  "howFrom": {
-   "source": "free-exercise-db",
-   "id": "Single-Arm_Cable_Crossover",
-   "own": true
-  },
-  "sources": [
-   "free-exercise-db/Single-Arm_Cable_Crossover"
-  ]
- },
- {
   "id": "single-arm-cable-fly",
-  "name": "Single-arm cable fly",
+  "name": "Single-arm cable chest-height fly",
   "also": [
+   "Single-arm cable fly",
    "Single-arm cable chest fly",
    "Unilateral cable fly",
    "Single-arm standing cable fly"
@@ -59890,6 +59868,44 @@
   "move": "fly cable one",
   "sources": [
    "movekit/single-arm-cable-fly"
+  ]
+ },
+ {
+  "id": "single-arm-cable-crossover",
+  "name": "Single-arm cable high-to-low crossover",
+  "also": [
+   "Single-arm cable crossover"
+  ],
+  "family": "Fly",
+  "kind": "strength",
+  "main": [
+   "chest"
+  ],
+  "helps": [],
+  "load": "cable",
+  "needs": [],
+  "joints": "isolation",
+  "movement": "chest-fly",
+  "bends": [
+   "shoulder"
+  ],
+  "support": "free",
+  "back": 0,
+  "level": "beginner",
+  "oneSided": true,
+  "move": "fly cable down one",
+  "how": [
+   "Stand side on to a high pulley and hold the handle with the near arm",
+   "Sweep it down and across the body, elbow slightly bent",
+   "Return slowly with a still trunk, then change sides"
+  ],
+  "howFrom": {
+   "source": "free-exercise-db",
+   "id": "Single-Arm_Cable_Crossover",
+   "own": true
+  },
+  "sources": [
+   "free-exercise-db/Single-Arm_Cable_Crossover"
   ]
  },
  {
