@@ -104,7 +104,7 @@ struct FoodStudies: View {
         ForEach(Study.food) { StudyRow(study: $0) }
       } footer: {
         Text(
-          "How much protein to eat while losing weight, except for young adults who lift, and the limits for steps, whole days and how much the plan may change at once are the app's own judgement."
+          "How much protein to eat while losing weight, except for young adults who lift, and the limits for steps and cardio, whole days and how much the plan may change at once are the app's own judgement."
         ).foregroundStyle(.secondary)
       }
       Section {
@@ -229,7 +229,7 @@ extension Study {
       "How much energy the body uses in a day, by how active one is."),
     Study(
       "Herrmann and others, 2024", "10.1016/j.jshs.2023.10.010",
-      "Lifting takes about 3.5 times the energy of rest."),
+      "Lifting takes about 3.5 times the energy of rest. Cardio has figures of its own."),
     Study(
       "Turicchi and others, 2020", "10.1371/journal.pone.0232152",
       "Weight goes up and down through the week, so a few weighings say little."),
