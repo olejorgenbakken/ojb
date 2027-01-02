@@ -457,6 +457,11 @@ struct AmountPage: View {
   private var previousTime: Bite.Approximate?
   private var previousDate: Date?
   @FocusState private var isTyping: Bool
+  /// The typed grams are of the whole food, with what is thrown away.
+  @State private var isWhole = false
+  /// A portion is already of what is eaten. A food that was logged before is looked up in the table.
+  private var outer: Edible.Outer? { unit == nil ? food.outer ?? kitchen.outer(food.id) : nil }
+  private var eaten: Double { isWhole ? outer?.eaten(of: grams) ?? grams : grams }
   init(
     food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
     approximate: Bite.Approximate? = nil,
@@ -477,7 +482,7 @@ struct AmountPage: View {
     previousDate = bite?.at ?? at
   }
   var body: some View {
-    let nutrients = food.per100 * (grams / 100)
+    let nutrients = food.per100 * (eaten / 100)
     let portions = kitchen.diary.portions(of: food)
     List {
       Section {
@@ -506,6 +511,15 @@ struct AmountPage: View {
         } onDecrement: {
           count.wrappedValue = max(0, count.wrappedValue - step)
         }
+        if let part = outer?.part.rawValue {
+          Toggle(isOn: $isWhole) {
+            Text("Weighed with \(part)")
+            if isWhole {
+              Text("\(eaten.amount("g")) without \(part)")
+                .accessibilityLabel("\(eaten.amount("grams")) without \(part)")
+            }
+          }
+        }
         choice("Gram", nil)
         ForEach(portions, id: \.self) { choice($0.name.capital, $0) }
         NavigationLink {
@@ -519,7 +533,7 @@ struct AmountPage: View {
           Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
               Text("")
-              Text(grams.amount("g")).fontWeight(.medium)
+              Text(eaten.amount("g")).fontWeight(.medium)
               Text("100 g")
             }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             if Shown.calories.isOn {
@@ -536,7 +550,7 @@ struct AmountPage: View {
             }
           }
         }
-        AllNutrients(name: food.short, bites: [Bite(food, grams, at: at)])
+        AllNutrients(name: food.short, bites: [Bite(food, eaten, at: at)])
         NavigationLink {
           CorrectPage(food: food, bite: bite) { new in
             food = new
@@ -602,9 +616,9 @@ struct AmountPage: View {
     #if DEBUG
       .shows("servings") { ServingsPage(food: food) }
       .shows("nutrients") {
-        NutrientsPage(name: food.short, bites: [Bite(food, grams, at: at)])
+        NutrientsPage(name: food.short, bites: [Bite(food, eaten, at: at)])
       }
-      .shows("nutrient") { NutrientPage(nutrient: .iron, bites: [Bite(food, grams, at: at)]) }
+      .shows("nutrient") { NutrientPage(nutrient: .iron, bites: [Bite(food, eaten, at: at)]) }
       .shows("correct") { CorrectPage(food: food, bite: bite) { _ in } }
       .shows("picker") { FoodPicker { _ in } }
     #endif
@@ -623,7 +637,7 @@ struct AmountPage: View {
   }
   private func save() -> Bool {
     if let commit {
-      commit(food, grams)
+      commit(food, eaten)
     } else {
       guard
         let time = FoodTime.resolve(
@@ -635,11 +649,11 @@ struct AmountPage: View {
       }
       if var bite = current {
         (bite.food, bite.grams, bite.at, bite.approximate) = (
-          food, grams, time.date, time.approximate
+          food, eaten, time.date, time.approximate
         )
         kitchen.put([bite])
       } else {
-        let new = kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+        let new = kitchen.log(food, eaten, at: time.date, approximate: time.approximate)
         done(Logged(bites: [new]))
       }
     }
@@ -658,11 +672,13 @@ struct AmountPage: View {
       unit = kitchen.diary.count(grams, of: new)?.portion
     }
     food = new
+    isWhole = false
   }
   private func choice(_ name: String, _ portion: Edible.Portion?) -> some View {
     Button {
       if let portion { grams = grams / (unit?.grams ?? grams) * portion.grams }
       unit = portion
+      if portion != nil { isWhole = false }
     } label: {
       HStack {
         Ends {
@@ -680,7 +696,7 @@ struct AmountPage: View {
   /// Left out when it is not known, as many labels say nothing about it.
   @ViewBuilder private func figure(_ one: Nutrient) -> some View {
     if let whole = food.more?[one] {
-      figure(one.name, whole * grams / 100, whole)
+      figure(one.name, whole * eaten / 100, whole)
     }
   }
   private func figure(_ name: String, _ now: Double?, _ whole: Double?, _ unit: String = "g")

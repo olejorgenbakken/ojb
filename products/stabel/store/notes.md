@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Some foods can be weighed with peel, stones, shell, bone or cob, and only what is eaten counts
+
 ### Better
 
 - A muscle's page lists its parts, and what you do most for each

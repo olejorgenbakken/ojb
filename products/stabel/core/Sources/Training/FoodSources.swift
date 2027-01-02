@@ -12,10 +12,12 @@ nonisolated enum FoodTable {
     struct Amount: Decodable { var quantity: Double? }
     struct Part: Decodable { var nutrientId: String, quantity: Double? }
     struct Portion: Decodable { var portionName: String, quantity: Double }
+    struct Share: Decodable { var percent: Double? }
     struct Food: Decodable {
       var foodId: String, foodName: String, foodGroupId: String, latinName: String?
       var searchKeywords: [String]?, calories: Amount
       var constituents: [Part], portions: [Portion]
+      var ediblePart: Share?
     }
     var foods: [Food]
   }
@@ -50,8 +52,39 @@ nonisolated enum FoodTable {
             amount(one.code).map { (one, $0) }
           }),
         portions: food.portions.map { .init(name: $0.portionName, grams: $0.quantity) },
-        kind: kinds.kind(named: name) ?? kinds.kind(inGroup: food.foodGroupId))
+        kind: kinds.kind(named: name) ?? kinds.kind(inGroup: food.foodGroupId),
+        outer: outer(food.foodId, group: food.foodGroupId, edible: food.ediblePart?.percent))
     }
+  }
+
+  /// Only where much is thrown away and the food is often weighed with it. Not fish and most
+  /// vegetables, which are mostly cut before they are weighed.
+  private static func outer(_ id: String, group: String, edible: Double?) -> Edible.Outer? {
+    guard let edible, edible < 90 else { return nil }
+    func isIn(_ groups: String...) -> Bool {
+      groups.contains { group == $0 || group.hasPrefix($0 + ".") }
+    }
+    let part: Edible.Outer.Part? =
+      // Coconut is among the fruit, but has a shell.
+      if id == "06.769" {
+        .shell
+      } else if id == "06.772" {
+        // Rosehip. Its skin is what is eaten.
+        .seeds
+      } else if isIn("13.2") || id == "06.524" {
+        .peel
+      } else if isIn("13.1", "13.3") || ["06.556", "06.611"].contains(id) {
+        .stones
+      } else if isIn("14.2", "2") || isIn("4.3") && !["04.302", "04.262"].contains(id) {
+        .shell
+      } else if isIn("3.1", "3.2", "3.3", "3.4", "3.10") {
+        .bone
+      } else if id == "06.044" {
+        .cob
+      } else {
+        nil
+      }
+    return part.map { Edible.Outer(part: $0, edible: edible) }
   }
 }
 
