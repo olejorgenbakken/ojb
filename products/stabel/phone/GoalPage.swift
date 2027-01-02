@@ -212,7 +212,7 @@ extension Goal {
 extension Aim {
   var name: String { stretches ? "\(goal.name) and flexibility" : goal.name }
   /// What the plan rests on.
-  fileprivate var studies: [Study] {
+  var studies: [Study] {
     let own: [Study] =
       switch goal {
       case .size: [.volume, .less]

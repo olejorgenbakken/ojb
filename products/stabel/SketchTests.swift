@@ -50,6 +50,61 @@ final class SketchTests: XCTestCase {
     print("SKETCH \(at): field \(value), buttons \(labels)")
   }
 
+  /// The Sources page: the plan first, one study, all of them, and with the largest text.
+  @MainActor func testSources() {
+    let app = XCUIApplication()
+    let large = [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
+    for (mode, appearance, extra) in [
+      ("light", XCUIDevice.Appearance.light, [String]()), ("dark", .dark, []),
+      ("large", .light, large),
+    ] {
+      XCUIDevice.shared.appearance = appearance
+      app.launchArguments =
+        ["-example", "YES", "-quiet", "YES", "-tab", "training", "-library", "all", "-sources", "YES"]
+        + extra
+      app.launch()
+      XCTAssert(app.navigationBars["Sources"].waitForExistence(timeout: 90), "No sources, \(mode)")
+      sleep(4)
+      capture("\(mode)-651-1top")
+      app.swipeUp()
+      capture("\(mode)-651-2more")
+      app.swipeDown()
+      app.swipeDown()
+      let study = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ten sets'"))
+        .firstMatch
+      if study.waitForExistence(timeout: 3), study.isHittable {
+        study.tap()
+        capture("\(mode)-651-3study")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+      }
+      let food = app.buttons["Food and health"].firstMatch
+      if food.exists {
+        if !food.isHittable { app.swipeUp() }
+        food.tap()
+        capture("\(mode)-651-4food")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+      }
+      let all = app.buttons["All studies and credits"].firstMatch
+      if all.waitForExistence(timeout: 3) {
+        var tries = 0
+        while !all.isHittable, tries < 6 {
+          app.swipeUp()
+          tries += 1
+        }
+        all.tap()
+        capture("\(mode)-651-5all")
+        for page in 1...(mode == "large" ? 4 : 2) {
+          app.swipeUp()
+          app.swipeUp()
+          capture("\(mode)-651-6all-\(page)")
+        }
+      }
+      app.terminate()
+    }
+  }
+
   /// A search that finds nothing, with a filter on, and whether each of them can be cleared.
   @MainActor func testExercises() {
     let app = XCUIApplication()

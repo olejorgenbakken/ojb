@@ -107,29 +107,36 @@ struct FoodStudies: View {
           "How much protein to eat while losing weight, except for young adults who lift, and the limits for steps and cardio, whole days and how much the plan may change at once are the app's own judgement."
         ).foregroundStyle(.secondary)
       }
-      Section {
-        Link(destination: URL(string: "https://www.matvaretabellen.no")!) {
-          source(
-            "Matvaretabellen \(String(Kitchen.shared.year))",
-            "Norwegian Food Safety Authority. CC BY 4.0, shortened.")
-        }
-        Link(destination: URL(string: "https://world.openfoodfacts.org")!) {
-          source(
-            "Open Food Facts",
-            "Contains data from Open Food Facts, available under the Open Database License. The pictures are under CC BY-SA 3.0."
-          )
-        }
-        Link(destination: URL(string: "https://opendatacommons.org/licenses/odbl/1-0/")!) {
-          source("Open Database License", "For Open Food Facts.")
-        }
-        Link(destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!) {
-          source("CC BY 4.0", "For Matvaretabellen.")
-        }
-      } header: {
-        Text("Food").foregroundStyle(.secondary)
-      }
+      FoodData()
     }
     .navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+/// Who made the food data. The licences ask for this to be shown.
+struct FoodData: View {
+  var body: some View {
+    Section {
+      Link(destination: URL(string: "https://www.matvaretabellen.no")!) {
+        source(
+          "Matvaretabellen \(String(Kitchen.shared.year))",
+          "Norwegian Food Safety Authority. CC BY 4.0, shortened.")
+      }
+      Link(destination: URL(string: "https://world.openfoodfacts.org")!) {
+        source(
+          "Open Food Facts",
+          "Contains data from Open Food Facts, available under the Open Database License. The pictures are under CC BY-SA 3.0."
+        )
+      }
+      Link(destination: URL(string: "https://opendatacommons.org/licenses/odbl/1-0/")!) {
+        source("Open Database License", "For Open Food Facts.")
+      }
+      Link(destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!) {
+        source("CC BY 4.0", "For Matvaretabellen.")
+      }
+    } header: {
+      Text("Food data").foregroundStyle(.secondary)
+    }
   }
   private func source(_ name: String, _ what: String) -> some View {
     HStack {
