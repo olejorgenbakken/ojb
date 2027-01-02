@@ -548,6 +548,30 @@ private let cable = "machine-seated-cable-row"
     log.cap(try #require(log.active?.current.lift), at: 15, byID, now: now + 30)
     #expect(log.active?.target.kg == 15)
   }
+  @Test(arguments: [nil, 20.0]) func aHeaviestStandsWhenTheOtherDeviceLogsASet(
+    most: Double?
+  ) throws {
+    var phone = onCable(kg: 20, most: most)
+    var watch = try #require(phone.active)
+    let lift = try #require(phone.active?.current.lift)
+    phone.cap(lift, at: 15, byID, now: now + 30)
+    watch.log(kg: 20, reps: 8, left: 2, at: now + 90)
+    var one = try #require(phone.active)
+    var other = watch
+    one.merge(watch)
+    other.merge(try #require(phone.active))
+    #expect(one == other)
+    let entry = one.entries[0]
+    #expect(entry.lift.heaviest == 15 && entry.done.count == 1)
+    // With pain, nothing is as light as the limit after the set that passed it.
+    #expect(most == nil ? one.target.kg <= 15 : entry.start.most == 15 && entry.start.kg <= 15)
+    // Taking the cap away is newer than the cap.
+    var lifted = phone
+    lifted.cap(lift, at: nil, byID, now: now + 120)
+    var later = try #require(lifted.active)
+    later.merge(one)
+    #expect(later.entries[0].lift.heaviest == 100)
+  }
   @Test func mergingAgainGivesTheSameEitherWay() throws {
     var log = onCable(kg: 20)
     log.active?.log(kg: 20, reps: 8, left: 2, at: now)

@@ -441,6 +441,8 @@ nonisolated extension Log {
       guard let exercise = library[old.lift.id] else { continue }
       let new = spot.lift(exercise, old.lift.way)
       workout.entries[index].lift = new
+      // As with a changed machine, so that a set logged on the other device does not pass it.
+      if new != old.lift { workout.entries[index].machineChanged = now }
       if let most = old.start.most {
         // It hurts, so it is no more repetitions.
         workout.entries[index].start.most = min(most, new.heaviest)

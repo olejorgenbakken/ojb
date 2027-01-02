@@ -86,10 +86,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         ? warmups[done] : first
     }
     let next = target(after: last, in: entry)
-    guard let old = last.machine, let machine = lift.machine,
-      (old.unit, old.weights) != (machine.unit, machine.weights)
-    else { return next }
-    // The machine got other weights after the last set, so that one may not be there any more.
+    let isOther =
+      if let old = last.machine, let machine = lift.machine {
+        (old.unit, old.weights) != (machine.unit, machine.weights)
+      } else {
+        false
+      }
+    // The machine got other weights after the last set, or a heaviest here that is under it.
+    guard isOther || lift.top != nil && next.kg > lift.heaviest else { return next }
+    // The last set may not be there any more.
     var there = Coach.fitted(next, to: lift)
     guard there.kg != next.kg else { return next }
     let isLower = there.kg < next.kg
