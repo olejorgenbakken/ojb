@@ -114,7 +114,7 @@ jobs:
         run: xcrun swift test --package-path products/stabel
       - name: Test the core of Backrow
         if: inputs.app == 'backrow'
-        run: xcrun swift test --package-path products/subscriptions/core
+        run: xcrun swift test --package-path products/backrow/core
       # Optimised, since they drive many tracks.
       - name: Test the rules of Klippe
         if: inputs.app == 'klippe'

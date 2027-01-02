@@ -2,9 +2,9 @@
 // and does both again whenever a Swift file changes. Xcode has no command for this outside its
 // own previews.
 //
-//   node scripts/watch-apple.mjs products/subscriptions/ios
-//   node scripts/watch-apple.mjs products/subscriptions/ios --mac
-//   node scripts/watch-apple.mjs products/subscriptions/ios --phone
+//   node scripts/watch-apple.mjs products/backrow/ios
+//   node scripts/watch-apple.mjs products/backrow/ios --mac
+//   node scripts/watch-apple.mjs products/backrow/ios --phone
 //
 // `--phone` signs the app, so it needs APPLE_TEAM_ID in .env.local.
 

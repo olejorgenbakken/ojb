@@ -1,14 +1,14 @@
 # The Swift tests of Backrow, by themselves, so that a change there does not build Stabel. On a Mac too,
 # since the sign-in needs something Linux does not have: in the pull request, and in stabel.yml before an
 # upload. If the repo is made private, the Mac goes first.
-name: Subscriptions core
+name: Backrow core
 
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
-      - "products/subscriptions/core/**"
+      - "products/backrow/core/**"
       - "products/backrow/ios/**"
       - "!products/backrow/ios/store/**"
       - "!products/backrow/**/*.md"
@@ -18,7 +18,7 @@ on:
       - "packages/tokens/android/src/main/res/font/*.ttf"
       - "products/stabel/release.sh"
       - "products/stabel/ci_scripts/**"
-      - ".github/workflows/subscriptions-core.yml"
+      - ".github/workflows/backrow-core.yml"
       - ".github/workflows/xcode-cloud.yml"
   push:
     branches: [main]
@@ -29,7 +29,7 @@ permissions:
 
 # A run from the draft, where all is skipped, does not cancel the one from "ready".
 concurrency:
-  group: subscriptions-core-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || '' }}
+  group: backrow-core-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: swift test --package-path products/subscriptions/core
+      - run: swift test --package-path products/backrow/core
 
   # Xcode Cloud is asked first, since it finds a Mac at once.
   cloud:
@@ -52,7 +52,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/xcode-cloud.yml
     with:
-      workflow: subscriptions-core.yml
+      workflow: backrow-core.yml
 
   app:
     needs: cloud
@@ -74,7 +74,7 @@ jobs:
           persist-credentials: false
       - name: Test the core
         if: env.BUILT != 'true'
-        run: xcrun swift test --package-path products/subscriptions/core
+        run: xcrun swift test --package-path products/backrow/core
       # One that fails does not hide the other. The release build is made in stabel.yml, before an upload.
       - name: Build the app for a simulator
         if: ${{ !cancelled() && env.BUILT != 'true' }}

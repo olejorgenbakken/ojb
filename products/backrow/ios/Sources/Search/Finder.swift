@@ -18,7 +18,7 @@ import Observation
   private(set) var state = State.unknown
   @ObservationIgnored private var fetching: Task<StoryReader, any Error>?
 
-  /// Made by the scripts in `products/subscriptions/open-data`, and in a release at GitHub. The files of
+  /// Made by the scripts in `products/backrow/open-data`, and in a release at GitHub. The files of
   /// one release belong together, and a new one gets a new name and new sums here.
   private nonisolated static let release = "stories-1"
   private nonisolated static let files: [(name: String, size: Int64, sum: String, place: String)] =

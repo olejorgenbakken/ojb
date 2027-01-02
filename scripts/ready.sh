@@ -17,7 +17,7 @@ git fetch -q origin main
 git merge -q --no-edit origin/main || { git merge --abort; stop "There is a conflict with main."; }
 # What was read, also when something is committed during the wait below.
 head=$(git rev-parse HEAD)
-git diff --quiet "origin/main...$head" -- products/stabel products/backrow products/subscriptions/core packages/tokens &&
+git diff --quiet "origin/main...$head" -- products/stabel products/backrow packages/tokens &&
   stop "It changes neither Stabel nor Backrow. Mark it ready as before."
 # Xcode Cloud drops some pushes without a word, above all those that come less than seven minutes after another. So the same
 # files are sent as a new commit until it has taken one. It goes before the branch, since GitHub then looks for the answer.

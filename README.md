@@ -31,7 +31,7 @@ Films and series that are seen, and what to see next, for iPhone, iPad and Mac.
 - Takes links, texts and pictures that are shared from other apps
 
 The library stays on the device. There is no account. The code is in
-[`products/backrow`](products/backrow), and in the parts it shares, [`products/subscriptions`](products/subscriptions).
+[`products/backrow`](products/backrow).
 
 ## The game
 

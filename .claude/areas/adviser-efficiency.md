@@ -23,7 +23,7 @@ on a Mac without asking `ci`. How fast the apps themselves are is not part of th
 | What                                                  | Saved                                                                        |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
 | No Mac on `main`, both builds on a pull request       | 11 of 34 asks for a Mac. A run gets longer                                   |
-| `products/subscriptions/core` has a Mac job alone     | 47 seconds and not 9 minutes, says `ci`                                      |
+| `products/backrow/core` has a Mac job alone           | 47 seconds and not 9 minutes, says `ci`                                      |
 | Core tests on the Mac are optimised, Linux is not     | 117 to 76 seconds on Linux. Mac not measured                                 |
 | `body/fit.swift` asks less often if a point is inside | Library from 15 to 20 minutes to 6. All changes from 20 to 30 minutes to 1.5 |
 

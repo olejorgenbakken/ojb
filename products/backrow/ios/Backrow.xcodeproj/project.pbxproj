@@ -180,7 +180,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				0B0000000000000000000081 /* XCLocalSwiftPackageReference "../../../packages/tokens/apple" */,
-				0B0000000000000000000082 /* XCLocalSwiftPackageReference "../../subscriptions/core" */,
+				0B0000000000000000000082 /* XCLocalSwiftPackageReference "../core" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 0B0000000000000000000052 /* Products */;
@@ -405,9 +405,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../../packages/tokens/apple;
 		};
-		0B0000000000000000000082 /* XCLocalSwiftPackageReference "../../subscriptions/core" */ = {
+		0B0000000000000000000082 /* XCLocalSwiftPackageReference "../core" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../subscriptions/core;
+			relativePath = ../core;
 		};
 /* End XCLocalSwiftPackageReference section */
 

@@ -26,6 +26,6 @@ jobs:
         run: |
           {
             echo '```text'
-            python3 -u products/subscriptions/open-data/discover.py
+            python3 -u products/backrow/open-data/discover.py
             echo '```'
           } | tee "$GITHUB_STEP_SUMMARY"
