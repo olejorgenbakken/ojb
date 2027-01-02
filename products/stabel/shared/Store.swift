@@ -307,8 +307,7 @@ import UserNotifications
   }
   private func take(_ merged: Log) {
     let previous = log.active
-    func button() -> [Bool] { [log.active == nil, log.active?.isOver == true, rest != nil] }
-    let oldButton = button()
+    let oldButton = log.mainButton(at: .now)
     // Everything was deleted on the iPhone, and so is what was kept aside here.
     if merged.cleared != log.cleared { try? files.removeUnread() }
     log = merged
@@ -324,7 +323,7 @@ import UserNotifications
     }
     if !isSameSet() { prepare() }
     if log.active == nil { hold = nil }
-    if previous?.id != log.active?.id || oldButton != button() { traded = .now }
+    if oldButton != log.mainButton(at: .now) { traded = .now }
     let known = Set(previous?.entries.flatMap(\.done).map(\.key) ?? [])
     let session = log.active ?? log.workouts.first { $0.id == previous?.id }
     let isNews = session?.entries.flatMap(\.done).contains { !known.contains($0.key) } == true
@@ -627,9 +626,12 @@ import UserNotifications
     return (from, until)
   }
 
-  func start() {
+  /// A tap can come just after the other device ended a session. A step is not a tap.
+  func start(isTap: Bool = true) {
     lastSaveSucceeded = false
-    guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    guard log.active == nil, let next, !next.entries.isEmpty, !isTap || !isJustTraded else {
+      return
+    }
     log.keepPlan()
     log.active = next
     traded = .now
@@ -694,7 +696,7 @@ import UserNotifications
       }
     } else {
       guard let next, !next.entries.isEmpty else { return .nothingToStart }
-      start()
+      start(isTap: false)
       result = .started
     }
     guard lastSaveSucceeded else {

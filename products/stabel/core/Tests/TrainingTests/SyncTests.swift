@@ -225,6 +225,29 @@ private struct TwoDevices {
     watch.merge(sent)
     #expect(phone.changes.count == 1 && phone.changes == watch.changes)
   }
+  /// A tap on it just after the other device changed it is not taken.
+  @Test func theMainButtonIsAnotherWhenTheOtherDeviceLeavesAStretch() throws {
+    var session = Log().next(in: byID, now: now)
+    var stretch = try #require(session.entries.first)
+    stretch.lift.way = .stretch
+    let lift = try #require(session.entries.last)
+    session.entries = [stretch, lift]
+    var phone = Log(active: session)
+    var watch = phone
+    watch.active?.go(to: lift, at: now + 1)
+    let before = phone.mainButton(at: now + 1)
+    phone.merge(watch)
+    #expect(before.isStretch && phone.mainButton(at: now + 1) != before)
+  }
+  @Test func theMainButtonIsAnotherWhenTheOtherDeviceEndsTheSession() throws {
+    var phone = Log(active: try workout())
+    phone.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    var watch = phone
+    watch.end(at: now + 600, in: Array(byID.values))
+    let before = phone.mainButton(at: now + 600)
+    phone.merge(watch)
+    #expect(phone.active == nil && phone.mainButton(at: now + 600) != before)
+  }
   private func workout() throws -> Workout {
     var workout = Log().next(in: byID, now: now)
     workout.entries = [try #require(workout.entries.first { $0.lift.way != .stretch })]

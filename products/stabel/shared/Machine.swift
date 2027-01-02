@@ -158,7 +158,7 @@ final class Machine {
 
   /// The pin goes under as many weights as the load asks for. The others stay down, and darker.
   func load(_ kg: Double) {
-    lifted = min(Self.count, max(1, Int((kg / Self.each).rounded())))
+    lifted = Int(min(Double(Self.count), max(1, (kg / Self.each).rounded())))
     for (i, weight) in weights.enumerated() {
       let ink = Ink(white: i % Self.count < lifted ? 0.72 : 0.26, alpha: 1)
       weight.geometry!.firstMaterial!.diffuse.contents = ink

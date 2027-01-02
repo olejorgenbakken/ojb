@@ -763,9 +763,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
             30,
             max(
               1,
-              Int(
-                (30 * (raw * (1 + Double(lift.reps.lowerBound + Coach.aim) / 30) / target.kg - 1))
-                  .rounded(.down)) - Coach.aim))
+              Coach.whole(
+                30 * (raw * (1 + Double(lift.reps.lowerBound + Coach.aim) / 30) / target.kg - 1))
+                - Coach.aim))
         }
       } else if now.timeIntervalSince(lastMachine.date) > 21 * Self.day,
         now.timeIntervalSince(rested(since: lastMachine.date)) <= 21 * Self.day
@@ -785,7 +785,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let raw = guess ?? lift.opening
       let strength = raw * (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
       if target.kg > 0, abs(target.kg - raw) > 0.000_001 {
-        let able = Int((30 * (strength / target.kg - 1)).rounded(.down)) - Coach.aim
+        let able = Coach.whole(30 * (strength / target.kg - 1)) - Coach.aim
         target.reps = min(30, max(1, able))
         tooHeavy = able < 1
       }
@@ -1409,6 +1409,21 @@ nonisolated extension [Month] {
 }
 
 /// Figures for the charts.
+/// What the main button is for. A tap just after it changed was for the one that was there.
+nonisolated struct MainButton: Equatable, Sendable {
+  let session: UUID?
+  let isOver, isResting, isStretch: Bool
+}
+
+nonisolated extension Log {
+  func mainButton(at now: Date) -> MainButton {
+    MainButton(
+      session: active?.id, isOver: active?.isOver == true,
+      isResting: active?.restFrom != nil && active?.restUntil.map { $0 > now } == true,
+      isStretch: active?.current.lift.way == .stretch)
+  }
+}
+
 nonisolated extension Log {
   /// The energy the sessions took in a day of the last four weeks, over that at rest. Lifting is
   /// 3.5 times rest (10.1016/j.jshs.2023.10.010).

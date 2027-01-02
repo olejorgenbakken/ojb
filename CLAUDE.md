@@ -199,7 +199,7 @@ without asking the repo owner, and picks the model and the effort:
 | -------------------------------------------- | ------ | ------ |
 | Search, count, make pictures, follow a build | Haiku  | low    |
 | `coordination` itself                        | Sonnet | medium |
-| Text, small fixes, sketches, websites        | Sonnet | medium |
+| Text, small fixes, drawings, websites        | Sonnet | medium |
 | Research, data, scripts, builds, icons       | Sonnet | medium |
 | New features and hard faults in the apps     | Sonnet | medium |
 | Reading and trying a change in the apps      | Opus   | medium |
@@ -267,14 +267,18 @@ Everything here is their own words or choices, gathered on 2026-12-30.
 - **They see only the last message of a turn**, on a phone. It is in Norwegian and stands by itself: what is done, what
   is not, and what they must do, with exact steps and links.
 - **Every feature request is drawn when its issue is made** (the repo owner, 2027-01-02), not when it is to be worked on.
-  What else looks different is drawn before the task is settled (the repo owner, 2027-01-01), in all the apps. A drawing is
-  a sketch with two or three variants: they choose, the choice is written in the issue, and then it is built. What an issue
-  only suggests is not decided. A fault with no visible change of design goes straight to the fix.
+  What else looks different is drawn before the task is settled (the repo owner, 2027-01-01), in all the apps. A drawing has
+  two or three variants: they choose, the choice is written in the issue, and then it is built. What an issue only suggests
+  is not decided. A fault with no visible change of design goes straight to the fix.
+- **A drawing looks exactly like the app, not simplified** (the repo owner, 2027-01-02). It starts from a picture of the real
+  screen as it is today, not one drawn from reading the code, and has the app's own views, pictures, fonts, colours and
+  texts. Only what is proposed is changed: nothing is invented, and there is no placeholder symbol or loose cut-out. It is
+  checked against the real screen before they see it.
 - **A drawing is always added as a comment on each issue it belongs to** (the repo owner, 2027-01-02), when it is made and
   before anything is chosen, so that it can be followed and checked later. A revised one is a new comment, and the old one
   stays. `gh issue comment <n> --attach ./drawing.png` takes a picture (gh 2.99 or newer). Everybody can see it, so it has
   only invented data and nothing that is a secret in a product.
-- **They see each changed screen before an upload is asked about**: drawn as it is built, light and dark, in one
+- **They see each changed screen before an upload is asked about**: pictures of it as it is built, light and dark, in one
   private artifact. What moves is shown moving. This holds for all the apps.
 - **They want few buttons and few words**, and often choose the calmest option.
 - **A yes to an upload is given to `coordination`**, by a button, and holds for one upload.
@@ -405,10 +409,10 @@ Ask `coordination` before starting `stabel.yml`.
 - **Open the app with `-example YES`**, so that nothing is saved.
 - **No app is run in a simulator when the Mac has less than 40 % battery** (the repo owner, 2027-01-02). `pmset -g batt`
   shows the level.
-- **A sketch of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), with the system's own
-  parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page. Of one they said "det ser
-  ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.
-- **Pictures of a sketch may be taken in a simulator on a Mac at GitHub** (the repo owner, 2027-01-01), on `xcode-27`, a standard
+- **A drawing of a screen on iPhone or Apple Watch is built in SwiftUI** (the repo owner, 2027-01-01), from the app's own
+  views and the system's parts, font and symbols, after reading Apple's guidelines with `hig.py`, and never as a web page.
+  Of one they said "det ser ikke ut som ios at all". It is on a branch that is not merged, and today's screen is beside it.
+- **Pictures of a drawing may be taken in a simulator on a Mac at GitHub** (the repo owner, 2027-01-01), on `xcode-27`, a standard
   machine. The run has no secret and only reads the repo. It shows example data only, since anyone can download the pictures,
   and keeps them for a day.
 
