@@ -115,7 +115,8 @@ This table holds in all three. Its rows are proposed by a session, not by the re
 - **Above 90 % of the tokens, what the repo owner writes becomes an issue and nothing more,** unless they say that it must be
   fixed at once (the repo owner, 2026-12-31). It has their own words, nobody looks into it, and they get its number back. It
   holds for the limit of the week and for that of five hours. When a session only sees `allowed_warning` in
-  `rate_limit_info`, and not a number, it counts as above.
+  `rate_limit_info`, and not a number, it counts as above. A feature request's drawing is then made when there are tokens
+  again (the repo owner, 2027-01-02).
 - **A new issue** gets its label from the one who writes it. `coordination` sets the milestone, which is Later until the
   repo owner chooses something else. A feature request is drawn at once, as `CLAUDE.md` says.
 - **A pull request closes its issue** with a `Closes #n` for each number, since "Closes #1 and #2" closes only the first. When
