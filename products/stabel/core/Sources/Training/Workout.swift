@@ -82,6 +82,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       // The heaviest here can have been said after this was worked out.
       if lift.top != nil, first.kg > lift.heaviest {
         first = Coach.fitted(first, to: lift, isEasy: entry.start.most != nil || isEasy)
+        // It is no longer more than last time.
+        if case .up = first.reason { first.reason = .same }
       }
       let warmups = Coach.warmup(lift, to: first.kg)
       let count = entry.done.count { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
