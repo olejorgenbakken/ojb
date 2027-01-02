@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- A switch below the weight for food weighed with its peel, stones, shell or bone, so that only what is eaten counts
+
 ### Better
 
 - A new food plan also counts cardio and strength sessions recorded in other apps

@@ -637,7 +637,8 @@ import SwiftUI
 
   // MARK: The food table
 
-  nonisolated private static let copy = URL.cachesDirectory.appending(path: "foods.json")
+  // A new name when what is read from the table changes, since an unchanged table is not sent again.
+  nonisolated private static let copy = URL.cachesDirectory.appending(path: "table.json")
   func open() async {
     await whenRead()
     #if DEBUG
