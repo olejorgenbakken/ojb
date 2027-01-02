@@ -89,6 +89,30 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     // A drink with the name of a berry is not berries, and what is typed in is not the table.
     #expect(all.weight(ofVolume: "berry") == nil && all.weight(ofVolume: "honey") == nil)
   }
+  @Test func onlySomeFoodsCanBeWeighedWithWhatIsThrownAway() throws {
+    let foods: [(id: String, group: String, edible: Int?)] = [
+      ("06.520", "13.2", 78), ("06.769", "13.2", 52), ("06.556", "6.6", 80),
+      ("04.057", "4.3", 38), ("04.302", "4.3", 60), ("03.331", "3.1", 69),
+      ("06.044", "6.2", 56), ("06.525", "13.2", 90), ("04.100", "4.1", 45),
+      ("06.001", "13.2", nil), ("06.772", "13.2", 65),
+    ]
+    let json = foods.map { food in
+      """
+      {"foodId": "\(food.id)", "foodName": "\(food.id)", "foodGroupId": "\(food.group)",
+        "calories": {"quantity": 40}, "portions": [],
+        "constituents": [{"nutrientId": "Protein", "quantity": 1},
+          {"nutrientId": "Karbo", "quantity": 8}, {"nutrientId": "Fett", "quantity": 0}],
+        "ediblePart": {\(food.edible.map { "\"percent\": \($0)" } ?? "")}}
+      """
+    }
+    let data = Data("{\"foods\": [\(json.joined(separator: ","))]}".utf8)
+    let read = try FoodTable.read(data, norwegian: data, FoodKinds())
+    #expect(
+      read.map(\.outer?.part) == [
+        .peel, .shell, .stones, .shell, nil, .bone, .cob, nil, nil, nil, .seeds,
+      ])
+    #expect(read[0].outer?.eaten(of: 250) == 195)
+  }
   @Test func aLabelIsKnownByItsRows() {
     #expect(
       FoodLabel.isSeen(in: ["Næringsinnhold per 100 g", "Energi 1046 kJ", "Fett 3 g", "Salt 1 g"]))

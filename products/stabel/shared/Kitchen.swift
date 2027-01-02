@@ -209,6 +209,8 @@ import SwiftUI
   /// The foods that give much protein, for one who has not eaten any here yet.
   var protein: [Bite] { diary.protein(from: starters, at: .now) }
   /// Single foods that are likely now.
+  /// A copy of a food that was logged before may lack this.
+  func outer(_ id: String) -> Edible.Outer? { known[id]?.outer }
   func likely(_ count: Int) -> [Edible] {
     var seen: Set<String> = []
     let mine = diary.usual(at: .now, 6).flatMap(\.bites).map(\.food)
@@ -637,7 +639,8 @@ import SwiftUI
 
   // MARK: The food table
 
-  nonisolated private static let copy = URL.cachesDirectory.appending(path: "foods.json")
+  // A new name when what is read from the table changes, since an unchanged table is not sent again.
+  nonisolated private static let copy = URL.cachesDirectory.appending(path: "table.json")
   func open() async {
     await whenRead()
     #if DEBUG

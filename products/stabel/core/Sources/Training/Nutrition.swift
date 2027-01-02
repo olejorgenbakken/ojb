@@ -65,6 +65,17 @@ nonisolated struct Edible: Codable, Hashable, Identifiable, Sendable {
   var picture: URL?
   /// What it is, as in library/kinds.json. Nothing when its name is all there is to go by.
   var kind: String?
+  /// What is thrown away of it, when that is enough to matter for a weight of the whole food.
+  var outer: Outer?
+
+  struct Outer: Codable, Hashable, Sendable {
+    enum Part: String, Codable, Sendable { case peel, seeds, stones, shell, bone, cob }
+    var part: Part
+    /// How much of the whole is eaten, in per cent.
+    var edible: Double
+    /// What is eaten of a food that weighs this much with it.
+    func eaten(of grams: Double) -> Double { grams * edible / 100 }
+  }
 
   var source: Source {
     id.hasPrefix("off:") ? .product : id.hasPrefix("own:") ? .own : .table

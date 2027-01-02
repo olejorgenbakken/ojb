@@ -1,5 +1,5 @@
 // Makes the foods the app starts with, with the same code as it updates them with. From library/:
-//   xcrun swiftc ../core/Sources/Training/*.swift foods/main.swift \
+//   xcrun swiftc -swift-version 6 ../core/Sources/Training/*.swift foods/main.swift \
 //     -o build/foods && build/foods
 import Foundation
 
