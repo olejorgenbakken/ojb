@@ -1158,23 +1158,35 @@ private func seen(_ game: Game, altitude: Double = 30) -> Frame {
   let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.46)
   let ofTheWorld = [
     "camera", "light", "sun", "worldUp", "clock", "water", "dark", "haze", "sight", "clouds", "rain", "fog", "aurora", "earth", "ledge", "place",
-    "batches", "rush",
+    "batches", "rush", "flow",
   ]
   #expect(Mirror(reflecting: frame).children.compactMap(\.label) == ofTheWorld)
   #expect(frame.rush == 0)
 }
 
-/// Soft streaks at the edges, none at rest, and none over the middle of the picture.
+/// Soft streaks at the edges, none at rest, and none over the middle of the picture, whatever is in them.
 @Test func speedStreaksStayAtTheEdges() {
-  #expect(Streaks.alpha(u: 0, v: 0, rush: 1) == 0)
-  #expect(Streaks.alpha(u: 0.9, v: 0.7, rush: 0) == 0)
+  let flows = (0..<20).map { Float($0) / 20 }
+  #expect(flows.allSatisfy { Streaks.alpha(u: 0, v: 0, rush: 1, flow: $0) == 0 })
+  #expect(flows.allSatisfy { Streaks.alpha(u: 0, v: -0.6, rush: 1, flow: $0) == 0 })
+  #expect(Streaks.alpha(u: 0.9, v: 0.7, rush: 0, flow: 0) == 0)
   #expect(Streaks.rush(speed: 0) == 0)
   #expect(Streaks.rush(speed: 14) == 0)
   #expect(Streaks.rush(speed: 24) == 1)
-  let edge = (0..<40).map { Streaks.alpha(u: 0.92, v: Float($0) / 20 - 1, rush: 0.7) }.max() ?? 0
-  #expect(edge > 0.02 && edge < 0.18, "\(edge)")
-  #expect(Streaks.alpha(u: 0.92, v: -0.7, rush: 1) < Streaks.alpha(u: 0.92, v: 0.7, rush: 1))
-  #expect(Streaks.alpha(u: 0, v: -0.6, rush: 1) == 0)
+  func most(v: ClosedRange<Float>, rush: Float) -> Float {
+    var most: Float = 0
+    for flow in flows {
+      for v in stride(from: v.lowerBound, through: v.upperBound, by: 0.05) {
+        most = max(most, Streaks.alpha(u: 0.92, v: v, rush: rush, flow: flow))
+      }
+    }
+    return most
+  }
+  let edge = most(v: -1...1, rush: 0.7)
+  #expect(edge > 0.05 && edge < 0.25, "\(edge)")
+  #expect(most(v: -0.8 ... -0.5, rush: 1) < most(v: 0.5...0.8, rush: 1))
+  // The dashes are not where they were a moment before.
+  #expect((0..<40).contains { Streaks.alpha(u: 0.92, v: Float($0) / 20 - 1, rush: 1, flow: 0) != Streaks.alpha(u: 0.92, v: Float($0) / 20 - 1, rush: 1, flow: 0.3) })
 }
 
 /// The camera sits closer at rest, and farther back when the car is fast.

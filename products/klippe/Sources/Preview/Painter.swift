@@ -73,7 +73,7 @@ struct Painter {
       for x in 0..<width {
         let u = (Float(x) + 0.5) / Float(width) * 2 - 1
         let v = 1 - (Float(y) + 0.5) / Float(height) * 2
-        let alpha = Streaks.alpha(u: u, v: v, rush: frame.rush)
+        let alpha = Streaks.alpha(u: u, v: v, rush: frame.rush, flow: frame.flow)
         guard alpha > 0 else { continue }
         let at = y * width + x
         pixels[at] += (Streaks.cream - pixels[at]) * alpha

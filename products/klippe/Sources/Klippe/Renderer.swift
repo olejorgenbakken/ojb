@@ -379,7 +379,8 @@ private let shader = """
   vertex SkyCorner streakCorner(uint vertexID [[vertex_id]]) {
     float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
     SkyCorner out;
-    out.position = float4(at, 0, 1);
+    // As near as the depth goes, so that they lie over the world and not only the sky.
+    out.position = float4(at, 1, 1);
     out.ray = float3(at, 0);
     return out;
   }
@@ -390,12 +391,15 @@ private let shader = """
     float2 d = float2(in.ray.x, in.ray.y - 0.22f);
     float radius = length(d);
     float angle = atan2(d.y, d.x);
-    float spokes = 6 + 9 * rush;
-    float line = pow(abs(sin(angle * spokes)), 12.0f);
+    float turn = angle * 13;
+    float line = pow(abs(sin(turn)), 12.0f);
+    float along = radius * 1.4f - scene.zenith.w + floor(turn / M_PI_F) * 0.618f;
+    float part = along - floor(along);
+    float dash = smoothstep(0.0f, 0.35f, part) * (1 - smoothstep(0.5f, 0.85f, part));
     float edge = smoothstep(0.50f, 0.78f, radius) * (1 - smoothstep(1.12f, 1.52f, radius));
     float side = smoothstep(0.42f, 0.78f, abs(in.ray.x));
-    float sky = max(smoothstep(-0.08f, 0.30f, in.ray.y), side * (0.28f + 0.32f * rush));
-    float alpha = line * edge * sky * (0.07f + 0.09f * rush);
+    float open = max(smoothstep(-0.08f, 0.30f, in.ray.y), side * (0.4f + 0.4f * rush));
+    float alpha = line * dash * edge * open * (0.12f + 0.14f * rush);
     return float4(0.93f, 0.86f, 0.72f, alpha);
   }
   """
@@ -431,7 +435,7 @@ private struct Scene {
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
     light = SIMD4(frame.light.sun, frame.rush)
     ambient = SIMD4(frame.light.ambient, frame.dark)
-    zenith = SIMD4(frame.light.zenith, 0)
+    zenith = SIMD4(frame.light.zenith, frame.flow)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     fog = [frame.fog.x, frame.fog.y, frame.aurora.x, frame.aurora.y]
