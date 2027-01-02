@@ -5,6 +5,24 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- The revs go on from one track to the next, and start at 1 only in a new run
+- Nitro, Air brake, Chains, Headlights and GPS are gone from the workshop. If your current run has any, you get the nuts back
+- Revs no longer multiply your nuts. One nut picked up is one nut, so a track gives fewer nuts than before
+- One nut at the top shows all your nuts, on the road and in the workshop, and changes at once
+- No black signs with arrows stand in the bends
+- The streaks at the sides rush past as fast as you drive, over the land too
+- Wind, rain and the other weather come and go along the track, and no longer stay all the way
+- The light moves on while you drive, and each track begins later than the last
+- No signs stand at the forks. Which way you take no longer changes the weather or the hour
+
+### Try first
+
+1. Drive a few tracks. Can you afford enough in the workshop, now that a track gives fewer nuts?
+2. Drive at night or in thick fog. Do you see a sharp bend in time, without the black signs?
+3. Watch the weather along a track. Does it come and go without any sudden change?
+
 ## 202701020421
 
 ### New

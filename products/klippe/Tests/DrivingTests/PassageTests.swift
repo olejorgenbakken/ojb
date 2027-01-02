@@ -7,7 +7,7 @@ private let tick = 1.0 / 120
 @Test(arguments: Model.allCases) func theCarLeapsDownFromTheLedge(model: Model) {
   for seed in 1...5 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
-    var game = Game(track: track, upgrades: [.jets: 1, .airBrake: 1], model: model)
+    var game = Game(track: track, upgrades: [.jets: 1, .wings: 1], model: model)
     #expect(game.car == [0, 0, track.start] && !game.isArriving)
     game.arrive(rolling: true)
     #expect(game.car == track.before.stand && game.isArriving && !game.hasBegun)
@@ -123,7 +123,7 @@ private let tick = 1.0 / 120
   for seed in 1...400 as ClosedRange<UInt64> {
     let track = Track(seed: seed, difficulty: Double(seed % 5) / 4)
     // The fastest and the slowest car, with the leap from the ledge and with Reduce Motion.
-    for (upgrades, leaps) in [([:], true), ([:], false), ([.turbo: 3, .nitro: 3], true), ([.turbo: 3, .nitro: 3], false)] as [([Upgrade: Int], Bool)] {
+    for (upgrades, leaps) in [([:], true), ([:], false), ([.turbo: 3], true), ([.turbo: 3], false)] as [([Upgrade: Int], Bool)] {
       var game = Game(track: track, upgrades: upgrades, model: model)
       if leaps { game.arrive(rolling: true) }
       var time = 0.0

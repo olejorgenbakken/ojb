@@ -79,7 +79,7 @@ enum Sock {
   private static let (least, share) = (1.5, 1.0 / 3)
 
   /// Which platforms of a track have one: some of those with a jump after them that the wind is felt in. They are random, and the
-  /// same each time. None is where a way is chosen, since the signs stand there.
+  /// same each time. None is where a way is chosen.
   static func platforms(of game: Game) -> [Int] {
     let track = game.track
     let atChoices = track.choices.flatMap { Array($0.approach...($0.middlePlatform ?? $0.rightPlatform)) }

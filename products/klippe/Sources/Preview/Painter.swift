@@ -73,7 +73,7 @@ struct Painter {
       for x in 0..<width {
         let u = (Float(x) + 0.5) / Float(width) * 2 - 1
         let v = 1 - (Float(y) + 0.5) / Float(height) * 2
-        let alpha = Streaks.alpha(u: u, v: v, rush: frame.rush)
+        let alpha = Streaks.alpha(u: u, v: v, rush: frame.rush, flow: frame.flow)
         guard alpha > 0 else { continue }
         let at = y * width + x
         pixels[at] += (Streaks.cream - pixels[at]) * alpha
@@ -262,7 +262,6 @@ struct Painter {
       lit += light.sun * facing.squareRoot() * open
       if ground > 0 { lit += light.sun * glitter(on, ray, footprint) * ground * open }
     }
-    lit += SIMD3<Float>(1, 0.86, 0.62) * (headlight(place, normal) * 0.4)
     // The sky on what turns away from the eye, so that dark things look round.
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
     // At night there is little colour in what has no light of its own. That is weaker below, or a thing that shines would be flat.
@@ -275,21 +274,6 @@ struct Painter {
       own = mix(own, pointwiseMax(own * 0.85, sky), share) * (1 + 0.25 * ripples(on, footprint))
     }
     return hazed(own, place, ray, away.length, tint.w)
-  }
-
-  /// The light of the car, from 0 to 1. It is lit from low down, so a road gets as much as what stands across it, and it falls
-  /// slower than a real one would.
-  private func headlight(_ place: SIMD3<Float>, _ normal: SIMD3<Float>) -> Float {
-    let (beam, way) = (frame.beam, frame.beamWay.xyz)
-    guard beam.w > 0 else { return 0 }
-    let to = place - beam.xyz
-    let ahead = to.dot(way)
-    let aside = (to - way * ahead).length
-    let wide: Float = 2.7 + 0.13 * max(0, ahead)
-    let reach: Float = 1 - smoothstep(0.55 * beam.w, beam.w, ahead)
-    let across: Float = 1 - smoothstep(0.7 * wide, 1.25 * wide, aside)
-    let facing: Float = max(normal.y, max(0, -normal.dot(to / max(to.length, 0.01))))
-    return frame.beamWay.w * smoothstep(-1, 5, ahead) * reach * across * (0.3 + 0.7 * facing)
   }
 
   /// A layer of fog that ends at one height, with nothing in the air above it. `far` is where the ray ends.

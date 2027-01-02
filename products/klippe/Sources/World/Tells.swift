@@ -60,13 +60,10 @@ struct Tells: Sendable {
     /// Its front is where it hangs, and all else behind.
     func behind(_ y: Float) -> SIMD3<Float> { at(x, y) + SIMD3(sin(turned), 0, cos(turned)) * (wide / 2 * point) }
     let end = middle + high / 2 + 5 * scale - edge
-    var batches = Hanging.thread(
+    var batches = Nut.thread(
       hold.place * Transform(at: behind(edge)), long: end * point, wide: wide * 0.6 * point,
       under: [((middle - high / 2 - edge) * point)...((middle + high / 2 - edge) * point)], size: wide * 2 * point, dark: dark)
-    let faces = [0: "\(pay)"]
-    batches += Nut.drawn(
-      faces, at: hold.place * Transform(at: behind(middle)) * Transform(turn: turned), size: wide * point,
-      turn: 0, goal: 0, dark: dark)
+    batches += Nut.drawn("\(pay)", at: hold.place * Transform(at: behind(middle)) * Transform(turn: turned), size: wide * point, dark: dark)
     return batches
   }
 }

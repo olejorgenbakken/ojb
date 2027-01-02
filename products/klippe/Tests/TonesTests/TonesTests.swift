@@ -228,7 +228,7 @@ private func driving(
   var edge = slow
   edge.edge = 1
   var rain = slow
-  (rain.weather, rain.strength) = (.rain, 1)
+  rain.hold(.rain)
   for (from, to) in [
     (slow, fast), (fast, slow), (fast, air), (air, fast), (fast, off), (fast, over),
     (slow, inside), (inside, slow), (slow, edge), (edge, slow), (slow, rain), (rain, slow),
@@ -291,7 +291,7 @@ private func driving(
   let clear = Band(style: .toybox).play(calm, seconds: 2).part(1, 2)
   for weather in biome.kinds + [[.rain, .windy], [.dust, .windy]] {
     var cue = calm
-    (cue.weather, cue.strength) = (weather, 1)
+    cue.hold(weather)
     if weather.contains(.windy) { cue.wind = 7 }
     let sound = Band(style: .toybox).play(cue, seconds: 2).part(1, 2)
     #expect(sound.level > 1.03 * clear.level || weather == .rain && biome == .peaks, "\(weather)")
@@ -313,7 +313,8 @@ private func driving(
   for weather in [.clear] + biome.kinds + [[.rain, .windy], [.dust, .windy]] {
     for (speed, wind) in [(1, 7), (1, -7), (0.6, 1.5), (1, 1.5)] as [(Float, Float)] {
       var cue = driving(speed, wind: wind)
-      (cue.biome, cue.weather, cue.strength, cue.hasMusic) = (biome, weather, 1, false)
+      cue.hold(weather)
+      (cue.biome, cue.hasMusic) = (biome, false)
       let hum = Band(style: .toybox).play(cue, seconds: 5).part(1, 5).hum
       #expect(hum.share < 1, "\(weather) at \(speed) in a wind of \(wind): \(hum.share) at \(hum.hertz)")
     }
@@ -322,7 +323,8 @@ private func driving(
 
 @Test func thunderIsHeardFarAway() {
   var cue = driving(0)
-  (cue.biome, cue.weather, cue.strength, cue.hasMusic) = (.sea, [.rain, .windy], 1, false)
+  cue.hold([.rain, .windy])
+  (cue.biome, cue.hasMusic) = (.sea, false)
   let sound = Band(style: .toybox).play(cue, seconds: 7)
   #expect(sound.part(4.2, 5.2).level > 1.3 * sound.part(2.8, 3.8).level)
 }

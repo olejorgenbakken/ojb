@@ -246,7 +246,7 @@ extension Mesh {
 /// No window stops the game, also one that is smaller than any page. Where it is not tiny all signs are there.
 @Test func theCarStandsInEveryWindow() {
   let track = Track(seed: 3)
-  let game = Game(track: track, upgrades: [.wings: 1, .spoiler: 1, .jets: 1, .headlights: 1])
+  let game = Game(track: track, upgrades: [.wings: 1, .spoiler: 1, .jets: 1, .magnet: 1])
   var world = World(track: track)
   // The least that the page tells of itself, and then what is guessed before it has.
   var stands = [Stand(size: [320, 480], across: 0...201, down: 0...121, edge: 1)]

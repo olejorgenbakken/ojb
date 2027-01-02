@@ -29,7 +29,8 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
 ## Exercise texts and swaps
 
 None of the texts are read by anyone who teaches lifting. What was found is fixed, and `avoided` in
-`Swap.swift` has what is never suggested, by judgement and not by a study.
+`Swap.swift` has what is never suggested, by judgement and not by a study. `reverse-nordic-curl` is there since
+it gains little over a squat (10.1123/jsr.2023-0431, activity only) and is hard on a beginner's knees, judgement.
 
 Not looked at: safety stops in the Smith machine, lunges, step-ups and good mornings with a bar, strongman
 lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
@@ -44,6 +45,8 @@ new weights are told, and on whichever device. A limit from pain also keeps the 
 unless they were for weights that have since been changed.
 An easy session also starts with the fewest repetitions when the machine has nothing as heavy as the wanted weight,
 and "Heaviest here" before the first set keeps the repetitions it had; only other sessions make up for missing weight.
+Missing weight is made up for in repetitions only in lifts for strength or size, with the body counted, and never in
+fast lifts. A "Heaviest here" stands after a logged set, an undone one and on an exercise swapped in on either device.
 
 **Rest before a session** counts every main muscle in `Muscle.all`, but not stretches. The pace is the same for all,
 by judgement.
