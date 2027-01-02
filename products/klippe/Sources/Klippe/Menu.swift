@@ -790,8 +790,6 @@ struct NutsView: View {
 struct UpgradeCard: View {
   let upgrade: Upgrade
   let level: Int
-  /// The brake comes after the wings then.
-  let isWinged: Bool
 
   var body: some View {
     let rarity = upgrade.rarity
@@ -802,7 +800,7 @@ struct UpgradeCard: View {
           Text(upgrade.title).displayFont(17)
           if rarity != .common { Text(rarity.title).textFont(15, .subheadline, isStrong: true) }
         }
-        EffectText(upgrade.effect(at: level, withWings: isWinged))
+        EffectText(upgrade.effect(at: level))
         Text("Level \(level)").textFont(15, .subheadline, isStrong: true)
       }
       .multilineTextAlignment(.leading)

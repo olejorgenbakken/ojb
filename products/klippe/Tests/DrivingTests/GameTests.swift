@@ -267,7 +267,7 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 }
 
 @Test(arguments: [
-  Set<Upgrade>([.turbo, .nitro, .jets, .noLimit, .tuneUp]), [.jets, .wings, .airBrake], [.chains, .spoiler, .headlights], [.nitro, .wings, .turbo], [],
+  Set<Upgrade>([.turbo, .jets, .noLimit, .tuneUp]), [.jets, .wings], [.spoiler, .spareWheel], [.wings, .turbo], [],
 ])
 func everyTrackCanBeFinishedWithTheBestTogether(upgrades: Set<Upgrade>) {
   for seed in 1...60 as ClosedRange<UInt64> {
@@ -432,7 +432,7 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   #expect(used.status == .over)
 }
 
-@Test(arguments: Weather.allCases, [Set<Upgrade>(), [.spoiler, .chains], [.jets]])
+@Test(arguments: Weather.allCases, [Set<Upgrade>(), [.spoiler], [.jets]])
 func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade>) {
   for seed in 1...20 as ClosedRange<UInt64> {
     #expect(Track(seed: seed, weather: weather).weather == weather)
@@ -478,9 +478,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, upgrades: Set<Upgrade
     return time
   }
   #expect(game(.rain).grip < game(.clear).grip)
-  #expect(game(.rain, [.chains: 1]).grip > game(.rain).grip && game(.clear, [.chains: 3]).grip == game(.clear).grip)
   #expect(game(.dust).dust == 1 && game(.clear).dust == 0)
-  #expect(game(.dust, [.headlights: 3]).dust == 0.35)
   #expect(game(.rain, in: .roofs).grip == game(.clear).grip && game(.rain, in: .sea).grip == game(.rain).grip)
   #expect(airTime(game(.clear, in: .desert)) > airTime(game(.clear)) * 1.08)
   #expect(game(.clear).wind == 0 && abs(game(.windy).wind) > 1)
@@ -751,7 +749,7 @@ func aBounceIsNoFallWhereTheRoadGoesDown(drop: Double) {
 
 @Test func anOrdinaryCarDoesNotSkip() {
   for seed in UInt64(1)...60 {
-    for upgrades in [[:], [.jets: 2], [.turbo: 2, .jets: 2], [.turbo: 2, .jets: 2, .nitro: 2, .tuneUp: 2]] as [[Upgrade: Int]] {
+    for upgrades in [[:], [.jets: 2], [.turbo: 2, .jets: 2], [.turbo: 2, .jets: 2, .tuneUp: 2]] as [[Upgrade: Int]] {
       #expect(skipping(seed, upgrades).tally.skips == 0, "\(seed) \(upgrades)")
     }
   }

@@ -204,7 +204,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nothing more is needed for one it has.
   public func hasRoom(for upgrade: Upgrade) -> Bool { upgrades[upgrade] != nil || model.holds(owned + [upgrade]) }
 
-  public func pay(for plan: Plan) -> Int { plan.pay + 2 * max(0, level(.gps) - 1) }
+  public func pay(for plan: Plan) -> Int { plan.pay }
 
   /// The level it gets when it is bought.
   public func nextLevel(_ upgrade: Upgrade) -> Int { min(upgrade.highestLevel, level(upgrade) + 1) }
@@ -280,13 +280,10 @@ public struct Run: Codable, Equatable, Sendable {
     upgrades[upgrade] = level
     story.hasHadUpgrade = true
     if upgrade.rarity > .common { story.hasHadBetter = true }
-    // The same tracks, and one more.
-    if upgrade == .gps { drawPlans() }
   }
 
   private mutating func remove(_ upgrade: Upgrade) {
     upgrades[upgrade] = nil
-    if upgrade == .gps { drawPlans() }
   }
 
   /// Takes over what the car has when the track is finished or the run is over.
@@ -362,7 +359,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
     let all = allPlaces(using: &random)
     let hasThree = Int.random(in: 0..<3, using: &random) == 0
-    return Array(all.prefix(hasThree || upgrades[.gps] != nil ? 3 : 2))
+    return Array(all.prefix(hasThree ? 3 : 2))
   }
 
   /// All other places than the one it is in. The common ones and those it has not been to for long come mostly first. With
@@ -417,13 +414,13 @@ public struct Run: Codable, Equatable, Sendable {
 private struct SavedUpgrade: Decodable, Hashable {
   let name: String
   var upgrade: Upgrade? {
-    Upgrade(rawValue: ["springs": "jets", "lamps": "headlights", "scout": "headlights", "junction": "gps", "towing": "spareWheel"][name] ?? name)
+    Upgrade(rawValue: ["springs": "jets", "towing": "spareWheel"][name] ?? name)
   }
   /// What each level of one that is gone cost. Lowrider was free.
   var paidBack: Int {
     switch name {
-    case "steering", "splash", "nomad", "rumble", "piston", "hoarder": 8
-    case "airjump", "sail", "rocket", "radar", "toll", "monsoon", "garage", "scrap", "camper", "hydraulics": 14
+    case "steering", "splash", "nomad", "rumble", "piston", "hoarder", "chains", "headlights", "lamps", "scout": 8
+    case "airjump", "sail", "rocket", "radar", "toll", "monsoon", "garage", "scrap", "camper", "hydraulics", "nitro", "airBrake", "gps", "junction": 14
     case "streak", "echo", "priority", "brink", "dynamo", "gearbox": 22
     case "hopper", "homing": 32
     default: 0

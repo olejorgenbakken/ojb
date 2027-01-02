@@ -180,7 +180,7 @@ struct EndView: View {
     case .jump: card("Longest jump", "From the last touch of one platform to the first of the next")
     case .times: card("Highest revs", "The nuts from a track are multiplied by the revs")
     case .upgrade(let upgrade):
-      UpgradeCard(upgrade: upgrade, level: run.level(upgrade), isWinged: run.level(.wings) > 0)
+      UpgradeCard(upgrade: upgrade, level: run.level(upgrade))
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(Chosen(isSelected: false))
     // What the largest of the new plates is for.

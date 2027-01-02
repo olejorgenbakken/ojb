@@ -160,16 +160,6 @@ extension Badge {
     case .spoiler: return (Pictures.shapes(of: .spoiler), [])
     case .magnet: return (Pictures.shapes(of: .magnet), [])
     case .satnav: return (Pictures.shapes(of: .satnav), [])
-    case .nitro:
-      // A bottle of gas with a band around it, that leans.
-      func leaning(_ shape: [SIMD2<Float>]) -> [SIMD2<Float>] {
-        let turn: Float = -24 * .pi / 180
-        return shape.map { [$0.x * cos(turn) - $0.y * sin(turn), $0.x * sin(turn) + $0.y * cos(turn)] }
-      }
-      ink.fill(leaning(Pen.arc([0, 0.14], [0.14, 0.12], 0, 180) + [[-0.14, -0.32], [-0.1, -0.36], [0.1, -0.36], [0.14, -0.32]]))
-      ink.fill(leaning(box(-0.05...0.05, 0.24...0.38)))
-      ink.fill(leaning(box(-0.05...0.18, 0.31...0.38)))
-      cut.fill(leaning(box(-0.15...0.15, -0.14...0)))
     case .tuneUp:
       // A spark plug: the top, the white of it, the nut and the thread with its hook.
       func leaning(_ shape: [SIMD2<Float>]) -> [SIMD2<Float>] {
@@ -200,24 +190,6 @@ extension Badge {
         ink.fill([[0, 0.14], [side * 0.42, -0.08], [side * 0.42, -0.18], [0, -0.07]])
         ink.fill([[0, -0.21], [side * 0.16, -0.32], [side * 0.16, -0.38], [0, -0.34]])
       }
-    case .airBrake:
-      // A flap that stands up against the wind, and the way it takes the car.
-      ink.fill(box(-0.36...0.36, 0.22...0.34))
-      for x in [Float(-0.22), 0.22] { ink.line([[x, 0.14], [x, -0.04]]) }
-      ink.fill(box(-0.09...0.09, -0.13...0.12))
-      ink.fill([[-0.24, -0.12], [0.24, -0.12], [0, -0.38]])
-    case .chains:
-      // Three links.
-      for x in [Float(-0.23), 0.23] {
-        ink.fill(Pen.rounded([0.44, 0.32], radius: 0.159).map { $0 + [x, 0] })
-        cut.fill(Pen.rounded([0.28, 0.16], radius: 0.079).map { $0 + [x, 0] })
-      }
-    case .headlights:
-      ink.fill(Pen.arc([-0.02, 0], [0.34, 0.28], 90, 270))
-      for (y, x) in [(Float(0.22), Float(0.36)), (0.07, 0.4), (-0.08, 0.4), (-0.23, 0.36)] { ink.line([[0.1, y], [x, y]]) }
-    case .gps:
-      ink.fill(Pen.arc([0, 0.13], [0.25, 0.25], -25, 205) + [[0, -0.38]])
-      cut.disc([0, 0.13], 0.1)
     case .spareWheel:
       ink.disc(.zero, 0.34)
       cut.disc(.zero, 0.19)
@@ -235,7 +207,6 @@ extension Badge {
     var pen = Pen(width: 0.07)
     switch upgrade {
     case .noLimit: pen.line([[-0.38, 0.32], [0.38, -0.32]])
-    case .chains: pen.line([[-0.14, 0], [0.14, 0]], width: 0.08)
     case .spareWheel:
       pen.disc(.zero, 0.09)
       for turn in 0..<3 {

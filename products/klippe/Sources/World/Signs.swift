@@ -139,16 +139,15 @@ public struct Signs: Sendable {
   }
 
   /// They stand where they are all the time, as signs do. `dark` is as in `Moment`.
-  /// `secret` is how much light one that is not told about gets from the car, for a place along the track.
   /// `isAfar` is for a way that is not chosen yet, where the choice before is drawn already.
-  func drawn(_ game: Game, path: Path, dark: Float = 0, isAfar: Bool = false, secret: (Double) -> Float = { _ in 0 }) -> Drawn {
+  func drawn(_ game: Game, path: Path, dark: Float = 0, isAfar: Bool = false) -> Drawn {
     var drawn = Drawn()
     func addEscape(_ choice: Choice) {
       guard let index = choice.middlePlatform else { return }
       let hidden = game.track.platforms[index]
       add(
         choice[.middle], in: game, path: path, at: [hidden.centre.x + 1.3, hidden.top + 2.1, hidden.start + 1.5],
-        ground: hidden.top, size: 0.4, dark: dark, glint: secret(hidden.start), to: &drawn)
+        ground: hidden.top, size: 0.4, dark: dark, to: &drawn)
     }
     // The small one is further ahead, and still seen when another way is taken.
     if !isAfar, let last = game.track.choices.prefix(game.track.ways.count).last, game.car.z < last.end { addEscape(last) }
@@ -174,7 +173,7 @@ public struct Signs: Sendable {
   /// down to `ground`. `swing` is how far it has turned about a line `posts.up` above the middle, away from the eye.
   func add(
     _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double, size: Double = 1, swing: Float = 0, dark: Float,
-    glint: Float = 0, to drawn: inout Drawn
+    to drawn: inout Drawn
   ) {
     let look = Look(way, in: game.track.place(at: game.track.nextChoice?.z ?? game.car.z))
     let indices = Self.indices(of: way, in: game)
@@ -189,7 +188,7 @@ public struct Signs: Sendable {
     func add(_ mesh: Int, right: Double = 0, up: Double = 0, layer: Double, scale: Float = 1, _ colour: SIMD3<Float>) {
       let place = path.transform(
         at: hung([right * size, up * size, -layer * 0.06]), pitch: -.pi / 2 - swing, scale: SIMD3(repeating: scale * Float(size)))
-      drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark, glint: glint)]))
+      drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark)]))
     }
     add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
     add(look.rawValue * 2 + 1, layer: 1, scale: Self.size, look.board)
@@ -215,8 +214,8 @@ public struct Signs: Sendable {
 
   /// Matt, with some light of its own, or it could not be read with the sun behind it. More at night, when a
   /// real sign sends back the light from the car.
-  private static func face(_ place: Transform, _ colour: SIMD3<Float>, dark: Float, glint: Float = 0) -> Instance {
-    Instance(place, grey: 0.6, glow: 0.5 + 0.3 * dark + glint, colour: colour)
+  private static func face(_ place: Transform, _ colour: SIMD3<Float>, dark: Float) -> Instance {
+    Instance(place, grey: 0.6, glow: 0.5 + 0.3 * dark, colour: colour)
   }
 
   /// What stands along the outside of each bend, as on a real road: a board, an arrow the way it turns and a post.
