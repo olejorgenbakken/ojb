@@ -53,7 +53,7 @@ Grok Build offers here. In Claude Code, `CLAUDE.md` holds. In Copilot,
 | Text, small fixes, small changes to websites             | `claude-sonnet-5-6` | medium | 300k    |
 | New features in the apps, SwiftUI, the database          | `claude-sonnet-5-6` | medium | 300k    |
 | A hard fault, or one that Sonnet failed at twice         | `claude-opus-5-6`   | low    | 300k    |
-| UI and UX: a sketch, a new page, a new look              | `gpt-6.3-astra`     | medium | 272k    |
+| UI and UX: a drawing, a new page, a new look             | `gpt-6.3-astra`     | medium | 272k    |
 | 3D: a new model, body, movement or scene                 | `gpt-6.3-astra`     | high   | 272k    |
 | 3D: a change to what is there                            | `gpt-6.2-sol`       | high   | 272k    |
 | Icons and flat drawings, as SVG                          | `gpt-6.2-sol`       | medium | 272k    |
