@@ -324,8 +324,52 @@ struct ExercisePage: View {
   }
 }
 
-/// Who made the data. The licences ask for this to be shown.
+/// What the person's plan rests on, with their own numbers. With no plan there are only the sources.
 struct Credits: View {
+  var body: some View {
+    let log = Store.shared.log
+    let aim = log.followed
+    let food = Shown.food.isOn ? Kitchen.shared.plan : nil
+    if aim == nil, food == nil {
+      AllSources()
+    } else {
+      List {
+        if let aim {
+          Section {
+            LabeledContent("Goal", value: aim.name)
+            LabeledContent("Sessions a week", value: "\(log.plans.count)")
+            ForEach(aim.studies) { study in
+              NavigationLink(study.what) {
+                List { StudyRow(study: study) }
+                  .navigationTitle("Study").navigationBarTitleDisplayMode(.inline)
+              }
+            }
+          } header: {
+            Head("dumbbell", "Your training")
+          }
+        }
+        if let food {
+          Section {
+            if Shown.nutrients.isOn, Kitchen.shared.diary.needsCare != true {
+              LabeledContent("Protein", value: "\(food.protein) g a day")
+            }
+            NavigationLink("Food and health") { FoodStudies() }
+          } header: {
+            Head("fork.knife", "Food")
+          }
+        }
+        Section {
+          NavigationLink("All studies and credits") { AllSources(own: aim?.studies) }
+        }
+      }.navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
+    }
+  }
+}
+
+/// Every study, and who made the data. The licences ask for the last to be shown.
+struct AllSources: View {
+  /// Those that the training plan rests on, when there is one.
+  var own: [Study]?
   var body: some View {
     List {
       Section {
@@ -343,7 +387,7 @@ struct Credits: View {
         Text("Exercises").foregroundStyle(.secondary)
       }
       Section {
-        ForEach(Study.all) { StudyRow(study: $0) }
+        ForEach(own ?? Study.all) { StudyRow(study: $0) }
       } header: {
         Text("Goals, sets and swaps").foregroundStyle(.secondary)
       }
@@ -352,12 +396,22 @@ struct Credits: View {
       } header: {
         Text("Food and health").foregroundStyle(.secondary)
       }
+      FoodData()
       Section {
         Link(
           "MakeHuman, CC0",
           destination: URL(string: "https://github.com/makehumancommunity/makehuman")!)
       } header: {
         Text("Body").foregroundStyle(.secondary)
+      }
+      if let own {
+        Section {
+          ForEach(Study.all.filter { study in !own.contains { $0.id == study.id } }) {
+            StudyRow(study: $0)
+          }
+        } header: {
+          Text("Not in your plan").foregroundStyle(.secondary)
+        }
       }
     }.navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
   }

@@ -212,12 +212,12 @@ extension Goal {
 extension Aim {
   var name: String { stretches ? "\(goal.name) and flexibility" : goal.name }
   /// What the plan rests on.
-  fileprivate var studies: [Study] {
+  var studies: [Study] {
     let own: [Study] =
       switch goal {
       case .size: [.volume, .less]
-      case .strength: [.heavy, .few]
-      case .power: [.fast]
+      case .strength: [.heavy, .few, .less]
+      case .power: [.fast, .heavy, .less]
       }
     return own + (days ?? Program.usual < Program.usual ? [.spread] : [])
       + (stretches ? [.stretching] : []) + (balance == true ? [.balance, .often] : [])
@@ -267,7 +267,7 @@ struct Study: Identifiable {
     "ACSM, 2026", position, "30 to 70 % of your best, lifted fast, with few repetitions.")
   static let stretching = Study(
     "Ingram and others, 2024", "10.1007/s40279-024-02143-9",
-    "Up to ten minutes a week for each muscle helps. This is about half of it.")
+    "Up to ten minutes a week for each muscle helps.")
   static let spread = Study(
     "Schoenfeld and others, 2019", "10.1080/02640414.2018.1555906",
     "The same sets give the same growth, whatever number of days they are spread over.")
