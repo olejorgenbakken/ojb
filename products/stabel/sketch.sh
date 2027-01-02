@@ -18,7 +18,6 @@ for r in json.load(sys.stdin)["runtimes"]:
 print(*max(found)[3:])')
 phone=$(xcrun simctl create Sketch "$type" "$runtime")
 xcrun simctl bootstatus "$phone" -b >/dev/null
-xcrun simctl ui "$phone" appearance dark
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --wifiBars 3 --cellularBars 4
 
@@ -39,8 +38,14 @@ for test in json.loads((images / 'manifest.json').read_text()):
             shutil.copy(images / item['exportedFileName'], f'build/sketch/{sys.argv[1]}-{match[1]}.png')
 PY
 }
-take after
+both() {
+  for look in light dark; do
+    xcrun simctl ui "$phone" appearance "$look"
+    take "$1-$look"
+  done
+}
+both after
 git fetch -q --depth 1 origin "$BEFORE"
 git checkout -q "$BEFORE" -- phone/Pages.swift
-take before
+both before
 exit "$status"

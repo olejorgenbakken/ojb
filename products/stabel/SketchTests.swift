@@ -23,28 +23,27 @@ final class SketchTests: XCTestCase {
 
   @MainActor func testCard() {
     let app = XCUIApplication()
-    // The script sets the simulator to dark. XCUIDevice.appearance did not take effect.
-    for mode in ["dark"] {
-      for (size, extra) in [("normal", [String]()), ("largest", largest)] {
-        open(app, extra)
-        capture("\(mode)-\(size)-1card")
-        let more = app.buttons["More"].firstMatch
-        if more.exists {
-          more.tap()
-          capture("\(mode)-\(size)-2more")
-          let time = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' min'")).firstMatch
-          if time.waitForExistence(timeout: 5) {
-            time.tap()
-            capture("\(mode)-\(size)-3time")
-          } else {
-            XCTFail("No time in More, \(mode) \(size)")
-          }
-        } else if size == "largest" {
-          app.swipeUp()
-          capture("\(mode)-\(size)-2below")
-        }
-        app.terminate()
+    // The script sets light or dark, and puts it in front of each name.
+    for size, extra in [("normal", [String]()), ("largest", largest)] {
+      open(app, extra)
+      capture("\(size)-1card")
+      if size == "largest" {
+        app.swipeUp()
+        capture("\(size)-2below")
       }
+      let more = app.buttons["More"].firstMatch
+      if more.exists {
+        more.tap()
+        capture("\(size)-3more")
+        let time = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' min'")).firstMatch
+        if time.waitForExistence(timeout: 5) {
+          time.tap()
+          capture("\(size)-4time")
+        } else {
+          XCTFail("No time in More, \(size)")
+        }
+      }
+      app.terminate()
     }
   }
 
