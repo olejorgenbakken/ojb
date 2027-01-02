@@ -209,6 +209,112 @@ private let cable = "machine-seated-cable-row"
     watch.merge(try #require(phone.active))
     #expect(watch.current.start.reps <= reps)
   }
+  @Test(arguments: [false, true]) func takingOnePainBackKeepsTheOtherOnesLimit(isTrained: Bool)
+    throws
+  {
+    var log = onCable(kg: 30)
+    if isTrained { log.active?.log(kg: 30, reps: 8, left: 2, at: now) }
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    let hurt = try #require(log.active).entries[0]
+    log.undo(back, to: nil, before, at: now + 30)
+    let entry = try #require(log.active).entries[0]
+    #expect(entry.start == hurt.start && entry.sets == hurt.sets)
+    #expect(entry.start.kg < 30 || entry.start.most.map { $0 < 30 } == true)
+  }
+  @Test func whatAnotherPainTookOutStaysOutWhenOneIsTakenBack() throws {
+    var log = onCable(kg: 30)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .strong, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .strong, at: now + 20))
+    log.undo(back, to: nil, before, at: now + 30)
+    #expect(log.active?.entries.contains { $0.lift.id == cable } != true)
+  }
+  @Test func aLimitStaysWhenThePhoneHadNotHeardOfTheSecondPain() throws {
+    var phone = onCable(kg: 30)
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    watch.active?.log(kg: 25, reps: 8, left: 2, at: now + 40)
+    phone.undo(back, to: nil, before, at: now + 30)
+    var one = phone
+    var other = watch
+    one.merge(watch)
+    other.merge(phone)
+    for log in [one, other] {
+      #expect(try #require(log.active).entries[0].start.most != nil)
+    }
+  }
+  @Test func whatTheOtherPainStoppedStaysStoppedWhenOneIsTakenBack() throws {
+    var log = onCable(kg: 30)
+    log.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    log.hurts(back)
+    log.hurts(Pain(part: "biceps", level: .strong, at: now + 20))
+    log.undo(back, to: nil, before, at: now + 30)
+    #expect(log.active?.entries.contains { $0.lift.id == cable && !$0.isDone } != true)
+  }
+  @Test func whatOnlyTheUndonePainStoppedIsOpenAgainAndLighter() throws {
+    var log = onCable(kg: 30)
+    log.hurts(Pain(part: "biceps", level: .mild, at: now - 60))
+    log.active?.log(kg: 25, reps: 8, left: 2, at: now)
+    let before = try #require(log.active)
+    let back = Pain(part: "upper-back", level: .strong, at: now + 10)
+    log.hurts(back)
+    log.undo(back, to: nil, before, at: now + 30)
+    let entry = try #require(log.active?.entries.first { $0.lift.id == cable })
+    #expect(!entry.isDone && entry.sets == 3 && entry.start.most == before.entries[0].start.most)
+  }
+  @Test(arguments: [30.0, 5]) func theFirstSetStaysLighterWhenThePhoneHadNotHeardOfTheSecondPain(
+    kg: Double
+  ) throws {
+    var log = onCable(kg: kg)
+    train(&log, cable, kg: kg, days: 3, reps: 11)
+    var phone = going(log, kg: kg, reps: 11)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    let light = try #require(watch.active).entries[0].start
+    let sets = try #require(watch.active).entries[0].sets
+    phone.undo(back, to: nil, before, at: now + 30)
+    var one = phone
+    var other = watch
+    one.merge(watch)
+    other.merge(phone)
+    #expect((light.kg, light.reps) < (kg, 11))
+    for log in [one, other] {
+      let start = try #require(log.active).entries[0].start
+      #expect(start.kg <= light.kg && start.reps <= light.reps)
+      #expect(try #require(log.active).entries[0].sets <= sets)
+    }
+  }
+  @Test(arguments: [true, false]) func aLimitKeptInTheMergeFollowsTheMergeRules(isPhoneFirst: Bool)
+    throws
+  {
+    var phone = onCable(kg: 30)
+    phone.active?.log(kg: 30, reps: 8, left: 2, at: now)
+    let before = try #require(phone.active)
+    let back = Pain(part: "upper-back", level: .mild, at: now + 10)
+    phone.hurts(back)
+    var watch = phone
+    watch.hurts(Pain(part: "biceps", level: .mild, at: now + 20))
+    phone.undo(back, to: nil, before, at: now + 30)
+    select(&phone, Weights(from: 40, to: 100, step: 5))
+    var log = isPhoneFirst ? phone : watch
+    log.merge(isPhoneFirst ? watch : phone)
+    let workout = try #require(log.active)
+    let entry = try #require(workout.entries.first { $0.lift.id == cable })
+    #expect(entry.isDone && workout.current.lift.id != cable)
+  }
   private func select(_ log: inout Log, _ weights: Weights) {
     log.select(
       Apparatus(
