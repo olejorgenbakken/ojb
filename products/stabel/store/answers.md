@@ -82,7 +82,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > saved when the session ends with at least one set that is not a warm-up. Heart rate is left out
 > when Sleep and pulse is off under Settings. iPhone reads weight, height, birth date and sex to fit
 > the food plan, steps, sleep, resting pulse and heart rate variation for recovery and advice, and
-> workouts from other apps and VO2 max to count cardio. It reads and saves what was eaten, and saves
+> workouts from other apps and VO2 max to count cardio. Those workouts, strength too, also count
+> towards the energy in the food plan. It reads and saves what was eaten, and saves
 > weight. All can be refused, and the app still works.
 >
 > Location: asked for by Choose when near on a place, by a yes to the same question after the first
@@ -102,7 +103,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > The watch shows what is eaten today, or what is left with a food plan. Nothing is logged there.
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
-> underweight. Such a plan is never below the energy used at rest and in training, or below the
+> underweight. Such a plan is never below the energy used at rest, in training and in cardio, also
+> from other apps, or below the
 > estimated daily use when that is lower. Before the first one, and before
 > a goal date or a chosen pace, protein, fat or fibre, it asks about pregnancy, breastfeeding and eating
 > disorders. With a yes there is none of these, and calories are hidden. It says to ask a doctor first
